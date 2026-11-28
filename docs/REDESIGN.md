@@ -98,7 +98,7 @@ The app builds the default for each. [`redesign/PLAN.md`](redesign/PLAN.md) ("Op
 
 - D1. "Left this month" subtracts bills and debts due, labelled "after bills and RM40 to Mei" (Home, Budget, and Activity's safe to spend a day).
 - D2. Budgets show as rings on the Budget tab.
-- D3. No reactions and no logging streak. The brand (Cat Pebble, the wordmark, the icons) was locked on 18 Nov 2026 and is in the app, except onboarding, which the owner has not designed yet.
+- D3. Superseded 29 Nov 2026 by [`redesign/engagement.md`](redesign/engagement.md): close your day with a chain on the user's own rhythm, celebrations, and onboarding ending in a hard paywall. The brand (Cat Pebble, the wordmark, the icons) was locked on 18 Nov 2026 and is in the app; the cat is called Moni in the app.
 - D4. Decided 16 Nov 2026: Home keeps the ask box only; the Moni header button is gone from Home and Activity.
 - D5. Superseded 24 Nov 2026 by D14 for the filter. Remind, on the debt page only (Coming up rows carry no buttons since #87), opens the Android share sheet.
 - D6. Decided 25 Oct 2026: Review keeps its history. "Recently reviewed" lists 30 days; rows older than 90 days are soft-deleted.

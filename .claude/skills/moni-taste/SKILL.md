@@ -160,10 +160,15 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Do: use Style A's cream and capsule shapes, solid category colours with an Ink glyph, and high contrast, near-black in dark mode (`tokens.md`).
 - Don't: use blue-led palettes, pale tints that wash out, or low dark-mode contrast (#96).
 - Owner: "colors are a bit too plain, too warm… On dark mode, the contrast is completely off"
+- Open (29 Nov 2026): flat solid fills on backgrounds, cards and buttons read as cheap. A visual exploration (blobs, gradients, softer "creamy" surfaces, shapes, micro-animation) comes before further redesign work; until it lands, keep the current tokens.
+- Owner: "having just solid color backgrounds, solid color like shapes or buttons or cards doesn't feel that premium"
 
 **22. Cat Pebble.**
 - Do: use the cat from `@repo/brand` (`catart.py` on the canvas side): no tail, a gold coin held at its chest, and the one monochrome cat for one-ink uses.
 - Don't: put the cat inside the wordmark, hand-draw another cat, or set the logo on Mint, Aqua, Coral or Sky.
+- Do (29 Nov 2026): call it Moni in the app and let it come alive in emotional moments (closes, celebrations, onboarding, empty states) with the procedural rig in `docs/redesign/engagement.md`. Working screens stay calm.
+- Don't: give it a voice, speech bubbles, or a sad or blaming mood, or make any feature depend on it.
+- Owner: "The cat itself can just be named Moni… it should be a nice decoration for the app."
 
 ## Web
 
