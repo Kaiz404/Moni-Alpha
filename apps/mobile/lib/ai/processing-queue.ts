@@ -113,7 +113,13 @@ export function enqueue(item: ProcessingQueueItem) {
 export function attachLocation(id: string, locationSnapshot: LocationSnapshot) {
   const queue = readQueue();
   const item = queue.find((i) => i.id === id);
-  if (!item) return;
+  if (!item) {
+    console.log('[NotifCapture] location lost: capture already left the queue', id);
+    return;
+  }
+  if (item.status !== 'pending') {
+    console.log(`[NotifCapture] location lost: capture already ${item.status}`, id);
+  }
   item.locationSnapshot = locationSnapshot;
   writeQueue(queue);
 }

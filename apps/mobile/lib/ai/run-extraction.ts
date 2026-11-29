@@ -224,6 +224,12 @@ async function persistProposal(
       wallets.find((w) => w.id === proposal.walletId)?.recordLocation === false
         ? null
         : phoneLocation;
+    if (automatic) {
+      trace(logger, 'creator', 'location', {
+        phone: phoneLocation ? 'yes' : 'none',
+        kept: locationSnapshot ? 'yes' : 'wallet off or none',
+      });
+    }
     const movement = automatic
       ? classifyMovement(
           {

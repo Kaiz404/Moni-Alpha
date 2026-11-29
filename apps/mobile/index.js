@@ -118,6 +118,8 @@ if (Platform.OS === 'android') {
             if (locationSnapshot) {
               require('./lib/ai/processing-queue').attachLocation(enriched.id, locationSnapshot);
             }
+          } else {
+            console.log('[NotifCapture] location skipped: off for', enriched.packageName);
           }
         } catch (e) {
           console.error('[NotifCapture] location skipped:', e?.message ?? e);

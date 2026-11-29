@@ -18,9 +18,17 @@ async function headlessPosition(): Promise<LocationSnapshot | null> {
     console.log('[NotifCapture] location skipped: not allowed all the time');
     return null;
   }
+  const started = Date.now();
+  const lastKnown = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS });
   const position =
-    (await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS })) ??
-    (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    lastKnown ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+  console.log(
+    '[NotifCapture] location found:',
+    lastKnown ? 'last known' : 'fresh fix',
+    `${Date.now() - started} ms`,
+    `age ${Date.now() - position.timestamp} ms`,
+    `accuracy ${Math.round(position.coords.accuracy ?? -1)} m`,
+  );
   return {
     latitude: position.coords.latitude,
     longitude: position.coords.longitude,
@@ -36,10 +44,19 @@ async function headlessPosition(): Promise<LocationSnapshot | null> {
 export async function captureHeadlessLocationSnapshot(): Promise<LocationSnapshot | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), HEADLESS_LOCATION_TIMEOUT_MS);
+    timer = setTimeout(() => {
+      console.log(`[NotifCapture] location skipped: no fix in ${HEADLESS_LOCATION_TIMEOUT_MS} ms`);
+      resolve(null);
+    }, HEADLESS_LOCATION_TIMEOUT_MS);
   });
   try {
-    return await Promise.race([headlessPosition().catch(() => null), timeout]);
+    return await Promise.race([
+      headlessPosition().catch((e: unknown) => {
+        console.log('[NotifCapture] location skipped:', e instanceof Error ? e.message : String(e));
+        return null;
+      }),
+      timeout,
+    ]);
   } finally {
     clearTimeout(timer);
   }
