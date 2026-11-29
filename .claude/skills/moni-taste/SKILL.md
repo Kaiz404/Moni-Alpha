@@ -162,6 +162,8 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Owner: "colors are a bit too plain, too warm… On dark mode, the contrast is completely off"
 - Open (29 Nov 2026): flat solid fills on backgrounds, cards and buttons read as cheap. A visual exploration (blobs, gradients, softer "creamy" surfaces, shapes, micro-animation) comes before further redesign work; until it lands, keep the current tokens.
 - Owner: "having just solid color backgrounds, solid color like shapes or buttons or cards doesn't feel that premium"
+- Direction (30 Nov 2026, after rejecting two rounds of colourful surface explorations): minimal but loud. A relatively plain ground, one loud accent or brand colour, a gradient at most, and few colours on any screen.
+- Owner: "too colorful. Too much colors are going on and too much is just going on in general… focus on just having a relatively plain background, but have like a loud sort of accent color"
 
 **22. Cat Pebble.**
 - Do: use the cat from `@repo/brand` (`catart.py` on the canvas side): no tail, a gold coin held at its chest, and the one monochrome cat for one-ink uses.
