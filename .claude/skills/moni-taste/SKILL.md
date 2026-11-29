@@ -164,6 +164,7 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Owner: "having just solid color backgrounds, solid color like shapes or buttons or cards doesn't feel that premium"
 - Direction (30 Nov 2026, after rejecting two rounds of colourful surface explorations): minimal but loud. A relatively plain ground, one loud accent or brand colour, a gradient at most, and few colours on any screen.
 - Owner: "too colorful. Too much colors are going on and too much is just going on in general… focus on just having a relatively plain background, but have like a loud sort of accent color"
+- Picked (30 Nov 2026, #157): Mint Field. A coloured field on top meets Cream with a curved background edge; the field carries a texture in its own hue only (grain, waves, leaves). Scenes (field colour, texture, key colour) are earned at chain milestones, Mint grain by default; a scene adds one field colour and nothing below the field changes. The field runs across the main tabs (Home tallest), sheets and forms stay Cream, and in dark mode the field stays coloured over near-black. Final values land in `tokens.md` once the owner picks from round 5.
 
 **22. Cat Pebble.**
 - Do: use the cat from `@repo/brand` (`catart.py` on the canvas side): no tail, a gold coin held at its chest, and the one monochrome cat for one-ink uses.
