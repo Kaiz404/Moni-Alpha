@@ -44,7 +44,7 @@ Board titles on the canvas say which variant is the chosen one. Ignore any board
 
 ## Ignore
 
-- The **Archive** page (since 18 Nov 2026) holds every rejected option. The wallet card explorations (`XW-WalletCards*`, `XW-WalletCardStyle-VA` to `-VF`, `-Cards`, `-Bg*`) went there on 21 Nov 2026. That covers the brand explorations that weren't picked (`XB-Characters`, `XB-CharacterLogo`, `XB-Languages`, `XB-Brand1`, `XB-Brand9`–`12`, `XB-Brand9B` and the older mascot rounds). It also has the rejected v2 options (Home B–F, Insights B/C, capture flows VB/VC, Sort/Stream/Deck, Heat/Hex/Map, Plan, Category detail, MoveMoney, AmountSheet, BudgetTab, Activity/TxnDetail VB, AskMoni VB) and the v1 and style exploration rows (`Hi-*`, `Flow-Map`, `StA*`, `StB*`, `StC*`).
+- The **Archive** (since 18 Nov 2026; moved on 30 Nov 2026 to its own canvas, [Moni Design Archive](https://claude.ai/artifact/QnigFSsS4UvYf7wNAYdWA7), because the main canvas hit its 512-file limit) holds every rejected option. The wallet card explorations (`XW-WalletCards*`, `XW-WalletCardStyle-VA` to `-VF`, `-Cards`, `-Bg*`) went there on 21 Nov 2026. That covers the brand explorations that weren't picked (`XB-Characters`, `XB-CharacterLogo`, `XB-Languages`, `XB-Brand1`, `XB-Brand9`–`12`, `XB-Brand9B` and the older mascot rounds). It also has the rejected v2 options (Home B–F, Insights B/C, capture flows VB/VC, Sort/Stream/Deck, Heat/Hex/Map, Plan, Category detail, MoveMoney, AmountSheet, BudgetTab, Activity/TxnDetail VB, AskMoni VB) and the v1 and style exploration rows (`Hi-*`, `Flow-Map`, `StA*`, `StB*`, `StC*`).
 - **Research** page (`R-*`, `D-*`): background only.
 - **Inspiration**, **Design system (current app)** and **Take-home** pages: not part of v2.
 

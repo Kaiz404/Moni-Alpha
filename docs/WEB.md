@@ -49,7 +49,7 @@ Row 2, the edges (round 3):
 | `W2-Parts` | Ctrl K palette, shortcuts dialog, confirm dialogs, account menu, menus, popovers, toasts, sidebar and rail, Delete your account (in the app and the public page), Moni's AI settings and label |
 | `W2-Responsive` | Two layouts: desktop and phone; breakpoints; how each desktop part becomes its phone form |
 
-Ignore everything on the Archive page, including the rejected web directions A, B and C and the landing directions L1, L2 and L3. The Competitor research page's `R-Web` board is background.
+Ignore everything in the Archive (now the separate Moni Design Archive canvas), including the rejected web directions A, B and C and the landing directions L1, L2 and L3. The Competitor research page's `R-Web` board is background.
 
 ## Layouts
 
