@@ -10,6 +10,7 @@ const SECTIONS = [
   { path: '/settings', name: 'index', phoneTitle: 'Settings' },
   { path: '/settings/profile', name: 'profile', phoneTitle: 'Profile' },
   { path: '/settings/ai', name: 'ai', phoneTitle: "Moni's AI" },
+  { path: '/settings/categories', name: 'categories', phoneTitle: 'Categories' },
   { path: '/settings/merchants', name: 'merchants', phoneTitle: 'Merchant names' },
   { path: '/settings/import', name: 'import', phoneTitle: 'Import and export' },
 ];
@@ -142,11 +143,11 @@ export async function verifySettings(t) {
   await ready(p);
   await p.locator('.settings-link').first().focus();
   const order = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     order.push(await p.evaluate(() => `${document.activeElement?.closest('.settings-panel') ? 'panel:' : ''}${document.activeElement?.textContent?.replace(/\d+/g, '').trim() ?? ''}`));
     await p.keyboard.press('Tab');
   }
-  check('Tab walks the section nav in order, then into the section', order.slice(0, 4).join('|') === "Profile|Moni's AI|Merchant names|Import and export" && order[4].startsWith('panel:'), order);
+  check('Tab walks the section nav in order, then into the section', order.slice(0, 5).join('|') === "Profile|Moni's AI|Categories|Merchant names|Import and export" && order[5].startsWith('panel:'), order);
 
   // ---------- Profile: Moni's tone changed, then put back ----------
   const [profileBefore] = await rest('profiles?select=id,preferences');
@@ -245,6 +246,32 @@ export async function verifySettings(t) {
     { consentBefore, consentAfter },
   );
   await aiCtx.close();
+
+  // ---------- Categories: the user's order, Reorder's handles and eye, a hide written and put back ----------
+  await p.goto(`${base}/settings/categories`);
+  await p.locator('.set-card[data-loaded]').waitFor({ timeout: 30_000 }).catch(() => {});
+  const names = () => p.locator('.cat-row .cat-name').allTextContents();
+  const listed = await names();
+  check('Categories lists the expense presets, Groceries among them and Tolls not', listed.includes('Groceries') && !listed.includes('Tolls'), listed);
+  await p.getByRole('button', { name: 'Reorder' }).click();
+  const handles = await p.locator('.cat-handle').count();
+  const eyes = await p.getByRole('switch', { name: /^Show .* in picks$/ }).count();
+  check('Reorder gives every row a handle and an eye', handles > 0 && handles === eyes && handles >= listed.length, { handles, eyes, rows: listed.length });
+  await shot(p, 'settings-categories-reorder-1440-light');
+  const first = listed[0];
+  const prefsBefore = await rest('user_category_prefs?deleted=eq.false&select=id').catch(() => null);
+  if (prefsBefore === null) {
+    check('user_category_prefs is on the dev project (20261202000000_flat_categories.sql pushed)', false);
+  } else {
+    await p.getByRole('switch', { name: `Show ${first} in picks` }).click();
+    const hid = await until('user_category_prefs?deleted=eq.false&hidden=eq.true&select=category_id,categories(name)', (rows) => rows.some((row) => row.categories?.name === first));
+    check(`the eye hides ${first} in the dev project, with a toast`, hid.ok, hid.rows);
+    await p.getByRole('switch', { name: `Show ${first} in picks` }).click();
+    const back = await until('user_category_prefs?deleted=eq.false&hidden=eq.true&select=category_id,categories(name)', (rows) => !rows.some((row) => row.categories?.name === first));
+    check(`and again shows ${first}`, back.ok, back.rows);
+  }
+  await p.getByRole('button', { name: 'Done' }).click();
+  check('Done takes the handles away', (await p.locator('.cat-handle').count()) === 0);
 
   // ---------- Merchant names: counts against REST, rename undone, keys ----------
   const live = await rest('transactions?deleted=eq.false&select=merchant');
