@@ -4,6 +4,7 @@ export * from './calendar';
 export * from './capture';
 export * from './chart-range';
 export * from './charts/balance-chart';
+export * from './charts/category-bars';
 export * from './charts/flow-chart';
 export * from './charts/month-charts';
 export * from './charts/ring';

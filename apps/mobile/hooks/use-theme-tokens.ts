@@ -107,6 +107,13 @@ function buildThemeTokens(values: readonly (string | number | undefined)[]) {
     onMoniCardAction: t['on-moni-card-action'],
     moniCardQuiet: t['moni-card-quiet'],
     moniCardPressed: t['moni-card-pressed'],
+    fieldTop: t['field-top'],
+    fieldBottom: t['field-bottom'],
+    onField: t['on-field'],
+    onField2: t['on-field-2'],
+    fieldGrainLight: t['field-grain-light'],
+    fieldGrainDark: t['field-grain-dark'],
+    categoryOther: t['category-other'],
   };
 }
 

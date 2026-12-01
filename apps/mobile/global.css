@@ -112,6 +112,16 @@
       --color-on-ink-meta: #a9a397;
       --color-on-ink-body: #efe8da;
 
+      /* Home's Mint field (tokens.md § Home field and hero): a gradient from the top to the bottom. */
+      --color-field-top: #2a724e;
+      --color-field-bottom: #236444;
+      --color-on-field: #fffdf8;
+      --color-on-field-2: #c4dfcf;
+      --color-field-grain-light: #9dbcad;
+      --color-field-grain-dark: #133624;
+      /* The Other ring, segment and bubble of a folded split. */
+      --color-category-other: #cfc6b5;
+
       /* Moni's chat cards and bubbles: Ink in light, a dark surface in dark, never cream (#146). */
       --color-moni-card: #17181a;
       --color-on-moni-card: #fffdf8;
@@ -212,6 +222,14 @@
       --color-on-mint: #72de97;
       --color-on-ink-meta: #6b655c;
       --color-on-ink-body: #2d2a27;
+
+      --color-field-top: #23553c;
+      --color-field-bottom: #1b4631;
+      --color-on-field: #f6f3ed;
+      --color-on-field-2: #aec4b5;
+      --color-field-grain-light: #9aafa5;
+      --color-field-grain-dark: #10271b;
+      --color-category-other: #8c867b;
 
       --color-moni-card: #1d1b19;
       --color-on-moni-card: #f6f3ed;
