@@ -364,7 +364,7 @@ try {
   check('Month opens Moni\'s list, not the browser\'s', await page.getByRole('listbox', { name: 'Month' }).isVisible());
   await page.getByRole('option', { name: 'December', exact: true }).click();
   await page.getByRole('combobox', { name: /^Year:/ }).click();
-  await page.getByRole('option', { name: String(new Date().getFullYear() - 18), exact: true }).click();
+  await page.getByRole('option', { name: String(new Date().getFullYear() - 17), exact: true }).click();
   await page.getByRole('checkbox').check();
   check('an under-18 birth month shows the age message', await page.getByText('Moni is for people 18 and over, so we can').isVisible());
   check('Create account stays disabled under 18', await page.locator('form button[type="submit"]').isDisabled());
@@ -824,7 +824,7 @@ try {
   const amount = addPane.getByRole('textbox', { name: 'Amount', exact: true });
   check('T opens Type it with the amount in focus', await amount.evaluate((el) => el === document.activeElement).catch(() => false));
   await amount.fill('12.50');
-  await addPane.getByRole('button', { name: /Pick a category/ }).click();
+  await addPane.getByRole('combobox', { name: /^Category: / }).click();
   await addPane.getByRole('option').first().click();
   await addPane.getByLabel('Shop or note').fill('Verify Kopitiam');
   await shot(d, 'add-type-1440');
