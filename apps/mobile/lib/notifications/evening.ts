@@ -48,10 +48,9 @@ export function hasLinkedAlerts(): boolean {
   );
 }
 
-/** The evenings to schedule, from what the store holds now. Safe headless, and reactive in a selector. */
+/** The evenings to schedule, from what the store holds now; reactive in a selector. Headless, use `replanEvenings`. */
 export function plannedEvenings(userId: string | null, now: Date): EveningNotification[] {
   if (!userId) return [];
-  if (!Object.keys(financeProjection$.categoriesById.peek()).length) rehydrateFinanceProjection();
   const preferences = profilePreferences$.get();
   const { rhythm, reminderTime } = habitSettings(preferences);
   const currency = selectMainCurrency(preferences);
@@ -145,6 +144,8 @@ export function syncEveningNotifications(wanted: readonly EveningNotification[])
 
 /** Plans again from the store, after a capture lands with the app in the background. */
 export async function replanEvenings(): Promise<void> {
+  // With the app killed the finance projection has not been built yet.
+  if (!Object.keys(financeProjection$.categoriesById.peek()).length) rehydrateFinanceProjection();
   await syncEveningNotifications(plannedEvenings(await getUserId(), new Date()));
 }
 
