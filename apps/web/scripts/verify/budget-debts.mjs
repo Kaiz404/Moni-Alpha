@@ -419,7 +419,7 @@ export async function verifyBudgetDebts(t) {
     const gone = await until('debt-activities', (rows) => rows.length === activities);
     check('Ctrl Z removes the repayment, on screen and in the dev project', gone.ok && near(ringgit(await d.locator('[data-testid="person-balance"]').textContent()), before), gone.rows.length);
 
-    const writeOffButton = d.locator('aside.side-panel .pane-foot-actions button', { hasText: /^Write off$/ });
+    const writeOffButton = d.locator('aside.side-panel .person-quiet button', { hasText: /^Write off$/ });
     const asks = d.getByRole('alertdialog', { name: /^Write off RM[\d,.]+\?$/ });
     await writeOffButton.click();
     await asks.waitFor({ timeout: 5000 }).catch(() => {});

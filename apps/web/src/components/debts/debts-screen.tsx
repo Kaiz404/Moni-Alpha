@@ -25,6 +25,7 @@ import { useState } from 'react';
 import { Cat } from '@/components/brand';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Check, FilterChip } from '@/components/activity/filters';
+import { PanelField, PhoneField } from '@/components/home/home-field';
 import { Glyph, PersonTile } from '@/components/ledger/glyph';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { SidePanel } from '@/components/ledger/side-panel';
@@ -236,6 +237,7 @@ function DebtsLoaded({ ledger }: { ledger: Ledger }) {
 
   return (
     <Page title="Debts" phone="tab" actions={recordButton || undefined}>
+      {!empty && <PhoneField />}
       <div className="ledger" data-screen="debts">
         <div className="ledger-main">
           {empty ? (
@@ -285,9 +287,19 @@ function DebtsLoaded({ ledger }: { ledger: Ledger }) {
                             <Glyph name="chevron-right" />
                           </span>
                         </button>
-                        {line.debt.direction === 'i_owe' && (
+                        {line.debt.direction === 'i_owe' ? (
                           <button type="button" className="btn btn-ink press" data-only="rail sidebar" onClick={() => startRepay(line)}>
                             Pay
+                          </button>
+                        ) : reminded.has(line.debt.id) ? (
+                          <span className="reminded" data-only="rail sidebar">
+                            <Glyph name="check" size={18} />
+                            Reminded today
+                          </span>
+                        ) : (
+                          <button type="button" className="btn btn-out press coming-remind" data-only="rail sidebar" onClick={() => void remind(line)}>
+                            <Glyph name="send-outline" size={18} />
+                            Remind {line.debt.counterpartyName}
                           </button>
                         )}
                       </div>
@@ -409,7 +421,8 @@ function NetStrip({ data, currency }: { data: DebtsData; currency: string }) {
     </span>
   );
   return (
-    <section className="card net-strip" aria-label="Where you stand">
+    <section className="net-strip" aria-label="Where you stand" data-on-field>
+      <PanelField />
       <div className="net-words">
         <span className="net-label">{netLabel(summary)}</span>
         <span className="num net-amount" data-testid="net-amount">
