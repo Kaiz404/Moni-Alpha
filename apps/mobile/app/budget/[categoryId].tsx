@@ -32,6 +32,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
   lastPaymentBySeries,
   budgetNote,
+  categoryPerDay,
   cumulativeSpend,
   dailySpend,
   merchantKey,
@@ -115,6 +116,17 @@ export default function CategoryBudgetScreen() {
     };
   }, [spend, month, now]);
   const spentMinor = series[series.length - 1] ?? (0 as MinorAmount);
+  const perDayMinor = useMemo(
+    () =>
+      categoryPerDay(data.transactions, {
+        categoryId: params.categoryId,
+        month,
+        today: deviceCalendar.dayKey(now),
+        currency,
+        calendar: deviceCalendar,
+      }).month.perDayMinor,
+    [data.transactions, params.categoryId, month, now, currency],
+  );
   const { merchants, count: merchantCount } = useMemo(
     () => topMerchants(spend, 3),
     [spend],
@@ -448,6 +460,13 @@ export default function CategoryBudgetScreen() {
             endsToday={isCurrent}
             what={`${category.name} spending so far in ${name}`}
           />
+          <Text
+            testID={tid('budget', 'category', 'per-day')}
+            className="text-[13px] leading-[18px] text-ink-2"
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
+            {`${formatMoney(perDayMinor, currency)} a day on average`}
+          </Text>
         </View>
 
         {bills.length ? (

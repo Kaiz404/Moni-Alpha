@@ -343,6 +343,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
               currency={currency}
               isCurrent={money.isCurrent}
               payments={payments}
+              detail={data.categoryDetail(selected.categoryId)}
               toReview={toReview}
               walletNames={data.walletNames}
               calendar={ledger.calendar}
