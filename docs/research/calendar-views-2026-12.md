@@ -111,3 +111,39 @@ Searched (iOS): Apple Fitness history with rings per day; charts with a scrub ca
 - Keep the ring (or fill) as the heuristic; give the exact amount one home: the picked day line under the grid, plus a callout while a finger is held on a day.
 - If amounts sit on the grid, use a compact whole number (441, 1.2k) in Meta at 10 to 11 px, and colour only the days over RM110.
 - Week totals at the row end give exact numbers that compare, without a number in every cell.
+
+## Round 3: a crafted grid for the category fill
+
+The owner dropped every ring variant ("the rings are not working at all") and kept the category fill (SX7-74, 98 to 100): each day fills from the bottom in its categories' colours, full at RM220. This round asked how well-made calendars build their grid (square cells, even gutters, full rows, where the day number and value sit, today and the picked day) and how apps stack categories inside a small mark. The boards are SX7-110 onward and SX7-Calendar3-Sheet (`calendar3.py`).
+
+Searched (iOS): month grids with square cells filled by colour; mood and habit calendars (Daylio, Bearable and Finch); finance spending calendars with an amount per day; a vertical stacked bar per day by category; month pickers with today and a picked day (Fantastical, Amie, Notion Calendar and Apple Calendar); week strips with a week total. Not found as their own screens: Daylio, Bearable, Things, Sunsama, Copilot's calendar, Revolut, Emma, Cron and Fantastical. Finch appears only with a year dot grid.
+
+| App | Screen | What it does | Takeaway for Moni |
+| --- | --- | --- | --- |
+| Numo | [Progress calendar](https://mobbin.com/screens/a124a3b8-0688-4a64-8e39-daedad5e0880?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Every day is the same rounded square with the same gutter; empty days are pale tiles of the same size; one green hue in three steps. | Give every cell, empty or not, the same tile, so the grid reads as a calm block and only the fill changes. |
+| Notion | [Date picker](https://mobbin.com/screens/d7432519-3d48-45cf-8a09-dc046ed8d402?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Six full rows: last month's and next month's days in grey fill the ends; the picked day is a filled rounded square; a range neighbour is a lighter tint. | Show the neighbouring months' days as quiet numbers so no row is ragged. |
+| Bevel | [Strain calendar](https://mobbin.com/screens/c68afd39-4b83-4d19-9cd2-0bd8f269a36d?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Tall capsule cells, the mark on top and the day number at a fixed spot below; future days keep their outline; the picked day is raised white; today's number is in the accent colour. | Fix the number to one spot in every cell; mark today with colour on the number, the pick with the cell itself. |
+| Orbit | [Subscriptions calendar](https://mobbin.com/screens/954dab6c-e3ed-4104-aae0-e5039bd5012f?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Tall equal tiles edge to edge with a 4 px gutter; leading empty days are blank tiles; today is a tinted tile; the month total and upcoming sit above. | Tiles taller than wide fit a fill and a number without crowding. |
+| Clue | [Cycle calendar](https://mobbin.com/screens/2430890b-bddb-4956-ab95-9d12d5178b6d?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A full-bleed grid with hairline gutters; days outside the month are greyed; today is an outlined square; future days are drawn faint. | An outline for today and a solid for the pick keep the two states apart. |
+| Monzo | [Upcoming payments](https://mobbin.com/screens/acb0b2d4-d563-44f7-be73-dc0029ba63ba?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Day numbers at one height; only days with a payment carry a logo and the amount (£11.21); the picked day is an outlined capsule; the month total sits above. | Amounts only where there is something, set small under the mark. |
+| Structured | [Month with energy values](https://mobbin.com/screens/bbb57394-db72-443f-842f-def446e57320?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A value pill under every day. | A number on every day reads as a wall, as the owner said of the heat tiles. |
+| How We Feel | [Month in a card](https://mobbin.com/screens/f283cdf4-5a62-4aa9-a17c-1c5763104dbe?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Round cells with the mark inside and the day number under; future days show an empty cell of the same size. | Mark above, number below, both at fixed heights, is a tidy cell. |
+| Liven | [Mood during the week](https://mobbin.com/screens/11ae0c7b-4470-4704-9a9f-cc91e7350a8e?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | One tall capsule per day, its track grey, the coloured segments stacked inside; a held day raises a callout. | A capsule stack per day is the cleanest stacked mark: full height means full, the track shows the rest. |
+| BitePal | [Macro balance](https://mobbin.com/screens/7cfce97f-b720-4fbf-9a0e-efb04496943a?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Stacked capsules with rounded ends at even widths and gutters; today marked by a caret under its letter. | Clip the stack to one rounded shape; mark today below, not around. |
+| Apple Wallet | [Weekly spending](https://mobbin.com/screens/82a32fee-bf5f-4c39-b4b8-0e002de68d4c?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | One rounded bar per day stacked by category colour; the week total is the big number above; the categories list under. | Category stacks with the exact number outside the chart. |
+| Remote | [Week strip](https://mobbin.com/screens/b0d71abb-d98d-4155-a3ad-9598abee93ab?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A week of days with "Week total: 40h" above and "Day total: 8h" below for the picked day. | A week pager carries the week total and the day total, each in one fixed place. |
+| Future Pro | [Weeks as rows](https://mobbin.com/screens/3c231a93-01d5-4a75-9863-efcb0774fa30?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Each week a row of round days with its count at the right in green. | A week total at the row end, set in the accent colour, stays clear of the days. |
+| Amie | [Month picker](https://mobbin.com/screens/24742adb-6138-4f02-852d-48323c95976f?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Weekday letters in small caps; the picked day a filled circle; today a pale tint with the number in the accent colour. | Two clearly different states: a solid for the pick, a tint for today. |
+
+### What round 3 shows
+
+1. Crafted grids keep every cell the same size and shape, empty and future days included, and set the gutter once (Numo, Orbit, Bevel). The rows stay full with neighbouring months' days in grey (Notion, Clue).
+2. The day number sits at one fixed spot (Bevel, Monzo, How We Feel); the mark never moves it.
+3. The picked day and today look different: a solid or raised cell for the pick, a tint, outline or accent number for today (Amie, Clue, Bevel).
+4. Stacks read best as one rounded shape with a visible track (Liven, BitePal); the exact number sits outside the mark or only on the days that matter (Apple Wallet, Monzo, Remote).
+
+### Implications for the calendar
+
+- Square tiles sized to the card's width with one gutter, six full rows, October and December days as quiet numbers.
+- Day number in a fixed top corner; the fill always grows from the bottom under it, clipped to the tile's radius.
+- The pick is an Ink ring (or Ink tile); today keeps a Deep mint number. The exact amount lives in the picked day line, and at most a compact amount sits on days over RM110.
