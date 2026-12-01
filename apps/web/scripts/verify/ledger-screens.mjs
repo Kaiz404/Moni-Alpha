@@ -1,5 +1,6 @@
 // Home and Activity against the e2e seed: the numbers the screens show are checked against the rows the
 // dev project holds, read here over REST with the e2e user's token, so the oracle shares no code with the app.
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 const MINUS = '−';
@@ -80,8 +81,6 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await h.goto(`${base}/home`);
   await waitLoaded(h, '.home');
   await h.waitForTimeout(800);
-  const spentLabel = (await h.locator('.spent-card [role="img"]').getAttribute('aria-label').catch(() => '')) ?? '';
-  check(`Home's spent chart says ${want.spent}, the seed's spend this month by ${seed.seedDay}`, spentLabel.includes(want.spent), { spentLabel, want: want.spent });
   const firstName = (await h.locator('.recent-card .txn-row .row-title').first().textContent().catch(() => '')) ?? '';
   const firstAmount = (await h.locator('.recent-card .txn-row .txn-amount').first().textContent().catch(() => '')) ?? '';
   check(
@@ -98,76 +97,84 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const usual = h.getByRole('button', { name: /^Approve all \d+ usual$/ });
   check('"Approve all usual" sits at the foot of the review card', await usual.isVisible().catch(() => false));
 
-  // Pace | Daily with P and D, and the tooltip only under the pointer.
-  check('at rest the chart shows no tooltip', (await h.locator('.spent-card .chart-tip').count()) === 0);
-  const plot = h.locator('.spent-card .chart-area');
-  const box = await plot.boundingBox();
-  await h.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.5);
-  const tip = h.locator('.spent-card .chart-tip');
-  await tip.waitFor({ timeout: 2000 }).catch(() => {});
-  const tipText = (await tip.textContent().catch(() => '')) ?? '';
-  check('pointing at the chart shows the day and the total by then', /^\w{3} \d{1,2} \w{3}RM[\d,]+\.\d\d$/.test(tipText), tipText);
-  const tipBox = await tip.boundingBox().catch(() => null);
-  await h.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
-  await h.waitForTimeout(100);
-  const tipBox2 = await tip.boundingBox().catch(() => null);
-  check('the tooltip follows the pointer', tipBox && tipBox2 && tipBox2.x > tipBox.x, { tipBox, tipBox2 });
-  await shot(h, 'home-1440-hover');
-  await h.mouse.move(5, 5);
+  // The rings hero (#171): Today first, This month from the panel's period capsule.
+  const spending = (from, to) =>
+    seed.transactions
+      .filter((row) => row.type === 'expense' && !row.analysis_excluded && !row.debt_activity_id && row.currency === seed.currency)
+      .filter((row) => seed.dayOf(row.transaction_date) >= from && seed.dayOf(row.transaction_date) <= to)
+      .reduce((sum, row) => sum + minorOf(row.amount), 0);
+  const dayBefore = (days) => new Date(Date.parse(`${seed.seedDay}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+  const todayMinor = spending(seed.seedDay, seed.seedDay);
+  const hero = h.locator('.home-hero .spent-hero');
+  const heroLabel = async () => (await hero.getAttribute('aria-label').catch(() => '')) ?? '';
   check(
-    'P and D sit inside Pace and Daily',
-    (await h.getByRole('radio', { name: 'Pace' }).locator('.kbd').textContent()) === 'P' &&
-      (await h.getByRole('radio', { name: 'Daily' }).locator('.kbd').textContent()) === 'D',
+    `the hero says ${money(todayMinor)} spent today, the seed's spending on ${seed.seedDay}`,
+    todayMinor ? (await heroLabel()).startsWith(`${money(todayMinor)} spent today`) : (await heroLabel()) === 'Nothing spent today',
+    await heroLabel(),
   );
-  await h.keyboard.press('d');
-  check('D shows Daily', (await h.getByRole('radio', { name: 'Daily' }).getAttribute('aria-checked')) === 'true');
-  await h.waitForTimeout(400);
-  check('Daily draws one bar a day so far', (await h.locator('.spent-card .bar').count()) === Number(seed.seedDay.slice(8)));
-  await shot(h, 'home-1440-daily');
-  await h.keyboard.press('p');
-  check('P goes back to Pace', (await h.getByRole('radio', { name: 'Pace' }).getAttribute('aria-checked')) === 'true');
+  const arcs = await hero.locator('.ring-arc').count();
+  const legend = await hero.locator('.hero-legend-row').count();
+  check('the hero draws a ring a legend row, four at most', arcs === legend && arcs <= 4 && (todayMinor === 0 || arcs > 0), { arcs, legend });
+  const heroPick = h.locator('.home-hero-head .period-pick');
+  check('the hero opens on Today', ((await heroPick.textContent()) ?? '').trim() === 'Today');
+  await heroPick.click();
+  const heroOptions = await h.getByRole('option').allTextContents();
+  check('the hero offers Today, 7 days, This month, 90 days, 1 year and All time', heroOptions.map((text) => text.trim()).join('|') === 'Today|7 days|This month|90 days|1 year|All time', heroOptions);
+  await shot(h, 'home-1440-hero-menu');
+  await h.getByRole('option', { name: 'This month' }).click();
+  await h.waitForTimeout(300);
+  check(`This month's hero says ${want.spent}, the seed's spend this month by ${seed.seedDay}`, (await heroLabel()).startsWith(`${want.spent} spent this month`), await heroLabel());
+  check('the legend runs high to low', await hero.evaluate((el) => {
+    // Other always comes last, whatever its size.
+    const rows = [...el.querySelectorAll('.hero-legend-row')].filter((row) => row.querySelector('.hero-legend-name').textContent !== 'Other');
+    const amounts = rows.map((row) => Number(row.querySelector('.hero-legend-amount').textContent.replace(/[^\d.]/g, '')));
+    return amounts.every((value, index) => index === 0 || value <= amounts[index - 1]);
+  }));
 
-  // The range under the chart, as on the phone: 7D and 1Y retitle the card and redraw, 1M comes back.
-  const spent = h.locator('.spent-card');
-  const spentTitle = () => spent.locator('[data-spent-title]').textContent();
-  const pickRange = async (label) => {
-    await spent.getByRole('radio', { name: label, exact: true }).click();
-    await h.waitForTimeout(400);
-  };
-  check('the range starts on 1M', (await spent.getByRole('radio', { name: '1M', exact: true }).getAttribute('aria-checked')) === 'true');
-  await pickRange('7D');
-  const weekAgo = new Date(Date.parse(`${seed.seedDay}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
-  const weekMinor = seed.transactions
-    .filter((row) => row.type === 'expense' && !row.analysis_excluded && !row.debt_activity_id && row.currency === seed.currency)
-    .filter((row) => seed.dayOf(row.transaction_date) >= weekAgo && seed.dayOf(row.transaction_date) <= seed.seedDay)
-    .reduce((sum, row) => sum + minorOf(row.amount), 0);
-  check('7D retitles the card "Spent in the last 7 days"', (await spentTitle()) === 'Spent in the last 7 days', await spentTitle());
-  const weekLabel = (await spent.locator('[role="img"]').getAttribute('aria-label')) ?? '';
-  check(`7D's Pace runs to ${money(weekMinor)}, the seed's last 7 days`, weekLabel.includes(money(weekMinor)), weekLabel);
-  check('7D draws its line', (await spent.locator('.spend-line').count()) === 1);
-  check("what's left belongs to 1M and hides on 7D", (await spent.locator('.spent-line').isVisible()) === false || (await spent.locator('.spent-line[data-off]').count()) === 1);
-  await h.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await tip.waitFor({ timeout: 2000 }).catch(() => {});
-  check('7D shows a tooltip under the pointer', /^\w{3} \d{1,2} \w{3}RM[\d,]+\.\d\d$/.test((await tip.textContent().catch(() => '')) ?? ''));
-  await h.mouse.move(5, 5);
-  await h.keyboard.press('d');
+  // Spent by category (#172): 7 days by day, nothing picked, a click picks a bar, Esc and the x go back.
+  const bars = h.locator('.bars-card');
+  const barsHead = async () => ({
+    name: ((await bars.locator('.bars-head-name').textContent()) ?? '').trim(),
+    total: ((await bars.locator('.bars-head .num').textContent()) ?? '').trim(),
+  });
+  const weekMinor = spending(dayBefore(6), seed.seedDay);
+  check('Spent by category opens on 7 days with seven bars and nothing picked', (await bars.locator('.bars-hit').count()) === 7 && (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0);
+  const weekHead = await barsHead();
+  check(`its breakdown heads Last 7 days at ${money(weekMinor)}, the seed's last 7 days`, weekHead.name === 'Last 7 days' && weekHead.total === money(weekMinor), weekHead);
+  const rowsAddUp = await bars.evaluate((el) => {
+    const cents = (text) => Math.round(Number(text.replace(/[^\d.]/g, '')) * 100);
+    const rows = [...el.querySelectorAll('.bars-row-amount')].reduce((sum, cell) => sum + cents(cell.textContent), 0);
+    return { rows, head: cents(el.querySelector('.bars-head .num').textContent), count: el.querySelectorAll('.bars-row').length };
+  });
+  check('the breakdown rows add up to its total, six rows at most', rowsAddUp.rows === rowsAddUp.head && rowsAddUp.count <= 6, rowsAddUp);
+  await bars.locator('.bars-hit').last().click();
+  await h.waitForTimeout(300);
+  const todayHead = await barsHead();
+  check(`a click on Today picks it: its head and ${money(todayMinor)}, the pill under it`, todayHead.name.startsWith('Today') && todayHead.total === money(todayMinor) && (await bars.locator('.bars-pill').count()) === 1, todayHead);
+  check('the other bars fade', (await bars.locator('.bars-svg[data-picked] .bars-bar:not([data-picked])').first().evaluate((el) => getComputedStyle(el).opacity)) === '0.28');
+  await shot(h, 'home-1440-bars-picked');
+  await h.keyboard.press('ArrowLeft');
+  await h.waitForTimeout(200);
+  const yesterday = await barsHead();
+  check(`← picks the day before: ${money(spending(dayBefore(1), dayBefore(1)))}`, (await bars.locator('.bars-hit').nth(5).getAttribute('aria-pressed')) === 'true' && yesterday.total === money(spending(dayBefore(1), dayBefore(1))), yesterday);
+  await h.keyboard.press('Escape');
+  await h.waitForTimeout(200);
+  check('Esc goes back to the whole 7 days', (await barsHead()).name === 'Last 7 days' && (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0);
+  await bars.locator('.bars-hit').nth(3).click();
+  await bars.locator('.bars-hit').nth(3).click();
+  check('a second click on the picked bar goes back too', (await barsHead()).name === 'Last 7 days');
+  await bars.locator('.bars-hit').nth(3).click();
+  await bars.getByRole('button', { name: 'Back to Last 7 days' }).click();
+  check('so does the x', (await barsHead()).name === 'Last 7 days');
+  await bars.locator('.bars-hit').nth(3).click();
+  await bars.locator('.period-pick').click();
+  await h.getByRole('option', { name: '1 year' }).click();
   await h.waitForTimeout(400);
-  check('7D Daily draws seven bars', (await spent.locator('.bar').count()) === 7);
-  await shot(h, 'home-1440-7d-daily');
-  await pickRange('1Y');
-  check('1Y retitles the card "Spent in the last year"', (await spentTitle()) === 'Spent in the last year', await spentTitle());
-  check('1Y Daily draws a bar a month', (await spent.locator('.bar').count()) === 13, await spent.locator('.bar').count());
-  await h.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5);
-  await tip.waitFor({ timeout: 2000 }).catch(() => {});
-  const yearTip = (await tip.textContent().catch(() => '')) ?? '';
-  check("1Y's tooltip names the month", /^\w{3} \d{4}RM[\d,]+\.\d\d$/.test(yearTip), yearTip);
-  await h.mouse.move(5, 5);
-  await h.keyboard.press('p');
-  await h.waitForTimeout(400);
-  check('1Y Pace draws its line', (await spent.locator('.spend-line').count()) === 1);
-  await shot(h, 'home-1440-1y');
-  await pickRange('1M');
-  check('1M puts the month back in the title', (await spentTitle()) === `Spent in ${new Date(`${seed.seedDay}T00:00:00Z`).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}`, await spentTitle());
+  const yearHead = await barsHead();
+  check('1 year draws twelve months, drops the pick and heads Last 12 months', (await bars.locator('.bars-hit').count()) === 12 && (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0 && yearHead.name === 'Last 12 months', yearHead);
+  await shot(h, 'home-1440-bars-1y');
+  await bars.locator('.period-pick').click();
+  await h.getByRole('option', { name: '7 days' }).click();
 
   // Customise: hide a card, swap two, Esc ends it; Reset puts everything back.
   await h.getByRole('button', { name: 'Customise Home' }).click();
@@ -213,6 +220,15 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
         const wide = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
         check(`${path} at ${size.width} ${theme} with the seed: no sideways scroll`, wide);
         await shot(p, `${path.slice(1)}-seed-${size.width}-${theme}`);
+        if (path === '/home') await p.screenshot({ path: join(OUT, `home-seed-${size.width}-full-${theme}.png`), fullPage: true });
+        if (path === '/home' && size.width === 390) {
+          // SX7-31 and SX7-56: a picked bar fades the rest (dark: one neutral).
+          const card = p.locator('.bars-card');
+          await card.scrollIntoViewIfNeeded();
+          await card.locator('.bars-hit').nth(2).click();
+          await p.waitForTimeout(300);
+          await card.screenshot({ path: join(OUT, `home-bars-picked-390-${theme}.png`) });
+        }
       }
       await ctx.close();
     }
@@ -220,6 +236,9 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await pair('home-seed-1440', 'r2/W2-Home.png', join(OUT, 'home-seed-1440-light.png'));
   await pair('home-seed-1024', await boardBand('r3/W2-Responsive.png', 'responsive-home-desktop', 1450, 900), join(OUT, 'home-seed-1024-light.png'));
   await pair('home-seed-390', await boardBand('r3/W2-Responsive.png', 'responsive-home-phone', 1950, 900), join(OUT, 'home-seed-390-light.png'));
+  const surface = join(homedir(), '.local/share/moni-canvas/surface-r7/renders');
+  await pair('home-field-390', join(surface, 'SX7-20.png'), join(OUT, 'home-seed-390-light.png'));
+  await pair('home-scroll-390', join(surface, 'SX7-21.png'), join(OUT, 'home-seed-390-full-light.png'));
   await pair('activity-seed-1440', 'r2/W2-Activity.png', join(OUT, 'activity-seed-1440-light.png'));
   await pair('activity-seed-820-390', await boardBand('r3/W2-Responsive.png', 'responsive-activity', 3340, 720), join(OUT, 'activity-seed-390-light.png'));
 
