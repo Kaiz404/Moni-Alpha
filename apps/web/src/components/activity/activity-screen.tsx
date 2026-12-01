@@ -1,8 +1,11 @@
 'use client';
 
 import {
+  countsAsIncome,
+  countsAsSpending,
   dayHeading,
   firstDayOf,
+  flowSeries,
   formatMoney,
   paymentBill,
   planTransactionEdit,
@@ -55,7 +58,7 @@ import { COLUMN_SPANS, parseColumnWidths, type ColumnWidths, type ResizableColum
 import { BillForm } from './bill-form';
 import { ConfirmDelete } from './confirm-delete';
 import { DetailPane } from './detail-pane';
-import { FilterBar } from './filters';
+import { ALL_TIME_FROM, DatesChip, FilterBar } from './filters';
 import { RunningCard } from './running-card';
 import './activity.css';
 
@@ -166,6 +169,21 @@ export function ActivityScreen() {
   const savedView = views.find((view) => view.id === query.saved);
   const base: ActivityFilters = savedView?.filters ?? NO_FILTERS;
   const all = useMemo(() => selectActivity(items, query, range) as Shown[], [items, query, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A picked range turns the chart to it, drawn from the rows the list shows.
+  const picked = query.from !== null || query.to !== null;
+  const series = useMemo(
+    () =>
+      picked
+        ? flowSeries({
+            transactions: all.flatMap((item) => ledger.projection.transactionsById[item.id] ?? []),
+            range: query.from === ALL_TIME_FROM ? null : { from: query.from ?? range.from, to: query.to ?? range.to },
+            now: ledger.now,
+            currency: ledger.currency,
+            calendar: ledger.calendar,
+          })
+        : null,
+    [all, picked, query.from, query.to, ledger.projection, ledger.now, ledger.currency, ledger.calendar], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const page = pageOf(all, query.page);
   const open = openId ? ledger.projection.transactionsById[openId] : undefined;
   const openIndex = all.findIndex((item) => item.id === openId);
@@ -296,8 +314,14 @@ export function ActivityScreen() {
     check: selectActivity(items, { ...query, ...NO_FILTERS, saved: 'check' }, range).length,
     auto: selectActivity(items, { ...query, ...NO_FILTERS, saved: 'auto' }, range).length,
   };
-  const spent = all.filter((item) => item.kind === 'expense').reduce((sum, item) => sum + item.amountMinor, 0);
-  const moneyIn = all.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amountMinor, 0);
+  // Counted as Budget and the chart count them: a balance fix or debt cash is listed but not spent or money in.
+  const counted = (rule: (transaction: FinanceTransaction) => boolean) =>
+    all.reduce((sum, item) => {
+      const transaction = ledger.projection.transactionsById[item.id];
+      return transaction && rule(transaction) ? sum + item.amountMinor : sum;
+    }, 0);
+  const spent = counted(countsAsSpending);
+  const moneyIn = counted(countsAsIncome);
   const totals = [spent ? `Spent ${formatMoney(spent, ledger.currency)}` : '', moneyIn ? `Money in +${formatMoney(moneyIn, ledger.currency)}` : ''].filter(Boolean).join(', ');
   const pageIds = page.rows.map((item) => item.id);
   const ticked = pageIds.filter((id) => selected.has(id)).length;
@@ -562,10 +586,23 @@ export function ActivityScreen() {
             </Floating>
           )}
         </div>
-        <RunningCard ledger={ledger} />
+        <RunningCard
+          ledger={ledger}
+          series={series}
+          dates={
+            <DatesChip
+              ledger={ledger}
+              filters={filtersOf(query)}
+              base={base}
+              range={range}
+              shown={series && query.from === ALL_TIME_FROM ? series.range : undefined}
+              onChange={setFilters}
+            />
+          }
+        />
         <div className="activity-body">
           <div data-only="sidebar rail rail-one-column">
-            <FilterBar ledger={ledger} filters={filtersOf(query)} base={base} range={range} onChange={setFilters} />
+            <FilterBar ledger={ledger} filters={filtersOf(query)} base={base} onChange={setFilters} />
           </div>
           <section ref={listCard} aria-label="Transactions" className="card activity-list-card">
             {!ledger.loaded ? (

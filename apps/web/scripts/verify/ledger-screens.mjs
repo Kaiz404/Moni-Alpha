@@ -190,7 +190,7 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const total = (await a.locator('.running-total').textContent().catch(() => '')) ?? '';
   check(`Activity's chart leads with ${want.spent} spent this month`, total === want.spent, { total, want: want.spent });
   const plotText = (await a.locator('.running-card').evaluate((el) => el.querySelector('.running-plot')?.textContent ?? '')) ?? '';
-  const side = (await a.locator('.running-side').textContent().catch(() => '')) ?? '';
+  const side = (await a.locator('.running-in').textContent().catch(() => '')) ?? '';
   check("Activity's chart has no legend and no month's total on its lines at rest", /^Money in \+\S+$/.test(side) && !/\.\d\d/.test(plotText), { side, plotText });
   const range = (await a.locator('.activity-foot .meta').textContent().catch(() => '')) ?? '';
   const rows = await a.locator('.activity-table [role="row"][data-row-id]').count();
@@ -427,6 +427,86 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await a.waitForURL(/from=\d{4}-\d{2}-03/).catch(() => {});
   const picked = new URL(a.url()).searchParams;
   check('two clicks on the calendar set From and To in either order', /-03$/.test(picked.get('from') ?? '') && /-10$/.test(picked.get('to') ?? ''), a.url());
+
+  // The chart follows the picked range: its title, its total against the rows over REST and the list's foot, its bars.
+  const spentBetween = (from, to) =>
+    money(
+      seed.transactions
+        .filter((row) => {
+          const day = seed.dayOf(row.transaction_date);
+          return row.type === 'expense' && !row.analysis_excluded && !row.debt_activity_id && row.currency === seed.currency && day >= from && day <= to;
+        })
+        .reduce((sum, row) => sum + minorOf(row.amount), 0),
+    );
+  const chartReads = async () => {
+    await a.waitForTimeout(400);
+    return {
+      title: ((await a.locator('.running-card .running-titles .caps').textContent().catch(() => '')) ?? '').trim(),
+      total: ((await a.locator('.running-card .running-total').textContent().catch(() => '')) ?? '').trim(),
+      foot: ((await a.locator('.activity-foot .foot-totals').textContent().catch(() => '')) ?? '').trim(),
+      bars: await a.locator('.running-plot rect.bar').count(),
+      columns: await a.locator('.running-plot g.grow').count(),
+      lines: await a.locator('.running-plot .spend-line').count(),
+      chip: ((await a.locator('.running-card .filter-chip').textContent().catch(() => '')) ?? '').trim(),
+    };
+  };
+  const customRange = { from: picked.get('from') ?? '', to: picked.get('to') ?? '' };
+  const custom = await chartReads();
+  check(
+    `a custom range redraws the chart with that range: ${custom.title}, ${spentBetween(customRange.from, customRange.to)} spent as the list's foot says`,
+    /^3 \w+ to 10 \w+$/.test(custom.title) &&
+      custom.total === spentBetween(customRange.from, customRange.to) &&
+      custom.foot.includes(`Spent ${custom.total}`) &&
+      custom.bars > 0 &&
+      custom.lines === 0 &&
+      /^Dates\s*3–10 \w+$/.test(custom.chip),
+    custom,
+  );
+  await a.locator('.running-card .filter-chip').filter({ hasText: 'Dates' }).click();
+  await dates.getByRole('option', { name: 'Last 3 months' }).click();
+  await a.waitForURL((url) => url.searchParams.get('from') !== customRange.from).catch(() => {});
+  const threeRange = { from: new URL(a.url()).searchParams.get('from') ?? '', to: new URL(a.url()).searchParams.get('to') ?? '' };
+  const three = await chartReads();
+  check(
+    `Last 3 months from the chart's Dates chip redraws it: ${three.title}, ${spentBetween(threeRange.from, threeRange.to)} spent as the list's foot says, in weekly bars`,
+    three.title === 'Last 3 months' &&
+      three.total === spentBetween(threeRange.from, threeRange.to) &&
+      three.foot.includes(`Spent ${three.total}`) &&
+      three.columns >= 13 &&
+      three.columns <= 14,
+    { ...three, threeRange },
+  );
+  const plotBox = await a.locator('.running-plot .chart-area').boundingBox();
+  await a.mouse.move(plotBox.x + plotBox.width * 0.6, plotBox.y + plotBox.height * 0.6);
+  const rangeTip = a.locator('.running-plot .chart-tip');
+  const rangeTipText = ((await rangeTip.textContent().catch(() => '')) ?? '').trim();
+  check("pointing at a week shows its dates, Spent and Money in in the callout, and nothing shows at rest", /Spent RM[\d,.]+Money in RM[\d,.]+$/.test(rangeTipText), rangeTipText);
+  await settle(a);
+  await shot(a, 'activity-1440-range-hover');
+  await a.mouse.move(2, 2);
+  check('the callout goes when the pointer leaves', (await rangeTip.count()) === 0);
+  await a.locator('.running-card .filter-chip').filter({ hasText: 'Dates' }).click();
+  await dates.getByRole('option', { name: 'This month' }).click();
+  await a.waitForURL((url) => !url.searchParams.has('from')).catch(() => {});
+  const back = await chartReads();
+  check("This month puts back the running chart against last month", /^Spent in \w+ so far$/.test(back.title) && back.total === want.spent && back.lines === 1 && back.bars === 0, back);
+  for (const theme of ['light', 'dark']) {
+    for (const size of [
+      { width: 1440, height: 900 },
+      { width: 390, height: 844 },
+    ]) {
+      const ctx = await pinned({ viewport: size, colorScheme: theme });
+      await ctx.addInitScript((t) => localStorage.setItem('moni-theme', t), theme);
+      const r = await ctx.newPage();
+      await r.goto(`${base}/activity?from=${threeRange.from}&to=${threeRange.to}`);
+      await waitLoaded(r, '.activity');
+      await r.waitForTimeout(600);
+      check(`/activity with Last 3 months at ${size.width} ${theme}: the chart and its Dates chip show, no sideways scroll`, (await r.locator('.running-card[data-range] .filter-chip').isVisible()) && (await r.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
+      await settle(r);
+      await shot(r, `activity-range-${size.width}-${theme}`);
+      await ctx.close();
+    }
+  }
   const titles = (await a.locator('.activity-table [role="row"][data-row-id] .td-title').allTextContents()).map((title) => title.trim());
   const lone = titles.find((title) => titles.filter((other) => other.includes(title)).length === 1) ?? titles[0];
   await a.goto(`${base}/activity?q=${encodeURIComponent(lone)}`);

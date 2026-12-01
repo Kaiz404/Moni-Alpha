@@ -68,12 +68,15 @@ export function useHoverDay<D extends { x: number }>(days: readonly D[]) {
   return [day, handlers] as const;
 }
 
-export function Callout({ x, width, date, value }: { x: number; width: number; date: string; value: string }) {
-  const left = Math.max(0, Math.min(width - 112, x - 56));
+/** `second` adds a line under the value, as Activity's Spent and Money in bars read; the callout widens for it. */
+export function Callout({ x, width, date, value, second }: { x: number; width: number; date: string; value: string; second?: string }) {
+  const tip = second === undefined ? 112 : 168;
+  const left = Math.max(0, Math.min(width - tip, x - tip / 2));
   return (
-    <span className="chart-tip" role="status" style={{ left }}>
+    <span className="chart-tip" role="status" data-lines={second === undefined ? undefined : 2} style={{ left }}>
       <span className="chart-tip-date">{date}</span>
       <span className="num chart-tip-value">{value}</span>
+      {second !== undefined && <span className="num chart-tip-value">{second}</span>}
     </span>
   );
 }

@@ -971,7 +971,12 @@ html[data-layout='phone'] .running-card {
   padding: 14px 18px;
 }
 
-html[data-layout='phone'] .running-side {
+html[data-layout='phone'] .running-card:not([data-range]) .running-in {
+  display: none;
+}
+
+/* The chart's Dates chip says only the days on the phone layout, so the title keeps one line. */
+html[data-layout='phone'] .running-card .filter-label {
   display: none;
 }
 
