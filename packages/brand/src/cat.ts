@@ -196,8 +196,8 @@ function innerEar(droop: number, k = 0.46, lift = 0.34, r = 5) {
 }
 
 /** The left-side part, already posed, and its mirror. */
-function pair(s: string) {
-  return `${s}<g transform="translate(240 0) scale(-1 1)">${s}</g>`;
+function pair(s: string): readonly [string, string] {
+  return [s, `<g transform="translate(240 0) scale(-1 1)">${s}</g>`];
 }
 
 function coin(cx: number, cy: number, r: number) {
@@ -207,9 +207,19 @@ function coin(cx: number, cy: number, r: number) {
   );
 }
 
-function paw(cx: number, cy: number, body: string, cut: string, rot: number) {
+/**
+ * `paint-order` keys the paw in one ellipse; `under` draws the keyline as its own ellipse beneath the
+ * fill, for renderers that ignore paint-order (react-native-svg). Both look the same.
+ */
+type Keyline = 'paint-order' | 'under';
+
+function paw(cx: number, cy: number, body: string, cut: string, rot: number, keyline: Keyline) {
   const t = rot ? ` transform="rotate(${rot} ${f(cx)} ${f(cy)})"` : '';
-  return `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${PAW.rx}" ry="${PAW.ry}" fill="${body}" stroke="${cut}" stroke-width="${PAW_KEY}" paint-order="stroke"${t}></ellipse>`;
+  const at = `cx="${f(cx)}" cy="${f(cy)}" rx="${PAW.rx}" ry="${PAW.ry}"`;
+  if (keyline === 'under') {
+    return `<ellipse ${at} fill="${cut}" stroke="${cut}" stroke-width="${PAW_KEY}"${t}></ellipse><ellipse ${at} fill="${body}"${t}></ellipse>`;
+  }
+  return `<ellipse ${at} fill="${body}" stroke="${cut}" stroke-width="${PAW_KEY}" paint-order="stroke"${t}></ellipse>`;
 }
 
 // ---------------------------------------------------------------- moods
@@ -393,6 +403,42 @@ function slot(fill: string) {
   return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${py(h / 2)}" fill="${fill}"></rect>`;
 }
 
+/**
+ * The cat's parts on the 240 grid, bottom to top, before the mood's whole-body transform. Each side's
+ * ear and inner ear, the eyes, the coin and each paw are separate so a rig can move them; `figure`
+ * draws them in this order.
+ */
+export type CatParts = {
+  readonly ears: readonly [string, string];
+  readonly body: string;
+  readonly innerEars: readonly [string, string];
+  readonly slot: string;
+  /** Empty when the coin hides them. */
+  readonly eyes: string;
+  readonly coin: string;
+  readonly paws: readonly string[];
+};
+
+function parts(
+  m: MoodSpec,
+  g: Ground,
+  cx: number,
+  cy: number,
+  r: number,
+  paws: readonly Triple[],
+  keyline: Keyline,
+): CatParts {
+  return {
+    ears: pair(`<path d="${earPath(m.ear)}" fill="${g.body}"></path>`),
+    body: `<path d="${BODY}" fill="${g.body}"></path>`,
+    innerEars: pair(`<path d="${innerEar(m.ear)}" fill="${PEACH}"></path>`),
+    slot: slot(g.cut),
+    eyes: m.e ? eyes(m.e, g.eye, m.ex, m.ey) : '',
+    coin: coin(cx, cy, r),
+    paws: paws.map(([px, py, pr]) => paw(px, py, g.body, g.cut, pr, keyline)),
+  };
+}
+
 /** The cat as an SVG `<g>` on the 240 grid, with no tile. */
 export function figure(
   mood: Mood = 'neutral',
@@ -402,14 +448,59 @@ export function figure(
   const g = typeof ground === 'string' ? GROUNDS[ground] : ground;
   const m = MOOD_SPEC[mood];
   const { cx, cy, r, paws, transform } = posed(m, fit, lift);
-  let s = pair(`<path d="${earPath(m.ear)}" fill="${g.body}"></path>`);
-  s += `<path d="${BODY}" fill="${g.body}"></path>`;
-  s += pair(`<path d="${innerEar(m.ear)}" fill="${PEACH}"></path>`);
-  s += slot(g.cut);
-  if (m.e) s += eyes(m.e, g.eye, m.ex, m.ey);
-  s += coin(cx, cy, r);
-  s += paws.map(([px, py, pr]) => paw(px, py, g.body, g.cut, pr)).join('');
+  const p = parts(m, g, cx, cy, r, paws, 'paint-order');
+  const s = [...p.ears, p.body, ...p.innerEars, p.slot, p.eyes, p.coin, ...p.paws].join('');
   return `<g transform="${transform}">${s}</g>`;
+}
+
+// ---------------------------------------------------------------- rig
+// The untiled mascot taken apart for animation: its parts, where each one sits, and the pose that
+// moves them all. A rig draws each part in its own layer on the 240 grid, applies the pose to every
+// layer about the base centre, and moves a part about its own anchor.
+
+/** The base centre every pose turns and squashes about. */
+export const BASE: Point = [120, 198];
+
+/** Eye kinds that open and shut; closed eyes stay shut and hidden eyes have nothing to blink. */
+const BLINKS: ReadonlySet<EyeKind> = new Set(['pill', 'look', 'arc', 'round', 'worried']);
+
+export type CatRig = {
+  readonly parts: CatParts;
+  /** The whole-body pose about BASE: degrees, squash, and lift. */
+  readonly rot: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly dy: number;
+  readonly ear: number;
+  readonly coin: Triple;
+  /** cx, cy, rot of the left and right paw. */
+  readonly paws: readonly Triple[];
+  /** The point between the eyes, or null when the coin hides them. */
+  readonly eyes: Point | null;
+  readonly blinks: boolean;
+  /** The square crop the in-app cat uses for this mood (MONO_VB). */
+  readonly crop: readonly [number, number, number, number];
+};
+
+/** The untiled mascot as parts and anchors, at fit 1 as the in-app cat draws it. */
+export function catRig(mood: Mood = 'neutral', ground: GroundName | Ground = 'none'): CatRig {
+  const g = typeof ground === 'string' ? GROUNDS[ground] : ground;
+  const m = MOOD_SPEC[mood];
+  const { cx, cy, r, paws } = posed(m, 1, 0);
+  return {
+    parts: parts(m, g, cx, cy, r, paws, 'under'),
+    rot: m.rot,
+    // As figure prints them, to one decimal, so the rig at rest draws the locked art.
+    sx: Number(f(m.sx)),
+    sy: Number(f(m.sy)),
+    dy: m.dy,
+    ear: m.ear,
+    coin: [cx, cy, r],
+    paws,
+    eyes: m.e ? [(EYE_L + EYE_R) / 2 + m.ex, EYE_Y + m.ey] : null,
+    blinks: m.e != null && BLINKS.has(m.e),
+    crop: MONO_VB[mood === 'celebrate' || mood === 'surprised' ? 'tall' : 'std'],
+  };
 }
 
 const label = (text?: string) => (text ? `role="img" aria-label="${text}"` : 'aria-hidden="true"');
@@ -438,12 +529,50 @@ export function catSvg(
       `<rect width="240" height="240" rx="${f(240 * TILE_RADIUS)}" fill="${g.tile || DEEP}"></rect>${figure(mood, ground)}</svg>`
     );
   }
-  // Room for drooped ears; ears, body and coin at fit 1.
-  const vb = mood === 'celebrate' || mood === 'surprised' ? [24, 10, 192, 198] : [24, 22, 192, 186];
-  const w = (size * vb[2]!) / vb[3]!;
+  const vb = pageCrop(mood);
+  const w = (size * vb[2]) / vb[3];
   return (
     `<svg width="${f(w)}" height="${size}" viewBox="${vb.join(' ')}" ${label(text)} data-id="${idPrefix}" style="display: block; flex: none; overflow: visible">` +
     `${figure(mood, ground, { fit: 1.0, lift: 0 })}</svg>`
+  );
+}
+
+/** The untiled cat's crop on a page: room for drooped ears; ears, body and coin at fit 1. */
+function pageCrop(mood: Mood) {
+  return mood === 'celebrate' || mood === 'surprised'
+    ? ([24, 10, 192, 198] as const)
+    : ([24, 22, 192, 186] as const);
+}
+
+/** `inner` in a group that a CSS transform with origin 0 0 scales or turns about `at`. */
+function about(at: Point, cls: string, inner: string) {
+  return `<g transform="translate(${f(at[0])} ${f(at[1])})"><g class="${cls}"><g transform="translate(${f(-at[0])} ${f(-at[1])})">${inner}</g></g></g>`;
+}
+
+export type CatLiveSvgOptions = {
+  readonly size?: number;
+  readonly ground?: 'none' | 'dark';
+  readonly label?: string;
+};
+
+/**
+ * The untiled cat as `catSvg` draws it, with its parts in classed groups for CSS motion, each set to
+ * move with transform-origin 0 0: `moni-cat-hop` holds the whole cat, `moni-cat-breathe` scales about
+ * the base centre, and `moni-cat-blink` scales the eyes about their centre (only for eyes that blink).
+ */
+export function catLiveSvg(
+  mood: Mood = 'neutral',
+  { size = 180, ground = 'none', label: text }: CatLiveSvgOptions = {},
+) {
+  const rig = catRig(mood, ground);
+  const p = rig.parts;
+  const eyes = rig.eyes && rig.blinks ? about(rig.eyes, 'moni-cat-blink', p.eyes) : p.eyes;
+  const body = [...p.ears, p.body, ...p.innerEars, p.slot, eyes, p.coin, ...p.paws].join('');
+  const vb = pageCrop(mood);
+  const w = (size * vb[2]) / vb[3];
+  return (
+    `<svg width="${f(w)}" height="${size}" viewBox="${vb.join(' ')}" ${label(text)} class="moni-cat" style="display: block; flex: none; overflow: visible">` +
+    `<g class="moni-cat-hop">${about(BASE, 'moni-cat-breathe', `<g transform="${posed(MOOD_SPEC[mood], 1, 0).transform}">${body}</g>`)}</g></svg>`
   );
 }
 
