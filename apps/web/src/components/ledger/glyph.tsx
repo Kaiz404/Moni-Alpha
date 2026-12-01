@@ -15,7 +15,7 @@ export function Glyph({ name, size = 20, className }: { name: string | null | un
 
 /**
  * A category bubble: the category's colour solid with an Ink glyph (tokens.md Lists and rows). No colour
- * is a transfer's Sand bubble; `dashed` is a capture still to review.
+ * is a transfer's Sand bubble; `dashed` is a capture still to review, its dashed ring in the category's colour.
  */
 export function Bubble({
   icon,
@@ -33,7 +33,7 @@ export function Bubble({
   label?: string;
 }) {
   const style: CSSProperties = { width: size, height: size };
-  if (!dashed && color) style.background = legacyColor(color);
+  if (color) style[dashed ? 'borderColor' : 'background'] = legacyColor(color);
   return (
     <span className="bubble" data-dashed={dashed || undefined} data-plain={!color || undefined} style={style} aria-label={label} role={label ? 'img' : undefined}>
       <Glyph name={icon} size={glyph} />

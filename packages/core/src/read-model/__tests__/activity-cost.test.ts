@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
 import { filterActivity, groupActivityDays, withinRange } from '../activity-filter';
-import { flowSeries } from '../flow-series';
 import type { FinanceTransaction } from '../types';
 import { createCalendar } from '../../calendar';
 
@@ -51,7 +50,6 @@ const filter = {
   kind: 'all' as const,
   categoryNames,
 };
-const now = new Date('2026-10-14T12:00:00+08:00');
 const range = { from: '2025-01-01', to: '2025-12-31' };
 
 function median(work: () => unknown): number {
@@ -72,7 +70,6 @@ describe('Activity over 10,000 rows', () => {
       search: median(() => filterActivity(rows, { ...filter, query: 'number 9999' })),
       amountSearch: median(() => filterActivity(rows, { ...filter, query: '18.90' })),
       range: median(() => withinRange(sorted, range, KL)),
-      chart: median(() => flowSeries({ transactions: sorted, range, now, currency: MYR, calendar: KL })),
       dayTotals: median(() => groupActivityDays(sorted, KL)),
     };
     if (process.env.MEASURE) process.stdout.write(`${JSON.stringify(costs)}\n`);

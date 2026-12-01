@@ -6,7 +6,6 @@ import { ScrollView, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { FilterRow } from '@/components/activity/filter-row';
-import { FlowCard } from '@/components/activity/flow-card';
 import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { ReviewStrip } from '@/components/activity/review-strip';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
@@ -34,8 +33,8 @@ import {
   withinRange,
   type ActivityKind,
   type ActivityRange,
-  flowSeries,
   merchantName,
+  rangeLabel,
   type FinanceTransaction,
   formatMoney,
 } from '@repo/core';
@@ -68,7 +67,6 @@ export default function ActivityScreen() {
   const searched = useDeferredValue(query);
   const listTop = useRef(0);
   const now = new Date();
-  const today = deviceCalendar.dayKey(now);
 
   const lookups = useMemo<RowLookups>(
     () => ({
@@ -123,16 +121,6 @@ export default function ActivityScreen() {
     [named, searched, shownWalletIds, currency, kind, categories],
   );
   const listed = useMemo(() => withinRange(matching, range, deviceCalendar), [matching, range]);
-  const series = useMemo(
-    () => flowSeries({
-        transactions: matching,
-        range,
-        now: deviceCalendar.startOfDay(today),
-        currency,
-        calendar: deviceCalendar,
-      }),
-    [matching, range, today, currency],
-  );
   const [page, setPage] = usePageNumber(
     JSON.stringify([searched, shownWalletIds, kind, range, currency]),
   );
@@ -238,7 +226,7 @@ export default function ActivityScreen() {
         ) : (
           <>
             <FilterRow
-              rangeLabel={series.label}
+              rangeLabel={range ? rangeLabel(range, now, deviceCalendar) : 'All time'}
               rangeActive={range !== null}
               onRange={() => void pickRange()}
               onClearRange={() => setRange(null)}
@@ -248,11 +236,6 @@ export default function ActivityScreen() {
               walletLabel={walletLabel}
               walletActive={shownWalletIds.length > 0}
               onWallet={() => void pickWallet()}
-            />
-            <FlowCard
-              series={series}
-              currency={currency}
-              now={now}
             />
             <View
               className="gap-3.5"

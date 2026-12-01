@@ -252,21 +252,20 @@ describe('Activity search', () => {
 });
 
 describe('Activity dates', () => {
-  it('opens on all time for the chart and the list alike', () => {
+  it('opens on all time, as a list with no chart', () => {
     render(<ActivityScreen />);
+    expect(screen.queryByTestId('activity.chart')).toBeNull();
     expect(capsule()).toHaveTextContent('All time');
     expect(screen.queryByText('List shows all time')).toBeNull();
     expect(screen.queryByTestId('activity.range.clear')).toBeNull();
     expect(screen.getByTestId('activity.pager.page')).toHaveTextContent('Page 1 of 3');
   });
 
-  it('narrows the totals, the chart and the list to the dates picked', async () => {
+  it('narrows the list to the dates picked', async () => {
     render(<ActivityScreen />);
     fireEvent.press(capsule());
     await settleSheet({ range: { from: '2026-10-01', to: '2026-10-14' } });
-    expect(screen.getByText('RM140.00')).toBeTruthy();
-    expect(screen.getByTestId('activity.chart.2026-10-01')).toBeTruthy();
-    expect(screen.queryByTestId('activity.chart.2026-09')).toBeNull();
+    expect(shown('r1')).toBe(true);
     expect(shown('r15')).toBe(false);
   });
 
@@ -291,59 +290,5 @@ describe('Activity dates', () => {
     fireEvent.press(capsule());
     await settleSheet(null);
     expect(capsule()).toHaveTextContent('All time');
-  });
-
-});
-
-describe('Activity chart', () => {
-  it('totals the drawn period as Budget counts, leaving transfers out', () => {
-    render(<ActivityScreen />);
-    expect(screen.getByText('RM450.00')).toBeTruthy();
-    expect(screen.getByText('RM4,200.00')).toBeTruthy();
-  });
-
-  it('follows the search, so the totals add up to what is listed', () => {
-    render(<ActivityScreen />);
-    fireEvent.changeText(screen.getByTestId('activity.search'), 'salary');
-    expect(screen.getByText('RM0.00')).toBeTruthy();
-    expect(screen.getByText('RM4,200.00')).toBeTruthy();
-  });
-
-  it('hides the chart and keeps the date control when nothing is left to draw', async () => {
-    render(<ActivityScreen />);
-    fireEvent.press(screen.getByTestId('activity.filter.type'));
-    await settleSheet('transfer');
-    expect(screen.queryByTestId('activity.chart')).toBeNull();
-    expect(capsule()).toHaveTextContent('All time');
-    expect(shown('reload')).toBe(true);
-  });
-
-  it('shows the bar held and never changes the dates', () => {
-    render(<ActivityScreen />);
-    const bar = screen.getByTestId('activity.chart.2026-10');
-    fireEvent(bar, 'pressIn');
-    expect(screen.getByText('Oct 2026')).toBeTruthy();
-    expect(screen.getByText('Spent RM140.00')).toBeTruthy();
-    expect(screen.getByText('Money in RM4,200.00')).toBeTruthy();
-    fireEvent(bar, 'pressOut');
-    expect(screen.queryByText('Spent RM140.00')).toBeNull();
-    expect(capsule()).toHaveTextContent('All time');
-  });
-
-  it('leaves no figures up after a tap, and leaves the list alone', () => {
-    render(<ActivityScreen />);
-    const bar = screen.getByTestId('activity.chart.2026-09');
-    fireEvent(bar, 'pressIn');
-    fireEvent(bar, 'pressOut');
-    fireEvent.press(bar);
-    expect(screen.queryByText('Sep 2026')).toBeNull();
-    expect(capsule()).toHaveTextContent('All time');
-    expect(shown('r1')).toBe(true);
-  });
-
-  it('draws no legend: the totals carry the bars\' colours', () => {
-    render(<ActivityScreen />);
-    expect(screen.getByText('RM450.00')).toHaveProp('className', expect.stringContaining('text-primary'));
-    expect(screen.getByText('RM4,200.00')).toHaveProp('className', expect.stringContaining('text-deep-mint'));
   });
 });

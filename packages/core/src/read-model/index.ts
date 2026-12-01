@@ -6,7 +6,6 @@ export * from './category-breakdown';
 export * from './category-presets';
 export * from './check-in';
 export * from './debt-summary';
-export * from './flow-series';
 export * from './list-scope';
 export * from './merchants';
 export * from './place-map';

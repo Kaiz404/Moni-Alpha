@@ -1,5 +1,5 @@
 # A1 Activity tab: the search bar on top of the list, the filter row of Dates, Type and
-# Wallet pickers over the chart, and the pager.
+# Wallet pickers over the list (no chart since #173), and the pager.
 # Run: scripts/device/run-flows.sh .maestro/flows/activity/activity.yaml
 appId: com.anonymous.moni.e2e
 name: A1 Activity tab
@@ -17,7 +17,7 @@ tags:
 - assertVisible:
     id: activity.search
 - assertVisible: 'Today, .*'
-- assertVisible:
+- assertNotVisible:
     id: activity.chart
 - assertVisible:
     id: activity.range

@@ -229,11 +229,8 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await a.goto(`${base}/activity`);
   await waitLoaded(a, '.activity');
   await a.waitForTimeout(600);
-  const total = (await a.locator('.running-total').textContent().catch(() => '')) ?? '';
-  check(`Activity's chart leads with ${want.spent} spent this month`, total === want.spent, { total, want: want.spent });
-  const plotText = (await a.locator('.running-card').evaluate((el) => el.querySelector('.running-plot')?.textContent ?? '')) ?? '';
-  const side = (await a.locator('.running-in').textContent().catch(() => '')) ?? '';
-  check("Activity's chart has no legend and no month's total on its lines at rest", /^Money in \+\S+$/.test(side) && !/\.\d\d/.test(plotText), { side, plotText });
+  const footNow = ((await a.locator('.activity-foot .foot-totals').textContent().catch(() => '')) ?? '').trim();
+  check(`Activity has no chart, and the list's foot says ${want.spent} spent this month`, (await a.locator('.activity .chart-area').count()) === 0 && footNow.includes(`Spent ${want.spent}`), { footNow, want: want.spent });
   const range = (await a.locator('.activity-foot .meta').textContent().catch(() => '')) ?? '';
   const rows = await a.locator('.activity-table [role="row"][data-row-id]').count();
   check(
@@ -441,14 +438,15 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   });
   check('every Type row spans its menu', typeRows.length === 4 && typeRows.every((gap) => Math.abs(gap) <= 1), typeRows);
   await a.keyboard.press('Escape');
-  await a.locator('.filter-chip').filter({ hasText: 'Dates' }).click();
+  const datesChip = a.locator('.filter-bar .filter-chip').filter({ hasText: 'Dates' });
+  await datesChip.click();
   const dates = a.getByRole('dialog', { name: 'Dates' });
   check("Dates shows Moni's calendar with the chosen preset ticked, no browser date inputs", (await dates.locator('input[type="date"]').count()) === 0 && (await dates.getByRole('grid').isVisible()) && (await dates.getByRole('option', { selected: true }).count()) === 1);
   await settle(a);
   await shot(a, 'activity-1440-dates');
   for (let presses = 0; presses < 40 && (await dates.isVisible()); presses++) await a.keyboard.press('Tab');
   check('Tab out of Dates closes it instead of leaving it open behind the focus', !(await dates.isVisible()) && (await a.evaluate(() => document.activeElement !== document.body)));
-  await a.locator('.filter-chip').filter({ hasText: 'Dates' }).click();
+  await datesChip.click();
   await dates.getByRole('grid').waitFor();
   const marks = await dates.evaluate((pop) => ({
     selectedCells: pop.querySelectorAll('[role="gridcell"][aria-selected="true"]').length,
@@ -470,7 +468,7 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const picked = new URL(a.url()).searchParams;
   check('two clicks on the calendar set From and To in either order', /-03$/.test(picked.get('from') ?? '') && /-10$/.test(picked.get('to') ?? ''), a.url());
 
-  // The chart follows the picked range: its title, its total against the rows over REST and the list's foot, its bars.
+  // The picked range narrows the list: the foot's Spent against the rows over REST, the chip in the filter bar.
   const spentBetween = (from, to) =>
     money(
       seed.transactions
@@ -480,58 +478,35 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
         })
         .reduce((sum, row) => sum + minorOf(row.amount), 0),
     );
-  const chartReads = async () => {
+  const rangeReads = async () => {
     await a.waitForTimeout(400);
     return {
-      title: ((await a.locator('.running-card .running-titles .caps').textContent().catch(() => '')) ?? '').trim(),
-      total: ((await a.locator('.running-card .running-total').textContent().catch(() => '')) ?? '').trim(),
       foot: ((await a.locator('.activity-foot .foot-totals').textContent().catch(() => '')) ?? '').trim(),
-      bars: await a.locator('.running-plot rect.bar').count(),
-      columns: await a.locator('.running-plot g.grow').count(),
-      lines: await a.locator('.running-plot .spend-line').count(),
-      chip: ((await a.locator('.running-card .filter-chip').textContent().catch(() => '')) ?? '').trim(),
+      chip: ((await datesChip.textContent().catch(() => '')) ?? '').trim(),
     };
   };
   const customRange = { from: picked.get('from') ?? '', to: picked.get('to') ?? '' };
-  const custom = await chartReads();
+  const custom = await rangeReads();
   check(
-    `a custom range redraws the chart with that range: ${custom.title}, ${spentBetween(customRange.from, customRange.to)} spent as the list's foot says`,
-    /^3 \w+ to 10 \w+$/.test(custom.title) &&
-      custom.total === spentBetween(customRange.from, customRange.to) &&
-      custom.foot.includes(`Spent ${custom.total}`) &&
-      custom.bars > 0 &&
-      custom.lines === 0 &&
-      /^Dates\s*3–10 \w+$/.test(custom.chip),
+    `a custom range narrows the list: ${spentBetween(customRange.from, customRange.to)} spent in the foot, the chip says the days`,
+    custom.foot.includes(`Spent ${spentBetween(customRange.from, customRange.to)}`) && /^Dates\s*3–10 \w+$/.test(custom.chip),
     custom,
   );
-  await a.locator('.running-card .filter-chip').filter({ hasText: 'Dates' }).click();
+  await datesChip.click();
   await dates.getByRole('option', { name: 'Last 3 months' }).click();
   await a.waitForURL((url) => url.searchParams.get('from') !== customRange.from).catch(() => {});
   const threeRange = { from: new URL(a.url()).searchParams.get('from') ?? '', to: new URL(a.url()).searchParams.get('to') ?? '' };
-  const three = await chartReads();
+  const three = await rangeReads();
   check(
-    `Last 3 months from the chart's Dates chip redraws it: ${three.title}, ${spentBetween(threeRange.from, threeRange.to)} spent as the list's foot says, in weekly bars`,
-    three.title === 'Last 3 months' &&
-      three.total === spentBetween(threeRange.from, threeRange.to) &&
-      three.foot.includes(`Spent ${three.total}`) &&
-      three.columns >= 13 &&
-      three.columns <= 14,
+    `Last 3 months narrows the list: ${spentBetween(threeRange.from, threeRange.to)} spent in the foot`,
+    three.foot.includes(`Spent ${spentBetween(threeRange.from, threeRange.to)}`),
     { ...three, threeRange },
   );
-  const plotBox = await a.locator('.running-plot .chart-area').boundingBox();
-  await a.mouse.move(plotBox.x + plotBox.width * 0.6, plotBox.y + plotBox.height * 0.6);
-  const rangeTip = a.locator('.running-plot .chart-tip');
-  const rangeTipText = ((await rangeTip.textContent().catch(() => '')) ?? '').trim();
-  check("pointing at a week shows its dates, Spent and Money in in the callout, and nothing shows at rest", /Spent RM[\d,.]+Money in RM[\d,.]+$/.test(rangeTipText), rangeTipText);
-  await settle(a);
-  await shot(a, 'activity-1440-range-hover');
-  await a.mouse.move(2, 2);
-  check('the callout goes when the pointer leaves', (await rangeTip.count()) === 0);
-  await a.locator('.running-card .filter-chip').filter({ hasText: 'Dates' }).click();
+  await datesChip.click();
   await dates.getByRole('option', { name: 'This month' }).click();
   await a.waitForURL((url) => !url.searchParams.has('from')).catch(() => {});
-  const back = await chartReads();
-  check("This month puts back the running chart against last month", /^Spent in \w+ so far$/.test(back.title) && back.total === want.spent && back.lines === 1 && back.bars === 0, back);
+  const back = await rangeReads();
+  check('This month puts the list back on this month', back.foot.includes(`Spent ${want.spent}`), back);
   for (const theme of ['light', 'dark']) {
     for (const size of [
       { width: 1440, height: 900 },
@@ -543,7 +518,8 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
       await r.goto(`${base}/activity?from=${threeRange.from}&to=${threeRange.to}`);
       await waitLoaded(r, '.activity');
       await r.waitForTimeout(600);
-      check(`/activity with Last 3 months at ${size.width} ${theme}: the chart and its Dates chip show, no sideways scroll`, (await r.locator('.running-card[data-range] .filter-chip').isVisible()) && (await r.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
+      const chip = r.locator(size.width > 700 ? '.filter-bar .filter-chip' : '.phone-filters .filter-chip').filter({ hasText: /\d/ });
+      check(`/activity with Last 3 months at ${size.width} ${theme}: the Dates chip shows in the filters, no chart, no sideways scroll`, (await chip.first().isVisible()) && (await r.locator('.activity .chart-area').count()) === 0 && (await r.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
       await settle(r);
       await shot(r, `activity-range-${size.width}-${theme}`);
       await ctx.close();

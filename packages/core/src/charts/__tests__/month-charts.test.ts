@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dailyChart, nearestDay, niceCeil, paceChart, runningChart } from '../month-charts';
+import { dailyChart, nearestDay, niceCeil, paceChart } from '../month-charts';
 
 // A 31-day month, 0 to 310 px wide: the plot runs from x 6 to 304 once the 0-wide axis and the sides go.
 const box = { width: 310, height: 108, axis: 0, top: 8, bottom: 8 };
@@ -87,32 +87,5 @@ describe('dailyChart', () => {
     expect(chart.today?.x).toBeCloseTo(6 + (298 / 31) * 2);
     expect(chart.safe?.height).toBeCloseTo((92 * 800) / 2500);
     expect(chart.days[1]).toMatchObject({ date: 'Fri 2 Oct', value: 'RM25.00' });
-  });
-});
-
-describe('runningChart', () => {
-  const chart = runningChart({
-    month: '2026-10',
-    daily: [...ten(14), ...Array(17).fill(0)],
-    throughDay: 14,
-    previousDaily: Array(30).fill(600),
-    budget: 18000,
-    currency: 'MYR',
-    box,
-  });
-
-  it('rises in four nice steps over the highest of both months and the budget', () => {
-    expect(chart.labels.map((label) => label.text)).toEqual(['RM0', 'RM50', 'RM100', 'RM150', 'RM200']);
-    expect(chart.budget?.text).toBe('Budget RM180');
-  });
-
-  it('draws all of last month dashed, and keeps both months for each day so far', () => {
-    expect(chart.previous).toHaveLength(30);
-    expect(chart.days[13]).toMatchObject({ day: 14, date: 'Wed 14 Oct', value: 'RM140.00' });
-    expect(chart.days[13]!.previousY).toBeCloseTo(100 - (92 * 8400) / 20000);
-  });
-
-  it('ends the axis on the month’s last day', () => {
-    expect(chart.ticks.map((tick) => tick.text)).toEqual(['1 Oct', '8', 'Today', '22', '31']);
   });
 });

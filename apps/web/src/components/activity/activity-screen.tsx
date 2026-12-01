@@ -5,7 +5,6 @@ import {
   countsAsSpending,
   dayHeading,
   firstDayOf,
-  flowSeries,
   formatMoney,
   paymentBill,
   planTransactionEdit,
@@ -58,8 +57,7 @@ import { COLUMN_SPANS, parseColumnWidths, type ColumnWidths, type ResizableColum
 import { BillForm } from './bill-form';
 import { ConfirmDelete } from './confirm-delete';
 import { DetailPane } from './detail-pane';
-import { ALL_TIME_FROM, DatesChip, FilterBar } from './filters';
-import { RunningCard } from './running-card';
+import { DatesChip, FilterBar } from './filters';
 import './activity.css';
 
 const VIEWS_KEY = 'moni-activity-views';
@@ -169,21 +167,6 @@ export function ActivityScreen() {
   const savedView = views.find((view) => view.id === query.saved);
   const base: ActivityFilters = savedView?.filters ?? NO_FILTERS;
   const all = useMemo(() => selectActivity(items, query, range) as Shown[], [items, query, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
-  // A picked range turns the chart to it, drawn from the rows the list shows.
-  const picked = query.from !== null || query.to !== null;
-  const series = useMemo(
-    () =>
-      picked
-        ? flowSeries({
-            transactions: all.flatMap((item) => ledger.projection.transactionsById[item.id] ?? []),
-            range: query.from === ALL_TIME_FROM ? null : { from: query.from ?? range.from, to: query.to ?? range.to },
-            now: ledger.now,
-            currency: ledger.currency,
-            calendar: ledger.calendar,
-          })
-        : null,
-    [all, picked, query.from, query.to, ledger.projection, ledger.now, ledger.currency, ledger.calendar], // eslint-disable-line react-hooks/exhaustive-deps
-  );
   const page = pageOf(all, query.page);
   const open = openId ? ledger.projection.transactionsById[openId] : undefined;
   const openIndex = all.findIndex((item) => item.id === openId);
@@ -533,12 +516,15 @@ export function ActivityScreen() {
             <span className="sr-only">Search merchant, note or amount</span>
             <input placeholder="Search merchant, note or amount" value={query.q} onChange={(event) => setFilters({ q: event.target.value })} />
           </label>
-          <div className="phone-kinds" role="radiogroup" aria-label="Type">
-            {PHONE_KINDS.map(({ kind, label }) => (
-              <button type="button" role="radio" key={kind} aria-checked={query.kind === kind} className="kind-chip press" onClick={() => setFilters({ kind })}>
-                {label}
-              </button>
-            ))}
+          <div className="phone-filters">
+            <DatesChip ledger={ledger} filters={filtersOf(query)} base={base} range={range} onChange={setFilters} />
+            <div className="phone-kinds" role="radiogroup" aria-label="Type">
+              {PHONE_KINDS.map(({ kind, label }) => (
+                <button type="button" role="radio" key={kind} aria-checked={query.kind === kind} className="kind-chip press" onClick={() => setFilters({ kind })}>
+                  {label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
         <div role="tablist" aria-label="Saved views" className="view-tabs" data-only="sidebar rail rail-one-column">
@@ -580,23 +566,9 @@ export function ActivityScreen() {
             </Floating>
           )}
         </div>
-        <RunningCard
-          ledger={ledger}
-          series={series}
-          dates={
-            <DatesChip
-              ledger={ledger}
-              filters={filtersOf(query)}
-              base={base}
-              range={range}
-              shown={series && query.from === ALL_TIME_FROM ? series.range : undefined}
-              onChange={setFilters}
-            />
-          }
-        />
         <div className="activity-body">
           <div data-only="sidebar rail rail-one-column">
-            <FilterBar ledger={ledger} filters={filtersOf(query)} base={base} onChange={setFilters} />
+            <FilterBar ledger={ledger} filters={filtersOf(query)} base={base} range={range} onChange={setFilters} />
           </div>
           <section ref={listCard} aria-label="Transactions" className="card activity-list-card">
             {!ledger.loaded ? (
