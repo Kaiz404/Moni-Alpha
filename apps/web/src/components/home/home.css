@@ -216,43 +216,6 @@ html[data-layout='phone'] .slot-edit {
   display: none;
 }
 
-/* ---------- the Mint field (tokens.md § Home field and hero) ---------- */
-
-.field-paint {
-  display: block;
-}
-
-.field-top {
-  stop-color: var(--color-field-top);
-}
-
-.field-bottom {
-  stop-color: var(--color-field-bottom);
-}
-
-.phone-field {
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: calc(-1 * var(--spacing-screen));
-  right: calc(-1 * var(--spacing-screen));
-  pointer-events: none;
-}
-
-/* The header sits on the field on Home: the text in the field's colours, the avatar a light tint. */
-html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-head {
-  color: var(--color-on-field);
-}
-
-html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-head .meta {
-  color: var(--color-on-field-2);
-}
-
-html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-me {
-  background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
-  color: var(--color-on-field);
-}
-
 .home-hero {
   position: relative;
   box-sizing: border-box;
@@ -273,11 +236,6 @@ html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-me {
   margin: auto 0;
 }
 
-.panel-field {
-  position: absolute;
-  inset: 0;
-}
-
 .home-hero-head {
   display: flex;
   justify-content: flex-end;
@@ -292,10 +250,6 @@ html[data-layout='phone'] .home-hero {
 
 html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   margin: 0;
-}
-
-html[data-layout='phone'] .panel-field {
-  display: none;
 }
 
 .spent-hero {

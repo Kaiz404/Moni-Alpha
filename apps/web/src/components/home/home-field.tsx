@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import './home-field.css';
 
 const CORNER = 34;
 /** The field's last element sits this far above the flat edge (SX7-20: 22 under the wallet strip). */
