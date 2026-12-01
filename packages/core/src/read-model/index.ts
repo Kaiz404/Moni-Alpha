@@ -4,6 +4,7 @@ export * from './auto-add-rules';
 export * from './balance-history';
 export * from './category-breakdown';
 export * from './category-presets';
+export * from './category-periods';
 export * from './check-in';
 export * from './debt-summary';
 export * from './list-scope';

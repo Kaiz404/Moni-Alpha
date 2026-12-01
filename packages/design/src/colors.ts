@@ -115,6 +115,20 @@ export const colorGroups = [
   ],
   [
     [
+      'field-top',
+      '#2a724e',
+      '#23553c',
+      "Home's Mint field (tokens.md § Home field and hero): a gradient from the top to the bottom.",
+    ],
+    ['field-bottom', '#236444', '#1b4631'],
+    ['on-field', '#fffdf8', '#f6f3ed'],
+    ['on-field-2', '#c4dfcf', '#aec4b5'],
+    ['field-grain-light', '#9dbcad', '#9aafa5'],
+    ['field-grain-dark', '#133624', '#10271b'],
+    ['category-other', '#cfc6b5', '#8c867b', 'The Other ring, segment and bubble of a folded split.'],
+  ],
+  [
+    [
       'moni-card',
       '#17181a',
       '#1d1b19',

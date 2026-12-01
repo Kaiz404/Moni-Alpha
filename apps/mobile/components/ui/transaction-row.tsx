@@ -224,8 +224,10 @@ function RowBubble({ row }: { row: TransactionRowData }) {
   );
 }
 
-/** Bubble diameter to glyph size: Type it fields 32, rows 42, picker tiles 44, detail heroes 52. */
+/** Bubble diameter to glyph size: Home's legend 22 and breakdown 24, Type it fields 32, rows 42, picker tiles 44, detail heroes 52. */
 export const BUBBLE_GLYPH = {
+  22: 12,
+  24: 13,
   32: 17,
   42: 20,
   44: 22,

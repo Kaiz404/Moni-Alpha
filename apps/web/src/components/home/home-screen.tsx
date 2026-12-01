@@ -1,8 +1,8 @@
 'use client';
 
-import { formatMoney, monthName, type ChartRange } from '@repo/core';
+import { HERO_PERIODS, categoryLedger, formatMoney, type HeroPeriod } from '@repo/core';
 import Link from 'next/link';
-import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { AskMoniMark } from '@/components/brand';
 import { Icon } from '@/components/icon';
@@ -29,7 +29,10 @@ import { ReviewCard } from './review-card';
 import { useSetupChecklist } from './setup-card';
 import { CheckInCard } from '@/components/wallets/check-in-card';
 import { NextDaysCard, PlacesCard } from './side-cards';
-import { SpentCard, type SpentMode } from './spent-card';
+import { CategoryBarsCard } from './category-bars-card';
+import { PanelField, PhoneField } from './home-field';
+import { PeriodPicker } from './period-picker';
+import { SpentHero } from './spent-hero';
 import { WalletStrip } from './wallet-strip';
 import './home.css';
 
@@ -92,15 +95,16 @@ function cardFor(card: HomeCard, ledger: Ledger, setup: ChecklistItem[] | null):
 }
 
 /**
- * W2-Home: the wallet strip, the spent chart and the review card, then Recent, Next 14 days and Where you
- * spend in fixed slots that Customise swaps and hides. One tree for every layout: CSS places the slots, and
- * the phone layout reads them top to bottom as the phone's Home does, ending on the check-in.
+ * W2-Home under the locked look (#171, #172): the rings hero on the Mint field, the wallet strip, Review,
+ * Spent by category, then Recent, Next 14 days and Where you spend in fixed slots that Customise swaps and
+ * hides. One tree for every layout: CSS places it. The phone layout reads it top to bottom as the phone's
+ * Home does (SX7-21), with the field behind the header, the hero, net worth and the strip; landscape puts
+ * the hero in a field panel beside Review.
  */
 export function HomeScreen() {
   const ledger = useLedger();
   const { user, run } = useShellApi();
-  const [mode, setMode] = useState<SpentMode>('pace');
-  const [range, setRange] = useState<ChartRange>('1m');
+  const [period, setPeriod] = useState<HeroPeriod>('today');
   const [editing, setEditing] = useState(false);
   const [layout, setLayout] = useState<HomeLayout>(DEFAULT_HOME_LAYOUT);
   const [dragging, setDragging] = useState<HomeCard | null>(null);
@@ -120,13 +124,14 @@ export function HomeScreen() {
       setEditing(false);
       return true;
     }
-    if (editing) return false;
-    if (key === 'p') setMode('pace');
-    else if (key === 'd') setMode('daily');
-    else return false;
-    return true;
+    return false;
   });
 
+  const { now, transactions, currency, calendar, projection } = ledger;
+  const spend = useMemo(
+    () => categoryLedger({ now, transactions, currency, calendar, categoryIds: Object.keys(projection.categoriesById) }),
+    [now, transactions, currency, calendar, projection.categoriesById],
+  );
   const zone = ledger.calendar.zone;
   // Until the first transaction Home welcomes the new account and its chart says what will draw there.
   const firstRun = ledger.loaded && ledger.transactions.length === 0;
@@ -156,6 +161,7 @@ export function HomeScreen() {
       sub={editing ? 'Drag a card onto another to swap them. Cards keep their size.' : date}
       phone="home"
       phoneSub={date}
+      phoneEnd={!editing && <PeriodPicker label="Spent period" value={period} options={HERO_PERIODS} onChange={setPeriod} tone="field" />}
       commandText={editing ? null : undefined}
       actions={
         editing ? (
@@ -177,38 +183,51 @@ export function HomeScreen() {
         )
       }
     >
+      <PhoneField />
       <div className="home" data-editing={editing || undefined} data-loaded={ledger.loaded || undefined}>
-        <GetAppBanner />
-        <Link href="/home/wallets" className="net-worth-block" data-only="phone">
-          <span className="caps net-worth-caps">
-            Net worth <Icon name="chevron-right" size={16} />
-          </span>
-          <span className="net-worth num" data-net-worth={netWorth}>
-            {formatMoney(netWorth, ledger.currency)}
-          </span>
-        </Link>
-        {ledger.loaded && !editing && (ledger.failed.includes('wallets') ? <CardError title="Wallets" what="your wallets" /> : <WalletStrip ledger={ledger} />)}
-        <div className="home-top">
-          <div className="home-slot slot-spent" data-locked={editing || undefined}>
-            {ledger.loaded ? <SpentCard ledger={ledger} mode={mode} onMode={setMode} range={range} onRange={setRange} firstRun={firstRun} /> : <LoadingCard title={`Spent in ${monthName(ledger.month.month)}`} chart />}
-            {editing && (
-              <div className="slot-edit slot-edit-locked">
-                <span className="slot-lock">
-                  <Icon name="lock-outline" size={17} />
-                  Spent in {monthName(ledger.month.month)} stays first
-                </span>
-              </div>
+        <section aria-label="Spent" className="home-hero home-slot" data-locked={editing || undefined}>
+          <PanelField />
+          <div className="home-hero-head" data-only="sidebar rail rail-one-column">
+            <PeriodPicker label="Spent period" value={period} options={HERO_PERIODS} onChange={setPeriod} tone="field" />
+          </div>
+          <div data-on-field>
+            {ledger.loaded ? (
+              <SpentHero spend={spend} period={period} categoriesById={projection.categoriesById} currency={currency} />
+            ) : (
+              <div className="spent-hero" aria-busy="true" aria-label="Spent" />
             )}
           </div>
-          <button type="button" className="ask-box press" data-only="phone" onClick={() => run({ kind: 'ask' })}>
-            <AskMoniMark size={26} id="home-ask" />
-            Ask or add a transaction
-          </button>
-          {renderSlot(0)}
+          <Link href="/home/wallets" className="net-worth-row press" data-on-field>
+            Net worth
+            <span className="net-worth num" data-net-worth={netWorth}>
+              {formatMoney(netWorth, currency)}
+              <Icon name="chevron-right" size={18} />
+            </span>
+          </Link>
+          {editing && <SlotLock text="Spent stays first" />}
+        </section>
+        {ledger.loaded && !editing && (
+          <div className="home-strip" data-on-field>
+            {ledger.failed.includes('wallets') ? <CardError title="Wallets" what="your wallets" /> : <WalletStrip ledger={ledger} />}
+          </div>
+        )}
+        <GetAppBanner />
+        <button type="button" className="ask-box press" data-only="phone" onClick={() => run({ kind: 'ask' })}>
+          <AskMoniMark size={26} id="home-ask" />
+          Ask or add a transaction
+        </button>
+        {renderSlot(0)}
+        <div className="home-slot slot-bars">
+          {ledger.failed.includes('transactions') ? (
+            <CardError title="Spent by category" what="your spending" />
+          ) : ledger.loaded ? (
+            <CategoryBarsCard spend={spend} categoriesById={projection.categoriesById} currency={currency} />
+          ) : (
+            <LoadingCard title="Spent by category" chart />
+          )}
+          {editing && <SlotLock text="Spent by category stays here" />}
         </div>
-        <div className="home-grid">
-          {[1, 2, 3].map(renderSlot)}
-        </div>
+        <div className="home-grid">{[1, 2, 3].map(renderSlot)}</div>
         {ledger.loaded && !editing && !ledger.failed.includes('wallets') && <CheckInCard ledger={ledger} only="phone" />}
       </div>
       <ReviewDrawer ledger={ledger} />
@@ -269,6 +288,18 @@ export function HomeScreen() {
       </div>
     );
   }
+}
+
+/** Customise's cover over a card that keeps its place. */
+function SlotLock({ text }: { text: string }) {
+  return (
+    <div className="slot-edit slot-edit-locked">
+      <span className="slot-lock">
+        <Icon name="lock-outline" size={17} />
+        {text}
+      </span>
+    </div>
+  );
 }
 
 /** A card on a session's first load: its title at once, still Sand blocks where the numbers will be. */

@@ -34,6 +34,8 @@ export type PageHeader =
       date: string;
       greeting: string;
       onAvatarPress: () => void;
+      /** Sits at the header's right, as the hero's Today dropdown does. */
+      trailing?: ReactNode;
     }
   | { kind: 'tabRoot'; title: string; trailing?: ReactNode }
   | {
@@ -65,6 +67,8 @@ export type PageProps = PageHeader & {
    * render its content in a `PageScroll`, which draws the header at its top.
    */
   headerScrolls?: boolean;
+  /** Drawn behind the header and the top of a `PageScroll`, scrolling with them: Home's Mint field. */
+  backdrop?: ReactNode;
   children: ReactNode;
 };
 
@@ -100,7 +104,9 @@ export function Page(props: PageProps) {
   );
   return (
     <PageLift.Provider value={lift}>
-      <ScrollingHeader.Provider value={props.headerScrolls ? header : null}>
+      <ScrollingHeader.Provider
+        value={props.headerScrolls ? { header, backdrop: props.backdrop ?? null } : null}
+      >
         <View className="flex-1 bg-canvas">
           <Animated.View
             className="flex-1"
@@ -124,7 +130,7 @@ export function Page(props: PageProps) {
   );
 }
 
-const ScrollingHeader = createContext<ReactNode>(null);
+const ScrollingHeader = createContext<{ header: ReactNode; backdrop: ReactNode } | null>(null);
 
 /**
  * The scroll view of a `Page` with `headerScrolls`: the header row, then the content 12 below it.
@@ -137,7 +143,7 @@ export const PageScroll = forwardRef<ScrollView, ScrollViewProps>(
     { children, contentContainerClassName, className, scrollEnabled, ...rest },
     ref,
   ) {
-    const header = useContext(ScrollingHeader);
+    const scrolling = useContext(ScrollingHeader);
     const holding = useHoldMenuOpen();
     return (
       <ScrollView
@@ -146,7 +152,8 @@ export const PageScroll = forwardRef<ScrollView, ScrollViewProps>(
         {...rest}
         scrollEnabled={(scrollEnabled ?? true) && !holding}
       >
-        {header}
+        {scrolling?.backdrop}
+        {scrolling?.header}
         <View className={`pt-3 ${contentContainerClassName ?? ''}`}>
           {children}
         </View>
@@ -213,24 +220,26 @@ function HeaderRow(props: PageProps) {
               initial={props.initial}
               photoUrl={props.photoUrl}
               size="header"
+              onField
             />
           </Press>
           <View className="min-w-0 flex-1">
             <Text
               variant="meta"
-              className="text-muted"
+              className="text-on-field-2"
               numberOfLines={1}
             >
               {props.date}
             </Text>
             <Text
               variant="rowTitle"
-              className="text-foreground"
+              className="text-on-field"
               numberOfLines={1}
             >
               {props.greeting}
             </Text>
           </View>
+          <Trailing>{props.trailing}</Trailing>
         </>
       );
     case 'tabRoot':

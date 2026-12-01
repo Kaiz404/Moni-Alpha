@@ -7,7 +7,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { formatMoney } from '@repo/core';
 
-/** Net worth: main-currency wallets only. Opens Wallets; on first run it explains itself instead. */
+/** Net worth on the Mint field: main-currency wallets only. Opens Wallets; on first run it explains itself instead. */
 export function NetWorth({
   amountMinor,
   currency,
@@ -23,23 +23,19 @@ export function NetWorth({
   const amount = formatMoney(amountMinor, currency);
   if (firstRun)
     return (
-      <View className="py-0.5">
-        <Text
-          variant="caps"
-          className="text-muted"
-        >
-          Net worth
-        </Text>
-        <Text
-          testID={tid('home', 'net-worth', 'amount')}
-          variant="amountHero"
-          className="text-muted"
-        >
-          {amount}
-        </Text>
+      <View className="gap-0.5">
+        <View className="h-[22px] flex-row items-center justify-between">
+          <Text className="font-display-semibold text-[15px] leading-[20px] text-on-field-2">Net worth</Text>
+          <Text
+            testID={tid('home', 'net-worth', 'amount')}
+            className="font-display-bold text-[17px] leading-[22px] text-on-field-2"
+          >
+            {amount}
+          </Text>
+        </View>
         <Text
           variant="body"
-          className="text-ink-2"
+          className="text-on-field"
         >
           Add a wallet and Moni adds up what you have.
         </Text>
@@ -51,29 +47,24 @@ export function NetWorth({
       accessibilityLabel={`Net worth ${amount}, open wallets`}
       onPress={onPress}
       pressedClassName="bg-transparent"
-      className="self-start py-0.5"
+      hitSlop={{ top: 11, bottom: 11 }}
+      className="h-[22px] flex-row items-center justify-between"
     >
+      <Text className="font-display-semibold text-[15px] leading-[20px] text-on-field-2">Net worth</Text>
       <View className="flex-row items-center gap-0.5">
         <Text
-          variant="caps"
-          className="text-muted"
+          testID={tid('home', 'net-worth', 'amount')}
+          className="font-display-bold text-[17px] leading-[22px] text-on-field"
+          style={{ fontVariant: ['tabular-nums'] }}
         >
-          Net worth
+          {amount}
         </Text>
         <IconSymbol
           name="chevron-right"
-          size={16}
-          color={tokens.muted}
+          size={18}
+          color={tokens.onField}
         />
       </View>
-      <Text
-        testID={tid('home', 'net-worth', 'amount')}
-        variant="amountHero"
-        className="text-foreground"
-        style={{ fontVariant: ['tabular-nums'] }}
-      >
-        {amount}
-      </Text>
     </Press>
   );
 }

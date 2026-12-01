@@ -22,7 +22,7 @@ tags:
     timeout: 10000
 - back
 # The strip snaps a card per swipe, so swipe it until New wallet at its end shows. The swipe stays on
-# the strip's row: scrollUntilVisible would swipe the screen's middle, which is the spending chart.
+# the strip's row: scrollUntilVisible would swipe the screen's middle.
 - repeat:
     while:
       notVisible:

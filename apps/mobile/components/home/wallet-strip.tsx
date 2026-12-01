@@ -9,6 +9,7 @@ import { ReorderItem, useReorder, type EdgeScroll } from '@/components/wallets/r
 import { WALLET_CARD_HEIGHT, WALLET_CARD_WIDTH, WalletCard } from '@/components/wallets/wallet-card';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
+import { withAlpha } from '@/lib/theme/glyph-on';
 import { compactWalletNames, formatMoney, moveWallet, type WalletGroup } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 
@@ -49,6 +50,7 @@ function stripLayout(groups: readonly WalletGroup[]) {
  * divider, then New wallet. Hold a card to lift it and drag it within its currency (XW-WalletCards-Reorder).
  */
 export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder }: Props) {
+  const tokens = useThemeTokens();
   const ref = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(ref);
   const { spans, contentWidth, snaps } = stripLayout(groups);
@@ -66,7 +68,12 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder }: Prop
     >
       {groups.map((group, i) => (
         <Fragment key={group.currency}>
-          {i > 0 ? <View className="mx-0.5 h-[76px] w-[1.5px] rounded-full bg-hairline" /> : null}
+          {i > 0 ? (
+            <View
+              className="mx-0.5 h-[76px] w-[1.5px] rounded-full"
+              style={{ backgroundColor: withAlpha(tokens.onField, 0.24) }}
+            />
+          ) : null}
           <StripGroup
             group={group}
             names={names}
@@ -144,16 +151,20 @@ function NewWalletTile({ onPress }: { onPress: () => void }) {
     <Press
       testID={tid('home', 'wallets', 'new')}
       onPress={onPress}
-      className="h-[96px] w-[96px] items-center justify-center gap-1.5 rounded-[22px] border-[1.5px] border-dashed border-border-strong"
+      className="h-[96px] w-[96px] items-center justify-center gap-1.5 rounded-[22px] border-[1.5px] border-dashed"
+      style={{ borderColor: withAlpha(tokens.onField, 0.4) }}
     >
-      <View className="h-8 w-8 items-center justify-center rounded-full bg-sand">
+      <View
+        className="h-8 w-8 items-center justify-center rounded-full"
+        style={{ backgroundColor: withAlpha(tokens.onField, 0.14) }}
+      >
         <IconSymbol
           name="plus"
           size={20}
-          color={tokens.foreground}
+          color={tokens.onField}
         />
       </View>
-      <Text className="text-[13px] leading-4 font-display-semibold text-foreground">New wallet</Text>
+      <Text className="text-[13px] leading-4 font-display-semibold text-on-field">New wallet</Text>
     </Press>
   );
 }

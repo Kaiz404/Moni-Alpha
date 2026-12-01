@@ -16,7 +16,7 @@ tags:
     id: home.setup.budget
 - assertVisible:
     id: home.setup.alerts
-- assertVisible: Your spending draws a line here, day by day, against an even pace.
+- assertVisible: Nothing spent
 - takeScreenshot: h1-l8-first-run
 - scrollUntilVisible:
     element:

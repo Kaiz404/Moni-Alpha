@@ -16,3 +16,9 @@ export function luminance(hex: string) {
 export function glyphOn(hex: string) {
   return luminance(hex) < 0.2 ? LIGHT_GLYPH : DARK_GLYPH;
 }
+
+/** A #RRGGBB colour at `opacity`, for fills drawn over the Mint field. */
+export function withAlpha(hex: string, opacity: number) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
+}

@@ -46,6 +46,7 @@ export function Page({
   phoneSub,
   crumb,
   phoneTitle = title,
+  phoneEnd,
   children,
 }: {
   title: string;
@@ -63,6 +64,8 @@ export function Page({
   phoneSub?: string;
   /** The phone layout's title when it differs from the desktop's, as on a Settings section. */
   phoneTitle?: string;
+  /** The phone Home header's right end: the hero's period capsule (#171). */
+  phoneEnd?: ReactNode;
   children: ReactNode;
 }) {
   const { user } = useShellApi();
@@ -94,7 +97,7 @@ export function Page({
               {phoneSub && <div className="meta">{phoneSub}</div>}
               <h1 className="phone-greeting">{title}</h1>
             </div>
-            <AskMoniButton />
+            {phoneEnd}
           </>
         )}
         {(phone === 'tab' || phone === 'tab-with-moni') && (

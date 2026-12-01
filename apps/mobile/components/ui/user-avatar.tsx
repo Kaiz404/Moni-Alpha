@@ -1,8 +1,11 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useUniwind } from 'uniwind';
 
 import { Text } from '@/components/ui/text';
+import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { withAlpha } from '@/lib/theme/glyph-on';
 
 const LOOKS = {
   header: { box: 'h-11 w-11 rounded-[16px]', radius: 16, text: 'text-[18px] leading-[22px]' },
@@ -14,16 +17,24 @@ export function UserAvatar({
   initial,
   photoUrl,
   size,
+  onField = false,
 }: {
   initial: string;
   photoUrl: string | null;
   size: keyof typeof LOOKS;
+  /** On Home's Mint field: a quiet tile of the field's text colour with the initial in it. */
+  onField?: boolean;
 }) {
+  const tokens = useThemeTokens();
+  const dark = useUniwind().theme === 'dark';
   const look = LOOKS[size];
   const [failed, setFailed] = useState<string | null>(null);
   const photo = photoUrl && failed !== photoUrl ? photoUrl : null;
   return (
-    <View className={`items-center justify-center overflow-hidden bg-mint ${look.box}`}>
+    <View
+      className={`items-center justify-center overflow-hidden ${onField ? '' : 'bg-mint'} ${look.box}`}
+      style={onField ? { backgroundColor: withAlpha(tokens.onField, dark ? 0.1 : 0.14) } : undefined}
+    >
       {photo ? (
         <Image
           accessibilityIgnoresInvertColors
@@ -35,7 +46,7 @@ export function UserAvatar({
           style={{ width: '100%', height: '100%', borderRadius: look.radius }}
         />
       ) : (
-        <Text className={`font-display-bold text-on-category ${look.text}`}>{initial}</Text>
+        <Text className={`font-display-bold ${onField ? 'text-on-field' : 'text-on-category'} ${look.text}`}>{initial}</Text>
       )}
     </View>
   );
