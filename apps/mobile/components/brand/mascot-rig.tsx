@@ -155,6 +155,9 @@ export function MascotRig({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rig, reduceMotion]);
 
+  const unclip = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(unclip.current), []);
+
   const play = (move: MascotMove) => {
     if (reduceMotion) {
       if (reducedMove(move) === 'fade') {
@@ -233,7 +236,7 @@ export function MascotRig({
         setClipped(true);
         rise.set(size * 0.8);
         rise.set(withSpring(0, springs.sheet));
-        setTimeout(() => setClipped(false), 700);
+        unclip.current = setTimeout(() => setClipped(false), 700);
         return;
       case 'twitch': {
         const ear = Math.random() < 0.5 ? twitchL : twitchR;
@@ -262,7 +265,10 @@ export function MascotRig({
     if (act) playRef.current(act);
   }, [act, actId]);
 
-  const idle = idleFor(mood, { alive, reduceMotion });
+  const idle = useMemo(
+    () => idleFor(mood, { alive, reduceMotion }),
+    [mood, alive, reduceMotion],
+  );
   const breathMs = idle?.breathMs;
   const blinkEvery = idle?.blinkEvery;
   const twitchEvery = idle?.twitchEvery;
