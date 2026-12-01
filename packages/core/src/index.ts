@@ -9,6 +9,7 @@ export * from './charts/month-charts';
 export * from './charts/ring';
 export * from './chat';
 export * from './glossary';
+export * from './habit';
 export * from './ledger';
 export * from './money-month';
 export * from './read-model';

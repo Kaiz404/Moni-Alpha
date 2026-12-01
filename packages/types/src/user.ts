@@ -2,6 +2,16 @@ import { z } from 'zod';
 
 import { moniToneSchema } from './chat';
 
+/** How often the evening reminder comes and the chain expects a visit (`docs/redesign/engagement.md`). */
+export const habitRhythmSchema = z.enum(['daily', 'few_days', 'weekly']);
+export type HabitRhythm = z.infer<typeof habitRhythmSchema>;
+
+/** A wall-clock time, `HH:MM` in 24 hours. */
+export const clockTimeSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/** Days the summary was opened, newest kept; the chain reads them with the days the user logged or reviewed. */
+export const HABIT_DAYS_KEPT = 62;
+
 // User preferences schema
 export const userPreferencesSchema = z.object({
   /** Main currency: the one totals and the Budget tab count in. */
@@ -22,6 +32,14 @@ export const userPreferencesSchema = z.object({
   setup_checklist_hidden: z.boolean().optional().catch(undefined),
   /** Profile's Sounds switch: the phone's chimes and pops. Absent means on. */
   sounds_on: z.boolean().optional().catch(undefined),
+  /** The evening reminder's rhythm; absent means every day. */
+  habit_rhythm: habitRhythmSchema.optional().catch(undefined),
+  /** When the evening reminder comes; absent means 21:00. */
+  habit_reminder_time: clockTimeSchema.optional().catch(undefined),
+  /** `YYYY-MM-DD` days the user opened today's summary, at most `HABIT_DAYS_KEPT`. */
+  habit_days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(HABIT_DAYS_KEPT).optional().catch(undefined),
+  /** The last active day of the lapse whose fresh-start card on Home was closed, so it shows once. */
+  habit_fresh_start_seen: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
 });
 
 // Profile schema
