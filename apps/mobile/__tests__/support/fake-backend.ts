@@ -15,6 +15,7 @@ const SYSTEM_CATEGORIES: [name: string, type: string, icon: string, color: strin
   ['Gifts & Donations', 'expense', 'gift-outline', '#E77BE7'],
   ['Salary', 'income', 'cash', '#7CD76C'],
   ['Freelance', 'income', 'laptop', '#68CBFB'],
+  ['Groceries', 'expense', 'cart', '#6FD08C'],
 ];
 
 export const id = (...parts: string[]): string => fixtureId(USER_ID, ...parts);

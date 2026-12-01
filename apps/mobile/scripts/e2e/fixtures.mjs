@@ -18,7 +18,8 @@ const WALLETS = [
 const WALLET_ICONS = { bank: 'bank', cash: 'cash', ewallet: 'wallet' };
 
 // Sample category ids to the names the database seeds, Groceries among them since
-// 20261202000000_flat_categories.sql. A custom category here would be the user's own.
+// 20261202000000_flat_categories.sql. Hobbies is the user's own, so Categories and Edit category
+// have one to show.
 const CATEGORY_NAMES = {
   food: 'Food & Dining',
   transport: 'Transportation',
@@ -32,7 +33,7 @@ const CATEGORY_NAMES = {
   salary: 'Salary',
   freelance: 'Freelance',
 };
-export const CUSTOM_CATEGORIES = [];
+export const CUSTOM_CATEGORIES = [{ key: 'hobbies', name: 'Hobbies', type: 'expense', icon: 'gamepad-variant-outline', color: '#9A76F8' }];
 const BUDGETS = { food: 450, transport: 120, groceries: 350, shopping: 200, entertainment: 100, subscriptions: 80 };
 const MONTHLY_BUDGET = 1800;
 

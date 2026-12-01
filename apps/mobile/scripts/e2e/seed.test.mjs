@@ -8,7 +8,7 @@ import { SeedError, e2eConfig, parseArgs, slotEmail } from './seed.mjs';
 const SEED = fileURLToPath(new URL('./seed.mjs', import.meta.url));
 const USER = '9d73080a-d17e-4a32-b882-ff4ac1978ecc';
 const SYSTEM = Object.fromEntries(
-  ['Food & Dining', 'Transportation', 'Shopping', 'Entertainment', 'Subscriptions', 'Housing', 'Healthcare', 'Gifts & Donations', 'Salary', 'Freelance'].map(
+  ['Food & Dining', 'Transportation', 'Shopping', 'Entertainment', 'Subscriptions', 'Housing', 'Healthcare', 'Gifts & Donations', 'Salary', 'Freelance', 'Groceries'].map(
     (name, index) => [name, `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`],
   ),
 );
