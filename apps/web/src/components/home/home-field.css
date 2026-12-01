@@ -28,15 +28,15 @@
 }
 
 /* The header sits on the field on Home: the text in the field's colours, the avatar a light tint. */
-html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-head {
+html[data-layout='phone'] .page-enter:has(> .phone-field:not([data-tint])) .phone-head {
   color: var(--color-on-field);
 }
 
-html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-head .meta {
+html[data-layout='phone'] .page-enter:has(> .phone-field:not([data-tint])) .phone-head .meta {
   color: var(--color-on-field-2);
 }
 
-html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-me {
+html[data-layout='phone'] .page-enter:has(> .phone-field:not([data-tint])) .phone-me {
   background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
   color: var(--color-on-field);
 }
@@ -49,4 +49,9 @@ html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-me {
 
 html[data-layout='phone'] .panel-field {
   display: none;
+}
+
+/* A wallet's band (#177 decision 5) is one of the bright wallet colours, so the header reads in Ink. */
+html[data-layout='phone'] .page-enter:has(> .phone-field[data-tint]) .phone-head {
+  color: var(--color-on-category);
 }

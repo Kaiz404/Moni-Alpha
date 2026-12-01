@@ -187,9 +187,71 @@ html[data-layout='phone'] .wallet-line-balance {
 
 /* ---------- a wallet ---------- */
 
+/* The wallet's card as the hero (SX8-11), in the wallet's own colour with the Home card's two blobs;
+   on the phone it is the band under the header (#177 decision 5). */
 .wallet-hero {
-  padding: 20px 22px;
-  gap: 14px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px;
+  gap: 18px;
+  border-radius: var(--radius-card);
+  background: var(--wallet-tint);
+  color: var(--color-on-category);
+}
+
+.wallet-hero > :not(.wallet-hero-blobs) {
+  position: relative;
+}
+
+.wallet-hero .meta {
+  color: var(--color-on-category);
+  opacity: 0.72;
+}
+
+.wallet-hero-blobs {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: min(420px, 70%);
+  height: 100%;
+}
+
+.wallet-hero-light {
+  fill: rgb(255 255 255 / 0.42);
+}
+
+.wallet-hero-deep {
+  fill: rgb(0 0 0 / 0.12);
+}
+
+.wallet-hero-badge {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-foreground);
+  color: var(--color-primary);
+}
+
+.wallet-hero-edit {
+  background: var(--color-card);
+  color: var(--color-foreground);
+}
+
+html[data-layout='phone'] .wallet-hero {
+  background: none;
+  border-radius: 0;
+  overflow: visible;
+  padding: 0;
+}
+
+html[data-layout='phone'] .wallet-hero-blobs {
+  display: none;
 }
 
 .wallet-hero-top {

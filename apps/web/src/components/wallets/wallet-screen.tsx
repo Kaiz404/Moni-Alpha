@@ -13,6 +13,7 @@ import {
   transactionRow,
   waitingLine,
   walletColour,
+  walletTint,
   WALLET_TYPES,
   type FinanceWallet,
 } from '@repo/core';
@@ -20,7 +21,8 @@ import { moveDefaultWallet } from '@repo/data';
 import { minorToNumber } from '@repo/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { PhoneField } from '@/components/home/home-field';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { FromTo } from '@/components/ledger/from-to';
@@ -105,6 +107,8 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const typeLabel = WALLET_TYPES.find((option) => option.value === wallet.type)?.label ?? 'Wallet';
   const alertsFrom = wallet.notificationAppLabel ?? (wallet.notificationPackage ? 'your bank app' : null);
   const deleteCount = transactions.filter((transaction) => transaction.walletId === wallet.id).length;
+  /** The wallet's own colour, as its Home card wears it: the page's band (#177 decision 5). */
+  const tint = `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`;
 
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -170,11 +174,18 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
 
   return (
     <Frame actions={actions}>
+      <PhoneField tint={tint} />
       <div className="ledger" data-screen="wallet">
         <div className="ledger-main">
-          <section className="card wallet-hero" aria-label={wallet.name}>
+          <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint } as CSSProperties} data-on-field>
+            <svg className="wallet-hero-blobs" viewBox="0 0 148 96" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+              <path d="M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z" className="wallet-hero-light" />
+              <path d="M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z" className="wallet-hero-deep" />
+            </svg>
             <div className="wallet-hero-top">
-              <Bubble icon={wallet.icon ?? typeIcon(wallet.type)} color={wallet.color} size={52} glyph={24} />
+              <span className="wallet-hero-badge">
+                <Glyph name={wallet.icon ?? typeIcon(wallet.type)} size={24} />
+              </span>
               <span className="row-text">
                 <h2 className="wallet-hero-name">{wallet.name}</h2>
                 <span className="meta">
@@ -188,7 +199,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
                 <span className="balance-total num" data-balance-minor={balanceMinor}>
                   {formatMoney(balanceMinor, wallet.currency)}
                 </span>
-                <button type="button" className="btn btn-sand press" onClick={() => setAmount('')}>
+                <button type="button" className="btn wallet-hero-edit press" onClick={() => setAmount('')}>
                   <Glyph name="pencil-outline" size={18} />
                   Edit amount
                 </button>

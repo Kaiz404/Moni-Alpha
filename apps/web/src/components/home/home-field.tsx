@@ -13,7 +13,7 @@ const UNDER = 22;
  * `edge` draws the flat bottom whose corners curve 34 down into the sides; without it the field is the
  * whole box, for a panel that rounds its own corners.
  */
-function FieldPaint({ width, height, edge }: { width: number; height: number; edge?: number }) {
+function FieldPaint({ width, height, edge, tint }: { width: number; height: number; edge?: number; tint?: string }) {
   const id = useId().replace(/:/g, '');
   const bottom = edge ?? height;
   const shape =
@@ -28,6 +28,13 @@ function FieldPaint({ width, height, edge }: { width: number; height: number; ed
       <feComposite in="tone" in2="mask" operator="in" />
     </filter>
   );
+  if (tint) {
+    return (
+      <svg className="field-paint" width={width} height={height} aria-hidden="true">
+        <path d={shape} style={{ fill: tint }} />
+      </svg>
+    );
+  }
   return (
     <svg className="field-paint" width={width} height={height} aria-hidden="true">
       <defs>
@@ -52,9 +59,10 @@ function FieldPaint({ width, height, edge }: { width: number; height: number; ed
 
 /**
  * The phone layout's field: from the top of the page, full bleed, behind the header and every element
- * marked `data-on-field`, ending 22 under the lowest of them (#171, SX7-20).
+ * marked `data-on-field`, ending 22 under the lowest of them (#171, SX7-20). A `tint` paints the band in
+ * one solid colour instead of the Mint field, as a wallet's page does in the wallet's colour (#177).
  */
-export function PhoneField() {
+export function PhoneField({ tint }: { tint?: string } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ width: number; edge: number } | null>(null);
   useLayoutEffect(() => {
@@ -78,8 +86,8 @@ export function PhoneField() {
     };
   }, []);
   return (
-    <div ref={ref} className="phone-field" data-only="phone" aria-hidden="true" style={{ height: box ? box.edge + CORNER : 0 }}>
-      {box && <FieldPaint width={box.width} height={box.edge + CORNER} edge={box.edge} />}
+    <div ref={ref} className="phone-field" data-only="phone" data-tint={tint ? '' : undefined} aria-hidden="true" style={{ height: box ? box.edge + CORNER : 0 }}>
+      {box && <FieldPaint width={box.width} height={box.edge + CORNER} edge={box.edge} tint={tint} />}
     </div>
   );
 }
