@@ -2,7 +2,7 @@ import type { MinorAmount } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 
 import type { FinanceWallet } from '../types';
-import { keptApartLine, moveWallet, reorderSlot, waitingLine, walletGroups, walletListMeta, walletTint } from '../wallet-list';
+import { keptApartLine, moveWallet, neverAddedLine, reorderSlot, waitingLine, walletGroups, walletListMeta, walletTint } from '../wallet-list';
 
 const wallet = (id: string, currency: string, type = 'bank') => ({ id, currency, type, name: id }) as FinanceWallet;
 
@@ -69,6 +69,13 @@ describe('walletListMeta', () => {
     expect(walletListMeta(wallet('b', 'MYR', 'cash'), true, false)).toBe('In your pocket');
     expect(walletListMeta(wallet('c', 'MYR', 'credit'), true, false)).toBe('Card');
     expect(walletListMeta(wallet('d', 'SGD', 'ewallet'), false, false)).toBe('E-wallet, Singapore dollars');
+  });
+});
+
+describe('neverAddedLine', () => {
+  it('names the main currency', () => {
+    expect(neverAddedLine('MYR')).toBe('Never added to your ringgit.');
+    expect(neverAddedLine('USD')).toBe('Never added to your dollars.');
   });
 });
 

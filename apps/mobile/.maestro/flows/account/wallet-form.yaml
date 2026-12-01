@@ -12,8 +12,11 @@ tags:
 # Lane 6. A cash wallet with a starting balance shows up once saved.
 - tapOn:
     id: home.net-worth
+- scrollUntilVisible:
+    element:
+      id: wallet.list.add-wallet
 - tapOn:
-    id: wallet.list.add
+    id: wallet.list.add-wallet
 - assertVisible: New wallet
 - assertVisible:
     id: wallet.back
@@ -39,7 +42,8 @@ tags:
 - takeScreenshot: k2-form-new
 - tapOn:
     id: wallet.form.submit
-- assertNotVisible: New wallet
+- assertNotVisible:
+    id: wallet.form.submit
 - assertVisible: Wallets
 - scrollUntilVisible:
     element:
@@ -48,7 +52,7 @@ tags:
 - takeScreenshot: k2-l6-new
 
 # Lane 7. A bank wallet offers Alerts from, which opens the app picker sheet.
-# The header scrolled away with the list, so this opens the form from the Add a wallet row at its end.
+# The header scrolled away with the list, so this opens the form from the New wallet row at its end.
 - scrollUntilVisible:
     element:
       id: wallet.list.add-wallet
@@ -74,4 +78,5 @@ tags:
     id: sheet.scrim
 - tapOn:
     id: wallet.back
-- assertNotVisible: New wallet
+- assertNotVisible:
+    id: wallet.form.submit

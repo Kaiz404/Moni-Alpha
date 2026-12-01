@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { HeaderIconButton } from '@/components/ui/header-icon-button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListCard } from '@/components/ui/list-card';
 import { Button } from '@/components/ui/button';
@@ -27,8 +26,8 @@ import {
   currencyName,
   type FinanceWallet,
   formatMoney,
-  keptApartLine,
   moveWallet,
+  neverAddedLine,
   type WalletGroup,
   walletGroups,
   walletListMeta,
@@ -40,8 +39,9 @@ const ROW = 66;
 const MODE_SWAP = { enter: FadeIn.duration(180), exit: FadeOut.duration(120) };
 
 /**
- * V2H-Wallets: every wallet, the main currency first with its balance line, others kept apart. Reorder in
- * the header turns the rows into handles, one order with Home's strip (XW-WalletCards-Reorder).
+ * SX8-10 with rows (#177): the net worth chart, then every wallet in its currency's group, the main
+ * currency first, others never added in. Reorder in the header turns the rows into handles, one
+ * order with Home's strip (XW-WalletCards-Reorder).
  */
 export default function WalletsScreen() {
   const { user } = useAuth();
@@ -77,21 +77,10 @@ export default function WalletsScreen() {
       kind="pushed"
       title="Wallets"
       trailing={
-        <>
-          <HeaderIconButton
-            testID={tid('wallet', 'list', 'reorder')}
-            icon="swap-vertical"
-            accessibilityLabel="Reorder wallets"
-            active={reordering}
-            onPress={() => setReordering((on) => !on)}
-          />
-          <HeaderIconButton
-            testID={tid('wallet', 'list', 'add')}
-            icon="plus"
-            accessibilityLabel="Add a wallet"
-            onPress={() => router.push('/wallet/new')}
-          />
-        </>
+        <ReorderCapsule
+          on={reordering}
+          onPress={() => setReordering((on) => !on)}
+        />
       }
     >
       {reordering ? (
@@ -184,7 +173,12 @@ export default function WalletsScreen() {
                   ))}
                 </ListCard>
                 {isMain ? null : (
-                  <KeptApart text={keptApartLine(group.currency, currency)} />
+                  <Text
+                    variant="meta"
+                    className="px-1 text-muted"
+                  >
+                    {neverAddedLine(currency)}
+                  </Text>
                 )}
               </View>
             );
@@ -373,24 +367,29 @@ function ReorderRow({
   );
 }
 
-function KeptApart({ text }: { text: string }) {
+/** SX8-10's header capsule: "Reorder" with its glyph, Ink while the rows are handles. */
+function ReorderCapsule({ on, onPress }: { on: boolean; onPress: () => void }) {
   const tokens = useThemeTokens();
   return (
-    <View className="flex-row gap-2 px-1">
-      <View className="h-[18px] justify-center">
-        <IconSymbol
-          name="information-outline"
-          size={16}
-          color={tokens.muted}
-        />
-      </View>
+    <Press
+      testID={tid('wallet', 'list', 'reorder')}
+      accessibilityLabel="Reorder wallets"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      pressedClassName={on ? 'bg-primary-pressed' : 'bg-sand'}
+      className={`h-11 flex-row rounded-full items-center gap-1.5 px-4 ${on ? 'bg-primary' : 'bg-card'}`}
+    >
+      <IconSymbol
+        name="swap-vertical"
+        size={18}
+        color={on ? tokens.primaryForeground : tokens.foreground}
+      />
       <Text
-        variant="meta"
-        className="flex-1 text-ink-2"
+        className={`text-[15px] leading-5 font-display-semibold ${on ? 'text-primary-foreground' : 'text-foreground'}`}
       >
-        {text}
+        Reorder
       </Text>
-    </View>
+    </Press>
   );
 }
 
@@ -414,7 +413,7 @@ function AddWallet() {
           variant="rowTitle"
           className="text-foreground"
         >
-          Add a wallet
+          New wallet
         </Text>
         <Text
           variant="meta"

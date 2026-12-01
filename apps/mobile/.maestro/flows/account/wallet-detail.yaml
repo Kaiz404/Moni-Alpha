@@ -12,8 +12,11 @@ tags:
 - runFlow: ../../subflows/launch.yaml
 - tapOn:
     id: home.net-worth
+- scrollUntilVisible:
+    element:
+      id: wallet.list.add-wallet
 - tapOn:
-    id: wallet.list.add
+    id: wallet.list.add-wallet
 - tapOn:
     id: wallet.form.name
 - inputText: K2 Detail
@@ -98,7 +101,7 @@ tags:
 # Wallets keeps the scroll that reached the wallet, so its scrolling header sits above the screen.
 - scrollUntilVisible:
     element:
-      id: wallet.list.add
+      id: wallet.list.reorder
     direction: UP
 - assertVisible: Wallets
 - assertNotVisible: K2 Renamed

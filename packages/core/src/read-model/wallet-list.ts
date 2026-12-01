@@ -139,6 +139,11 @@ export function keptApartLine(currency: string, mainCurrency: string): string {
   return `Kept apart. Moni never converts ${currencyName(currency).plural} or adds them to your ${currencyName(mainCurrency).plural}.`;
 }
 
+/** SX8-10's shorter note under another currency's section on the phone. */
+export function neverAddedLine(mainCurrency: string): string {
+  return `Never added to your ${currencyName(mainCurrency).plural}.`;
+}
+
 /** What a wallet's waiting captures would do to its balance once approved; a capture with no type yet moves nothing. */
 export function waitingLine(
   proposals: readonly Pick<FinanceProposal, 'type' | 'walletId' | 'transferToWalletId' | 'amountMinor'>[],
