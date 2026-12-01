@@ -79,3 +79,35 @@ Every screen below is cited by its Mobbin URL as returned by the Mobbin MCP tool
 - Put week totals at the row end, where a person can compare weeks.
 - A day ring against the daily allowance reuses the Home rings language.
 - Keep the tap-a-day list under the grid; it is the place for exact amounts.
+
+## Round 2: intensity first, the exact amount without clutter
+
+The owner kept three directions (SX7-73 a ring on each day, SX7-74 each day filled by category, SX7-75 only notable days carry amounts) and asked for "a heuristic view of how much I've spent overall these days", with the exact amount shown nicely if there is a way. This round looked for how apps pair a glanceable per-day intensity with an exact number. The boards are SX7-90 onward and SX7-Calendar2-Sheet (`calendar2.py`).
+
+Searched (iOS): Apple Fitness history with rings per day; charts with a scrub callout on a held day; spending calendars with an amount under each day; month calendars with a value inside the day circle; hide-balance eye toggles; Gentler Streak's month; week totals at the row end; compact values (1.2k); a picked bar with its amount above. Not found as their own screens: Oura's and Strava's month calendars with numbers, a "Show amounts" toggle on a chart, and any finance calendar with compact numbers on days.
+
+| App | Screen | What it does | Takeaway for Moni |
+| --- | --- | --- | --- |
+| Apple Fitness | [Summary, week of rings](https://mobbin.com/screens/efde5767-3eb5-492d-b6a1-427e93f0dfc9?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A row of small rings, one per weekday, over the day's big ring; today is a filled pill above its ring; the exact numbers (Steps 0, Distance 0.00) sit under, for the picked day only. | Rings carry the heuristic, the picked day carries the exact numbers. No number sits on a ring. |
+| AllTrails | [Popular times](https://mobbin.com/screens/047edf38-31cd-4560-ba67-7e624d4e8602?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Bars with no values; the held bar turns deep and a dark pill above it says "6 PM: Usually a little busy", tied to the bar by a dotted line. | The scrub callout: one dark pill with the day and its value, only while held. Matches the taste rule "tooltip only while held". |
+| WHOOP | [Trend view](https://mobbin.com/screens/cc99d5a2-38ee-40e3-931c-95106f6b5a26?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A dashed line marks the held day; the date and exact value move to the header ("MON, AUG 24, 64 ms"). | The exact value can live in a fixed place (the header or the day line under the grid) instead of floating. |
+| Copilot | [Monthly spending](https://mobbin.com/screens/5bd78a4e-380a-4561-b8ff-b33a52d3dedd?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Green bars, one red bar over budget; the only number on the chart is the budget line's pill ($2,927); exact spent and under sit above. | Colour gives the heuristic, a single exact number anchors it. |
+| Aave | [Drag to change time frame](https://mobbin.com/screens/6a2201f4-1b0d-44f8-81ff-4cfe6ad35830?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A dark tooltip over a draggable handle on the chart; the exact amount updates in the big number above. | Dragging updates one exact number; the chart itself stays clean. |
+| Google Health (Fitbit) | [Total energy burned, week](https://mobbin.com/screens/87da4565-88e3-4345-9001-744c9dafab89?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Compact axis values (2.4k, 1.6k, 813); the exact daily numbers (2,439 cal) sit in a list under the chart. | Compact numbers in the chart, exact numbers in the list below. |
+| Gentler Streak | [Activities, month](https://mobbin.com/screens/36656cab-8b6b-4000-bacf-67faa8d233d5?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | A month of grey dots, the active day filled blue; a small chip above the grid gives the picked type and count; the big number leads. | A chip above the grid for the picked day keeps numbers out of the cells. |
+| Lightyear | [Portfolio with eye](https://mobbin.com/screens/5947a55f-44e7-427b-ba95-f8e0417fb3ac?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | An eye icon beside the Portfolio heading hides or shows amounts. | A known control for showing or hiding numbers; in Moni it could switch amounts on the grid. |
+| WHOOP | [Month calendar](https://mobbin.com/screens/897cd27e-1064-4532-a9bf-9f394acfc74f?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | The day number itself is coloured red, yellow or green by the day's score; a three-step key sits in the corner. | Colouring the day number is the lightest heuristic of all, but needs a key, which Moni avoids. |
+| Insight Timer | [Month practised](https://mobbin.com/screens/6792d749-c9b2-452e-971a-6562ec9ee737?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | Grey day circles, practised days in a deep green capsule; "6 days practised this month" above. | One count above the grid says what the grid shows; no numbers in cells. |
+| BitePal | [Calendar with marked day](https://mobbin.com/screens/ae7e89be-9a54-48c1-8bd3-a776436b059d?utm_source=claude&utm_medium=ai-assistant&utm_source_platform=mcp) | The picked day is a black rounded tile with a green dot; other days are grey numbers. | A dark picked tile reads well on a light grid; it can grow to hold the exact amount. |
+
+### What round 2 shows
+
+1. No app found here puts an exact number on every day. The exact value appears in one of four places: the picked day's detail under the chart (Apple Fitness, Fitbit), a callout while held (AllTrails, Aave), a header that follows the held day (WHOOP), or a single anchor number (Copilot).
+2. When numbers do sit in a chart, they are compact (2.4k, 813) and quieter than the marks (Fitbit).
+3. A show or hide control for amounts exists (Lightyear's eye), but on balances, not charts.
+
+### Implications for the calendar
+
+- Keep the ring (or fill) as the heuristic; give the exact amount one home: the picked day line under the grid, plus a callout while a finger is held on a day.
+- If amounts sit on the grid, use a compact whole number (441, 1.2k) in Meta at 10 to 11 px, and colour only the days over RM110.
+- Week totals at the row end give exact numbers that compare, without a number in every cell.
