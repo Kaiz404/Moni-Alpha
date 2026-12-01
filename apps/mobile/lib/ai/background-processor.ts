@@ -32,6 +32,7 @@ import {
   postAutoAddedNotification,
   postReviewNotification,
 } from '@/lib/notifications/review-notification';
+import { replanEvenings } from '@/lib/notifications/evening';
 import { proposedTransactions$, transactions$ } from '@/lib/store';
 import { ensureStoreSync, waitForSync } from '@/lib/store/headless-sync';
 
@@ -134,6 +135,12 @@ async function settle(item: ProcessingQueueItem, result: RunExtractionResult): P
         console.error(TAG, 'Added automatically notification not posted:', e);
       });
     }
+  }
+  // Tonight's evening notification reads today's spending and what waits in Review.
+  if (result.created) {
+    await replanEvenings().catch((e) => {
+      console.error(TAG, 'Evening notification not planned:', e);
+    });
   }
   return null;
 }

@@ -15,7 +15,8 @@ export type Screen =
   | 'merchants' | 'sources' | 'capture-log'
   | 'map' | 'import'
   | 'ai'
-  | 'list';
+  | 'list'
+  | 'summary';
 
 export type TestId = `${Screen}.${string}`;
 

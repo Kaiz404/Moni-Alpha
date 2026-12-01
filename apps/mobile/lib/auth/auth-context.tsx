@@ -157,6 +157,9 @@ export function AuthProvider({
         // A capture waiting on the backend must not land in the next account on this phone.
         pruneCompleted();
         await syncBillReminders([]).catch(() => {});
+        await import('@/lib/notifications/evening')
+          .then(({ syncEveningNotifications }) => syncEveningNotifications([]))
+          .catch(() => {});
       },
       afterClear: signOutGoogleNative,
     });

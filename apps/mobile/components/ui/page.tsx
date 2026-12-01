@@ -64,6 +64,8 @@ export type PageHeader =
       subtitle?: string;
       trailing?: ReactNode;
       onClose?: () => void;
+      /** On the Mint field: a small line over an on-field title, as Home's header (today's summary). */
+      onField?: { overline: string };
     }
   /** No header row, content still from y 104 (sign-in). */
   | { kind: 'bare' };
@@ -287,8 +289,40 @@ function HeaderRow(props: PageProps) {
           <Trailing>{props.trailing}</Trailing>
         </>
       );
-    case 'pushed':
-    case 'task': {
+    case 'task':
+      if (props.onField)
+        return (
+          <>
+            <HeaderIconButton
+              testID={tid(props.screen, 'close')}
+              icon="close"
+              glyphSize={22}
+              accessibilityLabel="Close"
+              onPress={props.onClose ?? (() => router.back())}
+              onField
+            />
+            <View className="min-w-0 flex-1">
+              <Text
+                variant="meta"
+                className="text-on-field-2"
+                numberOfLines={1}
+              >
+                {props.onField.overline}
+              </Text>
+              <Text
+                variant="rowTitle"
+                className="text-on-field"
+                accessibilityRole="header"
+                numberOfLines={1}
+              >
+                {props.title}
+              </Text>
+            </View>
+            <Trailing>{props.trailing}</Trailing>
+          </>
+        );
+    // falls through
+    case 'pushed': {
       const back = props.kind === 'pushed';
       const onBand = props.kind === 'pushed' && props.onBand;
       const titleColor = onBand ? 'text-on-category' : 'text-foreground';

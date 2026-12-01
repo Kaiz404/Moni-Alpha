@@ -99,6 +99,11 @@ export function listRecentlyReviewed(now = new Date()): ReviewedProposal[] {
   return reviewedLately(readProposals(), now);
 }
 
+/** Every decided capture still kept (90 days). Safe in a reactive selector. */
+export function listReviewed(): ReviewedProposal[] {
+  return reviewedProposals(readProposals());
+}
+
 export function pruneReviewHistory(now = new Date()): number {
   const before = now.getTime() - REVIEW_RETENTION_DAYS * DAY_MS;
   const old = reviewedProposals(readProposals()).filter(

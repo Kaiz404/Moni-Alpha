@@ -33,6 +33,7 @@ import { listAwaitingReview } from '@/lib/supabase/proposed-transactions';
 import { deleteTransaction } from '@/lib/supabase/transactions';
 import { getDefaultWalletId } from '@/lib/wallets/default-wallet';
 import { resolveInitialWalletId } from '@/lib/wallets/proposal-wallet';
+import { eveningDataOf, handleEveningResponse } from './evening';
 import { readLinkedPackagesFromCache } from './linked-packages-cache';
 import {
   ACCENT,
@@ -393,6 +394,10 @@ export async function handleReviewNotificationResponse(
 ): Promise<void> {
   const data = response.notification.request.content.data as NotificationData | undefined;
   if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+  if (eveningDataOf(response)) {
+    await handleEveningResponse(response);
+    return;
+  }
   if (data?.kind === 'auto-added') {
     if (response.actionIdentifier !== AUTO_ADDED_ACTIONS[0]!.id) return;
     try {

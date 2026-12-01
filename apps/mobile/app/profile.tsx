@@ -5,6 +5,7 @@ import { type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import { useUniwind } from 'uniwind';
 
+import { EveningSummaryRow } from '@/components/profile/evening-summary-row';
 import { ExportDataRow } from '@/components/profile/export-data-row';
 import { ImportDataRow } from '@/components/profile/import-data-row';
 import { MainCurrencyRow } from '@/components/profile/main-currency-row';
@@ -214,7 +215,8 @@ export default function ProfileScreen() {
           />
         </Section>
 
-        <Section label="MONI CHAT">
+        <Section label="MONI">
+          <EveningSummaryRow />
           <MoniToneRow />
         </Section>
 

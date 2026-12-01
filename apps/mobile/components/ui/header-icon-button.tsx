@@ -23,6 +23,8 @@ type HeaderIconButtonProps = {
   glyphSize?: 20 | 22;
   /** A card fill instead of the hairline, for a header on a coloured band (a wallet page). */
   filled?: boolean;
+  /** A soft cream fill on the Mint field, as Home's avatar sits (today's summary). */
+  onField?: boolean;
 };
 
 /** The 44 hairline circle used for every header action. */
@@ -35,9 +37,12 @@ export function HeaderIconButton({
   active = false,
   glyphSize = 20,
   filled = false,
+  onField = false,
 }: HeaderIconButtonProps) {
   const tokens = useThemeTokens();
-  const edge = disabled
+  const edge = onField
+    ? 'border-transparent bg-on-field/15'
+    : disabled
     ? 'border-sand-light'
     : active
       ? 'border-primary bg-primary'
@@ -60,7 +65,9 @@ export function HeaderIconButton({
           name={icon}
           size={glyphSize}
           color={
-            disabled
+            onField
+              ? tokens.onField
+              : disabled
               ? tokens.muted
               : active
                 ? tokens.primaryForeground

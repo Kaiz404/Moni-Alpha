@@ -13,7 +13,7 @@ tags:
 - scrollUntilVisible:
     element:
       id: profile.moni-tone
-- assertVisible: MONI CHAT
+- assertVisible: MONI
 - assertVisible: Friendly
 - tapOn:
     id: profile.moni-tone

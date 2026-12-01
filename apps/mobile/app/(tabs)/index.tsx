@@ -9,6 +9,7 @@ import { BillsStrip } from '@/components/home/bills-strip';
 import { CaptureAlertCard } from '@/components/home/capture-alert-card';
 import { MapTeaser, useMonthPlaces } from '@/components/map/map-teaser';
 import { CheckInCard } from '@/components/home/check-in-card';
+import { FreshStartCard } from '@/components/home/fresh-start-card';
 import { NetWorth } from '@/components/home/net-worth';
 import { RecentList } from '@/components/home/recent-list';
 import { ReviewBlock } from '@/components/home/review-block';
@@ -303,6 +304,7 @@ export default function HomeScreen() {
           <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
           <SyncBanner screen="home" />
           {showSetup ? <SetupTiles steps={steps} /> : null}
+          <FreshStartCard userId={userId} />
           <AskBox
             onPress={() =>
               router.push({

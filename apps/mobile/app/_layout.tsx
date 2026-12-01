@@ -18,6 +18,7 @@ import { useUniwind } from 'uniwind';
 import '../global.css';
 
 import { AuthGuard } from '@/components/providers/auth-guard';
+import { EveningNotificationTaps } from '@/components/habit/evening-sync';
 import { ReviewNotificationTaps } from '@/components/review/notification-taps';
 import { StoreSyncActivator } from '@/components/providers/store-sync-activator';
 import { SheetHost } from '@/components/ui/sheet/sheet-host';
@@ -157,6 +158,7 @@ export default function RootLayout() {
                 </Stack>
                 <SheetHost />
                 <ReviewNotificationTaps />
+                <EveningNotificationTaps />
               </AuthGuard>
               <ToastHost />
               <ThemeStatusBar theme={theme} />
