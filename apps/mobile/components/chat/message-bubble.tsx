@@ -10,7 +10,7 @@ import { isFresh, settle } from '@/lib/ai/chat/fresh-replies';
 import type { OpenBudgetStep } from '@/lib/ai/chat/budget-ask';
 import type { ChatMessage, NoticedItem, QuickReplyOption } from '@/lib/ai/chat/messages';
 import { tid } from '@/lib/test-ids';
-import { suggestTargetName } from '@repo/core';
+import { budgetPickChips, suggestTargetName } from '@repo/core';
 
 import { AnswerCard } from './answer-card';
 import { BudgetDraftCard } from './budget-draft-card';
@@ -199,7 +199,7 @@ function ThreadItem({ message, asked, onQuickReply, onNoticed, open, onBudgetRep
     case 'assistant_budget_pick':
     case 'assistant_budget_question': {
       const labels =
-        message.kind === 'assistant_budget_pick' ? message.targets.map(suggestTargetName) : message.choices;
+        message.kind === 'assistant_budget_pick' ? budgetPickChips(message.targets).map(suggestTargetName) : message.choices;
       return (
         <Bubble
           mine={false}

@@ -1,6 +1,6 @@
 'use client';
 
-import { dayHeading, suggestTargetName } from '@repo/core';
+import { budgetPickChips, dayHeading, suggestTargetName } from '@repo/core';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
@@ -104,7 +104,7 @@ function Message({ message, from, open }: { message: ChatMessage; from: AskFrom;
       );
     case 'budget_pick':
     case 'budget_question': {
-      const choices = message.kind === 'budget_pick' ? message.targets.map(suggestTargetName) : message.choices;
+      const choices = message.kind === 'budget_pick' ? budgetPickChips(message.targets).map(suggestTargetName) : message.choices;
       return (
         <MoniTurn id={message.id}>
           <p className="chat-bubble chat-bubble-moni">{message.text}</p>

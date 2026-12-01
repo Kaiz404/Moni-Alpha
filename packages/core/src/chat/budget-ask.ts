@@ -1,6 +1,9 @@
 import type { BudgetQuestion, BudgetSuggestAnswer, CurrencyCode, MinorAmount } from '@repo/types';
 
+import type { Calendar, MonthKey } from '../calendar';
 import { formatMoney } from '../glossary';
+import type { MoneyLedger } from '../money-month/month';
+import { spendByMonth } from '../money-month/spend-by-month';
 
 /** What Moni is asked to suggest: the month's total, or one category's budget. */
 export type SuggestTarget = { kind: 'total' } | { kind: 'category'; id: string; name: string };
@@ -39,9 +42,29 @@ export function budgetRequestText(target: SuggestTarget | null): string {
   return target.kind === 'total' ? 'Suggest a monthly total' : `Suggest a budget for ${target.name}`;
 }
 
-/** The monthly total first, then each spending category. */
-export function budgetTargets(categories: readonly { id: string; name: string }[]): SuggestTarget[] {
-  return [{ kind: 'total' }, ...categories.map((category) => ({ kind: 'category' as const, id: category.id, name: category.name }))];
+/** How many categories the pick offers as chips under Monthly total; a typed name reaches the rest. */
+export const PICK_CHIP_CATEGORIES = 5;
+
+/**
+ * The monthly total first, then every spending category, those that matter first: the most spent
+ * over this month and the two before, then any with a budget, then the rest as listed.
+ */
+export function budgetTargets(
+  ledger: Pick<MoneyLedger, 'categories' | 'budgets' | 'transactions'>,
+  { month, currency, calendar }: { month: MonthKey; currency: CurrencyCode; calendar: Calendar },
+): SuggestTarget[] {
+  const history = spendByMonth(ledger.transactions, { month, count: 3, currency, calendar });
+  const spent = (id: string) => (history.byCategory.get(id) ?? []).reduce((sum, minor) => sum + Number(minor), 0);
+  const budgeted = new Set(ledger.budgets.filter((budget) => budget.currency === currency).map((budget) => budget.categoryId));
+  const ranked = ledger.categories
+    .map((category, index) => ({ category, index, spent: spent(category.id), budgeted: budgeted.has(category.id) }))
+    .sort((a, b) => b.spent - a.spent || Number(b.budgeted) - Number(a.budgeted) || a.index - b.index);
+  return [{ kind: 'total' }, ...ranked.map(({ category }) => ({ kind: 'category' as const, id: category.id, name: category.name }))];
+}
+
+/** The targets the pick shows as chips: Monthly total and the categories that matter most. */
+export function budgetPickChips(targets: readonly SuggestTarget[]): SuggestTarget[] {
+  return targets.slice(0, 1 + PICK_CHIP_CATEGORIES);
 }
 
 /** A tapped or typed reply: a pick matches a budget's name; any words answer a question. */

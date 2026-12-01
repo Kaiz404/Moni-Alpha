@@ -130,8 +130,14 @@ async function suggestAmount(ask: BudgetAsk, into: BudgetInto) {
 export async function startBudgetAsk(target: SuggestTarget | null, into: BudgetInto): Promise<void> {
   say(budgetRequestText(target));
   if (target) return askQuestions(target, into);
-  const { ledger } = await ledgerNow();
-  moniAsks({ role: 'assistant', kind: 'assistant_budget_pick', content: PICK_TEXT, targets: budgetTargets(ledger.categories), into });
+  const { ledger, currency, month } = await ledgerNow();
+  moniAsks({
+    role: 'assistant',
+    kind: 'assistant_budget_pick',
+    content: PICK_TEXT,
+    targets: budgetTargets(ledger, { month, currency, calendar: deviceCalendar }),
+    into,
+  });
 }
 
 /** The user's reply to the open pick or question, tapped or typed; the last answer gets the amount. */

@@ -106,7 +106,16 @@ export function startBudgetAsk(target: SuggestTarget | null, ledger: Ledger): vo
     return;
   }
   append({ role: 'user', kind: 'text', text });
-  append({ role: 'moni', kind: 'budget_pick', text: PICK_TEXT, targets: budgetTargets(ledger.money.categories) });
+  append({
+    role: 'moni',
+    kind: 'budget_pick',
+    text: PICK_TEXT,
+    targets: budgetTargets(ledger.money, {
+      month: ledger.calendar.monthKey(ledger.now),
+      currency: ledger.currency,
+      calendar: ledger.calendar,
+    }),
+  });
 }
 
 /** The user's reply to the open pick or question, clicked or typed; the last answer gets the amount. */

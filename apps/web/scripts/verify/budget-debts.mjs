@@ -606,8 +606,8 @@ export async function verifyBudgetDebts(t) {
   await chatPane.getByText('Which budget should I suggest?').last().waitFor({ timeout: 5000 }).catch(() => {});
   const choices = await chatPane.locator('.chat-choice').allInnerTexts();
   check(
-    'Ask Moni to suggest asks in Moni chat which budget, Monthly total first, then the categories',
-    choices[0] === 'Monthly total' && choices.length > 1,
+    'Ask Moni to suggest asks in Moni chat which budget, Monthly total first, then at most five categories (#187)',
+    choices[0] === 'Monthly total' && choices.length > 1 && choices.length <= 6,
     { choices },
   );
   await shot(r, 'budget-820-suggest-pick');
