@@ -1,9 +1,7 @@
 import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
-import { router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { router, useScrollToTop } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { AskBox } from '@/components/home/ask-box';
@@ -20,7 +18,7 @@ import {
 } from '@/components/home/setup-tiles';
 import { CategorySpendCard } from '@/components/home/category-spend-card';
 import { categoryLook } from '@/components/home/category-look';
-import { MintField } from '@/components/home/mint-field';
+import { useFieldBand } from '@/components/home/mint-field';
 import { PeriodMenu } from '@/components/home/period-menu';
 import { SpentHero } from '@/components/home/spent-hero';
 import { WalletStrip } from '@/components/home/wallet-strip';
@@ -32,7 +30,7 @@ import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
-import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import { Page, PageScroll } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { SKELETON_DELAY_MS } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -133,18 +131,8 @@ export default function HomeScreen() {
   );
   const [refreshing, setRefreshing] = useState(false);
   const tokens = useThemeTokens();
-  const contentTop = usePageContentTop();
-  const [fieldBottom, setFieldBottom] = useState(0);
+  const field = useFieldBand(EDGE_UNDER_STRIP);
   const [heroPeriod, setHeroPeriod] = useState<HeroPeriod>('today');
-  const [focused, setFocused] = useState(true);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
-  );
-  const insets = useSafeAreaInsets();
-  const [underField, setUnderField] = useState(true);
   const categoryIds = useMemo(() => Object.keys(overview.categoriesById), [overview.categoriesById]);
   const ledger = useMemo(
     () =>
@@ -168,8 +156,6 @@ export default function HomeScreen() {
       })),
     };
   }, [ledger, heroPeriod, overview.categoriesById, tokens]);
-  // The field's flat edge, in the scroll's coordinates: the content starts 12 under the header row.
-  const edge = contentTop - 12 + fieldBottom + EDGE_UNDER_STRIP;
 
   const name =
     firstName(user?.user_metadata?.display_name) ??
@@ -262,7 +248,7 @@ export default function HomeScreen() {
           onChange={setHeroPeriod}
         />
       }
-      backdrop={<MintField edge={fieldBottom ? edge : contentTop + 440} />}
+      backdrop={field.backdrop}
     >
       {firstSync && firstRun ? (
         <PageScroll scrollEnabled={false}>
@@ -282,14 +268,11 @@ export default function HomeScreen() {
           }
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={32}
-          onScroll={(event) => setUnderField(event.nativeEvent.contentOffset.y < edge - insets.top)}
+          onScroll={field.onScroll}
         >
           <View
             className="mt-1"
-            onLayout={(event) => {
-              const { y, height } = event.nativeEvent.layout;
-              setFieldBottom(y + height);
-            }}
+            onLayout={field.onBandLayout}
           >
             <SpentHero
               parts={hero.parts}
@@ -388,7 +371,7 @@ export default function HomeScreen() {
           <CheckInCard currency={currency} />
         </PageScroll>
       )}
-      {focused && underField ? <StatusBar style="light" /> : null}
+      {field.statusBar}
     </Page>
   );
 }

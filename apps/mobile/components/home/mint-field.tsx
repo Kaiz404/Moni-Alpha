@@ -8,8 +8,18 @@ import {
   Rect,
   vec,
 } from '@shopify/react-native-skia';
-import { useWindowDimensions } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useCallback, useState } from 'react';
+import {
+  useWindowDimensions,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePageContentTop } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 
 /** How far the field's corners curve down into the sides below its flat edge. */
@@ -91,4 +101,35 @@ export function MintField({ edge }: { edge: number }) {
       </Group>
     </Canvas>
   );
+}
+
+/**
+ * A tab whose top sits on the Mint field (Home, Budget, Debts): the field's flat edge sits `gap`
+ * under the band laid out with `onBandLayout`, and the status bar turns light while the field is
+ * under it. Pass `backdrop` to `Page`, `onScroll` to its `PageScroll`, and render `statusBar`.
+ */
+export function useFieldBand(gap: number) {
+  const contentTop = usePageContentTop();
+  const insets = useSafeAreaInsets();
+  const [bandBottom, setBandBottom] = useState(0);
+  const [underField, setUnderField] = useState(true);
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  // The content starts 12 under the header row.
+  const edge = contentTop - 12 + bandBottom + gap;
+  return {
+    backdrop: <MintField edge={bandBottom ? edge : contentTop + 440} />,
+    onBandLayout: (event: LayoutChangeEvent) => {
+      const { y, height } = event.nativeEvent.layout;
+      setBandBottom(y + height);
+    },
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) =>
+      setUnderField(event.nativeEvent.contentOffset.y < edge - insets.top),
+    statusBar: focused && underField ? <StatusBar style="light" /> : null,
+  };
 }
