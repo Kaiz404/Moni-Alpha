@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { usePageContentTop } from '@/components/ui/page';
+import { StatusBarScrim, usePageContentTop } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 
 /** How far the field's corners curve down into the sides below its flat edge. */
@@ -106,7 +106,7 @@ export function MintField({ edge }: { edge: number }) {
 /**
  * A page whose top sits on a field (Home, Budget and Debts on the Mint field, a wallet on its own
  * colour): the field's flat edge sits `gap` under the band laid out with `onBandLayout`, and the
- * status bar takes `barStyle` while the field is under it. Pass `backdrop` to `Page`, `onScroll`
+ * status bar takes `barStyle` while the field is under it and the page's colour once it has gone. Pass `backdrop` to `Page`, `onScroll`
  * to its `PageScroll`, and render `statusBar`.
  */
 export function useFieldBand(
@@ -135,6 +135,11 @@ export function useFieldBand(
     },
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) =>
       setUnderField(event.nativeEvent.contentOffset.y < edge - insets.top),
-    statusBar: focused && underField ? <StatusBar style={barStyle} /> : null,
+    statusBar: (
+      <>
+        {focused && underField ? <StatusBar style={barStyle} /> : null}
+        <StatusBarScrim shown={!underField} />
+      </>
+    ),
   };
 }

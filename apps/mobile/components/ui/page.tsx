@@ -4,6 +4,7 @@ import {
   forwardRef,
   useCallback,
   useContext,
+  useEffect,
   useState,
   type ReactNode,
 } from 'react';
@@ -132,9 +133,30 @@ export function Page(props: PageProps) {
               </>
             )}
           </Animated.View>
+          {props.headerScrolls && !props.backdrop ? <StatusBarScrim shown /> : null}
         </View>
       </ScrollingHeader.Provider>
     </PageLift.Provider>
+  );
+}
+
+/**
+ * The page's colour over the status bar, so content scrolled up under it never sits behind the
+ * clock and icons. A page on a field shows it only once the field has scrolled away.
+ */
+export function StatusBarScrim({ shown }: { shown: boolean }) {
+  const insets = useSafeAreaInsets();
+  const opacity = useSharedValue(shown ? 1 : 0);
+  useEffect(() => {
+    opacity.set(withSpring(shown ? 1 : 0, springs.control));
+  }, [opacity, shown]);
+  const faded = useAnimatedStyle(() => ({ opacity: opacity.get() }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      className="absolute left-0 right-0 top-0 bg-canvas"
+      style={[{ height: insets.top }, faded]}
+    />
   );
 }
 
