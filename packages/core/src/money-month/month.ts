@@ -15,6 +15,7 @@ import {
   monthOf,
 } from '../calendar';
 import { countsAsSpending } from '../ledger';
+import { byCategoryRank } from '../read-model/category-order';
 import { monthSpend } from '../read-model/report';
 import type { DebtWithBalance } from '../read-model/selections';
 import type { FinanceBudget, FinanceCategory, FinanceTransaction } from '../read-model/types';
@@ -156,7 +157,7 @@ export function cumulativeSpend(daily: readonly MinorAmount[], throughDay: numbe
   return cumulative as MinorAmount[];
 }
 
-function byDisplayOrder(categories: readonly FinanceCategory[]) {
+function inListOrder(categories: readonly FinanceCategory[]) {
   const rank = new Map(categories.map((category, index) => [category.id, index]));
   return (a: CategorySpend, b: CategorySpend) =>
     (rank.get(a.categoryId) ?? 0) - (rank.get(b.categoryId) ?? 0);
@@ -181,9 +182,7 @@ export function buildMoneyMonth(
   const cumulative = cumulativeSpend(daily, throughDay);
   const spentMinor = daily.reduce((sum, value) => sum + value, 0) as MinorAmount;
 
-  const sortedCategories = [...ledger.categories].sort(
-    (a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name),
-  );
+  const sortedCategories = [...ledger.categories].sort(byCategoryRank);
   const categoriesById = new Map(sortedCategories.map((category) => [category.id, category]));
   const spentByCategory = new Map<string, number>();
   for (const transaction of spend) {
@@ -207,7 +206,7 @@ export function buildMoneyMonth(
     spentMinor: (spentByCategory.get(category.id) ?? 0) as MinorAmount,
     budgetMinor: budgetByCategory.get(category.id) ?? null,
   });
-  const order = byDisplayOrder(sortedCategories);
+  const order = inListOrder(sortedCategories);
   const budgeted = budgets
     .map((budget) => toSpend(categoriesById.get(budget.categoryId)!))
     .sort(order);

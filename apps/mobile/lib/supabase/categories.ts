@@ -1,4 +1,11 @@
-import { hideShadowedPresets, planCategoryCreate, toFinanceCategory } from '@repo/core';
+import {
+  categoryPrefsFromRows,
+  hideShadowedPresets,
+  planCategoryArrangement,
+  planCategoryCreate,
+  toFinanceCategory,
+  type RawTable,
+} from '@repo/core';
 import type { StoredRow } from '@repo/core';
 import { commit, planContext } from '@/lib/store/writes';
 import {
@@ -7,7 +14,7 @@ import {
   type CreateCategory,
   type UpdateCategory,
 } from '@repo/types';
-import { categories$ } from '@/lib/store';
+import { assertMigrated, categories$, categoryPrefs$ } from '@/lib/store';
 import { getRecordValues, isActive, patchRow } from '@/lib/store/helpers';
 import { getUserId } from '@/lib/supabase/client';
 
@@ -73,32 +80,9 @@ export async function deleteCategory(categoryId: string): Promise<void> {
   await updateCategory(categoryId, { isActive: false });
 }
 
-/** Minimal category rows for name maps in list/chart screens. */
-export async function getCategoryNameRows(): Promise<{ id: string; name: string | null }[]> {
-  const userId = await getUserId();
-  return getAllCategoryRows(userId).map((c) => ({
-    id: c.id,
-    name: c.name,
-  }));
-}
-
-/** Expense categories (system + user) for budget screens. */
-export async function getExpenseCategoriesForBudgets(): Promise<
-  { id: string; name: string; color: string | null }[]
-> {
-  const userId = await getUserId();
-  if (!userId) return [];
-
-  return getAllCategoryRows(userId)
-    .filter((c) => c.type === 'expense')
-    .sort((a, b) => {
-      const orderDiff = (a.display_order ?? 0) - (b.display_order ?? 0);
-      if (orderDiff !== 0) return orderDiff;
-      return (a.name ?? '').localeCompare(b.name ?? '');
-    })
-    .map((c) => ({
-      id: c.id,
-      name: c.name ?? 'Category',
-      color: c.color,
-    }));
+/** Reorder's drop and its eye: one type's whole list, in order, each shown or hidden. */
+export async function arrangeCategories(list: readonly { id: string; hidden: boolean }[]): Promise<void> {
+  assertMigrated('flat_categories');
+  const prefs = categoryPrefsFromRows((categoryPrefs$.peek() ?? {}) as RawTable);
+  commit(planCategoryArrangement(list, prefs, await planContext()));
 }

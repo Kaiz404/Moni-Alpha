@@ -48,6 +48,7 @@ jest.mock('@/lib/store', () => {
     debtActivities$: observable({}),
     transactions$: observable({}),
     categories$: observable({}),
+    categoryPrefs$: observable({}),
     proposedTransactions$: observable({}),
     autoAddRules$: observable({}),
     assertMigrated: () => {},

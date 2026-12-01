@@ -1,4 +1,5 @@
-# A2 categories per V2A-Categories and V2A-CategoryForm: create Pets, then delete it from the edit page's header.
+# A2 categories per V2A-Categories and V2A-CategoryForm: hide and show a category from Reorder (#170),
+# create Pets, then delete it from the edit page's header.
 # Run: scripts/device/run-flows.sh .maestro/flows/activity/categories.yaml
 appId: com.anonymous.moni.e2e
 name: A2 categories
@@ -16,8 +17,31 @@ tags:
 - tapOn:
     id: profile.row.categories
 - assertVisible: Categories
-- assertVisible: 'Presets since .*'
+- assertVisible: 'Since .*'
 - takeScreenshot: a2-categories
+
+# Reorder: a handle and an eye on every row; hiding the first takes it off the list once Done.
+- tapOn:
+    id: activity.categories.reorder
+- assertVisible:
+    id: 'activity\.categories\.row\..*\.handle'
+    index: 0
+- takeScreenshot: a2-categories-reorder
+- tapOn:
+    id: 'activity\.categories\.row\..*\.hide'
+    index: 0
+- tapOn:
+    id: activity.categories.reorder-done
+- assertNotVisible: Food & Dining
+- takeScreenshot: a2-categories-hidden
+- tapOn:
+    id: activity.categories.reorder
+- tapOn:
+    id: 'activity\.categories\.row\..*\.hide'
+    index: 0
+- tapOn:
+    id: activity.categories.reorder-done
+- assertVisible: Food & Dining
 
 - tapOn:
     id: activity.categories.new

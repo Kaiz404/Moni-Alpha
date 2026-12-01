@@ -62,15 +62,43 @@ export const MAX_SUGGESTIONS = 3;
 
 type Clue = { category: string; names: readonly string[]; apps?: readonly string[] };
 
-/** Merchants and apps that name a category by themselves, matched as whole words. */
+const TOLLS = ['toll', 'tol', 'smarttag', 'plus malaysia', 'plus expressway', 'lekas', 'besraya', 'litrak', 'kesas', 'penang bridge'];
+const TRANSIT = ['rapidkl', 'rapid kl', 'rapid rail', 'rapid bus', 'rapid penang', 'prasarana', 'mrt', 'lrt', 'ktm', 'ktm komuter', 'ets', 'erl', 'klia ekspres', 'monorail', 'mybas'];
+
+/**
+ * Merchants and apps that name a category by themselves, matched as whole words. The first clue whose
+ * category the user has wins, so the narrow ones lead and the broad ones after them catch the rest: a
+ * user's own Tolls or Transit (retired presets) still takes a toll, and Food & Dining a coffee when
+ * Coffee & Snacks is missing.
+ */
 export const CATEGORY_CLUES: readonly Clue[] = [
+  { category: 'Tolls', names: TOLLS },
+  { category: 'Transit', names: TRANSIT },
   {
-    category: 'Tolls',
-    names: ['toll', 'tol', 'smarttag', 'plus malaysia', 'plus expressway', 'lekas', 'besraya', 'litrak', 'kesas', 'penang bridge'],
+    category: 'Fuel',
+    names: ['petronas', 'shell', 'petron', 'caltex', 'bhpetrol', 'setel'],
+    apps: ['com.setel.mobile'],
   },
   {
-    category: 'Transit',
-    names: ['rapidkl', 'rapid kl', 'rapid rail', 'rapid bus', 'rapid penang', 'prasarana', 'mrt', 'lrt', 'ktm', 'ktm komuter', 'ets', 'erl', 'klia ekspres', 'monorail', 'mybas'],
+    category: 'Groceries',
+    names: ['99 speedmart', 'mydin', 'lotuss', 'jaya grocer', 'village grocer', 'econsave', 'giant', 'aeon big', 'nsk', 'hero market'],
+  },
+  {
+    category: 'Coffee & Snacks',
+    names: ['starbucks', 'tealive', 'zus coffee', 'chagee', 'mixue', 'gigi coffee', 'kenangan coffee', 'coffee bean', 'bakery'],
+  },
+  {
+    category: 'Bills & Utilities',
+    names: ['tnb', 'tenaga nasional', 'air selangor', 'syabas', 'indah water', 'unifi', 'tm unifi', 'time fibre', 'celcomdigi', 'maxis', 'u mobile'],
+    apps: ['com.tnb.mytnb'],
+  },
+  {
+    category: 'Personal care',
+    names: ['watsons', 'guardian', 'sephora', 'salon', 'barber', 'barbershop'],
+  },
+  {
+    category: 'Fitness',
+    names: ['anytime fitness', 'celebrity fitness', 'fitness first', 'gym'],
   },
   {
     category: 'Food & Dining',
@@ -85,7 +113,7 @@ export const CATEGORY_CLUES: readonly Clue[] = [
   },
   {
     category: 'Transportation',
-    names: ['petronas', 'shell', 'petron', 'caltex', 'bhpetrol', 'setel', 'parking', 'jomparking', 'flexiparking'],
+    names: [...TOLLS, ...TRANSIT, 'petronas', 'shell', 'petron', 'caltex', 'bhpetrol', 'setel', 'parking', 'jomparking', 'flexiparking'],
     apps: ['com.setel.mobile'],
   },
   {
@@ -120,25 +148,31 @@ export const CATEGORY_CLUES: readonly Clue[] = [
   },
 ];
 
-/** The reader's loose words for a catalogue name it did not copy. */
-const HINT_WORDS: Readonly<Record<string, string>> = {
-  food: 'Food & Dining',
-  dining: 'Food & Dining',
-  groceries: 'Food & Dining',
-  grocery: 'Food & Dining',
-  restaurant: 'Food & Dining',
-  transport: 'Transportation',
-  fuel: 'Transportation',
-  petrol: 'Transportation',
-  utilities: 'Housing',
-  bills: 'Housing',
-  rent: 'Housing',
-  health: 'Healthcare',
-  medical: 'Healthcare',
-  subscription: 'Subscriptions',
-  gift: 'Gifts & Donations',
-  donation: 'Gifts & Donations',
-  fees: 'Fees & Charges',
+/** The reader's loose words for catalogue names it did not copy, the narrow name first. */
+const HINT_WORDS: Readonly<Record<string, readonly string[]>> = {
+  food: ['Food & Dining'],
+  dining: ['Food & Dining'],
+  groceries: ['Groceries', 'Food & Dining'],
+  grocery: ['Groceries', 'Food & Dining'],
+  restaurant: ['Food & Dining'],
+  coffee: ['Coffee & Snacks', 'Food & Dining'],
+  snacks: ['Coffee & Snacks', 'Food & Dining'],
+  transport: ['Transportation'],
+  toll: ['Transportation'],
+  tolls: ['Transportation'],
+  transit: ['Transportation'],
+  fuel: ['Fuel', 'Transportation'],
+  petrol: ['Fuel', 'Transportation'],
+  utilities: ['Bills & Utilities', 'Housing'],
+  bills: ['Bills & Utilities', 'Housing'],
+  rent: ['Housing'],
+  gym: ['Fitness'],
+  health: ['Healthcare'],
+  medical: ['Healthcare'],
+  subscription: ['Subscriptions'],
+  gift: ['Gifts & Donations'],
+  donation: ['Gifts & Donations'],
+  fees: ['Fees & Charges'],
 };
 
 function words(text: string | null | undefined): string {
@@ -168,10 +202,10 @@ function clueCategory(clues: CategoryClues, choices: readonly GuessableCategory[
 function hintCategory(hint: string | null, choices: readonly GuessableCategory[]): string | null {
   const word = hint?.trim().toLocaleLowerCase();
   if (!word) return null;
-  const catalogue = HINT_WORDS[word];
+  const catalogue = HINT_WORDS[word] ?? [];
   return (
     choices.find((choice) => sameName(choice, word))?.id ??
-    (catalogue ? choices.find((choice) => sameName(choice, catalogue))?.id : undefined) ??
+    catalogue.map((name) => choices.find((choice) => sameName(choice, name))?.id).find(Boolean) ??
     choices.find((choice) => choice.name?.toLocaleLowerCase().includes(word))?.id ??
     null
   );

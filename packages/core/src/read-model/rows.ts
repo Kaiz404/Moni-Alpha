@@ -163,6 +163,8 @@ export function toFinanceCategory(row: RawRow): FinanceCategory | null {
     color: nullableString(row.color),
     isActive: active(row.is_active),
     displayOrder: Number(row.display_order ?? 0) || 0,
+    rank: Number(row.display_order ?? 0) || 0,
+    hidden: false,
     ...stamps(row),
   };
 }

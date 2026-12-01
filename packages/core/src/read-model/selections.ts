@@ -2,6 +2,7 @@ import { addMinor, subtractMinor, type CurrencyCode, type MinorAmount } from '@r
 
 import type { Calendar } from '../calendar';
 import { countsAsSpending, debtBalance, walletEffect } from '../ledger';
+import { byCategoryRank } from './category-order';
 import { hideShadowedPresets } from './category-presets';
 import { transactionWalletIds } from './projection';
 import type {
@@ -54,6 +55,7 @@ export type CategoryListRow = CategoryChoice & {
   userId: string | null;
   type: 'income' | 'expense' | null;
   isActive: boolean;
+  hidden: boolean;
 };
 
 export type DebtWithBalance = { debt: FinanceDebt; balanceMinor: MinorAmount };
@@ -176,7 +178,7 @@ function listedCategories(categories: readonly FinanceCategory[]): FinanceCatego
   return hideShadowedPresets(categories, (category) => category);
 }
 
-/** The active expense categories a picker offers, from the user's synced categories. */
+/** The active expense categories a picker offers, in the user's order and without the ones they hid. */
 export function expenseCategories(
   categories: readonly FinanceCategory[],
   userId: string | null,
@@ -185,10 +187,11 @@ export function expenseCategories(
     .filter(
       (category) =>
         category.isActive &&
+        !category.hidden &&
         category.type === 'expense' &&
         (category.userId === null || category.userId === userId),
     )
-    .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name))
+    .sort(byCategoryRank)
     .map((category) => ({
       id: category.id,
       name: category.name,
@@ -200,12 +203,7 @@ export function expenseCategories(
 /** Every listed category, by type, then the user's order. */
 export function categoryList(categories: readonly FinanceCategory[]): CategoryListRow[] {
   return listedCategories(categories)
-    .sort(
-      (a, b) =>
-        a.type?.localeCompare(b.type ?? '') ||
-        a.displayOrder - b.displayOrder ||
-        a.name.localeCompare(b.name),
-    )
+    .sort((a, b) => a.type?.localeCompare(b.type ?? '') || byCategoryRank(a, b))
     .map((category) => ({
       id: category.id,
       userId: category.userId,
@@ -214,10 +212,11 @@ export function categoryList(categories: readonly FinanceCategory[]): CategoryLi
       color: category.color,
       type: category.type,
       isActive: category.isActive,
+      hidden: category.hidden,
     }));
 }
 
-/** Four most recently used active expense categories for the lightweight budget form. */
+/** Four most recently used active expense categories the user hasn't hidden, for the budget form and Add's first pick. */
 export function recentExpenseCategories(
   categories: readonly FinanceCategory[],
   transactions: readonly FinanceTransaction[],
@@ -232,7 +231,7 @@ export function recentExpenseCategories(
   for (const transaction of recent) {
     if (!transaction.categoryId || seen.has(transaction.categoryId)) continue;
     const category = byId[transaction.categoryId];
-    if (!category || !category.isActive || category.type !== 'expense') continue;
+    if (!category || !category.isActive || category.hidden || category.type !== 'expense') continue;
     seen.add(category.id);
     output.push({
       id: category.id,

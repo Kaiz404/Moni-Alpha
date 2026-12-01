@@ -38,7 +38,7 @@ const CHROME_ON_WINDOWS =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const USER_TABLES = [
   'wallets', 'categories', 'tags', 'transactions', 'transaction_tags', 'proposed_transactions', 'category_budgets',
-  'debts', 'debt_activities', 'recurring_overrides', 'auto_add_rules', 'merchant_aliases',
+  'debts', 'debt_activities', 'recurring_overrides', 'auto_add_rules', 'merchant_aliases', 'user_category_prefs',
 ];
 
 let failures = 0;
@@ -127,6 +127,7 @@ async function deleteAccountCheck() {
     await rest('merchant_aliases', { raw_key: 'kopi', display_name: 'Kopi' });
     const category = await rest('categories', { name: 'Check', icon: 'coffee', color: '#FC7F78', type: 'expense' });
     await rest('category_budgets', { category_id: category.id, amount: 100, currency: 'MYR' });
+    await rest('user_category_prefs', { category_id: category.id, position: 0, hidden: true });
     await rest('auto_add_rules', { merchant_key: 'kopi', source_app: 'com.example.bank', wallet_id: wallet.id, category_id: category.id });
     await rest('recurring_overrides', { series_key: 'MYR|expense|kopi', status: 'confirmed', currency: 'MYR' });
     const debt = await rest('debts', { counterparty_name: 'Mei', direction: 'owed_to_me', currency: 'MYR' });

@@ -20,6 +20,7 @@ import {
   autoAddRules$,
   categories$,
   categoryBudgets$,
+  categoryPrefs$,
   debtActivities$,
   debts$,
   isMigrated,
@@ -74,6 +75,7 @@ const TABLES = {
     recurring_overrides: recurringOverrides$,
     auto_add_rules: autoAddRules$,
     merchant_aliases: merchantAliases$,
+    user_category_prefs: categoryPrefs$,
   },
 };
 

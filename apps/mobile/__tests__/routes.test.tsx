@@ -347,7 +347,7 @@ const PARAM_VISITS: [label: string, Visit][] = [
   ['wallet edit, no id', { href: '/wallet/edit', text: "This wallet isn't here any more" }],
   ['wallet edit, unknown id', { href: '/wallet/edit?id=unknown', text: "This wallet isn't here any more" }],
   ['category form, unknown id', { href: '/categories/form?id=unknown', text: 'Give it a name to save' }],
-  ['category form, my category', { href: `/categories/form?id=${id('category', 'groceries')}`, text: 'Save changes' }],
+  ['category form, my category', { href: `/categories/form?id=${id('category', 'hobbies')}`, text: 'Save changes' }],
   ['category form, income', { href: '/categories/form?type=income', text: 'Give it a name to save' }],
   ['review, unknown id', { href: '/review?id=unknown', text: 'RM131.10 not counted yet' }],
   ['chat, nonsense day', { href: '/chat?day=nonsense', text: 'Moni' }],

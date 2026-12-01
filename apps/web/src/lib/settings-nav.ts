@@ -1,9 +1,9 @@
 /**
- * Settings' sections (W2-Data's section nav). Only sections that work are listed; Wallets, Categories,
- * Rules and Capture sources join when they are built. Under 700 wide the same list is the phone's
- * Profile rows, each a pushed page.
+ * Settings' sections (W2-Data's section nav). Only sections that work are listed; Wallets, Rules and
+ * Capture sources join when they are built. Under 700 wide the same list is the phone's Profile rows,
+ * each a pushed page.
  */
-export type SettingsSection = 'profile' | 'ai' | 'merchants' | 'import';
+export type SettingsSection = 'profile' | 'ai' | 'categories' | 'merchants' | 'import';
 
 export type SettingsNavItem = { key: SettingsSection; label: string; href: `/settings/${string}` };
 
@@ -15,7 +15,13 @@ export const SETTINGS_GROUPS: readonly { caption: string; items: readonly Settin
       { key: 'ai', label: "Moni's AI", href: '/settings/ai' },
     ],
   },
-  { caption: 'Money', items: [{ key: 'merchants', label: 'Merchant names', href: '/settings/merchants' }] },
+  {
+    caption: 'Money',
+    items: [
+      { key: 'categories', label: 'Categories', href: '/settings/categories' },
+      { key: 'merchants', label: 'Merchant names', href: '/settings/merchants' },
+    ],
+  },
   { caption: 'Data', items: [{ key: 'import', label: 'Import and export', href: '/settings/import' }] },
 ];
 

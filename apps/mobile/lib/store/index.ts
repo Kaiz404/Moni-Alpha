@@ -29,6 +29,7 @@ export const {
   recurringOverrides$,
   autoAddRules$,
   merchantAliases$,
+  categoryPrefs$,
   profilePreferences$,
   aiConsent$,
   enableStoreSync,

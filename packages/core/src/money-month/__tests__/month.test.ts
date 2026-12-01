@@ -41,6 +41,8 @@ function category(id: string, name: string, displayOrder: number): FinanceCatego
     type: 'expense',
     isActive: true,
     displayOrder,
+    rank: displayOrder,
+    hidden: false,
   };
 }
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { categoryChoices, suggestedCategories } from '../category-pick';
 
-const category = (id: string, name: string, type: 'expense' | 'income' | null, displayOrder: number, userId: string | null = null, isActive = true): FinanceCategory => ({
+const category = (id: string, name: string, type: 'expense' | 'income' | null, rank: number, userId: string | null = null, isActive = true, hidden = false): FinanceCategory => ({
   id,
   userId,
   name,
@@ -11,7 +11,9 @@ const category = (id: string, name: string, type: 'expense' | 'income' | null, d
   type,
   color: null,
   isActive,
-  displayOrder,
+  displayOrder: rank,
+  rank,
+  hidden,
   createdAt: '2026-10-01T00:00:00.000Z',
   updatedAt: '2026-10-01T00:00:00.000Z',
 });
@@ -30,6 +32,7 @@ const ledger = (transactions: FinanceTransaction[] = []) => ({
         category('salary', 'Salary', 'income', 1),
         category('pets', 'Pets', 'expense', 101, 'me'),
         category('old', 'Old', 'expense', 102, 'me', false),
+        category('fuel', 'Fuel', 'expense', 0, null, true, true),
         category('theirs', 'Theirs', 'expense', 1, 'someone-else'),
       ].map((each) => [each.id, each]),
     ),
@@ -37,7 +40,7 @@ const ledger = (transactions: FinanceTransaction[] = []) => ({
 });
 
 describe('category picks', () => {
-  it('offers the active categories of the pick’s type that the user sees, in their order', () => {
+  it('offers the active categories of the pick’s type that the user sees and has not hidden, in their order', () => {
     expect(categoryChoices(ledger(), 'expense').map((each) => each.id)).toEqual(['travel', 'food', 'pets']);
     expect(categoryChoices(ledger(), 'income').map((each) => each.id)).toEqual(['salary']);
   });

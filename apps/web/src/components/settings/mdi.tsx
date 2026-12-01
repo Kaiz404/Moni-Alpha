@@ -15,6 +15,7 @@ import {
   mdiMinus,
   mdiPencil,
   mdiPencilOutline,
+  mdiShapeOutline,
   mdiShieldLockOutline,
   mdiStoreOutline,
   mdiSwapVertical,
@@ -42,6 +43,7 @@ export const SETTINGS_ICONS = {
 export const SECTION_ICONS = {
   profile: mdiAccountOutline,
   ai: mdiShieldLockOutline,
+  categories: mdiShapeOutline,
   merchants: mdiStoreOutline,
   import: mdiSwapVertical,
   chevron: mdiChevronRight,

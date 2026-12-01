@@ -13,8 +13,8 @@ import {
   filterTransactions,
   netWorthByCurrency,
   pendingProposals,
+  projectCategories,
   recentExpenseCategories,
-  toFinanceCategory,
   userCategoriesById,
   walletBalance,
   walletsForUser,
@@ -30,9 +30,10 @@ import {
   type FinanceProposal,
   type FinanceTransaction,
   type FinanceWallet,
+  type RawTable,
   type TransactionFilter,
 } from '@repo/core';
-import { categories$ } from '@/lib/store';
+import { categories$, categoryPrefs$ } from '@/lib/store';
 import { financeProjection$ } from './projection';
 
 function values<T>(record: Record<string, T>): T[] {
@@ -40,25 +41,16 @@ function values<T>(record: Record<string, T>): T[] {
 }
 
 /**
- * Category selection is deliberately sourced from the synced category table,
- * not the derived finance projection. This keeps system presets available to
- * forms immediately after a full sync or catalogue reseed.
+ * Category selection is deliberately sourced from the synced category and order
+ * tables, not the derived finance projection. This keeps system presets available
+ * to forms immediately after a full sync or catalogue reseed.
  */
 function syncedCategoriesForUser(userId: string | null): FinanceCategory[] {
-  const rows = (categories$.get() ?? {}) as Record<string, Record<string, unknown> | undefined>;
-  return Object.entries(rows)
-    .map(([key, row]) =>
-      row
-        ? toFinanceCategory({
-            ...row,
-            id: typeof row.id === 'string' ? row.id : key,
-          })
-        : null,
-    )
-    .filter(
-      (category): category is FinanceCategory =>
-        category !== null && (category.userId === null || category.userId === userId),
-    );
+  const rows = (categories$.get() ?? {}) as RawTable;
+  const prefs = (categoryPrefs$.get() ?? {}) as RawTable;
+  return Object.values(projectCategories(rows, prefs)).filter(
+    (category) => category.userId === null || category.userId === userId,
+  );
 }
 
 function cacheComputed<T>(

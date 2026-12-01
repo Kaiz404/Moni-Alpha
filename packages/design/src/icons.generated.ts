@@ -8,6 +8,7 @@ export const mdiVersion = '7.4.47';
  * draws, and a few words that happen to be glyph names too.
  */
 export const iconNames = [
+  'account-group',
   'account-multiple-outline',
   'account-outline',
   'account-remove-outline',
@@ -49,6 +50,7 @@ export const iconNames = [
   'cancel',
   'car',
   'card',
+  'cart',
   'cash',
   'cash-multiple',
   'cash-plus',
@@ -90,6 +92,7 @@ export const iconNames = [
   'dots-horizontal',
   'download',
   'drag',
+  'dumbbell',
   'email',
   'email-check-outline',
   'email-outline',
@@ -107,6 +110,7 @@ export const iconNames = [
   'format-list-bulleted',
   'function',
   'gamepad-variant-outline',
+  'gas-station',
   'gesture-tap-hold',
   'gift-outline',
   'google',
@@ -126,6 +130,7 @@ export const iconNames = [
   'key',
   'label',
   'laptop',
+  'lightning-bolt',
   'line-scan',
   'link',
   'link-variant',
@@ -192,6 +197,7 @@ export const iconNames = [
   'silverware-fork-knife',
   'skip-next-circle-outline',
   'solid',
+  'spa',
   'star-outline',
   'stop',
   'store-edit-outline',

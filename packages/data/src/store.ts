@@ -32,6 +32,7 @@ const RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 
 const GATED_MIGRATIONS = {
   review_later_and_auto_add_rules: 'auto_add_rules',
   merchant_aliases_and_wallet_location: 'merchant_aliases',
+  flat_categories: 'user_category_prefs',
 } as const;
 /** Migrations that only add columns, each with one column that proves it ran. */
 const GATED_COLUMNS = {
@@ -196,6 +197,7 @@ export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOpti
     recurring_overrides: observable(syncTable('recurring_overrides')),
     auto_add_rules: observable(syncTableOnceMigrated('review_later_and_auto_add_rules')),
     merchant_aliases: observable(syncTableOnceMigrated('merchant_aliases_and_wallet_location')),
+    user_category_prefs: observable(syncTableOnceMigrated('flat_categories')),
   } satisfies Record<SyncedTable, Observable<unknown>>;
 
   const profilePreferences$ = observable<UserPreferences | undefined>(
@@ -335,6 +337,7 @@ export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOpti
     recurringOverrides$: tables.recurring_overrides,
     autoAddRules$: tables.auto_add_rules,
     merchantAliases$: tables.merchant_aliases,
+    categoryPrefs$: tables.user_category_prefs,
     profilePreferences$,
     aiConsent$,
     enableStoreSync,

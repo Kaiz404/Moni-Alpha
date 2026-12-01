@@ -9,6 +9,7 @@ import {
   createCalendar,
   debtsWithBalance,
   liveAutoAddRules,
+  categoryPrefsFromRows,
   merchantAliasesFromRows,
   moneyLedger,
   pendingProposals,
@@ -21,6 +22,7 @@ import {
   type AutoAddRuleItem,
   type BudgetRow,
   type Calendar,
+  type CategoryPrefs,
   type FinanceProjection,
   type FinanceProposal,
   type FinanceTransaction,
@@ -54,6 +56,8 @@ export type Ledger = {
   balances: Record<string, MinorAmount>;
   walletNames: Record<string, string>;
   aliases: MerchantAlias[];
+  /** The user's category order and hidden flags, for Reorder's plan; `projection` already ranks by them. */
+  categoryPrefs: CategoryPrefs;
   /** What `money` was read from, for Moni chat's snapshots. */
   moneyRows: MoneyLedgerRows;
   money: MoneyLedger;
@@ -105,6 +109,8 @@ function useTables() {
       wallets: copy(store.wallets$),
       transactions: copy(store.transactions$),
       categories: copy(store.categories$),
+      // Not in `loaded`: it waits on its migration, and until it pulls the lists keep the catalogue order.
+      categoryPrefs: copy(store.categoryPrefs$),
       budgets: copy(store.categoryBudgets$),
       debts: copy(store.debts$),
       debtActivities: copy(store.debtActivities$),
@@ -165,12 +171,13 @@ export function useLedger(): Ledger {
           wallets: tables.wallets,
           transactions: tables.transactions,
           categories: tables.categories,
+          categoryPrefs: tables.categoryPrefs,
           budgets: tables.budgets,
           debts: tables.debts,
           debtActivities: tables.debtActivities,
           proposals: tables.proposals,
         })
-      : projectFinance({ wallets: {}, transactions: {}, categories: {}, budgets: {}, debts: {}, debtActivities: {}, proposals: {} });
+      : projectFinance({ wallets: {}, transactions: {}, categories: {}, categoryPrefs: {}, budgets: {}, debts: {}, debtActivities: {}, proposals: {} });
     const transactions = Object.values(projection.transactionsById)
       .filter((transaction) => transaction.userId === user.id)
       .sort((a, b) => Date.parse(b.transactionDate) - Date.parse(a.transactionDate));
@@ -208,6 +215,7 @@ export function useLedger(): Ledger {
       balances,
       walletNames: compactWalletNames(Object.values(projection.walletsById)),
       aliases: merchantAliasesFromRows(tables?.aliases ?? {}, user.id),
+      categoryPrefs: categoryPrefsFromRows(tables?.categoryPrefs ?? EMPTY),
       moneyRows,
       money,
       month: buildMoneyMonth(money, { month: calendar.monthKey(now), currency, now, calendar }),

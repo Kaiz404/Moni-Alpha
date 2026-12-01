@@ -34,6 +34,12 @@ export const categoryIconNames = [
   'shield-check',
   'boom-gate',
   'wallet-plus',
+  'cart',
+  'lightning-bolt',
+  'gas-station',
+  'spa',
+  'account-group',
+  'dumbbell',
 ] as const;
 
 export const categoryIconSchema = z.enum(categoryIconNames);
@@ -143,9 +149,19 @@ export const updateCategorySchema = z.object({
   displayOrder: z.number().int().nonnegative().optional(),
 });
 
-// Reorder categories schema
-export const reorderCategoriesSchema = z.object({
-  categoryIds: z.array(z.string().uuid()).min(1),
+/**
+ * One user's place for one category in their lists, and whether they hid it (`user_category_prefs`).
+ * Presets are shared rows, so the order lives here rather than on the category. Offline devices can
+ * each write one for the same category; the newest wins.
+ */
+export const categoryPrefSchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string().uuid(),
+  categoryId: z.string().uuid(),
+  position: z.number().int().nonnegative(),
+  hidden: z.boolean(),
+  createdAt: z.string().datetime(),
+  updatedAt: z.string().datetime(),
 });
 
 // Type inference
@@ -153,4 +169,4 @@ export type CategoryType = z.infer<typeof categoryTypeSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type CreateCategory = z.infer<typeof createCategorySchema>;
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;
-export type ReorderCategories = z.infer<typeof reorderCategoriesSchema>;
+export type CategoryPref = z.infer<typeof categoryPrefSchema>;

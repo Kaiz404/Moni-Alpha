@@ -110,7 +110,11 @@ export default function EditBudgetsScreen() {
     (category) => category.id in caps,
   );
   const extras = data.categories
-    .filter((category) => !(category.id in caps))
+    .filter(
+      (category) =>
+        !(category.id in caps) &&
+        (!category.hidden || (spentByCategory[category.id] ?? 0) > 0),
+    )
     .sort(
       (a, b) =>
         (spentByCategory[b.id] ?? 0) - (spentByCategory[a.id] ?? 0),

@@ -248,7 +248,7 @@ export function useReviewSession(firstId: string | undefined) {
 
 export type ReviewSession = ReturnType<typeof useReviewSession>;
 
-type Category = Omit<FinanceCategory, 'displayOrder' | 'createdAt' | 'updatedAt'>;
+type Category = Omit<FinanceCategory, 'displayOrder' | 'rank' | 'createdAt' | 'updatedAt'>;
 
 type Lookups = {
   wallets: FinanceWallet[];
