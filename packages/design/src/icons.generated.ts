@@ -140,6 +140,8 @@ export const iconNames = [
   'map-marker-outline',
   'material-design',
   'menu',
+  'menu-down',
+  'menu-up',
   'message',
   'message-text-outline',
   'microphone',
