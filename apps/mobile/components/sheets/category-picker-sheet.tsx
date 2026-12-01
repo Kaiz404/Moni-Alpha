@@ -19,6 +19,7 @@ import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
   budgetNote,
+  suggestedFirst,
   type BudgetNote,
 } from '@repo/core';
 import type {
@@ -43,6 +44,9 @@ type UncountedChoice = {
   onPress: () => void;
 };
 
+/** The owner's one sparkle (moni-taste rule 5): a suggested category, at its tile's top right. */
+const SUGGESTED_MARK: IconSymbolName = 'creation';
+
 const NOTE_TONE: Record<BudgetNote['tone'], string> = {
   plain: 'text-foreground',
   near: 'text-warning',
@@ -51,18 +55,19 @@ const NOTE_TONE: Record<BudgetNote['tone'], string> = {
 };
 
 function Tile({
-  group = 'category',
   tile,
   currency,
   selected,
+  suggested,
   onPick,
 }: {
-  group?: 'category' | 'suggested';
   tile: CategoryTile;
   currency: string;
   selected: boolean;
+  suggested: boolean;
   onPick: () => void;
 }) {
+  const tokens = useThemeTokens();
   const icon = resolveTransactionIcon(
     tile.icon ?? 'shape-outline',
     'expense',
@@ -74,13 +79,26 @@ function Tile({
   );
   return (
     <Press
-      testID={tid('sheet', group, tile.id)}
+      testID={tid('sheet', 'category', tile.id)}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${tile.name}, ${note.label}`}
+      accessibilityLabel={`${tile.name}, ${suggested ? 'suggested, ' : ''}${note.label}`}
       className="min-w-0 flex-1 items-center gap-1 rounded-tile bg-card px-1.5 py-2"
       onPress={onPick}
     >
+      {suggested ? (
+        <View
+          testID={tid('sheet', 'suggested', tile.id)}
+          pointerEvents="none"
+          className="absolute right-2 top-2"
+        >
+          <IconSymbol
+            name={SUGGESTED_MARK}
+            size={16}
+            color={tokens.deepMint}
+          />
+        </View>
+      ) : null}
       <View>
         {tile.custom && tile.color ? (
           <CategoryBubble
@@ -126,7 +144,7 @@ function Tile({
   );
 }
 
-/** V2A-CategoryPick: search, up to three Suggested tiles while nothing is picked, three columns of Paper tiles with this month's budget bar. Tapping a tile saves and closes. */
+/** V2A-CategoryPick: search, then one grid with up to three suggested tiles first, sparkle-marked, while nothing is picked or searched; three columns of Paper tiles with this month's budget bar. Tapping a tile saves and closes. */
 export function CategoryPickerSheet({
   request,
   onPick,
@@ -160,13 +178,14 @@ export function CategoryPickerSheet({
       icon: 'handshake-outline',
       onPress: onDebtPayment,
     });
-  const suggested =
-    q || request.selectedId
-      ? []
-      : (request.suggestedIds ?? []).flatMap((id) => request.categories.find((tile) => tile.id === id) ?? []);
+  const listed = suggestedFirst(
+    tiles,
+    q || request.selectedId ? [] : (request.suggestedIds ?? []),
+    (tile) => tile.id,
+  );
   const cells: (CategoryTile | 'new')[] = request.onCreate
-    ? [...tiles, 'new']
-    : tiles;
+    ? [...listed.items, 'new']
+    : listed.items;
   const rows: (CategoryTile | 'new' | null)[][] = [];
   for (let i = 0; i < cells.length; i += 3) {
     const row: (CategoryTile | 'new' | null)[] = cells.slice(
@@ -200,42 +219,6 @@ export function CategoryPickerSheet({
         className="flex-1"
         contentContainerClassName="gap-2 pb-3"
       >
-        {suggested.length > 0 ? (
-          <>
-            <Text
-              variant="meta"
-              className="text-muted"
-            >
-              Suggested
-            </Text>
-            <View className="flex-row gap-2">
-              {[0, 1, 2].map((column) => {
-                const tile = suggested[column];
-                return tile ? (
-                  <Tile
-                    key={tile.id}
-                    group="suggested"
-                    tile={tile}
-                    currency={request.currency}
-                    selected={false}
-                    onPick={() => onPick(tile.id)}
-                  />
-                ) : (
-                  <View
-                    key={`empty-${column}`}
-                    className="flex-1"
-                  />
-                );
-              })}
-            </View>
-            <Text
-              variant="meta"
-              className="pt-2 text-muted"
-            >
-              All categories
-            </Text>
-          </>
-        ) : null}
         {rows.map((row, index) => (
           <View
             key={index}
@@ -271,6 +254,7 @@ export function CategoryPickerSheet({
                   tile={cell}
                   currency={request.currency}
                   selected={cell.id === request.selectedId}
+                  suggested={listed.suggested.has(cell.id)}
                   onPick={() => onPick(cell.id)}
                 />
               ),

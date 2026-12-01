@@ -7,6 +7,7 @@ import {
   SelectItemIndicator,
   SelectTrigger,
 } from '@ui-sdk/react/select';
+import { suggestedFirst } from '@repo/core';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { Align, Side } from '@/lib/floating';
@@ -79,12 +80,8 @@ export function Select<T extends string>({
 }) {
   const chosen = options.find((option) => option.value === value);
   const shown = text ?? chosen?.label ?? placeholder;
-  const first = new Set(value === null ? (suggested ?? []) : []);
-  const ordered = [
-    ...[...first].flatMap((each) => options.find((option) => option.value === each) ?? []),
-    ...options.filter((option) => !first.has(option.value)),
-  ];
-  const rows = ordered.map((option) => (
+  const listed = suggestedFirst(options, value === null ? (suggested ?? []) : [], (option) => option.value);
+  const rows = listed.items.map((option) => (
     <SelectItem
       key={option.value}
       value={option.value}
@@ -94,7 +91,7 @@ export function Select<T extends string>({
       {option.lead}
       <span className="popover-row-text">{option.label}</span>
       {option.side}
-      {first.has(option.value) && (
+      {listed.suggested.has(option.value) && (
         <span className="popover-suggested" title="Suggested">
           <Icon
             name="suggested"

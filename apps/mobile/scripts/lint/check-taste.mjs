@@ -23,9 +23,12 @@ const ROOTS = {
 const SPARKLE_NAME =
   /^(creation(-outline)?|star-four-points(-outline|-small)?|shimmer|auto-fix|robot(-outline|-happy(-outline)?)?)$/;
 const SPARKLE_MDI = /^mdi(Creation|StarFourPoints|Shimmer|AutoFix|Robot)/;
-// The one sparkle the owner asked for (1 Dec 2026): the web icon map's `suggested`, which marks a
-// suggested category in a picker. Every other sparkle still fails.
-const SUGGESTED_MARK = { file: 'apps/web/src/lib/icons.ts', identifier: 'mdiCreation' };
+// The one sparkle the owner asked for (1 Dec 2026), marking a suggested category in a picker: the web
+// icon map's `suggested` and the phone category sheet's SUGGESTED_MARK. Every other sparkle still fails.
+const SUGGESTED_MARKS = new Set([
+  'apps/web/src/lib/icons.ts:mdiCreation',
+  'apps/mobile/components/sheets/category-picker-sheet.tsx:creation',
+]);
 const NATIVE_INPUT_TYPES = new Set(['date', 'month', 'week', 'time', 'datetime-local']);
 
 const isString = (node) =>
@@ -136,10 +139,9 @@ export const RULES = [
     reason:
       "Moni's mark is the cat (Mascot, MoniGlyph, webkit.moni()); never a sparkle, wand or robot glyph",
     test: (node, _app, file) =>
-      (isString(node) && SPARKLE_NAME.test(node.text)) ||
-      (ts.isIdentifier(node) &&
-        SPARKLE_MDI.test(node.text) &&
-        !(file === SUGGESTED_MARK.file && node.text === SUGGESTED_MARK.identifier)),
+      ((isString(node) && SPARKLE_NAME.test(node.text)) ||
+        (ts.isIdentifier(node) && SPARKLE_MDI.test(node.text))) &&
+      !SUGGESTED_MARKS.has(`${file}:${node.text}`),
   },
   {
     rule: 'confirm dialog',

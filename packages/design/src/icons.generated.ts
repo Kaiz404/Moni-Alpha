@@ -80,6 +80,7 @@ export const iconNames = [
   'cog-outline',
   'compass-off-outline',
   'contain',
+  'creation',
   'credit-card-outline',
   'crop-free',
   'crosshairs-gps',
