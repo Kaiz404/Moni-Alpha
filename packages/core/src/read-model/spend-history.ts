@@ -1,7 +1,8 @@
 import type { CurrencyCode } from '@repo/types';
 
-import { addDays, type Calendar, dayNumber, monthOf } from '../calendar';
-import { chartRangeStart } from '../chart-range';
+import { addDays, type Calendar, type DayKey, dayNumber, monthOf } from '../calendar';
+import { chartRangeStart, rangeStartIndex, type ChartRange } from '../chart-range';
+import { monthShort, shortDate, weekdayShort } from '../glossary';
 import { countsAsSpending } from '../ledger';
 import type { FinanceTransaction } from './types';
 
@@ -119,4 +120,25 @@ export function spendBuckets(index: SpendIndex, from: number): SpendBuckets {
     values: Float64Array.from(values),
     first: 0,
   };
+}
+
+/** The first day of the range ending `today` in the index; All starts at the first spend. */
+export function spendRangeStart(index: SpendIndex, today: DayKey, range: ChartRange): number {
+  return Math.max(0, rangeStartIndex(index.firstDay, today, range) ?? index.firstSpend);
+}
+
+/** A bar's name in a tooltip: "Thu 1 Oct", "5 Oct to 11 Oct", "Oct 2026" or "2026". */
+export function spendBucketName(index: SpendIndex, buckets: SpendBuckets, bucket: number): string {
+  const from = addDays(index.firstDay, buckets.starts[bucket]!);
+  const to = addDays(index.firstDay, buckets.ends[bucket]!);
+  switch (buckets.unit) {
+    case 'day':
+      return `${weekdayShort(from)} ${shortDate(from)}`;
+    case 'week':
+      return from === to ? shortDate(from) : `${shortDate(from)} to ${shortDate(to)}`;
+    case 'month':
+      return `${monthShort(monthOf(from))} ${from.slice(0, 4)}`;
+    case 'year':
+      return from.slice(0, 4);
+  }
 }

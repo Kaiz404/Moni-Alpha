@@ -1,57 +1,85 @@
 'use client';
 
-import { dailyChart, monthName, paceChart, type ChartBox, type MoneyMonth } from '@repo/core';
+import {
+  CHART_RANGES,
+  dailyChart,
+  monthName,
+  paceChart,
+  rangeDailyChart,
+  rangePaceChart,
+  spendIndex,
+  spentTitle,
+  type ChartBox,
+  type ChartRange,
+} from '@repo/core';
 import { useEffect, useMemo } from 'react';
 import { AxisLabels, Callout, ChartEmpty, TickRow, emptyLabels, useHoverDay, useSize } from '@/components/ledger/chart-parts';
+import type { Ledger } from '@/lib/ledger/use-ledger';
 
 export type SpentMode = 'pace' | 'daily';
 
-/** "Spent in October": Pace or Daily, a tooltip only under the pointer, then what's left (W2-Home). */
+/**
+ * "Spent in October": Pace or Daily over a range, a tooltip only under the pointer, then what's left
+ * (W2-Home). 1M is the calendar month against its budget; the other ranges end today, as the phone's do.
+ */
 export function SpentCard({
-  month,
+  ledger,
   mode,
   onMode,
+  range,
+  onRange,
   firstRun,
 }: {
-  month: MoneyMonth;
+  ledger: Ledger;
   mode: SpentMode;
   onMode: (mode: SpentMode) => void;
+  range: ChartRange;
+  onRange: (range: ChartRange) => void;
   firstRun: boolean;
 }) {
+  const { month, transactions, now, currency, calendar } = ledger;
   const [ref, size] = useSize<HTMLDivElement>();
   const box: ChartBox = { width: size.width, height: Math.max(size.height - 22, 60), axis: size.width < 480 ? 44 : 56, top: 14, bottom: 8 };
   const name = monthName(month.month);
+  const title = spentTitle(range, month.month);
+  const index = useMemo(() => spendIndex({ now, transactions, currency, calendar }), [now, transactions, currency, calendar]);
   const pace = useMemo(
     () =>
-      paceChart({ month: month.month, daily: month.daily, throughDay: month.throughDay, budget: month.budgetMinor, currency: month.currency, box }),
+      range === '1m'
+        ? paceChart({ month: month.month, daily: month.daily, throughDay: month.throughDay, budget: month.budgetMinor, currency: month.currency, box })
+        : rangePaceChart({ index, range, currency, box }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- box is rebuilt each render from size
-    [month, size.width, size.height],
+    [month, index, range, currency, size.width, size.height],
   );
   const daily = useMemo(
     () =>
-      dailyChart({
-        month: month.month,
-        daily: month.daily,
-        throughDay: month.throughDay,
-        evenPace: month.evenPaceMinor,
-        safePerDay: month.left?.perDayMinor ?? null,
-        isCurrent: month.isCurrent,
-        currency: month.currency,
-        box,
-      }),
+      range === '1m'
+        ? dailyChart({
+            month: month.month,
+            daily: month.daily,
+            throughDay: month.throughDay,
+            evenPace: month.evenPaceMinor,
+            safePerDay: month.left?.perDayMinor ?? null,
+            isCurrent: month.isCurrent,
+            currency: month.currency,
+            box,
+          })
+        : rangeDailyChart({ index, range, currency, box }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- box is rebuilt each render from size
-    [month, size.width, size.height],
+    [month, index, range, currency, size.width, size.height],
   );
   const [hover, hoverHandlers] = useHoverDay(mode === 'pace' ? pace.days : daily.days);
-  useEffect(() => hoverHandlers.onPointerLeave(), [mode]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => hoverHandlers.onPointerLeave(), [mode, range]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const line = month.words.homeLine ?? (month.budgetMinor === null ? `Set ${name}'s budget to see what's safe to spend.` : null);
   const ready = size.width > 0;
 
   return (
-    <section aria-label={`Spent in ${name}`} className="card spent-card" data-card="spent">
+    <section aria-label={title} className="card spent-card" data-card="spent" data-range={range}>
       <div className="card-head">
-        <span className="caps">Spent in {name}</span>
+        <span className="caps" data-spent-title>
+          {title}
+        </span>
         <span className="card-head-end">
           <span className="toggle" role="radiogroup" aria-label="Chart">
             <span className="toggle-pill" aria-hidden="true" data-at={mode} />
@@ -73,13 +101,15 @@ export function SpentCard({
       <div ref={ref} className="spent-plot">
         {ready && (
           <div
-            key={mode}
+            key={`${mode}-${range}`}
             className="chart-area fade-swap"
             role="img"
             aria-label={
-              mode === 'pace'
-                ? `Spent so far in ${name}, ${pace.days.at(-1)?.value ?? 'nothing'}${month.budgetMinor === null ? '' : `, against the ${pace.labels.find((label) => label.tone === 'mint')?.text} budget. Dashed line is an even pace`}.`
-                : `Daily spending, 1 to ${month.throughDay} ${name}.`
+              range !== '1m'
+                ? `${title}, ${mode === 'pace' ? `${pace.days.at(-1)?.value ?? 'nothing'} in all` : `${daily.bars.length} bars`}.`
+                : mode === 'pace'
+                  ? `Spent so far in ${name}, ${pace.days.at(-1)?.value ?? 'nothing'}${pace.budget ? `, against the ${pace.labels.find((label) => label.tone === 'mint')?.text} budget. Dashed line is an even pace` : ''}.`
+                  : `Daily spending, 1 to ${month.throughDay} ${name}.`
             }
             {...hoverHandlers}
           >
@@ -132,7 +162,23 @@ export function SpentCard({
           </div>
         )}
       </div>
-      {line && <p className="spent-line num">{line}</p>}
+      <div className="spent-foot">
+        {/* The line belongs to 1M; on other ranges it keeps its room so the chart does not resize. */}
+        {line && (
+          <p className="spent-line num" aria-hidden={range !== '1m' || undefined} data-off={range !== '1m' || undefined}>
+            {line}
+          </p>
+        )}
+        {!firstRun && (
+          <div className="seg-tabs seg-tabs-compact" role="radiogroup" aria-label="Time range">
+            {CHART_RANGES.map((option) => (
+              <button key={option.value} type="button" role="radio" aria-checked={option.value === range} onClick={() => onRange(option.value)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

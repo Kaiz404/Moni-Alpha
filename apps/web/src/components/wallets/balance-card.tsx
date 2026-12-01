@@ -41,7 +41,7 @@ export function BalanceCard({
       <div className="balance-head">
         {head}
         <div className="balance-side">
-          <div className="seg-tabs" role="radiogroup" aria-label="Time range">
+          <div className="seg-tabs seg-tabs-compact" role="radiogroup" aria-label="Time range">
             {CHART_RANGES.map((option) => (
               <button key={option.value} type="button" role="radio" aria-checked={option.value === range} onClick={() => setRange(option.value)}>
                 {option.label}

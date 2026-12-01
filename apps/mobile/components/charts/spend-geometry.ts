@@ -3,7 +3,9 @@ import { niceCeil, type PaceChartMode } from './pace-geometry';
 import { scrubPoints, type ScrubPoints } from './scrub';
 import type { AxisRow, TickMark } from './zoom-axes';
 import {
+  spendBucketName,
   spendBuckets,
+  spendRangeStart,
   type SpendBuckets,
   type SpendIndex,
   addDays,
@@ -12,9 +14,6 @@ import {
   type DayKey,
   daysAtOrUnderPace,
   formatMoney,
-  monthOf,
-  monthShort,
-  rangeStartIndex,
   shortDate,
   weekdayShort,
 } from '@repo/core';
@@ -86,24 +85,9 @@ function weekdayDate(day: DayKey): string {
   return `${weekdayShort(day)} ${shortDate(day)}`;
 }
 
-function bucketName(index: SpendIndex, buckets: SpendBuckets, bucket: number): string {
-  const from = addDays(index.firstDay, buckets.starts[bucket]!);
-  const to = addDays(index.firstDay, buckets.ends[bucket]!);
-  switch (buckets.unit) {
-    case 'day':
-      return weekdayDate(from);
-    case 'week':
-      return from === to ? shortDate(from) : `${shortDate(from)} to ${shortDate(to)}`;
-    case 'month':
-      return `${monthShort(monthOf(from))} ${from.slice(0, 4)}`;
-    case 'year':
-      return from.slice(0, 4);
-  }
-}
-
 /** The first day of a range in the index; All starts at the first spend. */
-export function spendRangeFrom(index: SpendIndex, now: Date, range: ChartRange): number {
-  return Math.max(0, rangeStartIndex(index.firstDay, deviceCalendar.dayKey(now), range) ?? index.firstSpend);
+function spendRangeFrom(index: SpendIndex, now: Date, range: ChartRange): number {
+  return spendRangeStart(index, deviceCalendar.dayKey(now), range);
 }
 
 export function monthMarks(index: SpendIndex, now: Date, month: SpendMonth): MonthMarks {
@@ -250,7 +234,7 @@ export function spendReading(
 ): SpendReading {
   const money = (minor: number) => formatMoney(minor, currency);
   if (target.mode === 'daily') {
-    const name = bucketName(index, target.buckets, id);
+    const name = spendBucketName(index, target.buckets, id);
     const value = money(target.buckets.values[id]!);
     return { date: name, value, accessibilityLabel: `${name}, ${value} spent` };
   }

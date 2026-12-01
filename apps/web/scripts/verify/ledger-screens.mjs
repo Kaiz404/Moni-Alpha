@@ -127,6 +127,48 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await h.keyboard.press('p');
   check('P goes back to Pace', (await h.getByRole('radio', { name: 'Pace' }).getAttribute('aria-checked')) === 'true');
 
+  // The range under the chart, as on the phone: 7D and 1Y retitle the card and redraw, 1M comes back.
+  const spent = h.locator('.spent-card');
+  const spentTitle = () => spent.locator('[data-spent-title]').textContent();
+  const pickRange = async (label) => {
+    await spent.getByRole('radio', { name: label, exact: true }).click();
+    await h.waitForTimeout(400);
+  };
+  check('the range starts on 1M', (await spent.getByRole('radio', { name: '1M', exact: true }).getAttribute('aria-checked')) === 'true');
+  await pickRange('7D');
+  const weekAgo = new Date(Date.parse(`${seed.seedDay}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10);
+  const weekMinor = seed.transactions
+    .filter((row) => row.type === 'expense' && !row.analysis_excluded && !row.debt_activity_id && row.currency === seed.currency)
+    .filter((row) => seed.dayOf(row.transaction_date) >= weekAgo && seed.dayOf(row.transaction_date) <= seed.seedDay)
+    .reduce((sum, row) => sum + minorOf(row.amount), 0);
+  check('7D retitles the card "Spent in the last 7 days"', (await spentTitle()) === 'Spent in the last 7 days', await spentTitle());
+  const weekLabel = (await spent.locator('[role="img"]').getAttribute('aria-label')) ?? '';
+  check(`7D's Pace runs to ${money(weekMinor)}, the seed's last 7 days`, weekLabel.includes(money(weekMinor)), weekLabel);
+  check('7D draws its line', (await spent.locator('.spend-line').count()) === 1);
+  check("what's left belongs to 1M and hides on 7D", (await spent.locator('.spent-line').isVisible()) === false || (await spent.locator('.spent-line[data-off]').count()) === 1);
+  await h.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await tip.waitFor({ timeout: 2000 }).catch(() => {});
+  check('7D shows a tooltip under the pointer', /^\w{3} \d{1,2} \w{3}RM[\d,]+\.\d\d$/.test((await tip.textContent().catch(() => '')) ?? ''));
+  await h.mouse.move(5, 5);
+  await h.keyboard.press('d');
+  await h.waitForTimeout(400);
+  check('7D Daily draws seven bars', (await spent.locator('.bar').count()) === 7);
+  await shot(h, 'home-1440-7d-daily');
+  await pickRange('1Y');
+  check('1Y retitles the card "Spent in the last year"', (await spentTitle()) === 'Spent in the last year', await spentTitle());
+  check('1Y Daily draws a bar a month', (await spent.locator('.bar').count()) === 13, await spent.locator('.bar').count());
+  await h.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.5);
+  await tip.waitFor({ timeout: 2000 }).catch(() => {});
+  const yearTip = (await tip.textContent().catch(() => '')) ?? '';
+  check("1Y's tooltip names the month", /^\w{3} \d{4}RM[\d,]+\.\d\d$/.test(yearTip), yearTip);
+  await h.mouse.move(5, 5);
+  await h.keyboard.press('p');
+  await h.waitForTimeout(400);
+  check('1Y Pace draws its line', (await spent.locator('.spend-line').count()) === 1);
+  await shot(h, 'home-1440-1y');
+  await pickRange('1M');
+  check('1M puts the month back in the title', (await spentTitle()) === `Spent in ${new Date(`${seed.seedDay}T00:00:00Z`).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' })}`, await spentTitle());
+
   // Customise: hide a card, swap two, Esc ends it; Reset puts everything back.
   await h.getByRole('button', { name: 'Customise Home' }).click();
   check('Customise turns the title into "Customise Home"', (await h.locator('h1.page-title').textContent()) === 'Customise Home');

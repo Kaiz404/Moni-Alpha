@@ -18,6 +18,7 @@ import {
   currencySymbol,
   type MoneyMonth,
   monthName,
+  spentTitle,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
@@ -27,14 +28,6 @@ const MODES = [
   { value: 'pace', label: 'Pace' },
   { value: 'daily', label: 'Daily' },
 ] as const;
-
-const RANGE_TITLE: Record<Exclude<ChartRange, '1m'>, string> = {
-  '7d': 'Spent in the last 7 days',
-  '30d': 'Spent in the last 30 days',
-  '90d': 'Spent in the last 90 days',
-  '1y': 'Spent in the last year',
-  all: 'Spent, all time',
-};
 
 /** "Spent in October": the Pace / Daily chart, whose callout carries the numbers, then what's left. */
 export function SpentCard({
@@ -52,7 +45,7 @@ export function SpentCard({
   const [range, setRange] = useState<ChartRange>('1m');
   const line = month.words.homeLine;
   const name = monthName(month.month);
-  const title = range === '1m' ? `Spent in ${name}` : RANGE_TITLE[range];
+  const title = spentTitle(range, month.month);
   const index = useMemo(
     () => spendIndex({ now, transactions, currency, calendar: deviceCalendar }),
     [now, transactions, currency],

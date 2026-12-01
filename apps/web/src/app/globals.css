@@ -266,6 +266,37 @@ textarea::placeholder {
   gap: 4px;
 }
 
+/* A segmented choice, such as a chart's time range; compact under a chart. */
+.seg-tabs {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--color-sand);
+}
+
+.seg-tabs button {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-2);
+  transition:
+    background-color var(--duration-control) var(--ease-control),
+    color var(--duration-control) var(--ease-control);
+}
+
+.seg-tabs button[aria-checked='true'] {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+.seg-tabs-compact button {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 /* ---------- fields ---------- */
 
 .label {
