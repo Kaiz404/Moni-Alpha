@@ -98,6 +98,17 @@
   margin-left: 4px;
 }
 
+.popover-suggested {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  color: var(--color-deep-mint);
+}
+
+.popover-suggested + .popover-tick {
+  margin-left: 4px;
+}
+
 .popover-side {
   margin-left: auto;
   font-size: 12px;

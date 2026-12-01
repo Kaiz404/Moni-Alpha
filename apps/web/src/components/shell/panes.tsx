@@ -228,7 +228,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
                 category?.id ?? null,
                 categories.map((each) => ({ value: each.id, label: each.name, lead: <Bubble icon={each.icon} color={each.color} size={26} glyph={14} /> })),
                 (id) => setForm({ categoryId: id }),
-                { suggested: { values: suggested, allLabel: 'All categories' }, action: newCategoryAction(() => setCreating(true)) },
+                { suggested, action: newCategoryAction(() => setCreating(true)) },
               )}
               {creating && (
                 <NewCategoryDialog

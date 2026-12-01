@@ -14,6 +14,13 @@ test('the sparkle Moni marks 520f8df8 replaced with the cat fail', () => {
   assert.deepEqual(rules(`const A = () => <MoniGlyph size={18} />;`), []);
 });
 
+test("the web icon map's suggested-category sparkle passes, and only there", () => {
+  const source = `import { mdiCreation } from '@mdi/js';`;
+  assert.deepEqual(rules(source, 'web', 'apps/web/src/lib/icons.ts'), []);
+  assert.deepEqual(rules(`import { mdiShimmer } from '@mdi/js';`, 'web', 'apps/web/src/lib/icons.ts'), ['1 sparkle icon']);
+  assert.deepEqual(rules(source, 'web', 'apps/web/src/components/sample.tsx'), ['1 sparkle icon']);
+});
+
 test('the Alert.alert confirmation 3b0830bc moved to the confirm sheet fails, and an error alert passes', () => {
   const before = `Alert.alert(
   'Archive category?',

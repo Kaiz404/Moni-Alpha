@@ -251,7 +251,7 @@ export async function verifyReview(t) {
   await p.waitForURL(new RegExp(`capture=${chat.id}`));
   check('the wallet picked before the drawer closed is still picked when it opens again', await pane.getByRole('button', { name: /^Approve/ }).isEnabled());
 
-  // #152: a capture with no category offers Suggested first, then All categories and New category, which makes one and picks it here.
+  // #152: a capture with no category offers its suggestions first in the one list, each once and marked with the sparkle, then New category, which makes one and picks it here.
   // Every seeded capture has a category, so Income clears this one's.
   await drawer(p).getByRole('combobox', { name: /^Type: / }).click();
   await drawer(p).getByRole('listbox', { name: 'Type' }).getByRole('option', { name: 'Income' }).click();
@@ -259,8 +259,14 @@ export async function verifyReview(t) {
   await categoryField.click();
   const categoryList = drawer(p).getByRole('listbox', { name: 'Category' });
   await categoryList.waitFor({ timeout: 3000 });
-  const groups = await categoryList.getByRole('group').evaluateAll((els) => els.map((el) => el.querySelector('[data-slot$="group-label"]')?.textContent));
-  check('a capture with no category lists Suggested, then All categories', groups.length === 2 && groups[0] === 'Suggested' && groups[1] === 'All categories', groups);
+  const listed = await categoryList.getByRole('option').evaluateAll((els) => els.map((el) => ({ name: el.querySelector('.popover-row-text')?.textContent, suggested: !!el.querySelector('.popover-suggested') })));
+  const marked = listed.filter((row) => row.suggested);
+  const names = listed.map((row) => row.name);
+  check(
+    'a capture with no category lists each category once, the suggested ones first with the sparkle',
+    marked.length > 0 && listed.slice(0, marked.length).every((row) => row.suggested) && new Set(names).size === names.length && (await categoryList.getByRole('group').count()) === 0,
+    listed,
+  );
   await settle(p);
   await shot(p, 'review-1440-category-suggested');
   await categoryList.getByRole('option', { name: 'New category' }).click();

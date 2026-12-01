@@ -15,6 +15,7 @@ import {
   mdiChevronDown,
   mdiChevronLeft,
   mdiChevronRight,
+  mdiCreation,
   mdiClose,
   mdiCogOutline,
   mdiDeleteOutline,
@@ -51,6 +52,8 @@ import {
 
 /** MDI glyphs by the kebab names the phone app uses. Named imports keep the bundle to these paths only. */
 export const ICON_PATHS = {
+  /** The owner's one sparkle: a suggested category in a picker (moni-taste rule 5). */
+  suggested: mdiCreation,
   'account-circle-outline': mdiAccountCircleOutline,
   'account-outline': mdiAccountOutline,
   'account-remove-outline': mdiAccountRemoveOutline,

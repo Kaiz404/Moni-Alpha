@@ -58,6 +58,8 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Don't: use the text arrow "→", four-point sparkles (`creation`, `star-four-points`, `auto-fix`, `shimmer`), robot glyphs, or a bot mascot.
 - Example: transfer meta "Maybank → Touch 'n Go" became wallet, arrow icon, wallet (#39). The sparkle Moni button and every sparkle mark became the cat (`520f8df8`, `cbc69b85`).
 - Owner: "remove the diamond shaped sparkle. I feel like that is very generically AI looking." "I dont like a design of a bot, it feels too 'generically AI'."
+- One exception, the owner's own (1 Dec 2026): a suggested category is marked by a small sparkle at its row's end, in the one list, instead of a Suggested section repeating categories the list already holds. It is the web icon map's `suggested`, the only sparkle `check-taste.mjs` lets through.
+- Owner: "For the suggestions right, id rather have it just be like a sparkle icon on the right of it, not a whole section of just duplicated categories"
 
 **6. No dot-and-label status chips.**
 - Do: say a status through the title, text weight, colour or an icon.

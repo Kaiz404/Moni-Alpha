@@ -23,6 +23,9 @@ const ROOTS = {
 const SPARKLE_NAME =
   /^(creation(-outline)?|star-four-points(-outline|-small)?|shimmer|auto-fix|robot(-outline|-happy(-outline)?)?)$/;
 const SPARKLE_MDI = /^mdi(Creation|StarFourPoints|Shimmer|AutoFix|Robot)/;
+// The one sparkle the owner asked for (1 Dec 2026): the web icon map's `suggested`, which marks a
+// suggested category in a picker. Every other sparkle still fails.
+const SUGGESTED_MARK = { file: 'apps/web/src/lib/icons.ts', identifier: 'mdiCreation' };
 const NATIVE_INPUT_TYPES = new Set(['date', 'month', 'week', 'time', 'datetime-local']);
 
 const isString = (node) =>
@@ -132,9 +135,11 @@ export const RULES = [
     apps: ['mobile', 'web'],
     reason:
       "Moni's mark is the cat (Mascot, MoniGlyph, webkit.moni()); never a sparkle, wand or robot glyph",
-    test: (node) =>
+    test: (node, _app, file) =>
       (isString(node) && SPARKLE_NAME.test(node.text)) ||
-      (ts.isIdentifier(node) && SPARKLE_MDI.test(node.text)),
+      (ts.isIdentifier(node) &&
+        SPARKLE_MDI.test(node.text) &&
+        !(file === SUGGESTED_MARK.file && node.text === SUGGESTED_MARK.identifier)),
   },
   {
     rule: 'confirm dialog',
@@ -180,7 +185,7 @@ export function tasteHits(file, source, app) {
   const hits = [];
   const visit = (node) => {
     for (const { rule, reason, test } of rules) {
-      if (!test(node, app)) continue;
+      if (!test(node, app, file)) continue;
       const { line } = sourceFile.getLineAndCharacterOfPosition(
         node.getStart(sourceFile),
       );

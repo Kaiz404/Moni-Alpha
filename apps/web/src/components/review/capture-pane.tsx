@@ -197,7 +197,7 @@ export function CapturePane({
         align="end"
         value={chosen}
         options={options}
-        suggested={extra.suggested && { values: extra.suggested, allLabel: 'All categories' }}
+        suggested={extra.suggested}
         action={extra.action}
         onChange={pick}
       >

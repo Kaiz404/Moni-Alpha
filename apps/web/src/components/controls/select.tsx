@@ -3,8 +3,6 @@
 import {
   Select as Root,
   SelectContent,
-  SelectGroup,
-  SelectGroupLabel,
   SelectItem,
   SelectItemIndicator,
   SelectTrigger,
@@ -25,8 +23,7 @@ export type SelectOption<T extends string> = {
 /** A pick a screen offers beside its options, as New category: it runs instead of choosing. */
 export type SelectAction = { label: string; lead: ReactNode; run: () => void };
 
-/** Option values in the list itself: a suggested option repeats its value, and the action is none. */
-const SUGGESTED = 'suggested:';
+/** The action's value in the list, which no option's value starts with. */
 const ACTION = 'action:';
 
 /** A letter on the closed trigger stays a screen key (J, K, E), as on the button this was, and never picks an option. */
@@ -75,27 +72,37 @@ export function Select<T extends string>({
   /** The trigger's words when they say more than the chosen option's label; a node needs a `triggerLabel`. */
   text?: ReactNode;
   invalid?: boolean;
-  /**
-   * Offered first, best first, under Suggested while nothing is chosen (the phone's category sheet); the full
-   * list follows under `allLabel`.
-   */
-  suggested?: { values: readonly T[]; allLabel: string };
+  /** Moved to the top of the one list, best first, with the sparkle at the row's end, while nothing is chosen. */
+  suggested?: readonly T[];
   action?: SelectAction;
   children?: ReactNode;
 }) {
   const chosen = options.find((option) => option.value === value);
   const shown = text ?? chosen?.label ?? placeholder;
-  const first = value === null && suggested ? suggested.values.flatMap((each) => options.find((option) => option.value === each) ?? []) : [];
-  const row = (option: SelectOption<T>, listed: string) => (
+  const first = new Set(value === null ? (suggested ?? []) : []);
+  const ordered = [
+    ...[...first].flatMap((each) => options.find((option) => option.value === each) ?? []),
+    ...options.filter((option) => !first.has(option.value)),
+  ];
+  const rows = ordered.map((option) => (
     <SelectItem
-      key={listed}
-      value={listed}
+      key={option.value}
+      value={option.value}
       label={option.label}
       className="popover-row"
     >
       {option.lead}
       <span className="popover-row-text">{option.label}</span>
       {option.side}
+      {first.has(option.value) && (
+        <span className="popover-suggested" title="Suggested">
+          <Icon
+            name="suggested"
+            size={16}
+          />
+          <span className="sr-only">Suggested</span>
+        </span>
+      )}
       <SelectItemIndicator className="popover-tick">
         <Icon
           name="check"
@@ -103,8 +110,7 @@ export function Select<T extends string>({
         />
       </SelectItemIndicator>
     </SelectItem>
-  );
-  const rows = options.map((option) => row(option, option.value));
+  ));
   return (
     <Root<string>
       value={value}
@@ -112,8 +118,7 @@ export function Select<T extends string>({
       onValueChange={(next) => {
         if (next === null) return;
         if (next.startsWith(ACTION)) return action?.run();
-        const picked = (next.startsWith(SUGGESTED) ? next.slice(SUGGESTED.length) : next) as T;
-        if (picked !== value) onChange(picked);
+        if (next !== value) onChange(next as T);
       }}
     >
       <SelectTrigger
@@ -155,20 +160,7 @@ export function Select<T extends string>({
         className={`popover popover-select${listClassName ? ` ${listClassName}` : ''}`}
         onKeyDown={(event) => event.stopPropagation()}
       >
-        {first.length > 0 && suggested ? (
-          <>
-            <SelectGroup className="popover-group">
-              <SelectGroupLabel className="caps popover-group-label">Suggested</SelectGroupLabel>
-              {first.map((option) => row(option, `${SUGGESTED}${option.value}`))}
-            </SelectGroup>
-            <SelectGroup className="popover-group">
-              <SelectGroupLabel className="caps popover-group-label">{suggested.allLabel}</SelectGroupLabel>
-              {rows}
-            </SelectGroup>
-          </>
-        ) : (
-          rows
-        )}
+        {rows}
         {action && (
           <SelectItem
             value={`${ACTION}${action.label}`}

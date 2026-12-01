@@ -169,7 +169,7 @@ export function DetailPane({
                   lead={<Bubble icon={row.icon} color={row.color} size={26} glyph={15} />}
                   listClassName="pane-pop"
                   options={categories.map((category) => ({ value: category.id, label: category.name, lead: <Bubble icon={category.icon} color={category.color} size={26} glyph={14} /> }))}
-                  suggested={{ values: suggested, allLabel: 'All categories' }}
+                  suggested={suggested}
                   action={newCategoryAction(() => setCreating(true))}
                   onChange={(id) => save({ categoryId: id }, `Moved to ${projection.categoriesById[id]?.name ?? 'that category'}`)}
                 />
