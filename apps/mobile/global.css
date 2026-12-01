@@ -71,6 +71,9 @@
       --color-sand-light: #efe8da;
       --color-hairline: #ddd5c5;
       --color-track: #ece5d6;
+      /* The Budget calendar's tiles for the days of the months before and after. */
+      --color-calendar-outside: #faf6ee;
+      --color-on-calendar-outside: #d3cbbb;
       --color-ink-2: #4a463e;
       --color-inactive: #a9a397;
       --color-tab-bar: #17181a;
@@ -176,6 +179,8 @@
       --color-sand-light: #252320;
       --color-hairline: #443f38;
       --color-track: #252320;
+      --color-calendar-outside: #151412;
+      --color-on-calendar-outside: #443f38;
       --color-ink-2: #cec8bd;
       --color-inactive: #a39c90;
       --color-tab-bar: #242220;
