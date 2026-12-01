@@ -235,7 +235,12 @@ export function HoldMenu({
   useEffect(() => {
     if (!open) return;
     shiftOpen(1);
-    return () => shiftOpen(-1);
+    return () => {
+      shiftOpen(-1);
+      // The hint leaves only once the menu has closed: dropping it under the lifted row would
+      // slide the list and show the held row twice.
+      markHoldHintSeen();
+    };
   }, [open]);
   return (
     <Modal
@@ -275,7 +280,6 @@ function HoldMenuLayer({
   const shown = useSharedValue(0);
 
   useEffect(() => {
-    markHoldHintSeen();
     shown.set(
       reduceMotion
         ? withTiming(1, { duration: 150 })
