@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_QUERY,
+  NO_FILTERS,
   activityCsv,
   activityQueryString,
   checkReason,
@@ -11,7 +12,9 @@ import {
   parseActivityQuery,
   parseSavedViews,
   selectActivity,
+  viewQuery,
   type ActivityItem,
+  type SavedView,
 } from '../activity-query';
 
 const item = (id: string, over: Partial<ActivityItem>): ActivityItem => ({
@@ -116,6 +119,29 @@ describe('saved views', () => {
       },
     ]);
     expect(parseSavedViews('nope')).toEqual([]);
+  });
+});
+
+describe('a view tab', () => {
+  const grab: SavedView = { id: 'v1', name: 'Grab', filters: { ...NO_FILTERS, q: 'grab' } };
+  const count = (view: string, query: typeof DEFAULT_QUERY) => selectActivity(rows, viewQuery(view, query, [grab]), october).length;
+  const allTime = { ...DEFAULT_QUERY, from: '2026-01-01', to: '2026-10-14' };
+
+  it('counts what it opens on: a built-in keeps the dates and search in use', () => {
+    expect(count('all', allTime)).toBe(6);
+    expect(count('all', { ...allTime, q: 'rent' })).toBe(1);
+    expect(count('check', allTime)).toBe(1);
+    expect(viewQuery('check', { ...allTime, page: 3 }, [grab])).toMatchObject({ saved: 'check', from: '2026-01-01', page: 1 });
+  });
+
+  it("opens a saved view on its own filters, and leaves them behind for a built-in", () => {
+    expect(count('v1', allTime)).toBe(1);
+    expect(viewQuery('all', { ...allTime, ...grab.filters, saved: 'v1' }, [grab])).toMatchObject({ saved: 'all', q: '', from: null });
+  });
+
+  it('counts the open view as the list shows it, filters changed since included', () => {
+    expect(count('v1', { ...DEFAULT_QUERY, saved: 'v1', q: 'mamak' })).toBe(1);
+    expect(count('v1', { ...DEFAULT_QUERY, saved: 'v1', q: 'nothing' })).toBe(0);
   });
 });
 

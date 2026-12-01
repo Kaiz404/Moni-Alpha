@@ -521,6 +521,9 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
     three.foot.includes(`Spent ${spentBetween(threeRange.from, threeRange.to)}`),
     { ...three, threeRange },
   );
+  const allTab = ((await a.locator('.view-tab[aria-selected="true"] .view-count').textContent().catch(() => '')) ?? '').trim();
+  const threeTotal = ((await a.locator('.activity-foot .meta').textContent().catch(() => '')) ?? '').trim().split(' of ')[1];
+  check('the open view counts the rows the list shows, not this month', Boolean(threeTotal) && allTab === threeTotal, { allTab, threeTotal });
   await datesChip.click();
   await dates.getByRole('option', { name: 'This month' }).click();
   await a.waitForURL((url) => !url.searchParams.has('from')).catch(() => {});

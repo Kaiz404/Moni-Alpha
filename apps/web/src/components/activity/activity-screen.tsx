@@ -39,6 +39,7 @@ import {
   parseActivityQuery,
   parseSavedViews,
   selectActivity,
+  viewQuery,
   type ActivityFilters,
   type ActivityQuery,
   type SavedView,
@@ -216,9 +217,8 @@ export function ActivityScreen() {
       return next;
     });
   const pickView = (saved: string) => {
-    const view = views.find((each) => each.id === saved);
     setSelected(new Set());
-    go({ ...(view?.filters ?? NO_FILTERS), saved, page: 1 });
+    go(viewQuery(saved, query, views));
   };
   const setFilters = (next: Partial<ActivityFilters>) => go({ ...next, page: 1 });
   // W2-Parts: a delete asks first, with what it takes off the month; Undo still comes in the toast.
@@ -293,11 +293,7 @@ export function ActivityScreen() {
 
   const selectedRows = items.filter((item) => selected.has(item.id));
   const selectedOut = selectedRows.filter((item) => item.kind === 'expense').reduce((sum, item) => sum + item.amountMinor, 0);
-  const counts = {
-    all: selectActivity(items, { ...query, ...NO_FILTERS, saved: 'all' }, range).length,
-    check: selectActivity(items, { ...query, ...NO_FILTERS, saved: 'check' }, range).length,
-    auto: selectActivity(items, { ...query, ...NO_FILTERS, saved: 'auto' }, range).length,
-  };
+  const viewCount = (view: string) => selectActivity(items, viewQuery(view, query, views), range).length;
   // Counted as Budget and the chart count them: a balance fix or debt cash is listed but not spent or money in.
   const counted = (rule: (transaction: FinanceTransaction) => boolean) =>
     all.reduce((sum, item) => {
@@ -532,14 +528,14 @@ export function ActivityScreen() {
           {BUILT_IN_VIEWS.map((view) => (
             <button type="button" role="tab" key={view} aria-selected={query.saved === view} className="view-tab press" onClick={() => pickView(view)}>
               {view === 'all' ? 'All' : view === 'check' ? 'To check' : 'Auto-added'}
-              <span className="view-count num">{counts[view]}</span>
+              <span className="view-count num">{viewCount(view)}</span>
             </button>
           ))}
           {views.map((view) => (
             <button type="button" role="tab" key={view.id} aria-selected={query.saved === view.id} className="view-tab press" onClick={() => pickView(view.id)}>
               <Glyph name="bookmark" size={16} />
               {view.name}
-              <span className="view-count num">{selectActivity(items, { ...query, ...view.filters, saved: view.id }, range).length}</span>
+              <span className="view-count num">{viewCount(view.id)}</span>
             </button>
           ))}
           <span className="grow-space" />

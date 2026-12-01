@@ -218,6 +218,17 @@ export function nextSort(query: Pick<ActivityQuery, 'sort' | 'dir'>, key: SortKe
 
 export type SavedView = { id: string; name: string; filters: ActivityFilters };
 
+/**
+ * The query a view tab opens, which its count reads too: the open view keeps the filters in use; a saved
+ * view brings its own; a built-in keeps the filters in use, unless they are the open saved view's.
+ */
+export function viewQuery(view: string, query: ActivityQuery, saved: readonly SavedView[]): ActivityQuery {
+  const own = saved.find((each) => each.id === view);
+  const filters =
+    view === query.saved ? filtersOf(query) : own ? own.filters : saved.some((each) => each.id === query.saved) ? NO_FILTERS : filtersOf(query);
+  return { ...query, ...filters, saved: view, page: 1 };
+}
+
 export function parseSavedViews(raw: string | null): SavedView[] {
   try {
     const value = JSON.parse(raw ?? '[]') as unknown;
