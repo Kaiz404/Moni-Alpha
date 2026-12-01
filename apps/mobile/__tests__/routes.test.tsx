@@ -90,8 +90,10 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
 }));
 jest.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 4, DEFAULT: 3 },
+  AndroidNotificationVisibility: { PRIVATE: 0 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
   addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
+  clearLastNotificationResponse: () => {},
   cancelAllScheduledNotificationsAsync: async () => {},
   cancelScheduledNotificationAsync: async () => {},
   dismissNotificationAsync: async () => {},
@@ -284,6 +286,7 @@ const ROUTES: Record<string, RouteSpec> = {
   'review.tsx': differ('/review', 'RM131.10 not counted yet', 'Nothing to review'),
   'sign-in/index.tsx': same('/sign-in', "That isn't a Moni sign-in code."),
   'sign-in/scan.tsx': same('/sign-in/scan', 'Moni needs the camera to read the code.'),
+  'summary.tsx': same('/summary', 'Today'),
   'transaction/[id].tsx': differ(
     `/transaction/${SALARY}`,
     '+RM4,200.00',
