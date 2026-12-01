@@ -1,0 +1,56 @@
+# Profile's Evening summary and Sounds rows (#158, #162): the Evening summary row opens its sheet
+# with the rhythms, a pick shows on the row, and Sounds switches off and back on.
+# Run: scripts/device/run-flows.sh .maestro/flows/account/evening-summary-and-sounds.yaml
+appId: com.anonymous.moni.e2e
+name: Evening summary and Sounds rows
+tags:
+  - k-evening
+  - seed-full
+---
+- runFlow: ../../subflows/launch.yaml
+- tapOn:
+    id: home.avatar
+- scrollUntilVisible:
+    element:
+      id: profile.sounds
+- assertVisible:
+    id: profile.evening-summary
+- tapOn:
+    id: profile.evening-summary
+- extendedWaitUntil:
+    visible:
+      id: profile.rhythm.weekly
+    timeout: 5000
+- assertVisible:
+    id: profile.reminder-time
+- takeScreenshot: evening-summary-sheet
+- tapOn:
+    id: profile.rhythm.weekly
+- assertVisible:
+    id: profile.rhythm.weekly
+    selected: true
+- tapOn:
+    id: profile.rhythm.daily
+- assertVisible:
+    id: profile.rhythm.daily
+    selected: true
+- back
+- extendedWaitUntil:
+    notVisible:
+      id: profile.rhythm.weekly
+    timeout: 5000
+- assertVisible: Every day, .*
+- assertVisible:
+    id: profile.sounds
+    checked: true
+- tapOn:
+    id: profile.sounds
+- assertVisible:
+    id: profile.sounds
+    checked: false
+- takeScreenshot: sounds-off
+- tapOn:
+    id: profile.sounds
+- assertVisible:
+    id: profile.sounds
+    checked: true

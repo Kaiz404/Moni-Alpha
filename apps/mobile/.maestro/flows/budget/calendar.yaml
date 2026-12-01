@@ -22,14 +22,23 @@ tags:
     id: budget.calendar.day.1
 - assertVisible: .* 1 .*
 - takeScreenshot: b1-l4-calendar
-# A day's "All" link lists that day under Budget, and back returns to the same day. On the pinned
-# clock, day 10 is the seed's day with more rows than the card shows.
+# A day's "All" link lists that day under Budget, and back returns to the same day. The seed's busy
+# day, with more rows than the card shows, is four days back, so it can sit in last month.
+- runScript: ../../scripts/calendar-busy-day.js
+- runFlow:
+    when:
+      true: ${output.busyInLastMonth}
+    commands:
+      - tapOn:
+          id: budget.month
+      - tapOn:
+          id: sheet.option.${output.busyMonth}
+      - assertNotVisible: Choose month
 - tapOn:
-    id: budget.calendar.day.10
+    id: budget.calendar.day.${output.busyDay}
 - scrollUntilVisible:
     element:
       id: budget.day.all
-    centerElement: true
 - tapOn:
     id: budget.day.all
 - assertVisible:

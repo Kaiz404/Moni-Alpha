@@ -21,8 +21,9 @@ tags:
       id: wallet.balance.edit
     timeout: 10000
 - back
-# The strip snaps a card per swipe, so swipe it until New wallet at its end shows. The swipe stays on
-# the strip's row: scrollUntilVisible would swipe the screen's middle.
+# The strip snaps a card per swipe, so swipe it until New wallet at its end shows. The swipe starts on
+# the strip itself, read out as Wallets, wherever the Mint field puts it: scrollUntilVisible would
+# swipe the screen's middle.
 - repeat:
     while:
       notVisible:
@@ -30,8 +31,8 @@ tags:
     times: 5
     commands:
       - swipe:
-          start: 85%, 25%
-          end: 15%, 25%
+          from: Wallets
+          direction: LEFT
           duration: 400
 - assertVisible: 'Wise USD, US\$120\.00'
 - assertVisible:

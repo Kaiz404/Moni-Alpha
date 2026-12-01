@@ -57,8 +57,9 @@ tags:
 - takeScreenshot: a2-new-category
 - tapOn:
     id: activity.category-form.save
-- assertVisible: Pets
-
+# Pets joins the end of the list, below the fold.
+- scrollUntilVisible:
+    element: Pets
 - tapOn: Pets
 - assertVisible: No budget for Pets
 - tapOn:

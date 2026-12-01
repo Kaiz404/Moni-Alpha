@@ -7,9 +7,11 @@ tags:
   - seed-full
 ---
 - runFlow: ../../subflows/launch.yaml
+# Scroll until Bills, the card under the map, shows. The map card stopping at the screen's foot sits
+# under the floating tab bar, and a tap there opens Add a transaction instead.
 - scrollUntilVisible:
     element:
-      id: home.open-map
+      id: home.bills
     direction: DOWN
 - takeScreenshot: home-map-card
 - tapOn:

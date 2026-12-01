@@ -1,0 +1,27 @@
+# Today's summary (#158, #163): the evening notification's screen shows what Moni caught today for a
+# user with bank alerts, and Review opens the first capture. The full seed links Maybank and holds
+# four captures. The route opens by link, because the flow can't wait for the evening notification.
+# Run: scripts/device/run-flows.sh .maestro/flows/home/evening-summary.yaml
+appId: com.anonymous.moni.e2e
+name: Today's summary
+tags:
+  - h-summary
+  - seed-full
+---
+- runFlow: ../../subflows/launch.yaml
+- openLink: moni-e2e://summary
+- extendedWaitUntil:
+    visible: MONI CAUGHT TODAY
+    timeout: 10000
+- assertVisible: .* in your chain
+- takeScreenshot: summary-caught
+- scrollUntilVisible:
+    element:
+      id: summary.review
+- tapOn:
+    id: summary.review
+- extendedWaitUntil:
+    visible:
+      id: review.card
+    timeout: 10000
+- takeScreenshot: summary-review
