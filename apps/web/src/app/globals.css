@@ -131,6 +131,75 @@ textarea::placeholder {
   }
 }
 
+/* Moni the cat on a page (catLiveSvg): breathing and blinks while alive, one hop as it appears.
+   Each moving group sits on its anchor, so every transform turns about 0 0. */
+.moni-cat g {
+  transform-box: view-box;
+  transform-origin: 0 0;
+}
+
+.moni-cat-alive .moni-cat-breathe {
+  animation: moni-cat-breathe 1.5s ease-in-out infinite alternate;
+}
+
+.moni-cat-sleepy .moni-cat-breathe {
+  animation-duration: 2.1s;
+}
+
+.moni-cat-alive .moni-cat-blink {
+  animation: moni-cat-blink 4.2s infinite;
+}
+
+.moni-cat-arrive .moni-cat-hop {
+  animation: moni-cat-hop 560ms both;
+}
+
+@keyframes moni-cat-breathe {
+  to {
+    transform: scale(0.9925, 1.025);
+  }
+}
+
+@keyframes moni-cat-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* 16 grid units up and down, as the phone hops, with a small settle. */
+@keyframes moni-cat-hop {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  30% {
+    transform: translateY(-16px);
+    animation-timing-function: cubic-bezier(0.55, 0.085, 0.68, 0.53);
+  }
+  57% {
+    transform: translateY(0);
+    animation-timing-function: ease-out;
+  }
+  75% {
+    transform: translateY(-3px);
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .moni-cat g {
+    animation: none !important;
+  }
+}
+
 .num {
   font-variant-numeric: tabular-nums;
 }

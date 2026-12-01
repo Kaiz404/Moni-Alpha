@@ -7,6 +7,10 @@ export default function DebugLayout() {
         name="index"
         options={{ title: 'Debug' }}
       />
+      <Stack.Screen
+        name="cat"
+        options={{ title: 'Moni the cat' }}
+      />
     </Stack>
   );
 }

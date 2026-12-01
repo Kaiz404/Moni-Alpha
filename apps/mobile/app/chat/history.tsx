@@ -348,6 +348,7 @@ export default function ChatHistoryScreen() {
             <Mascot
               mood={query ? 'thinking' : 'sleepy'}
               size={72}
+              alive={!query}
             />
             <Text
               variant="cardTitle"

@@ -213,6 +213,7 @@ export const iconNames = [
   'trash-can-outline',
   'tray-arrow-down',
   'tshirt-crew',
+  'twitch',
   'undo',
   'upload',
   'wallet',
