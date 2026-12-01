@@ -1,48 +1,75 @@
-/* ---------- the category pane's average spend and breakdown (#154) ---------- */
+/* ---------- the category pane's figures (W3-BudgetCategory, #154, #176) ---------- */
 
-.per-day {
+.per-day-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 16px;
-  margin: 0;
+  gap: 12px;
 }
 
-.per-day > div {
+.per-day-tile {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 2px;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--color-sand-light);
 }
 
-.per-day dt {
+.per-day-label {
   font-size: 13px;
   line-height: 18px;
+  font-weight: 600;
   color: var(--color-ink-2);
 }
 
-.per-day dd {
-  margin: 0;
+.per-day-value {
   font-size: 20px;
   line-height: 26px;
   font-weight: 700;
 }
 
+.per-day-meta {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Last 6 months beside A day by weekday in landscape; the phone keeps the months alone. */
+.pane-charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+html[data-layout='phone'] .pane-charts {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pane-charts > .detail-rule {
+  min-width: 0;
+}
+
 .share-cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  gap: 24px;
 }
 
 .shares {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
   min-width: 0;
 }
 
 .shares ul {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -50,13 +77,20 @@
 
 .shares li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 4px 8px;
+  grid-template-columns: 28px minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 32px;
 }
 
-.shares li > .meter {
-  grid-column: 1 / -1;
+.shares li.share-rest {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.share-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .share-name {
@@ -68,7 +102,72 @@
   text-overflow: ellipsis;
 }
 
-.share-amount {
-  font-size: 13px;
+.share-rest .share-name {
+  font-weight: 400;
   color: var(--color-ink-2);
+}
+
+.share-meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--color-muted);
+}
+
+.share-pct {
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.share-amount {
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.wallet-split {
+  display: flex;
+  gap: 4px;
+  height: 12px;
+}
+
+.wallet-split > span {
+  flex-basis: 0;
+  min-width: 12px;
+  border-radius: 9999px;
+}
+
+.share-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--color-sand-light);
+}
+
+.share-stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.share-stats dt {
+  color: var(--color-ink-2);
+}
+
+.share-stats dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+
+html[data-layout='phone'] .per-day-value {
+  font-size: 17px;
+  line-height: 22px;
+}
+
+html[data-layout='phone'] .per-day-tile {
+  padding: 12px 14px;
 }

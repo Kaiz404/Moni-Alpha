@@ -43,22 +43,55 @@ html[data-layout='phone'] .budget-top {
 }
 
 .ring-card {
+  position: relative;
+  box-sizing: border-box;
   min-height: 236px;
-  padding: 20px 24px 20px 20px;
+  padding: 20px 28px 20px 22px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 22px;
+  gap: 26px;
+  color: var(--color-on-field);
 }
 
+.ring-card > :not(.panel-field) {
+  position: relative;
+}
+
+/* On the phone the ring sits on the full-bleed field under the title and the view switch (SX8-01). */
 html[data-layout='phone'] .ring-card {
   flex-direction: column;
   align-items: stretch;
-  padding: 18px;
+  gap: 14px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  overflow: visible;
 }
 
 html[data-layout='phone'] .ring-card .spend-ring {
   align-self: center;
+}
+
+.ring-phone-words {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  color: var(--color-on-field-2);
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.ring-phone-words > b {
+  color: var(--color-on-field);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
 }
 
 .spend-ring {
@@ -73,6 +106,10 @@ html[data-layout='phone'] .ring-card .spend-ring {
   inset: 0;
 }
 
+.spend-ring-track {
+  stroke: color-mix(in srgb, var(--color-on-field) 11%, transparent);
+}
+
 .ring-slice {
   cursor: pointer;
   transition: opacity 120ms ease;
@@ -83,18 +120,8 @@ html[data-layout='phone'] .ring-card .spend-ring {
 }
 
 .ring-slice[data-plain] {
-  stroke: var(--color-hairline);
+  stroke: color-mix(in srgb, var(--color-on-field) 34%, transparent);
   cursor: default;
-}
-
-[data-theme='dark'] .ring-slice[data-plain] {
-  stroke: var(--color-inactive);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .ring-slice[data-plain] {
-    stroke: var(--color-inactive);
-  }
 }
 
 .ring-glyph {
@@ -130,12 +157,12 @@ html[data-layout='phone'] .ring-card .spend-ring {
 .ring-of {
   font-size: 13px;
   line-height: 18px;
-  color: var(--color-muted);
+  color: var(--color-on-field-2);
 }
 
 .ring-of[data-over] {
   font-weight: 700;
-  color: var(--color-over);
+  color: var(--color-coral);
 }
 
 .ring-words {
@@ -154,15 +181,19 @@ html[data-layout='phone'] .ring-card .spend-ring {
   letter-spacing: -0.02em;
 }
 
+.ring-words .caps,
+.ring-sub {
+  color: var(--color-on-field-2);
+}
+
 .ring-sub {
   font-size: 14px;
   line-height: 19px;
-  color: var(--color-ink-2);
 }
 
 .ring-rule {
   height: 1.5px;
-  background: var(--color-sand-light);
+  background: color-mix(in srgb, var(--color-on-field) 16%, transparent);
   margin: 8px 0 4px;
 }
 
@@ -249,6 +280,23 @@ html[data-layout='phone'] .phone-controls .round-btn {
   display: none;
 }
 
+/* The title's controls on the field (SX8-01): the view switch and the month in the field's light tint. */
+.phone-controls .seg-tabs,
+.phone-controls .chip {
+  background: color-mix(in srgb, var(--color-on-field) 12%, transparent);
+  box-shadow: none;
+  color: var(--color-on-field);
+}
+
+.phone-controls .seg-tabs button {
+  color: var(--color-on-field);
+}
+
+.phone-controls .seg-tabs button[aria-checked='true'] {
+  background: var(--color-card);
+  color: var(--color-foreground);
+}
+
 .bills-none {
   margin: 0;
   padding: 4px 22px 12px;
@@ -269,7 +317,7 @@ html[data-layout='phone'] .phone-controls .round-btn {
 }
 
 .budget-row {
-  grid-template-columns: minmax(0, 1fr) 88px 96px 88px 84px 94px 98px 32px;
+  grid-template-columns: minmax(0, 1fr) 88px 96px 88px 84px 80px 94px 98px 32px;
 }
 
 .grid-row.budget-row {
@@ -301,7 +349,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
 /* Narrower cards drop the bar first, then the past columns, keeping category, spent, budget and left. */
 @container budgets (max-width: 860px) {
   .budget-row {
-    grid-template-columns: minmax(110px, 1fr) 84px 92px 84px 96px 104px 28px;
+    grid-template-columns: minmax(110px, 1fr) 84px 92px 84px 76px 96px 104px 28px;
     column-gap: 8px;
   }
 
@@ -315,6 +363,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
     grid-template-columns: minmax(0, 1fr) 84px 92px 84px 28px;
   }
 
+  .budget-row [data-col='day'],
   .budget-row [data-col='last'],
   .budget-row [data-col='avg'] {
     display: none;
@@ -826,4 +875,12 @@ html[data-layout='phone'] .history-budget-label {
   .history-bar {
     animation: fade-in 150ms ease both;
   }
+}
+
+.pane-pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
 }

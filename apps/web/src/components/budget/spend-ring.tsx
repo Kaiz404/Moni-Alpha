@@ -15,7 +15,7 @@ function point(angle: number): [number, number] {
 }
 
 /**
- * W2-Budget's ring, laid out as the phone's: the month's spending by category, biggest first, as
+ * Budget's ring on the Mint field (SX8-01), laid out as the phone's: the month's spending by category, biggest first, as
  * round-capped arcs a fixed gap apart, the smallest folded into one Other arc past eight, and each
  * arc's glyph on it. An arc opens its category.
  */
@@ -54,9 +54,7 @@ export function SpendRing({
   return (
     <div className="spend-ring" role="img" aria-label={label}>
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
-        {arcs.length === 0 && (
-          <circle cx={SIZE / 2} cy={SIZE / 2} r={RING.radius} fill="none" stroke="var(--color-sand)" strokeWidth={RING.strokeWidth} />
-        )}
+        <circle className="spend-ring-track" cx={SIZE / 2} cy={SIZE / 2} r={RING.radius} fill="none" strokeWidth={RING.strokeWidth} />
         {arcs.map((arc) => {
           const [x1, y1] = point(arc.start);
           const [x2, y2] = point(arc.start + arc.sweep);

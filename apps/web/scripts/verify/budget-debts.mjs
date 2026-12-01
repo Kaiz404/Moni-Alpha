@@ -235,11 +235,11 @@ export async function verifyBudgetDebts(t) {
     { restText, tipValue, rowSpent },
   );
   await p.mouse.move(0, 0);
-  const perDay = await p.locator('aside.side-panel .per-day > div').first().evaluate((el) => ({ label: el.querySelector('dt').textContent, value: el.querySelector('dd').textContent }));
+  const perDay = await p.locator('aside.side-panel .per-day-tile').first().evaluate((el) => ({ label: el.querySelector('.per-day-label').textContent, value: el.querySelector('.per-day-value').textContent }));
   const dayOfMonth = await p.evaluate(() => new Date().getDate());
   check(
     "the category pane's average a day is what its row spent over the days of the month so far, today included",
-    perDay.label === 'a day this month' && near(ringgit(perDay.value), Math.round((ringgit(rowSpent) * 100) / dayOfMonth) / 100),
+    perDay.label === 'This month' && near(ringgit(perDay.value), Math.round((ringgit(rowSpent) * 100) / dayOfMonth) / 100),
     { perDay, rowSpent, dayOfMonth },
   );
   const shares = await p.locator('aside.side-panel .shares').evaluateAll((all) =>
@@ -256,11 +256,11 @@ export async function verifyBudgetDebts(t) {
   if (await pager.isVisible()) {
     const before = await p.locator('aside.side-panel .pane-row').first().getAttribute('href');
     await pager.getByRole('button', { name: 'Next page' }).click();
-    paged = { pages: (await pager.textContent()).trim(), before, after: await p.locator('aside.side-panel .pane-row').first().getAttribute('href'), path: new URL(p.url()).pathname };
+    paged = { pages: (await p.locator('aside.side-panel [data-testid="pane-range"]').textContent()).trim(), before, after: await p.locator('aside.side-panel .pane-row').first().getAttribute('href'), path: new URL(p.url()).pathname };
   }
   check(
     "the category pane links nowhere in Activity's list and pages its payments in place",
-    !paneHrefs.some((href) => href.startsWith('/activity?')) && (paged.pages === 0 || (paged.path === '/budget' && paged.before !== paged.after && /^2 of \d+$/.test(paged.pages))),
+    !paneHrefs.some((href) => href.startsWith('/activity?')) && (paged.pages === 0 || (paged.path === '/budget' && paged.before !== paged.after && /^7 to \d+ of \d+$/.test(paged.pages))),
     { paneHrefs, paged },
   );
   await p.keyboard.press('j');

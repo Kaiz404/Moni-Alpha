@@ -8,9 +8,12 @@ import {
   monthShort,
   type CategoryBreakdown,
   type CategoryPerDay,
+  type DayKey,
   type FinanceProposal,
+  type MerchantSpend,
   type FinanceTransaction,
 } from '@repo/core';
+import { legacyColor, type MinorAmount } from '@repo/types';
 import Link from 'next/link';
 import { useState, type PointerEvent } from 'react';
 import { chartTop, type BudgetLine } from '@/lib/budget-view';
@@ -19,20 +22,25 @@ import { Callout } from '@/components/ledger/chart-parts';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { reviewHref } from '@/lib/review-view';
 import { BudgetEditor, type BudgetEdit } from './budget-editor';
-import { BreakdownSections, PerDayStats } from './category-breakdown';
+import { BreakdownSections, PerDayTiles, WeekdayChart, useBoxWidth } from './category-breakdown';
+import type { WalletLook } from './use-budget';
 
-const CHART_W = 340;
+const LANDSCAPE = 'sidebar rail rail-one-column';
 const CHART_H = 150;
 const AXIS = 44;
 const PLOT_H = CHART_H - 4;
 const PAGE = 6;
 
-/** Six months of one category against its budget line; the month on show is the bold one, and a month's spending shows under the pointer. */
+/**
+ * Six months of one category against its budget line; the month on show wears the category's colour
+ * (Coral once over), and a month's spending shows under the pointer.
+ */
 function HistoryChart({ line, months, currency }: { line: BudgetLine; months: readonly string[]; currency: string }) {
+  const [box, width] = useBoxWidth<HTMLDivElement>(250);
   const top = chartTop(line.months, line.budgetMinor);
   const x0 = AXIS + 8;
-  const slot = (CHART_W - x0) / months.length;
-  const barW = 30;
+  const slot = (width - x0) / months.length;
+  const barW = Math.min(30, Math.max(12, slot - 8));
   const y = (minor: number) => PLOT_H - (PLOT_H * minor) / top;
   const over = line.note.tone === 'over';
   const lineY = line.budgetMinor ? Math.max(22, Math.min(PLOT_H, y(line.budgetMinor))) : null;
@@ -43,17 +51,17 @@ function HistoryChart({ line, months, currency }: { line: BudgetLine; months: re
     setTip(x < x0 ? null : Math.min(last, Math.floor((x - x0) / slot)));
   };
   return (
-    <div className="history">
+    <div className="history" ref={box}>
       <div
         className="history-plot"
         role="img"
         aria-label={`${line.name} spending by month: ${months.map((month, index) => `${monthShort(month)} ${formatMoney(line.months[index] ?? 0, currency)}`).join(', ')}`}
-        style={{ width: CHART_W, height: CHART_H }}
+        style={{ width: width, height: CHART_H }}
         onPointerMove={point}
         onPointerLeave={() => setTip(null)}
       >
-        <svg width={CHART_W} height={CHART_H} viewBox={`0 0 ${CHART_W} ${CHART_H}`} aria-hidden="true">
-          <line x1={x0} y1={PLOT_H} x2={CHART_W} y2={PLOT_H} stroke="var(--color-hairline)" strokeWidth={1.5} />
+        <svg width={width} height={CHART_H} viewBox={`0 0 ${width} ${CHART_H}`} aria-hidden="true">
+          <line x1={x0} y1={PLOT_H} x2={width} y2={PLOT_H} stroke="var(--color-hairline)" strokeWidth={1.5} />
           {months.map((month, index) => {
             const value = line.months[index] ?? 0;
             const height = Math.max(value > 0 ? 6 : 4, PLOT_H - y(value));
@@ -66,7 +74,7 @@ function HistoryChart({ line, months, currency }: { line: BudgetLine; months: re
                 width={barW}
                 height={height}
                 rx={value > 0 ? 8 : 2}
-                fill={index === last ? (over ? 'var(--color-coral)' : 'var(--color-ink-2)') : value > 0 ? 'var(--color-hairline)' : 'var(--color-sand)'}
+                fill={index === last ? (over ? 'var(--color-coral)' : (legacyColor(line.color) ?? 'var(--color-ink-2)')) : value > 0 ? 'var(--color-hairline)' : 'var(--color-sand)'}
               />
             );
           })}
@@ -85,9 +93,9 @@ function HistoryChart({ line, months, currency }: { line: BudgetLine; months: re
             </span>
           </>
         )}
-        {tip !== null && <Callout x={x0 + slot * tip + slot / 2} width={CHART_W} date={monthName(months[tip]!)} value={formatMoney(line.months[tip] ?? 0, currency)} />}
+        {tip !== null && <Callout x={x0 + slot * tip + slot / 2} width={width} date={monthName(months[tip]!)} value={formatMoney(line.months[tip] ?? 0, currency)} />}
       </div>
-      <div className="history-ticks" style={{ width: CHART_W, paddingLeft: x0 }}>
+      <div className="history-ticks" style={{ width: width, paddingLeft: x0 }}>
         {months.map((month, index) => (
           <span key={month} data-current={index === last || undefined}>
             {monthShort(month)}
@@ -108,6 +116,7 @@ export function CategoryPane({
   detail,
   toReview,
   walletNames,
+  walletLook,
   calendar,
   today,
   edit,
@@ -124,9 +133,16 @@ export function CategoryPane({
   currency: string;
   isCurrent: boolean;
   payments: readonly FinanceTransaction[];
-  detail: { perDay: CategoryPerDay; breakdown: CategoryBreakdown };
+  detail: {
+    perDay: CategoryPerDay;
+    breakdown: CategoryBreakdown;
+    merchants: { merchants: MerchantSpend[]; count: number };
+    weekdayAverages: MinorAmount[];
+    biggest: { amountMinor: MinorAmount; day: DayKey } | null;
+  };
   toReview: readonly FinanceProposal[];
   walletNames: Record<string, string>;
+  walletLook: (walletId: string) => WalletLook;
   calendar: Calendar;
   today: string;
   edit: BudgetEdit | null;
@@ -187,12 +203,27 @@ export function CategoryPane({
           )}
         </div>
       </div>
-      <PerDayStats perDay={detail.perDay} breakdown={detail.breakdown} isCurrent={isCurrent} currency={currency} />
-      <div className="detail-rule">
-        <span className="caps">Last {months.length} months</span>
-        <HistoryChart line={line} months={months} currency={currency} />
+      <PerDayTiles perDay={detail.perDay} isCurrent={isCurrent} currency={currency} />
+      <div className="pane-charts">
+        <div className="detail-rule">
+          <span className="caps">Last {months.length} months</span>
+          <HistoryChart line={line} months={months} currency={currency} />
+        </div>
+        {detail.breakdown.payments > 0 && (
+          <div className="detail-rule" data-only={LANDSCAPE}>
+            <span className="caps">A day by weekday</span>
+            <WeekdayChart averages={detail.weekdayAverages} currency={currency} />
+          </div>
+        )}
       </div>
-      <BreakdownSections breakdown={detail.breakdown} walletNames={walletNames} currency={currency} />
+      <BreakdownSections
+        breakdown={detail.breakdown}
+        merchants={detail.merchants}
+        biggest={detail.biggest}
+        walletLook={walletLook}
+        monthDays={detail.perDay.month.days}
+        currency={currency}
+      />
       <PaneRows key={month} line={line} heading={isCurrent ? 'This month' : `In ${monthShort(month)}`} reviewRows={reviewRows} payments={payments} currency={currency} walletNames={walletNames} calendar={calendar} today={today} />
     </div>
   );
@@ -226,19 +257,6 @@ function PaneRows({
     <>
       <div className="detail-rule pane-list-head">
         <span className="caps">{heading}</span>
-        {pages > 1 && (
-          <nav aria-label="Pages" className="pager">
-            <button type="button" className="pg press" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
-              <Glyph name="chevron-left" size={20} />
-            </button>
-            <span className="meta num" aria-current="page">
-              {page} of {pages}
-            </span>
-            <button type="button" className="pg press" aria-label="Next page" disabled={page === pages} onClick={() => setPage(page + 1)}>
-              <Glyph name="chevron-right" size={20} />
-            </button>
-          </nav>
-        )}
       </div>
       <div className="pane-list">
         {shown.map((row) =>
@@ -278,6 +296,26 @@ function PaneRows({
           </div>
         )}
       </div>
+      {pages > 1 && (
+        <div className="pane-pages">
+          <span className="meta num" data-testid="pane-range">
+            {(page - 1) * PAGE + 1} to {Math.min(page * PAGE, rows.length)} of {rows.length}
+          </span>
+          <nav aria-label="Pages" className="pager">
+            <button type="button" className="pg press" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
+              <Glyph name="chevron-left" size={20} />
+            </button>
+            {Array.from({ length: pages }, (_, index) => index + 1).map((number) => (
+              <button type="button" key={number} className="pg num press" aria-current={number === page ? 'page' : undefined} onClick={() => setPage(number)}>
+                {number}
+              </button>
+            ))}
+            <button type="button" className="pg press" aria-label="Next page" disabled={page === pages} onClick={() => setPage(page + 1)}>
+              <Glyph name="chevron-right" size={20} />
+            </button>
+          </nav>
+        </div>
+      )}
     </>
   );
 }
