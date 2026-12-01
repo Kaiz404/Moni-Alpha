@@ -257,6 +257,8 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await sl.waitForTimeout(700);
     const later = await block.evaluate((el) => getComputedStyle(el).opacity).catch(() => null);
     check('first load: each Home card keeps its title, and its blocks wait 300 ms, then stay still', early?.opacity === '0' && later === '1' && early?.iterations === '1', { early, later });
+    const worth = await sl.locator('.net-worth').first().evaluate((el) => ({ text: el.textContent, wait: Boolean(el.querySelector('.net-worth-wait')) })).catch(() => null);
+    check('first load: Net worth waits on a block, never a false 0 (#182)', worth?.wait === true && !/\d/.test(worth.text ?? ''), worth);
     await shot(sl, 'states-first-load-1440');
     await sl.locator('.home[data-loaded]').waitFor({ timeout: 30_000 });
     check('the blocks give way to the cards once the pull lands', (await sl.locator('.card-loading').count()) === 0);

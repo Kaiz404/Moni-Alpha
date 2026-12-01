@@ -144,9 +144,11 @@ export function HomeScreen() {
         ? `Welcome to Moni, ${user.name}`
         : `${greeting(ledger.now, zone)}, ${user.name}`;
   const date = ledger.mounted ? headerDate(ledger.now, zone) : '';
-  const netWorth = ledger.wallets
-    .filter((wallet) => wallet.currency === ledger.currency)
-    .reduce((sum, wallet) => sum + Number(ledger.balances[wallet.id] ?? 0), 0);
+  // Unknown until the wallets arrive: a false RM0.00 would read as an empty account.
+  const netWorth =
+    ledger.loaded && !ledger.failed.includes('wallets')
+      ? ledger.wallets.filter((wallet) => wallet.currency === ledger.currency).reduce((sum, wallet) => sum + Number(ledger.balances[wallet.id] ?? 0), 0)
+      : null;
 
   const dropOn = (target: HomeCard) => (event: DragEvent) => {
     event.preventDefault();
@@ -199,8 +201,8 @@ export function HomeScreen() {
           </div>
           <Link href="/home/wallets" className="net-worth-row press" data-on-field>
             Net worth
-            <span className="net-worth num" data-net-worth={netWorth}>
-              {formatMoney(netWorth, currency)}
+            <span className="net-worth num" data-net-worth={netWorth ?? undefined} aria-busy={!ledger.loaded || undefined}>
+              {netWorth !== null ? formatMoney(netWorth, currency) : !ledger.loaded && <span className="net-worth-wait" />}
               <Icon name="chevron-right" size={18} />
             </span>
           </Link>

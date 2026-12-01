@@ -431,6 +431,15 @@ html[data-layout='phone'] .panel-field {
   color: var(--color-on-field);
 }
 
+/* W2-States first load: a still block where the figure will be, never a false 0. */
+.net-worth-wait {
+  width: 96px;
+  height: 18px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
+  animation: fade-in 180ms ease 300ms both;
+}
+
 /* ---------- the period capsules and their menu ---------- */
 
 .period-pick {
