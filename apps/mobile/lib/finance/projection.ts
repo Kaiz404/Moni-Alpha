@@ -2,6 +2,7 @@ import { batch, observable, type Observable } from '@legendapp/state';
 import {
   categoryBudgets$,
   categories$,
+  categoryPrefs$,
   debtActivities$,
   debts$,
   proposedTransactions$,
@@ -13,11 +14,11 @@ import {
   type FinanceDebtActivity,
   type FinanceProjection,
   type FinanceTransaction,
+  projectCategories,
   projectFinance,
   type RawTable,
   sortedInsert,
   toFinanceBudget,
-  toFinanceCategory,
   toFinanceDebt,
   toFinanceDebtActivity,
   toFinanceProposal,
@@ -113,6 +114,7 @@ export function rehydrateFinanceProjection(): void {
       wallets: readRaw(wallets$),
       transactions: readRaw(transactions$),
       categories: readRaw(categories$),
+      categoryPrefs: readRaw(categoryPrefs$),
       budgets: readRaw(categoryBudgets$),
       debts: readRaw(debts$),
       debtActivities: readRaw(debtActivities$),
@@ -163,10 +165,12 @@ export function startFinanceProjection(): () => void {
       else financeProjection$.walletsById[id].delete();
     }),
     subscribeRows(transactions$, toFinanceTransaction, upsertTransaction),
-    subscribeRows(categories$, toFinanceCategory, (id, entity) => {
-      if (entity) financeProjection$.categoriesById[id].set(entity);
-      else financeProjection$.categoriesById[id].delete();
-    }),
+    // One change can move every category's rank, so the few dozen are projected again together.
+    ...[categories$, categoryPrefs$].map((table$) =>
+      table$.onChange(() =>
+        financeProjection$.categoriesById.set(projectCategories(readRaw(categories$), readRaw(categoryPrefs$))),
+      ),
+    ),
     subscribeRows(categoryBudgets$, toFinanceBudget, (id, entity) => {
       if (entity) financeProjection$.budgetsById[id].set(entity);
       else financeProjection$.budgetsById[id].delete();

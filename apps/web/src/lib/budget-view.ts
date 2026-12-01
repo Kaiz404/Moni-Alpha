@@ -63,7 +63,7 @@ export function budgetTable(
 ): BudgetTable {
   const shown = new Set([...month.budgeted, ...month.unbudgeted].map((spend) => spend.categoryId));
   const quiet: CategorySpend[] = (everyCategory ?? [])
-    .filter((category) => !shown.has(category.id))
+    .filter((category) => !shown.has(category.id) && !category.hidden)
     .map((category) => ({
       categoryId: category.id,
       name: category.name,

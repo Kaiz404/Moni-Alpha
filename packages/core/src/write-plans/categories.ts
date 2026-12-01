@@ -1,7 +1,8 @@
 import type { CreateCategory } from '@repo/types';
 
+import type { CategoryPrefs } from '../read-model/category-order';
 import type { FinanceCategory } from '../read-model/types';
-import { planned, refused, type PlanContext, type Planned } from './types';
+import { planned, refused, type PlanContext, type Planned, type RowInsert, type RowPatch } from './types';
 
 /** A user's own categories order after the presets. */
 const LAST_PRESET_ORDER = 100;
@@ -45,4 +46,29 @@ export function planCategoryCreate(
     },
     id,
   );
+}
+
+/**
+ * Reorder's drop and its eye: the user's whole list of one type, in order, each shown or hidden. Every
+ * category in it gets its place, so none falls behind the ones arranged before; only what changed is written.
+ */
+export function planCategoryArrangement(
+  list: readonly { id: string; hidden: boolean }[],
+  prefs: CategoryPrefs,
+  ctx: Pick<PlanContext, 'userId' | 'now' | 'newId'>,
+): Planned<null> {
+  const insert: RowInsert[] = [];
+  const patch: RowPatch[] = [];
+  list.forEach(({ id, hidden }, position) => {
+    const pref = prefs.get(id);
+    if (!pref) {
+      insert.push({
+        table: 'user_category_prefs',
+        row: { id: ctx.newId(), user_id: ctx.userId, category_id: id, position, hidden, deleted: false },
+      });
+    } else if (pref.position !== position || pref.hidden !== hidden) {
+      patch.push({ table: 'user_category_prefs', id: pref.id, patch: { position, hidden, updated_at: ctx.now } });
+    }
+  });
+  return planned({ insert, patch }, null);
 }

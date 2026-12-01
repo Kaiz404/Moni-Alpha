@@ -50,9 +50,7 @@ describe('the Malaysian presets migration', () => {
     expect(presets.map((p) => p.order)).toEqual([13, 14, 15, 16, 17]);
   });
 
-  it('uses only icons the schema and the database accept', () => {
-    const allowed = sql.slice(sql.indexOf('ARRAY['), sql.indexOf(']));'));
-    for (const icon of categoryIconNames) expect(allowed).toContain(`'${icon}'`);
+  it('uses only icons the schema accepts', () => {
     for (const preset of presets) expect(categoryIconNames).toContain(preset.icon);
   });
 

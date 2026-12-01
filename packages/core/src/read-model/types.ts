@@ -68,6 +68,10 @@ export type FinanceCategory = {
   color: string | null;
   isActive: boolean;
   displayOrder: number;
+  /** Where the user's lists put it: their own order (`user_category_prefs`), else the catalogue's. */
+  rank: number;
+  /** The user hid it: pickers and filters leave it out; rows filed under it keep it. */
+  hidden: boolean;
   createdAt: string;
   updatedAt: string;
 };

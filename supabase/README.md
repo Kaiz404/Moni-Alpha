@@ -14,7 +14,7 @@ Migrations are append-only. Synced tables need `created_at`/`updated_at`, a `del
 
 ## Tests
 
-`tests/*.sql` run as two users against a local database and roll themselves back. `owned_references.sql` proves a row can't reference another user's row (#121).
+`tests/*.sql` run as two users against a local database and roll themselves back. `owned_references.sql` proves a row can't reference another user's row (#121), `user_category_prefs` included.
 
 ```bash
 npx supabase db start      # local Postgres with every migration (Docker)
@@ -64,6 +64,6 @@ The live check reads `apps/mobile/.env.e2e`. It creates a throwaway user with ro
 
 ## Seeded data
 
-18 system categories (`user_id IS NULL`) from the initial schema; profile rows auto-created on signup by trigger.
+System categories (`user_id IS NULL`, 25 active since `20261202000000_flat_categories.sql`); profile rows auto-created on signup by trigger.
 
 The linked project `yucjcjquwpwkgowzthhn` is the dev project. It also holds the e2e user (`E2E_EMAIL` in `apps/mobile/.env.e2e`), whose rows `apps/mobile/scripts/e2e/seed.mjs` resets. See [apps/mobile/README.md § E2E data](../apps/mobile/README.md#e2e-data).

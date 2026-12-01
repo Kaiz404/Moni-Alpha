@@ -67,6 +67,8 @@ export function category(id: string, name: string, userId: string | null): Finan
     color: null,
     isActive: true,
     displayOrder: 0,
+    rank: 0,
+    hidden: false,
     createdAt: STAMP,
     updatedAt: STAMP,
   };

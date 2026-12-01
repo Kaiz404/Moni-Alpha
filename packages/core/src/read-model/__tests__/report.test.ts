@@ -69,6 +69,8 @@ function category(id: string, name: string, over: Partial<FinanceCategory> = {})
     color: '#F1A399',
     isActive: true,
     displayOrder: 0,
+    rank: 0,
+    hidden: false,
     ...over,
   };
 }

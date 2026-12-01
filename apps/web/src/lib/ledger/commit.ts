@@ -126,6 +126,7 @@ export function ledgerViewNow(): LedgerView {
     wallets: table(store.wallets$.peek()),
     transactions: table(store.transactions$.peek()),
     categories: {},
+    categoryPrefs: {},
     budgets: {},
     debts: table(store.debts$.peek()),
     debtActivities: table(store.debtActivities$.peek()),

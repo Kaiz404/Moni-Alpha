@@ -58,6 +58,7 @@ const projection = projectFinance({
   categories: {
     food: { id: 'food', user_id: null, name: 'Food & Dining', type: 'expense', is_active: true },
   },
+  categoryPrefs: {},
   budgets: {
     b1: { id: 'b1', user_id: 'kai', category_id: 'food', currency: 'MYR', amount: '180.00' },
   },

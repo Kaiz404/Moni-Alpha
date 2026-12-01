@@ -1,3 +1,4 @@
+import { arrangeCategories, categoryPrefsFromRows } from './category-order';
 import {
   toFinanceBudget,
   toFinanceCategory,
@@ -16,6 +17,8 @@ export type RawFinanceTables = {
   wallets: RawTable;
   transactions: RawTable;
   categories: RawTable;
+  /** The user's order and hidden flags (`user_category_prefs`). */
+  categoryPrefs: RawTable;
   budgets: RawTable;
   debts: RawTable;
   debtActivities: RawTable;
@@ -69,12 +72,17 @@ function mapRows<T>(
   return mapped;
 }
 
+/** Every category, ranked and marked hidden by the user's arrangement. */
+export function projectCategories(categories: RawTable, categoryPrefs: RawTable) {
+  return arrangeCategories(mapRows(categories, toFinanceCategory), categoryPrefsFromRows(categoryPrefs));
+}
+
 /** The read model of every synced finance table, with transactions by wallet and activities by debt, newest first. */
 export function projectFinance(tables: RawFinanceTables): FinanceProjection {
   const projection = emptyProjection();
   projection.walletsById = mapRows(tables.wallets, toFinanceWallet);
   projection.transactionsById = mapRows(tables.transactions, toFinanceTransaction);
-  projection.categoriesById = mapRows(tables.categories, toFinanceCategory);
+  projection.categoriesById = projectCategories(tables.categories, tables.categoryPrefs);
   projection.budgetsById = mapRows(tables.budgets, toFinanceBudget);
   projection.debtsById = mapRows(tables.debts, toFinanceDebt);
   projection.debtActivitiesById = mapRows(tables.debtActivities, toFinanceDebtActivity);

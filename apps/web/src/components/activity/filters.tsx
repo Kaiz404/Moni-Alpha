@@ -1,6 +1,6 @@
 'use client';
 
-import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, rangePresets, sameRange, spanLabel, type ActivityKind, type RangePreset } from '@repo/core';
+import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, byCategoryRank, rangePresets, sameRange, spanLabel, type ActivityKind, type RangePreset } from '@repo/core';
 import { useRef, useState, type ReactNode } from 'react';
 import { RangePicker } from '@/components/controls/date-picker';
 import { Floating } from '@/components/controls/floating';
@@ -143,8 +143,8 @@ export function FilterBar({
   const close = () => setOpen(null);
   const toggle = <T,>(list: readonly T[], value: T) => (list.includes(value) ? list.filter((each) => each !== value) : [...list, value]);
   const categories = Object.values(ledger.projection.categoriesById)
-    .filter((category) => category.isActive && (category.userId === null || category.userId === ledger.userId))
-    .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
+    .filter((category) => category.isActive && !category.hidden && (category.userId === null || category.userId === ledger.userId))
+    .sort(byCategoryRank);
   const wallets = ledger.wallets.filter((wallet) => wallet.currency === ledger.currency);
   const amount =
     filters.min === null && filters.max === null ? 'Any' : filters.max === null ? `${filters.min}+` : `${filters.min ?? 0}–${filters.max}`;

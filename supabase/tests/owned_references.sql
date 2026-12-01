@@ -16,7 +16,7 @@ GRANT SELECT ON system_category TO authenticated;
 SET LOCAL ROLE authenticated;
 
 -- A writes the rows the apps write: own wallets, a custom and a system category, a transfer, tags,
--- a capture, budgets, a debt with and without cash, a bill and an auto-add rule.
+-- a capture, budgets, a debt with and without cash, a bill, an auto-add rule and their category order.
 SET LOCAL request.jwt.claims = '{"sub":"a0000000-0000-4000-8000-000000000000","role":"authenticated"}';
 
 INSERT INTO public.wallets (id, user_id, name, type, currency, color, icon) VALUES
@@ -53,6 +53,9 @@ INSERT INTO public.recurring_overrides (id, user_id, series_key, status, currenc
   ('a0000000-0000-4000-8000-000000000010', auth.uid(), 'MYR|expense|netflix', 'confirmed', 'MYR', 'bill', 'a0000000-0000-4000-8000-000000000001', (SELECT id FROM system_category));
 INSERT INTO public.auto_add_rules (id, user_id, source_app, merchant_key, wallet_id, category_id) VALUES
   ('a0000000-0000-4000-8000-000000000011', auth.uid(), 'com.bank', 'kopi tiam', 'a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000004');
+INSERT INTO public.user_category_prefs (id, user_id, category_id, position, hidden) VALUES
+  ('a0000000-0000-4000-8000-000000000013', auth.uid(), (SELECT id FROM system_category), 0, true),
+  ('a0000000-0000-4000-8000-000000000014', auth.uid(), 'a0000000-0000-4000-8000-000000000004', 1, false);
 
 -- The sync's upsert and an edit of an own row pass.
 INSERT INTO public.transactions (id, user_id, wallet_id, amount, currency, type, category_id) VALUES
@@ -136,6 +139,8 @@ BEGIN
        VALUES (auth.uid(), 'com.bank', 'x', 'a0000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000004')$q$,
     $q$INSERT INTO public.auto_add_rules (user_id, source_app, merchant_key, wallet_id, category_id)
        VALUES (auth.uid(), 'com.bank', 'x', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000004')$q$,
+    $q$INSERT INTO public.user_category_prefs (user_id, category_id, position)
+       VALUES (auth.uid(), 'a0000000-0000-4000-8000-000000000004', 0)$q$,
     $q$UPDATE public.transactions SET category_id = 'a0000000-0000-4000-8000-000000000004'
        WHERE id = 'b0000000-0000-4000-8000-000000000006'$q$,
     $q$UPDATE public.transactions SET wallet_id = 'a0000000-0000-4000-8000-000000000001'

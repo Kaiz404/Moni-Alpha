@@ -16,6 +16,7 @@ export const SYNCED_TABLES = [
   'recurring_overrides',
   'auto_add_rules',
   'merchant_aliases',
+  'user_category_prefs',
 ] as const;
 
 export type SyncedTable = (typeof SYNCED_TABLES)[number];

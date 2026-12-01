@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  byCategoryRank,
   countsAsIncome,
   countsAsSpending,
   dayHeading,
@@ -326,8 +327,8 @@ export function ActivityScreen() {
   const pageIds = page.rows.map((item) => item.id);
   const ticked = pageIds.filter((id) => selected.has(id)).length;
   const categories = Object.values(ledger.projection.categoriesById)
-    .filter((category) => category.isActive && (category.userId === null || category.userId === ledger.userId) && category.type !== 'income')
-    .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
+    .filter((category) => category.isActive && !category.hidden && (category.userId === null || category.userId === ledger.userId) && category.type !== 'income')
+    .sort(byCategoryRank);
   const leftFor = (categoryId: string) => {
     const spend = ledger.month.budgeted.find((each) => each.categoryId === categoryId);
     if (!spend || spend.budgetMinor === null) return null;
