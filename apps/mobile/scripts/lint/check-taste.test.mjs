@@ -21,6 +21,14 @@ test("the web icon map's suggested-category sparkle passes, and only there", () 
   assert.deepEqual(rules(source, 'web', 'apps/web/src/components/sample.tsx'), ['1 sparkle icon']);
 });
 
+test("the phone category sheet's suggested-category sparkle passes, and only there", () => {
+  const source = `const SUGGESTED_MARK: IconSymbolName = 'creation';`;
+  const sheet = 'apps/mobile/components/sheets/category-picker-sheet.tsx';
+  assert.deepEqual(rules(source, 'mobile', sheet), []);
+  assert.deepEqual(rules(`const mark = 'shimmer';`, 'mobile', sheet), ['1 sparkle icon']);
+  assert.deepEqual(rules(source, 'mobile', 'apps/mobile/components/sample.tsx'), ['1 sparkle icon']);
+});
+
 test('the Alert.alert confirmation 3b0830bc moved to the confirm sheet fails, and an error alert passes', () => {
   const before = `Alert.alert(
   'Archive category?',

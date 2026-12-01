@@ -120,7 +120,7 @@ describe('SheetHost', () => {
     await expect(answer).resolves.toBe('travel');
   });
 
-  it('offers the suggested categories first while nothing is picked', async () => {
+  it('lists the suggested categories first, once each, marked with the sparkle, while nothing is picked', async () => {
     render(<SheetHost />);
     let answer!: Promise<string | null>;
     act(() => {
@@ -138,10 +138,19 @@ describe('SheetHost', () => {
       });
     });
 
-    expect(screen.getByText('Suggested')).toBeTruthy();
-    expect(screen.getAllByText('Travel')).toHaveLength(2);
-    expect(screen.getAllByText('Transport')).toHaveLength(1);
-    fireEvent.press(screen.getByTestId('sheet.suggested.travel'));
+    expect(screen.queryByText('Suggested')).toBeNull();
+    expect(screen.queryByText('All categories')).toBeNull();
+    expect(screen.getAllByText('Travel')).toHaveLength(1);
+    expect(
+      screen.getAllByRole('radio').map((tile) => tile.props.accessibilityLabel),
+    ).toEqual([
+      'Travel, suggested, Nothing yet',
+      'Food & Dining, suggested, RM20 left',
+      'Transport, RM20 over',
+    ]);
+    expect(screen.getByTestId('sheet.suggested.travel')).toBeTruthy();
+    expect(screen.queryByTestId('sheet.suggested.transport')).toBeNull();
+    fireEvent.press(screen.getByTestId('sheet.category.travel'));
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
     await expect(answer).resolves.toBe('travel');
@@ -159,7 +168,11 @@ describe('SheetHost', () => {
         categories: [tile('food', 'Food & Dining', 80, 100), tile('travel', 'Travel', 0, null)],
       });
     });
-    expect(screen.queryByText('Suggested')).toBeNull();
+    expect(screen.getAllByRole('radio').map((tile) => tile.props.accessibilityLabel)).toEqual([
+      'Food & Dining, RM20 left',
+      'Travel, Nothing yet',
+    ]);
+    expect(screen.queryByTestId('sheet.suggested.travel')).toBeNull();
 
     act(() => dismissSheet());
     act(() => {
@@ -172,8 +185,9 @@ describe('SheetHost', () => {
         categories: [tile('food', 'Food & Dining', 80, 100), tile('travel', 'Travel', 0, null)],
       });
     });
+    expect(screen.getByTestId('sheet.suggested.travel')).toBeTruthy();
     fireEvent.changeText(screen.getByTestId('sheet.search'), 'Tra');
-    expect(screen.queryByText('Suggested')).toBeNull();
+    expect(screen.queryByTestId('sheet.suggested.travel')).toBeNull();
   });
 
   it('resolves a wallet sheet with no default to walletId null from its None row', async () => {
