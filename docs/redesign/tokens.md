@@ -59,7 +59,7 @@ Brand (`XB-Brand9C`, Kit 1 and Kit 3 boards): Deep mint #236B47 icon tile, splas
 
 - Status-bar inset 48 on every full-screen page (use the real safe area in code). Header row 44 tall (y 48–92), sides 20; content from y 104.
 - The header row scrolls away with the content on every scrolling page (owner's direction, 12 Nov 2026). The status-bar inset is padding above the header that scrolls away with it, so scrolled content passes under the status bar. Pages that don't scroll (Moni chat, Review, the amount page) keep a fixed header.
-- Tab root title 28/32 700. Home header instead: 44 avatar (radius 16, Mint, initial 18/700) + date (13 Meta) over greeting (16/600), Moni button trailing.
+- Tab root title 28/32 700. Home header instead: 44 avatar (radius 16, Mint, initial 18/700) + date (13 Meta) over greeting (16/600), Moni button trailing. Since 1 Dec 2026 it sits on the Mint field with the Today dropdown trailing (§ Home field and hero).
 - Pushed page: back = 44 circle, 1.5 Hairline border, chevron-left 22 ink; title 18/22 700 left-aligned; up to two trailing header buttons.
 - Header icon button: 44 circle, 1.5 Hairline border, glyph 20 ink; pressed Sand fill, scale 0.97.
 - Pressed fills, one step darker (`V2F-Components` Buttons): Ink #2E2F33, Sand to Hairline, Mint #9AD3A8, Mint key #7DC48D (the +, `V2F-Nav`), destructive fill #F9D5D0 to #F3C3BC (text #8E2F28), Paper rows to Sand light. Dark: destructive fill #43231F; the dark pressed fills (#D6CEBF, #80B98F, #532C27) are not on a board. The Moni glyph is #4A3596 on the dark cream circle.
@@ -109,6 +109,8 @@ Brand (`XB-Brand9C`, Kit 1 and Kit 3 boards): Deep mint #236B47 icon tile, splas
 
 All inside a Paper card (radius 26, padding 14 18), plot 314 × 150, axis column 44 (labels right-aligned 12 Meta).
 
+Since 1 Dec 2026 (`docs/REDESIGN.md` § Locked look) Home has no spent card and Activity has no chart. The values below that name Home's spent card (Pace | Daily, Daily bars, 1M Pace, range zoom on Home) or Activity's bars are superseded; they still hold for the net worth chart and a Budget category's pace chart. Home's charts are in § Home field and hero and § Spent by category card.
+
 - Card header: caps label left, chart toggle right (Sand track 36 tall, Ink pill on the control spring, segments ≥ 70: Pace | Daily; Segment_Tick on change). A spent-vs-budget card has no header number, because the callout and the budget line already show it; "RM317 left for 18 days, RM17 a day" sits below the chart in both modes (owner's direction, 1 Nov 2026).
 - Gridlines: top and baseline solid 1.5 Hairline; middle dashed Sand light.
 - Callout (one shape everywhere): Ink box radius 12, 100 × 38 at the top of the plot, date 12 over value 14/700 cream, dashed ink guide to the point.
@@ -132,6 +134,53 @@ All inside a Paper card (radius 26, padding 14 18), plot 314 × 150, axis column
 | All | each 1 Jan, or the 1Y scheme under 13 months of data | `2025` |
 
 - Lines draw in once on first open (value spring); bars grow in a left-to-right wave; never on return or refresh. Scrub moves per day (per bar on Daily); ticks are spaced as above.
+
+## Home field and hero
+
+Locked 1 Dec 2026 (#157, #159), canvas `SX7-20` and `SX7-21`; values from `~/.local/share/moni-canvas/surface-r7/gen.py`, which builds on `surface-r6/hero/e_variants.py`, `surface-r6/hero/rings.py`, `surface-r6/wallets/gen.py` and `surface-r5/gen.py`.
+
+- **Field colours.** A vertical linear gradient from y 0 to the edge + 40. Light: #2A724E at the top to #236444. Dark: #23553C to #1B4631 over the dark ground. On the field, light / dark: text #FFFDF8 / #F6F3ED, secondary #C4DFCF / #AEC4B5, avatar fill rgba(text, 0.14) / rgba(text, 0.10) with the initial in the text colour, ring tracks rgba(text, 0.11). The + keeps Mint key (#8ECF9D; dark #66D68A).
+- **Flat edge.** The field's bottom is a straight line at y E whose corners curve down 34 into the sides: `M0,0 L0,E+34 Q0,E 34,E L356,E Q390,E 390,E+34 L390,0 Z`. On `SX7-20`, E = 474 (22 under the wallet strip) and the sheet's first card starts at E + 18 = 492. The Cream ground shows under the field's curved corners.
+- **Grain.** Two `feTurbulence` fractalNoise layers (numOctaves 2, stitched) in the field's own hue, inside a group at opacity 0.5 clipped to the field: a light layer #9DBCAD (dark #9AAFA5) at baseFrequency 0.9, and a dark layer #133624 (dark #10271B) at 0.75, each through an alpha matrix of 3.2 × noise − 1.45 at layer opacity 0.34. So each layer shows at about 17%. It does not move.
+- **Layout on `SX7-20`.** Header row at y 44, 44 tall. Hero 16 under it, 196 tall. Net worth and the wallet strip 24 under the hero, 128 tall.
+- **Today dropdown.** 40-tall capsule, padding 0 12 0 16, fill rgba(text, 0.12) (0.22 while open), label 15/600 in the text colour, `caret-down` 16 in the secondary colour. The menu is Paper, radius 22, 200 wide, anchored right 20 under the header (top 96), shadow `0 16 40 rgba(11,36,24,0.28)`, rows 44 tall 15/500 Ink, the chosen row 700 with a check. Periods: Today, 7 days, This month, 90 days, 1 year, All time.
+- **Rings.** Box 128 (148 when the gap to the legend is 18), 30 to the right column. Four rings, stroke 11, 15 between ring centres (radii 57.5, 42.5, 27.5, 12.5 in the 128 box), every track drawn. Ring 1 (outermost) is the biggest category, then down; past four categories the top three keep rings and the rest fold into Other (the Other category colour), always last. Each arc starts at 12 o'clock and runs clockwise for its share of the period's total, round caps, the category's colour (dark: its dark value). First show sweeps each arc in turn, 200 ms in, 120 ms apart.
+- **Amount and legend.** "Spent" 14/18 600 in the secondary colour; the amount 46 (38 from RM1,000) 700, tracking −0.035em, "RM" and the cents at 36% of that size, raised by 10%. The legend starts 12 below: rows 28 tall, a 22 solid category bubble, name 13/18 600 secondary, amount 15/20 700 text colour, high to low, the same order as the rings.
+- **Wallets on the field.** Net worth row: "Net worth" 15/20 600 secondary, the total 17/22 700 text colour with a chevron; the strip 10 below it with § Progress's wallet card values, unchanged.
+
+## Spent by category card
+
+Locked 1 Dec 2026 (#157), canvas `SX7-31` and `SX7-40` to `SX7-56`; values from `surface-r7/tapday.py` and `tapday_data.py`.
+
+- Paper card (radius 26), caps label **Spent by category** left, period picker right: a 34-tall Sand capsule, padding 0 10 0 14, label 14/600 Ink, `caret-down` 14 Ink 2. Its menu is the Today dropdown's, anchored right 18, top 56, with a 1 Hairline ring: 7 days, 30 days, This month, 90 days, 1 year, All time. Default 7 days.
+- Plot 314 wide, 150 tall plus 4. Two 1-wide Hairline gridlines, at RM0 and at a nice value (10, 20, 50, 100, 200, 500 and up, the largest under the top), labelled 12 Meta in whole ringgit; the axis column is as wide as its longest label + 8. The top of the scale is the larger of the biggest bar and that gridline, × 1.08.
+- Bars: one per bucket, centred in an equal slot, width min(26, 62% of the slot), top corners radius min(8, half the width). Segments stack the period's categories in one order, the biggest period total at the bottom, 1.5 apart (none under 2.5 tall). A bar with more than six categories shows the top five and Other. An empty bucket is a 4-tall Sand light stub (radius 2); a bucket still to come is that stub at 60%.
+- Break: when the biggest bar is over 3 × the next, the scale tops out at 1.5 × the next, the big bar runs to the plot's top (24 down), two Paper slashes (2.5 wide) cross it 16 below its top, and its amount sits above it, 12/700 whole ringgit.
+- Axis labels 12 Meta (11 when every fourth is labelled, on 90 days), the current bucket 700 Ink while nothing is picked; 1 year and All time by month use month initials.
+- Picked bar: the other bars at 28% opacity (dark: one neutral, rgba(text, 0.16), with no category colours); its axis label becomes a 20-tall Ink capsule (radius 10) with 12/700 Paper text naming the full span, and labels it would touch hide.
+- Breakdown under the chart, 10 below: a head row over a 1 Hairline line, 32 tall, the period name or the picked bucket 15/700 left, its total 15/700 right, and a 28 Sand circle with `x` 14 while a bar is picked. Period names: Last 7 days, Last 30 days, `<Month> so far`, Last 13 weeks, Last 12 months, All time. Rows 34 tall: 24 solid category bubble, name 14/600 Ink, share 13/600 Meta in a 40 column ("<1%" under 0.5%), amount 15/700 Ink. Up to 6 rows; past that the top 5 and **Other, N more** with `caret-down` 14 Ink 2, which opens in place and ends in **Show less** (14/600 Ink 2). A bucket with nothing reads "Nothing spent" (14 Meta, 40 tall).
+
+| Period | Bars |
+| --- | --- |
+| 7 days | each day, today last |
+| 30 days, This month | each calendar week, Monday to Sunday, clipped to the period; the current week is so far, This month's weeks to come are stubs |
+| 90 days | 13 weeks |
+| 1 year | 12 months, the current one so far |
+| All time | each month under 12 months of history, from the month the user joined; else each year |
+
+## Budget calendar
+
+Locked 1 Dec 2026 (#157), canvas `SX7-111`; values from `surface-r7/calendar3.py` (with `calendar.py`, `calendar2.py`, `calendar_data.py`).
+
+- Paper card, radius 26, padding 16. Head row 30 tall: the month in caps label style left, the month's total 13/700 Ink right; the grid 12 below.
+- Weekday row M T W T F S S, 11/600 Meta, Monday first, 22 tall. Six rows of seven square tiles, 42 with 4 gutters (columns sized to the card's 318 inner width), radius 11.
+- Tile: Sand light #EFE8DA ground; the day's categories stack from the bottom, the biggest first, 1 Paper between bands, filling min(spent, 2 × pace) ÷ (2 × pace) of the tile. Daily pace is the month's budget over its days (RM110 on the board). Past twice the pace, two short Paper slashes (2 wide, round) cross the top right corner.
+- Day number at (7, 15) from the tile's top left, 11 px, tabular: Ink 600; the picked day 700; today Deep mint 700; days to come Meta 500 on a Paper tile with a 1.25 Sand light border. Days of the months before and after: #FAF6EE tiles, numbers #D3CBBB 500.
+- Amount pill on every day with spending: Paper capsule 15 tall, radius 7.5, 7 + 6.4 per character wide, its foot 5 above the tile's foot; text 10/700 tabular, whole ringgit, `1.2k` from 1,000; Ink, Coral #FF7F70 when the day is over the pace.
+- Nothing spent: an 18 disc #D5EFDD centred 13 above the foot with a Deep mint `check` 12. Bill due: an 18 bubble in its category's colour at the same spot with an Ink glyph 11.
+- Selected day: a 2.5 Ink outline inside the tile's edge.
+- Picked day below the card: a 44 head, the date and total 20/26 700, then one 13 Ink 2 line ("5 payments, RM330.70 over RM110 a day", "Nothing spent", or "Due" for a bill to come); 10 below, a Paper list (radius 22) of up to three payments, 62 a row, biggest first, then **All 5 on Wed 11 Nov** (48 tall, 15/700 Deep mint, `caret-right` 14).
+- The board draws Deep mint as #1F6B43; build with the token #236B47.
 
 ## Approvals (Review card)
 
