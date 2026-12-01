@@ -8,7 +8,10 @@ import { EMPTY_FINANCE_PROJECTION, type FinanceDebt, type FinanceDebtActivity } 
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
-  useScrollToTop: jest.fn(),
+  useScrollToTop: jest.fn(),  useFocusEffect: () => {},
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/components/ui/page', () => ({
   ...jest.requireActual('@/components/ui/page'),
