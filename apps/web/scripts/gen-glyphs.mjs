@@ -28,6 +28,7 @@ const names = [
     'bookmark',
     'arrow-up-down',
     'menu-down',
+    'menu-up',
     'dock-right',
     'swap-vertical',
     'table-large',
