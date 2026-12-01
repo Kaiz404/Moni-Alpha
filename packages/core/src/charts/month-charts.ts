@@ -2,8 +2,7 @@ import { addDays, daysInMonth, firstDayOf, type MonthKey } from '../calendar';
 import { chartTicks, dateLabel, formatMoney } from '../glossary';
 
 /**
- * Layout for the month charts the web draws at any size: Home's Pace and Daily, and Activity's running
- * totals against last month. Coordinates are px inside a `width` × `height` box whose first `axis` px
+ * Layout for the month charts the web draws at any size: Home's Pace and Daily. Coordinates are px inside a `width` × `height` box whose first `axis` px
  * hold the money labels. Values are minor units.
  */
 export type ChartBox = { width: number; height: number; axis: number; top: number; bottom: number };
@@ -195,80 +194,6 @@ export function dailyChart({
       y: bars[index]!.top,
       date: dayName(month, index + 1),
       value: formatMoney(value, currency),
-    })),
-  };
-}
-
-export type RunningChart = {
-  labels: ChartLabel[];
-  rows: number[];
-  grid: { left: number; right: number; top: number; base: number };
-  budget: { y: number; text: string } | null;
-  line: Point[];
-  area: string;
-  previous: Point[];
-  ticks: ChartTickMark[];
-  /** Per day so far: this month's total, and last month's by the same day for the hollow dot. */
-  days: (ChartDay & { previousY: number | null })[];
-};
-
-/**
- * Activity's chart: this month's running spend to today against last month's whole running line,
- * dashed, with the budget as a Deep mint line. The y axis rises in four nice steps.
- */
-export function runningChart({
-  month,
-  daily,
-  throughDay,
-  previousDaily,
-  budget,
-  currency,
-  box,
-}: {
-  month: MonthKey;
-  daily: readonly number[];
-  throughDay: number;
-  previousDaily: readonly number[];
-  budget: number | null;
-  currency: string;
-  box: ChartBox;
-}): RunningChart {
-  const { left, right, top, base } = plot(box);
-  const days = daysInMonth(month);
-  const totals = running(daily.slice(0, throughDay));
-  const before = running(previousDaily);
-  const step = niceCeil(Math.max(1, ...totals, ...before, budget ?? 0) / 4);
-  const max = step * 4;
-  const span = Math.max(days, before.length);
-  const xOf = (day: number) => left + ((right - left) * (day - 1)) / Math.max(span - 1, 1);
-  const yOf = (minor: number) => base - ((base - top) * minor) / max;
-  const line = totals.map((value, index) => ({ x: xOf(index + 1), y: yOf(value) }));
-  const previous = before.map((value, index) => ({ x: xOf(index + 1), y: yOf(value) }));
-  const rows = [0, 1, 2, 3, 4].map((row) => step * row);
-  const lastPoint = line.at(-1);
-  return {
-    labels: rows.map((value) => ({ y: yOf(value), text: formatMoney(value, currency, { whole: true }), tone: 'meta' })),
-    rows: rows.map(yOf),
-    grid: { left, right, top, base },
-    budget: budget === null ? null : { y: yOf(budget), text: `Budget ${formatMoney(budget, currency, { whole: true })}` },
-    line,
-    area: lastPoint
-      ? `M${line[0]!.x.toFixed(1)},${base} L${line.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' L')} L${lastPoint.x.toFixed(1)},${base} Z`
-      : '',
-    previous,
-    ticks: (() => {
-      const marks = monthTicks(month, throughDay, xOf);
-      const end = xOf(span);
-      if (Math.abs(end - xOf(throughDay)) < TODAY_CLEARANCE) return marks;
-      return [...marks.filter((mark) => mark.today || Math.abs(mark.x - end) >= TODAY_CLEARANCE), { x: end, text: String(span), today: false }];
-    })(),
-    days: totals.map((value, index) => ({
-      day: index + 1,
-      x: xOf(index + 1),
-      y: yOf(value),
-      date: dayName(month, index + 1),
-      value: formatMoney(value, currency),
-      previousY: index < before.length ? yOf(before[index]!) : null,
     })),
   };
 }

@@ -25,18 +25,14 @@ function names(ids: readonly string[], lookup: (id: string) => string | undefine
 }
 
 /** Where the All time preset starts: before any row Moni can hold. */
-export const ALL_TIME_FROM = '2000-01-01';
+const ALL_TIME_FROM = '2000-01-01';
 
-/**
- * Dates: the span the list and the chart cover, with the presets and Moni's calendar. It sits in the
- * chart card's header, the one place the range is seen and changed, on every layout.
- */
+/** Dates: the span the list covers, with the presets and Moni's calendar. */
 export function DatesChip({
   ledger,
   filters,
   base,
   range,
-  shown,
   onChange,
 }: {
   ledger: Ledger;
@@ -44,8 +40,6 @@ export function DatesChip({
   base: ActivityFilters;
   /** This month so far, what no picked range means. */
   range: { from: string; to: string };
-  /** The days the chart draws, when they differ from the picked span (All time). */
-  shown?: { from: string; to: string };
   onChange: (next: Partial<ActivityFilters>) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -55,7 +49,7 @@ export function DatesChip({
   return (
     <FilterChip
       label="Dates"
-      value={spanLabel(shown ?? span)}
+      value={spanLabel(span)}
       changed={filters.from !== base.from || filters.to !== base.to}
       open={open}
       wide
@@ -126,17 +120,20 @@ export function Check({ on, children, onToggle }: { on: boolean; children: React
   );
 }
 
-/** Type, Wallets, Category, Source and Amount, each a chip with its popover (W2-Activity); Dates sits on the chart card. */
+/** Dates, Type, Wallets, Category, Source and Amount, each a chip with its popover (W2-Activity). */
 export function FilterBar({
   ledger,
   filters,
   base,
+  range,
   onChange,
 }: {
   ledger: Ledger;
   filters: ActivityFilters;
   /** The view's own filters; a chip that differs from them turns Ink, and Clear goes back to them. */
   base: ActivityFilters;
+  /** This month so far, what no picked range means. */
+  range: { from: string; to: string };
   onChange: (next: Partial<ActivityFilters>) => void;
 }) {
   const [open, setOpen] = useState<Key | null>(null);
@@ -160,6 +157,7 @@ export function FilterBar({
 
   return (
     <div role="group" aria-label="Filters" className="filter-bar">
+      <DatesChip ledger={ledger} filters={filters} base={base} range={range} onChange={onChange} />
       {chip(
         'type',
         'Type',
