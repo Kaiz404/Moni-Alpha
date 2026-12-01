@@ -472,6 +472,17 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   for (let presses = 0; presses < 40 && (await dates.isVisible()); presses++) await a.keyboard.press('Tab');
   check('Tab out of Dates closes it instead of leaving it open behind the focus', !(await dates.isVisible()) && (await a.evaluate(() => document.activeElement !== document.body)));
   await datesChip.click();
+  await dates.getByRole('option', { name: 'All time' }).click();
+  await a.waitForURL(/from=2000-01-01/).catch(() => {});
+  await datesChip.click();
+  const firstDay = seed.transactions.filter((row) => row.currency === seed.currency).map((row) => seed.dayOf(row.transaction_date)).sort()[0];
+  const [fy, fm, fd] = firstDay.split('-').map(Number);
+  const firstLabel = `${fd} ${new Date(Date.UTC(fy, fm - 1, 1)).toLocaleString('en-GB', { month: 'long', timeZone: 'UTC' }).slice(0, 3)} ${fy}`;
+  const allTimeFrom = (await dates.locator('.range-end b').first().textContent())?.trim();
+  check('with All time picked, From reads the first transaction day (#188)', allTimeFrom === firstLabel, { allTimeFrom, firstLabel });
+  await dates.getByRole('option', { name: 'This month' }).click();
+  await a.waitForURL((url) => !url.searchParams.has('from')).catch(() => {});
+  await datesChip.click();
   await dates.getByRole('grid').waitFor();
   const marks = await dates.evaluate((pop) => ({
     selectedCells: pop.querySelectorAll('[role="gridcell"][aria-selected="true"]').length,

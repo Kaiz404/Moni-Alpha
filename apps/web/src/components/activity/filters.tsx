@@ -1,6 +1,6 @@
 'use client';
 
-import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, byCategoryRank, rangePresets, sameRange, spanLabel, type ActivityKind, type RangePreset } from '@repo/core';
+import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, allTimeRange, byCategoryRank, rangePresets, sameRange, spanLabel, type ActivityKind, type RangePreset } from '@repo/core';
 import { useRef, useState, type ReactNode } from 'react';
 import { RangePicker } from '@/components/controls/date-picker';
 import { Floating } from '@/components/controls/floating';
@@ -46,10 +46,11 @@ export function DatesChip({
   const span = { from: filters.from ?? range.from, to: filters.to ?? range.to };
   const presets = rangePresets(ledger.now, ledger.calendar);
   const presetSpan = (preset: RangePreset) => ({ from: preset.range?.from ?? ALL_TIME_FROM, to: preset.range?.to ?? range.to });
+  const allTime = filters.from === ALL_TIME_FROM;
   return (
     <FilterChip
       label="Dates"
-      value={filters.from === ALL_TIME_FROM ? 'All time' : spanLabel(span)}
+      value={allTime ? 'All time' : spanLabel(span)}
       changed={filters.from !== base.from || filters.to !== base.to}
       open={open}
       wide
@@ -57,7 +58,7 @@ export function DatesChip({
     >
       <RangePicker
         presets={presets.map((preset) => ({ key: preset.key, label: preset.label, selected: filters.from === null && filters.to === null ? preset.key === 'this-month' : sameRange(presetSpan(preset), span) }))}
-        value={span}
+        value={allTime ? allTimeRange(ledger.transactions.filter((row) => row.currency === ledger.currency), ledger.now, ledger.calendar) : span}
         today={ledger.calendar.dayKey(ledger.now)}
         onPreset={(key) => {
           onChange(key === 'this-month' ? { from: null, to: null } : presetSpan(presets.find((preset) => preset.key === key)!));

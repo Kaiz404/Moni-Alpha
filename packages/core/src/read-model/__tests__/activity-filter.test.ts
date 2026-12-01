@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
 import {
+  allTimeRange,
   filterActivity,
   groupActivityDays,
   orderRange,
@@ -193,6 +194,23 @@ describe('rangePresets', () => {
       from: '2026-12-01',
       to: '2026-12-31',
     });
+  });
+});
+
+describe('allTimeRange', () => {
+  const now = new Date('2026-12-02T12:00:00+08:00');
+
+  it('runs from the first transaction day, in local time, to today', () => {
+    const rows = [
+      { transactionDate: '2026-11-20T10:00:00+08:00' },
+      { transactionDate: '2026-03-04T20:00:00Z' },
+      { transactionDate: '2026-12-01T09:00:00+08:00' },
+    ];
+    expect(allTimeRange(rows, now, KL)).toEqual({ from: '2026-03-05', to: '2026-12-02' });
+  });
+
+  it('is today alone with no transactions', () => {
+    expect(allTimeRange([], now, KL)).toEqual({ from: '2026-12-02', to: '2026-12-02' });
   });
 });
 

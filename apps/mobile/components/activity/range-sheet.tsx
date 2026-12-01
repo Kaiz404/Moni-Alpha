@@ -9,7 +9,6 @@ import { pickDate } from '@/lib/sheet/pick-date';
 import type { SheetRequestOf, SheetResult } from '@/lib/sheet/sheet-store';
 import { tid } from '@/lib/test-ids';
 import {
-  monthRange,
   orderRange,
   rangePresets,
   sameRange,
@@ -29,9 +28,7 @@ export function RangeSheet({
 }) {
   const now = useMemo(() => new Date(), []);
   const presets = useMemo(() => rangePresets(now, deviceCalendar), [now]);
-  const [draft, setDraft] = useState<ActivityRange>(
-    request.range ?? { from: monthRange(deviceCalendar.monthKey(now)).from, to: deviceCalendar.dayKey(now) },
-  );
+  const [draft, setDraft] = useState<ActivityRange>(request.range ?? request.allTime);
 
   const edit = async (end: keyof ActivityRange) => {
     if (Platform.OS !== 'android') {

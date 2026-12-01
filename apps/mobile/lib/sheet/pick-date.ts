@@ -29,10 +29,11 @@ export function pickDate(selected: string): Promise<string | null> {
  */
 export async function pickActivityRange(
   range: ActivityRange | null,
+  allTime: ActivityRange,
 ): Promise<{ range: ActivityRange | null } | null> {
   let shown = range;
   while (true) {
-    const result = await openSheet({ kind: 'activityRange', range: shown });
+    const result = await openSheet({ kind: 'activityRange', range: shown, allTime });
     if (!result || !('editing' in result)) return result;
     const day = await pickDate(result.draft[result.editing]);
     shown = day

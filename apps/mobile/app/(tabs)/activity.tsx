@@ -29,6 +29,7 @@ import type { RowLookups } from '@repo/core';
 import { compactWalletNames } from '@repo/core';
 import {
   ACTIVITY_KIND_LABELS,
+  allTimeRange,
   filterActivity,
   withinRange,
   type ActivityKind,
@@ -160,7 +161,7 @@ export default function ActivityScreen() {
         });
 
   const pickRange = async () => {
-    const picked = await pickActivityRange(range);
+    const picked = await pickActivityRange(range, allTimeRange(inCurrency, new Date(), deviceCalendar));
     if (picked) setRange(picked.range);
   };
 

@@ -20,6 +20,7 @@ jest.mock('@/components/ui/sheet/sheet', () => ({
 const frame = { open: true, onDismiss: jest.fn(), onExited: jest.fn() };
 const open = DateTimePickerAndroid.open as jest.Mock;
 const october = { from: '2026-10-01', to: '2026-10-14' };
+const allTime = { from: '2026-03-05', to: '2026-10-14' };
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 9, 14, 12), doNotFake: ['nextTick', 'setImmediate'] });
@@ -34,14 +35,14 @@ afterEach(() => {
 describe('RangeSheet', () => {
   it('applies a preset at once', () => {
     const onPick = jest.fn();
-    render(<RangeSheet {...frame} request={{ range: null }} onPick={onPick} />);
+    render(<RangeSheet {...frame} request={{ range: null, allTime }} onPick={onPick} />);
     fireEvent.press(screen.getByTestId('sheet.range.last-month'));
     expect(onPick).toHaveBeenCalledWith({ range: { from: '2026-09-01', to: '2026-09-30' } });
   });
 
   it('applies All time as no dates', () => {
     const onPick = jest.fn();
-    render(<RangeSheet {...frame} request={{ range: october }} onPick={onPick} />);
+    render(<RangeSheet {...frame} request={{ range: october, allTime }} onPick={onPick} />);
     fireEvent.press(screen.getByTestId('sheet.range.all-time'));
     expect(onPick).toHaveBeenCalledWith({ range: null });
   });
@@ -50,7 +51,7 @@ describe('RangeSheet', () => {
     render(
       <RangeSheet
         {...frame}
-        request={{ range: { from: '2026-10-01', to: '2026-10-31' } }}
+        request={{ range: { from: '2026-10-01', to: '2026-10-31' }, allTime }}
         onPick={jest.fn()}
       />,
     );
@@ -58,16 +59,17 @@ describe('RangeSheet', () => {
     expect(screen.getByTestId('sheet.range.all-time').props.accessibilityState.selected).toBe(false);
   });
 
-  it('opens at the start of this month to today when no dates are set', () => {
+  it('shows the days All time covers in From and To while All time is picked', () => {
     const onPick = jest.fn();
-    render(<RangeSheet {...frame} request={{ range: null }} onPick={onPick} />);
+    render(<RangeSheet {...frame} request={{ range: null, allTime }} onPick={onPick} />);
+    expect(screen.getByTestId('sheet.range.all-time').props.accessibilityState.selected).toBe(true);
     fireEvent.press(screen.getByTestId('sheet.range.apply'));
-    expect(onPick).toHaveBeenCalledWith({ range: october });
+    expect(onPick).toHaveBeenCalledWith({ range: allTime });
   });
 
   it('picks From in the system calendar and swaps reversed ends', async () => {
     const onPick = jest.fn();
-    render(<RangeSheet {...frame} request={{ range: october }} onPick={onPick} />);
+    render(<RangeSheet {...frame} request={{ range: october, allTime }} onPick={onPick} />);
     fireEvent.press(screen.getByTestId('sheet.range.from'));
     await act(async () => {
       open.mock.calls[0][0].onChange({ type: 'set' }, new Date(2026, 9, 20, 12));
@@ -78,7 +80,7 @@ describe('RangeSheet', () => {
 
   it('keeps the days when the calendar is dismissed', async () => {
     const onPick = jest.fn();
-    render(<RangeSheet {...frame} request={{ range: october }} onPick={onPick} />);
+    render(<RangeSheet {...frame} request={{ range: october, allTime }} onPick={onPick} />);
     fireEvent.press(screen.getByTestId('sheet.range.to'));
     await act(async () => {
       open.mock.calls[0][0].onChange({ type: 'dismissed' });
@@ -90,7 +92,7 @@ describe('RangeSheet', () => {
   it('hands the end back to its caller where the date picker is a sheet', () => {
     Platform.OS = 'ios';
     const onPick = jest.fn();
-    render(<RangeSheet {...frame} request={{ range: october }} onPick={onPick} />);
+    render(<RangeSheet {...frame} request={{ range: october, allTime }} onPick={onPick} />);
     fireEvent.press(screen.getByTestId('sheet.range.to'));
     expect(onPick).toHaveBeenCalledWith({ editing: 'to', draft: october });
   });
@@ -105,7 +107,7 @@ describe('pickActivityRange where the date picker is a sheet', () => {
 
   it('reopens with the picked day, swapped if reversed, and resolves the dates', async () => {
     Platform.OS = 'ios';
-    const picked = pickActivityRange(october);
+    const picked = pickActivityRange(october, allTime);
     expect(getOpenSheet()).toMatchObject({ kind: 'activityRange', request: { range: october } });
     await settle({ editing: 'from', draft: october });
     expect(getOpenSheet()?.kind).toBe('date');
@@ -119,7 +121,7 @@ describe('pickActivityRange where the date picker is a sheet', () => {
   });
 
   it('resolves null when dismissed', async () => {
-    const picked = pickActivityRange(null);
+    const picked = pickActivityRange(null, allTime);
     await settle(null);
     await expect(picked).resolves.toBeNull();
   });

@@ -156,6 +156,22 @@ export function rangePresets(now: Date, calendar: Calendar): RangePreset[] {
   ];
 }
 
+/** All time as days: from the first transaction's day to today, or today alone with none. */
+export function allTimeRange(
+  transactions: readonly Pick<FinanceTransaction, 'transactionDate'>[],
+  now: Date,
+  calendar: Calendar,
+): ActivityRange {
+  const today = calendar.dayKey(now);
+  const first = transactions.reduce<string>(
+    (earliest, transaction) => {
+      const day = calendar.dayKey(transaction.transactionDate);
+      return day < earliest ? day : earliest;
+    },
+    today,
+  );
+  return { from: first, to: today };
+}
 
 /**
  * A range in words: "2026", "Oct 2026", "Mon 14 Sep", the rolling presets by name while they

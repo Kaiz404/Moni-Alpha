@@ -107,7 +107,8 @@ type Sheets = {
    * pick one end and open the sheet again, for a platform whose date picker is itself a sheet.
    */
   activityRange: {
-    request: { range: ActivityRange | null };
+    /** `allTime` is the days All time covers, what From and To show while no dates are set. */
+    request: { range: ActivityRange | null; allTime: ActivityRange };
     result:
       | { range: ActivityRange | null }
       | { editing: keyof ActivityRange; draft: ActivityRange };
