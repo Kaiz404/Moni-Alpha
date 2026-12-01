@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, monthName } from '@repo/core';
+import { formatMoney, monthName, type ChartRange } from '@repo/core';
 import Link from 'next/link';
 import { useEffect, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -100,6 +100,7 @@ export function HomeScreen() {
   const ledger = useLedger();
   const { user, run } = useShellApi();
   const [mode, setMode] = useState<SpentMode>('pace');
+  const [range, setRange] = useState<ChartRange>('1m');
   const [editing, setEditing] = useState(false);
   const [layout, setLayout] = useState<HomeLayout>(DEFAULT_HOME_LAYOUT);
   const [dragging, setDragging] = useState<HomeCard | null>(null);
@@ -189,7 +190,7 @@ export function HomeScreen() {
         {ledger.loaded && !editing && (ledger.failed.includes('wallets') ? <CardError title="Wallets" what="your wallets" /> : <WalletStrip ledger={ledger} />)}
         <div className="home-top">
           <div className="home-slot slot-spent" data-locked={editing || undefined}>
-            {ledger.loaded ? <SpentCard month={ledger.month} mode={mode} onMode={setMode} firstRun={firstRun} /> : <LoadingCard title={`Spent in ${monthName(ledger.month.month)}`} chart />}
+            {ledger.loaded ? <SpentCard ledger={ledger} mode={mode} onMode={setMode} range={range} onRange={setRange} firstRun={firstRun} /> : <LoadingCard title={`Spent in ${monthName(ledger.month.month)}`} chart />}
             {editing && (
               <div className="slot-edit slot-edit-locked">
                 <span className="slot-lock">

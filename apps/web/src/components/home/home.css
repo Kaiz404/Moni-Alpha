@@ -154,7 +154,7 @@ html[data-layout='phone'] .home-top > .slot-0 {
 }
 
 html[data-layout='phone'] .slot-spent {
-  height: 290px !important;
+  height: 330px !important;
 }
 
 html[data-layout='phone'] .home-slot[data-hidden],
@@ -212,11 +212,47 @@ html[data-layout='phone'] .slot-edit {
   min-height: 120px;
 }
 
+.spent-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 36px;
+}
+
+.spent-foot .seg-tabs {
+  flex: none;
+  margin-left: auto;
+}
+
 .spent-line {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   font-size: 15px;
   line-height: 21px;
   color: var(--color-ink-2);
+}
+
+.spent-line[data-off] {
+  visibility: hidden;
+}
+
+/* The phone layout puts the range under the chart full width, as the phone's Home does, and the line under it. */
+html[data-layout='phone'] .spent-foot {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+html[data-layout='phone'] .spent-foot .seg-tabs {
+  order: -1;
+  display: flex;
+  margin-left: 0;
+}
+
+html[data-layout='phone'] .spent-foot .seg-tabs button {
+  flex: 1 1 0;
+  padding: 0;
 }
 
 html[data-layout='phone'] .spent-card {
@@ -821,12 +857,12 @@ html[data-layout='rail-one-column'] .customise-btn {
   }
 }
 
-/* On the phone layout Pace | Daily keep a 44 hit area. */
-html[data-layout='phone'] .home .toggle button {
+/* On the phone layout Pace | Daily and the range keep a 44 hit area. */
+html[data-layout='phone'] .home :is(.toggle, .seg-tabs) button {
   position: relative;
 }
 
-html[data-layout='phone'] .home .toggle button::before {
+html[data-layout='phone'] .home :is(.toggle, .seg-tabs) button::before {
   content: '';
   position: absolute;
   left: 50%;
