@@ -85,7 +85,7 @@ export function ReviewCard({ ledger, setup }: { ledger: Ledger; setup: Checklist
           return (
             <li key={capture.id} className="review-row">
               <Link href={reviewHref(capture.id)} scroll={false} replace={drawerOpen} className="review-row-link">
-                <Bubble icon={category?.icon ?? 'help-circle-outline'} color={null} size={34} glyph={17} dashed />
+                <Bubble icon={category?.icon ?? 'help-circle-outline'} color={category?.color ?? null} size={34} glyph={17} dashed />
                 <span className="row-text">
                   <span className="review-row-top">
                     <span className="row-title">{merchant}</span>
