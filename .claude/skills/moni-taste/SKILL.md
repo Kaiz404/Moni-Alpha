@@ -132,7 +132,7 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 
 **17. One chart per kind, one home per chart.**
 - Do: share one component per chart type, put each chart on one page (Home daily spend, Net worth balance, Budget ring), colour lines by wallet or category, and show the tooltip only while held.
-- Don't: use legends, numbers on the resting line, a chart that changes filters on tap, or a second-looking donut.
+- Don't: use legends, numbers on the resting line, a chart that changes filters on tap, or a second-looking donut. Home's concentric category rings (a period's split) and the Budget tab's ring (the month against budgets) are two different charts answering different questions; that pair is allowed (owner, 2 Dec 2026).
 - Example: the debts pie looked unlike the Budget donut (#79). Tapping a chart changed the filter (#42).
 - Owner: "I don't want a legend for any of the charts." "the pie chart here looks completely different from the main… donut"
 
