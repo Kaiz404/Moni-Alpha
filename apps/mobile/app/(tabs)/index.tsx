@@ -1,7 +1,9 @@
 import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
-import { router, useScrollToTop } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect, useScrollToTop } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { AskBox } from '@/components/home/ask-box';
@@ -34,26 +36,27 @@ import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { SKELETON_DELAY_MS } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
-import { userPhotoUrl } from '@repo/core';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { merchantName, type FinanceTransaction } from '@repo/core';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
 import { wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
-import type { RowLookups } from '@repo/core';
 import {
   amountsBetween,
   categoryLedger,
   compactWalletNames,
   foldSlices,
   HERO_PERIODS,
+  merchantName,
   periodDays,
   totalOf,
+  userPhotoUrl,
   walletGroups,
+  type FinanceTransaction,
   type HeroPeriod,
+  type RowLookups,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
@@ -133,6 +136,15 @@ export default function HomeScreen() {
   const contentTop = usePageContentTop();
   const [fieldBottom, setFieldBottom] = useState(0);
   const [heroPeriod, setHeroPeriod] = useState<HeroPeriod>('today');
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  const insets = useSafeAreaInsets();
+  const [underField, setUnderField] = useState(true);
   const categoryIds = useMemo(() => Object.keys(overview.categoriesById), [overview.categoriesById]);
   const ledger = useMemo(
     () =>
@@ -269,6 +281,8 @@ export default function HomeScreen() {
             />
           }
           showsVerticalScrollIndicator={false}
+          scrollEventThrottle={32}
+          onScroll={(event) => setUnderField(event.nativeEvent.contentOffset.y < edge - insets.top)}
         >
           <View
             className="mt-1"
@@ -374,6 +388,7 @@ export default function HomeScreen() {
           <CheckInCard currency={currency} />
         </PageScroll>
       )}
+      {focused && underField ? <StatusBar style="light" /> : null}
     </Page>
   );
 }

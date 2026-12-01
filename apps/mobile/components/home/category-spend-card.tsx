@@ -29,12 +29,14 @@ import { useThemeTokens, type ThemeTokens } from '@/hooks/use-theme-tokens';
 import { scrubStep } from '@/lib/haptics';
 import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
+import { fontFaces } from '@repo/design';
 
 import { categoryLook } from './category-look';
 import { PeriodMenu } from './period-menu';
 
 const FADE = 0.28;
-const FONT = 'Funnel Display';
+const FONT = fontFaces.display.expo;
+const FONT_BOLD = fontFaces['display-bold'].expo;
 
 /** A bar's outline: square at the base, its top corners rounded. */
 function barOutline(bar: CategoryBar, base: number) {
@@ -158,8 +160,7 @@ function Bars({
                   x={bar.broken.labelX}
                   y={bar.broken.labelY + 4}
                   fontSize={12}
-                  fontWeight="700"
-                  fontFamily={FONT}
+                  fontFamily={FONT_BOLD}
                   textAnchor="middle"
                   fill={tokens.foreground}
                   opacity={faded ? FADE : 1}
@@ -176,8 +177,7 @@ function Bars({
             x={label.x}
             y={label.y - 4}
             fontSize={label.size}
-            fontWeight={label.strong ? '700' : '400'}
-            fontFamily={FONT}
+            fontFamily={label.strong ? FONT_BOLD : FONT}
             textAnchor="middle"
             fill={label.strong ? tokens.foreground : tokens.muted}
             opacity={label.future ? 0.6 : 1}
@@ -199,8 +199,7 @@ function Bars({
               x={chart.pill.x + chart.pill.width / 2}
               y={chart.pill.y + 14}
               fontSize={12}
-              fontWeight="700"
-              fontFamily={FONT}
+              fontFamily={FONT_BOLD}
               textAnchor="middle"
               fill={tokens.card}
             >

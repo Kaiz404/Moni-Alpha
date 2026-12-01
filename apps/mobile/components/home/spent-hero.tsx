@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, {
   useAnimatedProps,
@@ -27,7 +27,7 @@ const MOST = 0.9999;
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-// The hero sweeps in once a session; later shows and period changes spring from where they were.
+// The rings sweep in one after another on the first show of a session.
 let sweptThisSession = false;
 
 export type HeroPart = CategoryLook & { amountMinor: number };
@@ -35,11 +35,14 @@ export type HeroPart = CategoryLook & { amountMinor: number };
 function RingArc({ radius, share, color, delay }: { radius: number; share: number; color: string; delay: number }) {
   const reduceMotion = useReducedMotion();
   const length = 2 * Math.PI * radius;
-  const shown = useSharedValue(sweptThisSession || reduceMotion ? share : 0);
+  // An arc grows from nothing when it mounts and springs between shares after; the first show of a
+  // session staggers the rings.
+  const [first] = useState(() => !sweptThisSession);
+  const shown = useSharedValue(reduceMotion ? share : 0);
   useEffect(() => {
     if (reduceMotion) shown.set(share);
-    else shown.set(withDelay(sweptThisSession ? 0 : delay, withSpring(share, springs.value)));
-  }, [share, delay, reduceMotion, shown]);
+    else shown.set(withDelay(first ? delay : 0, withSpring(share, springs.value)));
+  }, [share, delay, first, reduceMotion, shown]);
   const props = useAnimatedProps(() => ({
     strokeDashoffset: length * (1 - Math.min(Math.max(shown.get(), 0), MOST)),
     strokeOpacity: shown.get() > 0.001 ? 1 : 0,

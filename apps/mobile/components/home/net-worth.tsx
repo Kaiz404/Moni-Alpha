@@ -24,7 +24,7 @@ export function NetWorth({
   if (firstRun)
     return (
       <View className="gap-0.5">
-        <View className="h-11 flex-row items-center justify-between">
+        <View className="h-[22px] flex-row items-center justify-between">
           <Text className="font-display-semibold text-[15px] leading-[20px] text-on-field-2">Net worth</Text>
           <Text
             testID={tid('home', 'net-worth', 'amount')}
@@ -47,7 +47,8 @@ export function NetWorth({
       accessibilityLabel={`Net worth ${amount}, open wallets`}
       onPress={onPress}
       pressedClassName="bg-transparent"
-      className="h-11 flex-row items-center justify-between"
+      hitSlop={{ top: 11, bottom: 11 }}
+      className="h-[22px] flex-row items-center justify-between"
     >
       <Text className="font-display-semibold text-[15px] leading-[20px] text-on-field-2">Net worth</Text>
       <View className="flex-row items-center gap-0.5">
