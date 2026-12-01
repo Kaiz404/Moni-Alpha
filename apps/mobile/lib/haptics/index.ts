@@ -51,3 +51,9 @@ export const holdCommit = () =>
   fire(Haptics.AndroidHaptics.Confirm, () =>
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
   );
+
+/** A celebration lands: All caught up, a debt paid off. */
+export const celebrate = () =>
+  fire(Haptics.AndroidHaptics.Confirm, () =>
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+  );

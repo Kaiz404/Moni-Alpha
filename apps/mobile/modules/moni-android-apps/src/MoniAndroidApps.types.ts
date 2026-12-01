@@ -16,6 +16,9 @@ export type ListenerState = {
   disconnectedAt: number | null;
 };
 
+/** The phone's ring setting. Sounds play only on `normal`. */
+export type RingerMode = 'normal' | 'vibrate' | 'silent';
+
 /** Which page `openAutostartSettingsAsync` reached. */
 export type AutostartOpened = 'autostart' | 'app_details' | 'none';
 

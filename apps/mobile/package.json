@@ -50,6 +50,7 @@
     "@shopify/react-native-skia": "2.6.2",
     "@supabase/supabase-js": "^2.47.10",
     "expo": "~57.0.6",
+    "expo-audio": "~57.0.5",
     "expo-build-properties": "~57.0.5",
     "expo-camera": "~57.0.6",
     "expo-constants": "~57.0.5",

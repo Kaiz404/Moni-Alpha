@@ -530,7 +530,8 @@ Motion must communicate cause and effect, preserve spatial orientation, and feel
 ### Springs and haptics (v2)
 
 - `@repo/design` (`packages/design/src/motion.ts`) holds the six motion tokens from [`redesign/tokens.md`](redesign/tokens.md): `springs.press`, `value`, `control`, `sheet`, `throw` (mass 1, for `withSpring`) and `drag` (1:1, no spring while held). Flings decide on `projectedPosition(x, v)` against `FLING_COMMIT_THRESHOLD` (40%). Containers may bounce; anything that encodes money uses `value`.
-- `lib/haptics` has one function per moment in the tokens.md haptics table: `keypadTap`, `approve`, `notMine`, `thresholdOn`, `thresholdOff`, `scrubStep`, `chartStep`, `toggleOn`, `toggleOff`, `holdCommit`. Android plays the `AndroidHaptics` constant, iOS the table's equivalent. ESLint rejects `expo-haptics` imports under `app/` and `components/`.
+- `lib/haptics` has one function per moment in the tokens.md haptics table: `keypadTap`, `approve`, `notMine`, `thresholdOn`, `thresholdOff`, `scrubStep`, `chartStep`, `toggleOn`, `toggleOff`, `holdCommit`, `celebrate`. Android plays the `AndroidHaptics` constant, iOS the table's equivalent. ESLint rejects `expo-haptics` imports under `app/` and `components/`.
+- `lib/sounds` plays the tokens.md sounds with `playCue('pop' | 'chime' | 'milestone')`; `soundAllowed` holds the rule (phone only, Profile's Sounds switch, Android's ringer on).
 - Fire a haptic on the same frame as the visual, at most once per user action, and never as the only feedback. Pressing the + and choosing from it play none.
 - Continuous AI gradient: slow and low-contrast; never pulse urgently unless an error actually requires attention.
 

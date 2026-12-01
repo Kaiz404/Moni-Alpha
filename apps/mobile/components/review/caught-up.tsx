@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Mascot } from '@/components/brand/mascot';
@@ -6,6 +7,8 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { celebrate } from '@/lib/haptics';
+import { playCue } from '@/lib/sounds';
 import { tid } from '@/lib/test-ids';
 import { reviewSafeToSpend } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
@@ -53,6 +56,10 @@ export function CaughtUp({
   const data = useBudgetData();
   const month = useBudgetMonth(data, deviceCalendar.monthKey(data.now));
   const safe = reviewSafeToSpend(month, addedMinor);
+  useEffect(() => {
+    celebrate();
+    playCue('chime');
+  }, []);
   return (
     <View
       testID={tid('review', 'caught-up')}

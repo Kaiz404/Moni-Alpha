@@ -224,6 +224,7 @@ export const iconNames = [
   'twitch',
   'undo',
   'upload',
+  'volume-high',
   'wallet',
   'wallet-outline',
   'wallet-plus',

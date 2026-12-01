@@ -26,6 +26,7 @@ Research behind it: [`../research/competitor-reviews-2026-10.md`](../research/co
 - A procedural rig in code: ears, eyes, paws and coin as separate parts animated with Reanimated over SVG or Skia, from `@repo/brand`'s art. States include blink, idle breathing, ear twitch, hop, coin toss, peek and sleep; eyes follow the finger; taps react. No Rive or Lottie for the mascot.
 - Built (2 Dec 2026, #161): `<Mascot mood alive act interactive />` on the phone (`apps/mobile/README.md` § Brand), Reanimated over react-native-svg layers from `catRig`. Still unless a screen opts in: the chat's blank slate (alive, follows the finger), its history's empty state (sleeps), and All caught up (tosses its coin). On the web, `Cat` takes `alive` (breathing, blinks) and `hop`; Review's All caught up uses both. Reduce Motion stills it.
 - Sound: a soft chime on a close, a brighter one on milestones, a pop per deck swipe. Silent mode respected, off switch in Profile. Haptics on every celebration and swipe.
+- Built (2 Dec 2026, #162): the chime plays on All caught up (the cat's coin toss), the milestone sound when a debt is paid off on its page, a pop on every Review swipe. Profile › App › Sounds (`preferences.sounds_on`, on until turned off); Android plays only while the ringer is on, iOS follows the silent switch. Phone only.
 
 ## Onboarding
 

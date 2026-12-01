@@ -245,5 +245,16 @@ Springs (mass 1):
 | Wallet card or row lifted to reorder | Confirm | medium impact |
 | Lifted wallet passes a neighbour | Segment_Tick | selection |
 | Lifted wallet dropped | Gesture_End | light impact |
+| Celebration lands (All caught up, a debt paid off) | Confirm | success notification |
 
 At most one haptic per user action; a glide is one action with a tick per option it crosses, like a picker. expo-haptics 57 has no Gesture_Threshold constants.
+
+## Sounds (expo-audio; phone only)
+
+| Moment | Sound |
+| --- | --- |
+| Review swipe commits | `pop`: 900 to 260 Hz drop, 90 ms |
+| All caught up | `chime`: C6 then E6 70 ms later, soft |
+| A debt paid off on its page | `milestone`: C6 E6 G6 C7 rising 80 ms apart, brighter partials |
+
+The files in `apps/mobile/assets/sounds/` come from `apps/mobile/scripts/sounds/make-sounds.py` (22.05 kHz mono WAV, about 75 KB in all). Profile › App › Sounds turns them off; Android stays quiet on vibrate or silent, iOS on the silent switch; they mix with the user's music.

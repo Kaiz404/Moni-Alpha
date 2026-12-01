@@ -41,6 +41,12 @@ jest.mock('react-native-reanimated', () => ({
   LayoutAnimationConfig: ({ children }) => children,
 }));
 
+// expo-audio's player class extends a native object Jest doesn't have; a cue just plays nothing.
+jest.mock('expo-audio', () => ({
+  createAudioPlayer: () => ({ play: () => {}, seekTo: () => Promise.resolve() }),
+  setAudioModeAsync: () => Promise.resolve(),
+}));
+
 // The map's native module is missing under Jest; the sheet host reaches it through the place sheet.
 jest.mock('react-native-maps', () => {
   const { View } = jest.requireActual('react-native');

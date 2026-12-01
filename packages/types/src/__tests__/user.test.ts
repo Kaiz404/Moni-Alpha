@@ -44,3 +44,14 @@ describe('userPreferencesSchema set-up fields', () => {
     });
   });
 });
+
+describe('userPreferencesSchema sounds_on', () => {
+  it.each([
+    [{ sounds_on: false }, false],
+    [{ sounds_on: true }, true],
+    [{}, undefined],
+    [{ sounds_on: 'loud' }, undefined],
+  ])('%j reads sounds_on as %s', (stored, expected) => {
+    expect(userPreferencesSchema.parse(stored).sounds_on).toBe(expected);
+  });
+});

@@ -15,6 +15,8 @@ import {
   buildMoneyMonth,
 } from '@repo/core';
 import { financeProjection$ } from '@/lib/finance/projection';
+import { celebrate } from '@/lib/haptics';
+import { playCue } from '@/lib/sounds';
 import { router } from 'expo-router';
 
 import { settleNewCategory } from '@/lib/categories/new-category';
@@ -61,7 +63,9 @@ jest.mock('@/lib/haptics', () => ({
   thresholdOff: jest.fn(),
   toggleOn: jest.fn(),
   toggleOff: jest.fn(),
+  celebrate: jest.fn(),
 }));
+jest.mock('@/lib/sounds', () => ({ playCue: jest.fn() }));
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return {
@@ -293,6 +297,8 @@ describe('Review deck', () => {
   });
 
   it('approves the top card, then Not mine ends on All caught up', async () => {
+    jest.mocked(playCue).mockClear();
+    jest.mocked(celebrate).mockClear();
     seed('p1');
     seed('p2', {
       merchant: 'JAYA GROCER',
@@ -321,6 +327,8 @@ describe('Review deck', () => {
     expect(screen.getByText('All caught up')).toBeTruthy();
     expect(screen.getByText(/^1 approved, 1 not mine\. RM12\.00 now counts in \w+\.$/)).toBeTruthy();
     expect(screen.getByText('Done')).toBeTruthy();
+    expect(jest.mocked(playCue).mock.calls).toEqual([['pop'], ['pop'], ['chime']]);
+    expect(celebrate).toHaveBeenCalledTimes(1);
   });
 
   describe('a likely duplicate', () => {

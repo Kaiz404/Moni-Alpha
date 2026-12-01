@@ -20,6 +20,8 @@ export const userPreferencesSchema = z.object({
   setup_finished_at: z.string().datetime().optional().catch(undefined),
   /** Home's Get set up card was closed before every step was done. */
   setup_checklist_hidden: z.boolean().optional().catch(undefined),
+  /** Profile's Sounds switch: the phone's chimes and pops. Absent means on. */
+  sounds_on: z.boolean().optional().catch(undefined),
 });
 
 // Profile schema

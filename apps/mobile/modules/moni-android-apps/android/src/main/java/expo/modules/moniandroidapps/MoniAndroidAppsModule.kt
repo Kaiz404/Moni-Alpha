@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.media.AudioManager
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -88,6 +89,15 @@ class MoniAndroidAppsModule : Module() {
     // The notification listener (com.lesimoes.androidnotificationlistener) that feeds capture.
     AsyncFunction("getListenerPermissionAsync") {
       if (RNAndroidNotificationListener.isAccessGranted(reactContext)) "authorized" else "denied"
+    }
+
+    Function("getRingerMode") {
+      val audio = reactContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      when (audio.ringerMode) {
+        AudioManager.RINGER_MODE_SILENT -> "silent"
+        AudioManager.RINGER_MODE_VIBRATE -> "vibrate"
+        else -> "normal"
+      }
     }
 
     Function("getListenerState") {

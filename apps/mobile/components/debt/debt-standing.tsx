@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
@@ -9,6 +10,8 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { celebrate } from '@/lib/haptics';
+import { playCue } from '@/lib/sounds';
 import { tid } from '@/lib/test-ids';
 import { currencySymbol, type DebtLine, dayLabel, formatMoney } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
@@ -144,6 +147,11 @@ export function SquareCard({
   const reduceMotion = useReducedMotion();
   const { debt, principalMinor } = line;
   const words = SIDE_WORDS[debt.direction];
+  useEffect(() => {
+    if (!pop) return;
+    celebrate();
+    playCue('milestone');
+  }, [pop]);
   return (
     <View
       accessibilityLiveRegion="polite"

@@ -9,6 +9,7 @@ import { ExportDataRow } from '@/components/profile/export-data-row';
 import { ImportDataRow } from '@/components/profile/import-data-row';
 import { MainCurrencyRow } from '@/components/profile/main-currency-row';
 import { MoniToneRow } from '@/components/profile/moni-tone-row';
+import { SoundsRow } from '@/components/profile/sounds-row';
 import {
   ProfileRow,
   type ProfileTint,
@@ -215,6 +216,10 @@ export default function ProfileScreen() {
 
         <Section label="MONI CHAT">
           <MoniToneRow />
+        </Section>
+
+        <Section label="APP">
+          <SoundsRow />
         </Section>
 
         <Section label="ON THE WEB">

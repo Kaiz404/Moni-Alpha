@@ -55,6 +55,7 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import * as haptics from '@/lib/haptics';
+import { playCue } from '@/lib/sounds';
 import { springs } from '@repo/design';
 import { captureClues, guessCategory, retypeEdits, reviewStatus, timesFiled, type RejectedProposal } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
@@ -774,6 +775,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       setLeaving(proposal.id);
       if (decision === 'approve') haptics.approve();
       if (decision === 'notMine') haptics.notMine();
+      playCue('pop');
       const own = edits[proposal.id] ?? {};
       let result: ReviewResult;
       if (decision === 'approve') {
