@@ -17,7 +17,6 @@ export * from './report';
 export * from './review-inbox';
 export * from './rows';
 export * from './selections';
-export * from './spend-history';
 export * from './transaction-row';
 export * from './types';
 export * from './user-rows';

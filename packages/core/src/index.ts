@@ -7,7 +7,6 @@ export * from './charts/balance-chart';
 export * from './charts/category-bars';
 export * from './charts/month-charts';
 export * from './charts/ring';
-export * from './charts/spend-range-chart';
 export * from './chat';
 export * from './glossary';
 export * from './ledger';
