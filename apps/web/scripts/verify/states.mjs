@@ -318,6 +318,8 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await np.goto(`${base}/no-such-page`);
     await np.getByRole('link', { name: /Search Moni/ }).click();
     await np.getByRole('dialog', { name: 'Search or ask Moni' }).waitFor({ timeout: 15_000 }).catch(() => {});
+    // The parameter goes in a router transition that can land after the dialog opens.
+    await np.waitForURL(`${base}/home`, { timeout: 5_000 }).catch(() => {});
     check("404's Search Moni opens Ctrl K on Home", np.url() === `${base}/home` && (await np.getByRole('dialog', { name: 'Search or ask Moni' }).isVisible()), np.url());
     await nf.close();
     const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
