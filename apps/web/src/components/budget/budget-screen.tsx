@@ -381,31 +381,27 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
   let headline: string;
   let sub: string | null = null;
   let perDay: string | null = null;
-  /** The phone's one line under the ring (SX8-01): "RM443 left, RM24 a day", then what it is after. */
-  let phoneSub: string | null = null;
   if (left) {
     const after = setAsideLabel(left, currency);
     const days = `${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
     if (left.leftMinor < 0) {
       headline = `${whole(-left.leftMinor)} over`;
       sub = after ? `${after.charAt(0).toUpperCase()}${after.slice(1)}` : null;
-      phoneSub = sub;
     } else {
       headline = `${whole(left.leftMinor)} left`;
       sub = `for ${days}${after ? ` ${after}` : ''}`;
       perDay = `${whole(left.perDayMinor)} a day`;
-      phoneSub = after ?? `for ${days}`;
     }
   } else if (money.budgetMinor !== null) {
     const under = money.budgetMinor - money.spentMinor;
     headline = under >= 0 ? `${whole(under)} under` : `${whole(-under)} over`;
     sub = `the ${whole(money.budgetMinor)} budget`;
-    phoneSub = sub;
   } else {
     headline = formatMoney(money.spentMinor, currency);
     sub = 'spent';
-    phoneSub = sub;
   }
+  /** The phone's lines under the ring (SX8-01), the same words as the phone's Budget tab. */
+  const phone = money.words.budgetLine ?? { head: headline, tail: sub };
   return (
     <section className="ring-card" aria-label={`Spent in ${monthName(money.month)}`} data-on-field>
       <PanelField />
@@ -425,8 +421,8 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
         )}
       </div>
       <p className="ring-phone-words" data-only="phone">
-        <b className="num">{perDay ? `${headline}, ${perDay}` : headline}</b>
-        {phoneSub && <span>{phoneSub}</span>}
+        <b className="num">{phone.head}</b>
+        {phone.tail && <span>{phone.tail}</span>}
       </p>
     </section>
   );
