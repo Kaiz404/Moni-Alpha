@@ -27,7 +27,8 @@
     "test:default-wallet": "node ./scripts/default-wallet-suite.mjs",
     "lint:unreferenced": "node ./scripts/lint/find-unreferenced.mjs",
     "lint:tokens": "node ../../packages/design/scripts/generate.ts --check",
-    "brand:assets": "python3 scripts/brand/export.py && node scripts/brand/rasterize.mjs"
+    "brand:assets": "python3 scripts/brand/export.py && node scripts/brand/rasterize.mjs",
+    "brand:rig-parity": "node --experimental-strip-types scripts/brand/rig-parity.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/funnel-display": "^0.4.1",

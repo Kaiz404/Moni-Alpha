@@ -3,6 +3,7 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { SvgXml } from 'react-native-svg';
 import { useUniwind } from 'uniwind';
@@ -12,6 +13,11 @@ import {
   MASCOT_MONO,
   type MascotMood,
 } from '@/components/brand/mascot-art.generated';
+import type { MascotAct } from '@/components/brand/mascot-behaviour';
+import {
+  MascotRig,
+  type GazePoint,
+} from '@/components/brand/mascot-rig';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { springs } from '@repo/design';
 
@@ -19,6 +25,11 @@ export {
   MASCOT_MOODS,
   type MascotMood,
 } from '@/components/brand/mascot-art.generated';
+export {
+  MASCOT_ACTS,
+  type MascotAct,
+} from '@/components/brand/mascot-behaviour';
+export type { GazePoint } from '@/components/brand/mascot-rig';
 
 export type MascotVariant = 'tile' | 'light' | 'dark' | 'mono';
 
@@ -34,12 +45,29 @@ type MascotProps = {
   pop?: boolean;
   /** Hides the cat from screen readers when the words beside it already say it. */
   decorative?: boolean;
+  /**
+   * Idle life: it breathes, blinks and twitches an ear; a sleepy cat breathes slowly with its eyes
+   * shut. Off by default, since working screens stay calm; for closes, celebrations, onboarding and
+   * empty states. Never under Reduce Motion.
+   */
+  alive?: boolean;
+  /** A one-shot move, played on mount and whenever it changes. A peek fades in under Reduce Motion. */
+  act?: MascotAct;
+  /** Change it to play the same act again. */
+  actId?: number | string;
+  /** The eyes follow a finger on the cat, and a tap makes it hop (a celebrating cat tosses its coin). */
+  interactive?: boolean;
+  /** A finger anywhere on the page, in page coordinates, for the eyes to follow. */
+  gaze?: SharedValue<GazePoint | null>;
   testID?: string;
 };
 
 const POP_FROM = 0.6;
 
-/** Moni's cat, drawn from the locked Cat Pebble art (`scripts/brand/export.py`). */
+/**
+ * Moni the cat. On a page (`light`, `dark`) it is the procedural rig from `@repo/brand`'s parts; the
+ * `tile` and `mono` brand marks stay still, drawn from the locked art (`scripts/brand/export.py`).
+ */
 export function Mascot({
   mood = 'neutral',
   size = 72,
@@ -47,6 +75,11 @@ export function Mascot({
   color,
   pop = false,
   decorative = false,
+  alive = false,
+  act,
+  actId,
+  interactive = false,
+  gaze,
   testID,
 }: MascotProps) {
   const dark = useUniwind().theme === 'dark';
@@ -79,16 +112,30 @@ export function Mascot({
         decorative ? 'no-hide-descendants' : 'auto'
       }
     >
-      <SvgXml
-        xml={
-          shape === 'mono'
-            ? MASCOT_MONO[mood]
-            : MASCOT_ART[shape][mood]
-        }
-        width={size}
-        height={size}
-        color={color ?? tokens.foreground}
-      />
+      {shape === 'light' || shape === 'dark' ? (
+        <MascotRig
+          mood={mood}
+          size={size}
+          ground={shape === 'dark' ? 'dark' : 'none'}
+          alive={alive}
+          act={act}
+          actId={actId}
+          interactive={interactive}
+          gaze={gaze}
+          testID={testID}
+        />
+      ) : (
+        <SvgXml
+          xml={
+            shape === 'mono'
+              ? MASCOT_MONO[mood]
+              : MASCOT_ART[shape][mood]
+          }
+          width={size}
+          height={size}
+          color={color ?? tokens.foreground}
+        />
+      )}
     </Animated.View>
   );
 }

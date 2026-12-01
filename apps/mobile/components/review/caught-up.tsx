@@ -62,6 +62,7 @@ export function CaughtUp({
         mood="celebrate"
         size={72}
         pop
+        act="toss"
       />
       <View className="gap-1">
         <Text

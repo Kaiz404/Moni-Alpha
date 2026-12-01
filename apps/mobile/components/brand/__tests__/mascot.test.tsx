@@ -79,6 +79,18 @@ describe('Mascot', () => {
     ).toBeOnTheScreen();
   });
 
+  it('keeps its label while alive, peeking in and following the finger', () => {
+    render(
+      <Mascot
+        mood="sleepy"
+        alive
+        act="peek"
+        interactive
+      />,
+    );
+    expect(screen.getByLabelText('Moni, sleepy')).toBeOnTheScreen();
+  });
+
   it('stays out of the accessibility tree when decorative', () => {
     render(
       <Mascot

@@ -30,6 +30,8 @@ export function BlankGreeting({ name, mood }: { name: string | null; mood: Masco
           mood={mood}
           size={72}
           pop
+          alive
+          interactive
         />
       </View>
       <Text

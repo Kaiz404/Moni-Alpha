@@ -272,6 +272,7 @@ const ROUTES: Record<string, RouteSpec> = {
   ),
   'debt/new.tsx': same('/debt/new', 'Add who and an amount'),
   'debug/index.tsx': same('/debug', 'Debug tools'),
+  'debug/cat.tsx': same('/debug/cat', 'Tap the cat, or hold a finger on it and move.'),
   'map.tsx': same('/map', 'Where you spend'),
   'merchants.tsx': differ(
     '/merchants',
