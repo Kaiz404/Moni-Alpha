@@ -45,6 +45,29 @@ function shareOut(values: readonly number[], room: number, floor: number): numbe
   }
 }
 
+type Ranked = { value: number; index: number };
+
+/** Positive values biggest first, ties in input order. */
+function rank(values: readonly number[]): Ranked[] {
+  return values
+    .map((value, index) => ({ value, index }))
+    .filter((item) => item.value > 0)
+    .sort((a, b) => b.value - a.value || a.index - b.index);
+}
+
+/** The first `limit - 1` keep their own arc and the rest share the last, once there are more than `limit`. */
+function groupRanked(ranked: readonly Ranked[], limit: number): { value: number; indexes: number[] }[] {
+  const named = ranked.length > limit ? ranked.slice(0, limit - 1) : ranked;
+  const rest = ranked.slice(named.length);
+  const groups = named.map((item) => ({ value: item.value, indexes: [item.index] }));
+  if (rest.length)
+    groups.push({
+      value: rest.reduce((sum, item) => sum + item.value, 0),
+      indexes: rest.map((item) => item.index),
+    });
+  return groups;
+}
+
 /**
  * Lays values round a ring of separate round-capped arcs, biggest first from 12 o'clock.
  *
@@ -59,21 +82,11 @@ export function ringSegments(values: readonly number[], options: RingOptions): R
   const cap = chordAngle(strokeWidth, radius);
   const limit = Math.min(maxSegments, Math.max(1, Math.floor(TURN / (pitch + minSweep))));
 
-  const ranked = values
-    .map((value, index) => ({ value, index }))
-    .filter((item) => item.value > 0)
-    .sort((a, b) => b.value - a.value || a.index - b.index);
+  const ranked = rank(values);
   if (!ranked.length) return [];
 
   const total = ranked.reduce((sum, item) => sum + item.value, 0);
-  const named = ranked.length > limit ? ranked.slice(0, limit - 1) : ranked;
-  const rest = ranked.slice(named.length);
-  const groups = named.map((item) => ({ value: item.value, indexes: [item.index] }));
-  if (rest.length)
-    groups.push({
-      value: rest.reduce((sum, item) => sum + item.value, 0),
-      indexes: rest.map((item) => item.index),
-    });
+  const groups = groupRanked(ranked, limit);
 
   const visible = shareOut(
     groups.map((group) => group.value),
@@ -85,6 +98,48 @@ export function ringSegments(values: readonly number[], options: RingOptions): R
     const sweep = visible[index]! - cap;
     const segment = { ...group, share: group.value / total, start, sweep };
     start += sweep + pitch;
+    return segment;
+  });
+}
+
+export type BudgetRingOptions = {
+  /** Centre line of the stroke. */
+  radius: number;
+  /** Clear space between two neighbours' square ends, along the centre line. */
+  gap: number;
+  /** The smallest arc keeps this many degrees, so it still shows. */
+  minSweep: number;
+  /** Past this count the smallest values share one last arc. */
+  maxSegments: number;
+};
+
+/**
+ * Lays values round the month ring (Budget tab, Edit budgets): square-ended arcs biggest first
+ * from 12 o'clock, each taking its part of `whole` of the turn, so the turn left over shows the
+ * track. Values that add up past `whole` fill the ring between them. `share` is of the values' sum.
+ */
+export function budgetRingSegments(
+  values: readonly number[],
+  whole: number | null,
+  { radius, gap, minSweep, maxSegments }: BudgetRingOptions,
+): RingSegment[] {
+  const ranked = rank(values);
+  if (!ranked.length) return [];
+  const total = ranked.reduce((sum, item) => sum + item.value, 0);
+  const groups = groupRanked(ranked, maxSegments);
+  const gapAngle = degrees(gap / radius);
+  const filled = TURN * Math.min(1, total / Math.max(whole ?? total, total));
+  const room = Math.max(filled - groups.length * gapAngle, groups.length * minSweep);
+  const visible = shareOut(
+    groups.map((group) => group.value),
+    room,
+    minSweep,
+  );
+  let start = gapAngle / 2;
+  return groups.map((group, index) => {
+    const sweep = visible[index]!;
+    const segment = { ...group, share: group.value / total, start, sweep };
+    start += sweep + gapAngle;
     return segment;
   });
 }

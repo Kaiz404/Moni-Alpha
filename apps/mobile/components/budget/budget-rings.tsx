@@ -84,8 +84,8 @@ export function BudgetRings({
           </Text>
           <IconSymbol
             name="chevron-right"
-            size={22}
-            color={tokens.muted}
+            size={24}
+            color={tokens.foreground}
           />
         </Press>
       ) : (
@@ -98,7 +98,7 @@ export function BudgetRings({
         </Text>
       )}
       {budgeted.length ? (
-        <View className="gap-1.5 rounded-card bg-card px-2.5 py-3">
+        <View className="rounded-card bg-card px-2 pb-3.5 pt-4">
           <RingGrid
             rows={budgeted}
             currency={currency}
@@ -106,9 +106,10 @@ export function BudgetRings({
           />
           {unbudgeted.length ? (
             <>
+              <View className="mx-2 mb-2.5 mt-3.5 h-px bg-hairline" />
               <Text
                 variant="caps"
-                className="px-2 pt-1 text-muted"
+                className="mb-2.5 ml-1 text-muted"
               >
                 No budget yet
               </Text>

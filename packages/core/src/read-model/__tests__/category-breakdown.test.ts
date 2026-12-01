@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
-import { createCalendar, type DayKey } from '../../calendar';
-import { categoryBreakdown, categoryPerDay } from '../category-breakdown';
+import { createCalendar, type DayKey, type MonthKey } from '../../calendar';
+import { categoryBreakdown, categoryPerDay, perDayVersus, type SpendPerDay } from '../category-breakdown';
 import type { FinanceTransaction } from '../types';
 
 const KL = createCalendar('Asia/Kuala_Lumpur');
@@ -56,6 +56,27 @@ const rows = [
   spend('2026-10-03T12:00:00+08:00', 700, { currency: 'USD' as CurrencyCode }),
   spend('2026-10-03T12:00:00+08:00', 400, { type: 'transfer' }),
 ];
+
+describe('perDayVersus', () => {
+  const day = (perDayMinor: number, months: string[]): SpendPerDay => ({
+    spentMinor: 0 as MinorAmount,
+    days: 1,
+    perDayMinor: perDayMinor as MinorAmount,
+    months: months as MonthKey[],
+  });
+
+  it.each([
+    ['over the three months before', 1000, 589, ['2026-07', '2026-08', '2026-09'], 'RM4.11 over Jul to Sep'],
+    ['under two months', 300, 500, ['2026-08', '2026-09'], 'RM2.00 under Aug and Sep'],
+    ['the same as one month', 200, 200, ['2026-09'], 'Same as Sep'],
+  ])('%s', (_name, now, then, months, words) => {
+    expect(perDayVersus({ month: day(now, ['2026-10']), before: day(then, months) }, 'MYR')).toBe(words);
+  });
+
+  it('says nothing with no months before', () => {
+    expect(perDayVersus({ month: day(1000, ['2026-10']), before: null }, 'MYR')).toBeNull();
+  });
+});
 
 describe('categoryPerDay', () => {
   it('spreads the month so far over its calendar days, today included, and the months before over theirs', () => {

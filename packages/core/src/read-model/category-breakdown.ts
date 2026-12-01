@@ -1,6 +1,7 @@
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
 import { type Calendar, type DayKey, type MonthKey, dayOfMonth, daysInMonth, monthOf, weekday } from '../calendar';
+import { formatMoney, monthShort } from '../glossary';
 import { countsAsSpending } from '../ledger';
 import { suggestionMonths } from '../money-month/spend-by-month';
 import { topMerchants } from './merchants';
@@ -62,6 +63,23 @@ export function categoryPerDay(
         )
       : null,
   };
+}
+
+/** "Jul to Sep", "Aug and Sep" or "Sep". */
+function monthSpan(months: readonly MonthKey[]): string {
+  const first = monthShort(months[0]!);
+  const last = monthShort(months[months.length - 1]!);
+  if (months.length === 1) return last;
+  return months.length === 2 ? `${first} and ${last}` : `${first} to ${last}`;
+}
+
+/** "RM4.11 over Jul to Sep": the month's average a day against the months before; null with none before. */
+export function perDayVersus({ month, before }: CategoryPerDay, currency: string): string | null {
+  if (!before) return null;
+  const span = monthSpan(before.months);
+  const change = month.perDayMinor - before.perDayMinor;
+  if (change === 0) return `Same as ${span}`;
+  return `${formatMoney(Math.abs(change), currency)} ${change > 0 ? 'over' : 'under'} ${span}`;
 }
 
 export type ShareOfSpend<Key> = { key: Key; spentMinor: MinorAmount };

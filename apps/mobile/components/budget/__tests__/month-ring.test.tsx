@@ -8,13 +8,13 @@ import {
 } from 'react-native-gesture-handler/jest-utils';
 
 import {
-  CategoryRing,
+  MonthRing,
   RingBlur,
   shareOf,
   SpentCentre,
   useRingBlur,
   type RingSlice,
-} from '@/components/budget/category-ring';
+} from '@/components/budget/month-ring';
 import { scrubStep } from '@/lib/haptics';
 
 jest.mock('@/lib/haptics', () => ({ scrubStep: jest.fn() }));
@@ -55,12 +55,15 @@ function renderRing({
   month?: string;
 } = {}) {
   return (
-    <CategoryRing
+    <MonthRing
       testID="budget.spend-ring"
       slices={slices}
+      wholeMinor={budget}
       currency="MYR"
       month={month}
       of="spending"
+      size={196}
+      tone="field"
       centre={
         <SpentCentre
           totalMinor={total as MinorAmount}
@@ -87,11 +90,12 @@ const tapAt = (x: number, y: number) =>
     ]);
   });
 
-describe('CategoryRing', () => {
+describe('MonthRing', () => {
   beforeEach(() => jest.mocked(scrubStep).mockClear());
 
   it('leads with the month total and the budget', () => {
     render(renderRing());
+    expect(screen.getByText('Spent in October')).toBeTruthy();
     expect(screen.getByTestId('budget.spend-ring.total')).toHaveTextContent('RM1,116.20');
     expect(screen.getByText('of RM1,800')).toBeTruthy();
     expect(screen.getByLabelText('Spent in October, RM1,116.20 of RM1,800')).toBeTruthy();
@@ -115,7 +119,7 @@ describe('CategoryRing', () => {
     render(renderRing({ slices: [], total: 0 }));
     expect(screen.getByTestId('budget.spend-ring.total')).toHaveTextContent('RM0');
     expect(screen.queryByTestId(/^budget\.slice\./)).toBeNull();
-    await tapAt(142, 18);
+    await tapAt(98, 14);
     expect(scrubStep).not.toHaveBeenCalled();
   });
 
@@ -123,7 +127,7 @@ describe('CategoryRing', () => {
     render(renderRing());
     activate('budget.slice.food-dining');
     expect(screen.getByTestId('budget.spend-ring.selected')).toHaveTextContent(
-      'RM349.80Food & Dining31% of spending',
+      'Food & DiningRM349.8031% of spending',
     );
     expect(screen.queryByTestId('budget.spend-ring.total')).toBeNull();
     expect(scrubStep).toHaveBeenCalledTimes(1);
@@ -135,21 +139,21 @@ describe('CategoryRing', () => {
 
   it('hits an arc anywhere along it, the middle goes back, and a miss does nothing', async () => {
     render(renderRing());
-    // The biggest arc starts near 12 o'clock, so 2 o'clock is on it, well off its icon's centre.
-    const angle = Math.PI / 3;
-    const onBiggest = [142 + 124 * Math.sin(angle), 142 - 124 * Math.cos(angle)] as const;
+    // The biggest arc starts at 12 o'clock and runs past 1 o'clock, well off its bubble's centre.
+    const angle = Math.PI / 9;
+    const onBiggest = [98 + 84 * Math.sin(angle), 98 - 84 * Math.cos(angle)] as const;
     await tapAt(...onBiggest);
-    expect(screen.getByTestId('budget.spend-ring.selected')).toHaveTextContent('RM349.80Food & Dining31% of spending');
+    expect(screen.getByTestId('budget.spend-ring.selected')).toHaveTextContent('Food & DiningRM349.8031% of spending');
 
     await tapAt(0, 0);
-    expect(screen.getByTestId('budget.spend-ring.selected')).toHaveTextContent('RM349.80Food & Dining31% of spending');
+    expect(screen.getByTestId('budget.spend-ring.selected')).toHaveTextContent('Food & DiningRM349.8031% of spending');
     expect(scrubStep).toHaveBeenCalledTimes(1);
 
-    await tapAt(142, 142);
+    await tapAt(98, 98);
     expect(screen.getByTestId('budget.spend-ring.total')).toBeTruthy();
     expect(scrubStep).toHaveBeenCalledTimes(2);
 
-    await tapAt(142, 142);
+    await tapAt(98, 98);
     expect(scrubStep).toHaveBeenCalledTimes(2);
   });
 
@@ -161,7 +165,7 @@ describe('CategoryRing', () => {
 
     activate('budget.slice.other');
     expect(screen.getByTestId('budget.spend-ring.selected')).toHaveTextContent(
-      'RM59.80Other2 categories, 5%',
+      'OtherRM59.802 categories, 5%',
     );
   });
 
@@ -193,19 +197,22 @@ describe('CategoryRing', () => {
 
   it('reads budgets in whole ringgit as a share of the budgets', () => {
     render(
-      <CategoryRing
+      <MonthRing
         testID="budget.edit.ring"
         slices={[slice('Food & Dining', 600), slice('Transportation', 200)]}
+        wholeMinor={180000}
         currency="MYR"
         month="2026-10"
         of="budgets"
         wholeAmounts
+        size={216}
+        tone="card"
         centre={null}
       />,
     );
     activate('budget.slice.food-dining');
     expect(screen.getByTestId('budget.edit.ring.selected')).toHaveTextContent(
-      'RM600Food & Dining75% of budgets',
+      'Food & DiningRM60075% of budgets',
     );
   });
 });
@@ -225,7 +232,7 @@ function BlurPage({ onBlur }: { onBlur?: (blur: () => void) => void }) {
 
 const touch = (id: string) => fireEvent(screen.getByTestId(id), 'touchStart', {});
 
-describe('CategoryRing on a page', () => {
+describe('MonthRing on a page', () => {
   const picked = () => screen.queryByTestId('budget.spend-ring.selected');
 
   it('keeps the pick while the ring is touched, and moves it to another arc', () => {
@@ -233,9 +240,9 @@ describe('CategoryRing on a page', () => {
     activate('budget.slice.food-dining');
     touch('budget.spend-ring');
     touch('page');
-    expect(picked()).toHaveTextContent('RM349.80Food & Dining31% of spending');
+    expect(picked()).toHaveTextContent('Food & DiningRM349.8031% of spending');
     activate('budget.slice.groceries');
-    expect(picked()).toHaveTextContent('RM235.30Groceries21% of spending');
+    expect(picked()).toHaveTextContent('GroceriesRM235.3021% of spending');
   });
 
   it('goes back to the total on a touch anywhere else', () => {
