@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-28
+updated: 2026-12-02
 ---
 
 # Dasar Privasi
@@ -182,7 +182,7 @@ Tiada sistem yang selamat sepenuhnya. Jika pelanggaran data mungkin menyebabkan 
 
 ## Umur {#age}
 
-Moni hanya untuk orang yang berumur 18 tahun ke atas. Apabila anda mendaftar dengan alamat e-mel, kami meminta bulan dan tahun lahir anda dan tidak membenarkan sesiapa yang lebih muda membuat akaun. Jika kami mendapati seseorang di bawah umur 18 tahun mempunyai akaun, kami akan memadamnya.
+Moni hanya untuk orang yang berumur 18 tahun ke atas. Apabila anda mendaftar, sama ada dengan alamat e-mel atau dengan Google, kami meminta bulan dan tahun lahir anda sebelum anda boleh menggunakan aplikasi. Jika anda lebih muda, kami tidak akan membuat akaun untuk anda. Jika anda mendaftar dengan Google, kami memadam akaun itu serta-merta. Jika kami mendapati seseorang di bawah umur 18 tahun mempunyai akaun, kami akan memadamnya.
 
 ## Tiada jualan data, tiada iklan {#selling}
 

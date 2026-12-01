@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-28
+updated: 2026-12-02
 ---
 
 # Terms of service
@@ -16,7 +16,7 @@ These terms are in English and in Bahasa Melayu. Both say the same thing. [Baca 
 
 ## You must be 18 or older {#age}
 
-You must be 18 or older to use Moni. When you sign up with an email address, we ask for your month and year of birth. If we learn that someone under 18 has an account, we will close it and delete its data.
+You must be 18 or older to use Moni. When you sign up, with an email address or with Google, we ask for your month and year of birth. If we learn that someone under 18 has an account, we will close it and delete its data.
 
 ## Your account {#account}
 

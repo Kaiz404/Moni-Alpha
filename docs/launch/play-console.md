@@ -32,7 +32,7 @@ Purposes use Play's names. "Optional" means the user can use Moni without it. Ev
 | Personal info › Name | Yes | No | Required | Account management, App functionality | `profiles.display_name`, the name from Google Sign-In | What we collect › Your account |
 | Personal info › Email address | Yes | No | Required | Account management | Supabase Auth email | What we collect › Your account |
 | Personal info › User IDs | Yes | No | Required | Account management, App functionality | The Supabase user ID; also on each Langfuse trace | Moni's AI; Where your data is kept |
-| Personal info › Other info | Yes | No | Required for email sign-up | Fraud prevention, security, and compliance | Birth month and year (`user_metadata.birth_month`) for the 18+ check | What we collect › Your account; Age |
+| Personal info › Other info | Yes | No | Required | Fraud prevention, security, and compliance | Birth month and year (`user_metadata.birth_month`) for the 18+ check | What we collect › Your account; Age |
 | Financial info › Purchase history | Yes | No | Required | App functionality | Transactions: amount, merchant, date, category | What we collect › The money records you keep |
 | Financial info › Other financial info | Yes | No | Required | App functionality | Wallets and balances, budgets, debts, bills, and the text of payment alerts from linked apps | What we collect; Notifications on your phone |
 | Financial info › User payment info | No | — | — | — | Moni never asks for card or bank account numbers | What we collect |

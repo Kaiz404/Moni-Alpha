@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-28
+updated: 2026-12-02
 ---
 
 # Terma Perkhidmatan
@@ -16,7 +16,7 @@ Terma ini disediakan dalam Bahasa Melayu dan bahasa Inggeris. Kedua-duanya memba
 
 ## Anda mesti berumur 18 tahun ke atas {#age}
 
-Anda mesti berumur 18 tahun ke atas untuk menggunakan Moni. Apabila anda mendaftar dengan alamat e-mel, kami meminta bulan dan tahun lahir anda. Jika kami mendapati seseorang di bawah umur 18 tahun mempunyai akaun, kami akan menutup akaun itu dan memadam datanya.
+Anda mesti berumur 18 tahun ke atas untuk menggunakan Moni. Apabila anda mendaftar, sama ada dengan alamat e-mel atau dengan Google, kami meminta bulan dan tahun lahir anda. Jika kami mendapati seseorang di bawah umur 18 tahun mempunyai akaun, kami akan menutup akaun itu dan memadam datanya.
 
 ## Akaun anda {#account}
 

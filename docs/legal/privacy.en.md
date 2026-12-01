@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-28
+updated: 2026-12-02
 ---
 
 # Privacy policy
@@ -182,7 +182,7 @@ No system is perfectly secure. If a data breach is likely to cause you significa
 
 ## Age {#age}
 
-Moni is only for people aged 18 or older. When you sign up with an email address, we ask for your month and year of birth and do not let anyone younger create an account. If we learn that someone under 18 has an account, we will delete it.
+Moni is only for people aged 18 or older. When you sign up, with an email address or with Google, we ask for your month and year of birth before you can use the app. If you are younger, we do not create an account. If you signed up with Google, we delete that account straight away. If we learn that someone under 18 has an account, we will delete it.
 
 ## No selling, no ads {#selling}
 
