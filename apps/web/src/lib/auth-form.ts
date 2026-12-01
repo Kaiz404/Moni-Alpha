@@ -15,6 +15,10 @@ export const UNDER_AGE = "Moni is for people 18 and over, so we can't create an 
 
 const NETWORK = /network request failed|failed to fetch|fetch failed|network error|timed out|offline/i;
 
+export function isNetworkError(message: string): boolean {
+  return NETWORK.test(message);
+}
+
 export type SignInDetails = { email: string; password: string };
 
 export type CreateDetails = {

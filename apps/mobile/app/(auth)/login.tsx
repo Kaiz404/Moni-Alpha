@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 
@@ -27,7 +27,9 @@ import {
   checkDetails,
   initialLoginState,
   loginReducer,
+  UNDER_AGE,
   type LoginMode,
+  type LoginState,
 } from '@/lib/auth/login-mode';
 import { tid } from '@/lib/test-ids';
 
@@ -36,6 +38,12 @@ const MODES = [
   { value: 'createAccount', label: 'Create account' },
 ] as const satisfies readonly { value: LoginMode; label: string }[];
 
+/** The birth month page sends an under-18 Google sign-up back here, its account already deleted. */
+const REFUSED_FOR_AGE: LoginState = {
+  mode: 'createAccount',
+  status: { kind: 'failed', message: UNDER_AGE },
+};
+
 const WRONG_DETAILS =
   "That email and password don't match. Check both and try again.";
 
@@ -43,9 +51,10 @@ const WRONG_DETAILS =
 export default function LoginScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const tokens = useThemeTokens();
+  const { refused } = useLocalSearchParams<{ refused?: string }>();
   const [{ mode, status }, dispatch] = useReducer(
     loginReducer,
-    initialLoginState,
+    refused === 'age' ? REFUSED_FOR_AGE : initialLoginState,
   );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -125,8 +134,8 @@ export default function LoginScreen() {
       dispatch({ type: 'googleFailed', message: error.message });
       return;
     }
+    // AuthGuard opens the app, or the birth month page for a new Google account.
     dispatch({ type: 'signedIn' });
-    router.replace('/(tabs)');
   };
 
   return (

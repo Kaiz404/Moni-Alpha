@@ -19,6 +19,14 @@ const SIGNED_OUT_ONLY = ['/login', '/login/forgot'];
 
 export const SIGNED_IN_HOME = '/home';
 
+/** Where a Google sign-up gives its month and year of birth before the app opens (#155). */
+export const BIRTH_MONTH_PATH = '/login/birth';
+
+/** Whether a signed-in account that still owes its birth month is held back from this page. */
+export function holdsForBirthMonth(pathname: string): boolean {
+  return !isPublicPath(pathname) && pathname !== BIRTH_MONTH_PATH;
+}
+
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }

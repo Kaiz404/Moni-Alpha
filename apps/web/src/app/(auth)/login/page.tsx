@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
       initialMode={one(params.mode) === 'create' ? 'createAccount' : 'signIn'}
       next={safeNextPath(one(params.next))}
       initialEmail={one(params.email) ?? ''}
-      callbackFailed={one(params.error) === 'auth'}
+      error={one(params.error)}
     />
   );
 }

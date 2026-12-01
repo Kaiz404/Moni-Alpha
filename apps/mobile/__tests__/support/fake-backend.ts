@@ -127,7 +127,10 @@ export class SilentWebSocket {
   removeEventListener(): void {}
 }
 
-export function sessionStorageEntry(): [key: string, value: string] {
+export function sessionStorageEntry(
+  /** The account's sign-up: email, or a Google sign-up that has not given its birth month. */
+  via: 'email' | 'google' = 'email',
+): [key: string, value: string] {
   const expires = Math.floor(Date.parse('2030-01-01T00:00:00Z') / 1000);
   return [
     'sb-example-auth-token',
@@ -142,7 +145,7 @@ export function sessionStorageEntry(): [key: string, value: string] {
         aud: 'authenticated',
         role: 'authenticated',
         email: 'kai@example.com',
-        app_metadata: {},
+        app_metadata: via === 'google' ? { provider: 'google' } : {},
         user_metadata: { display_name: 'Kai' },
         created_at: STAMP,
       },

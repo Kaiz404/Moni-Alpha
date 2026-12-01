@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPublicPath, isSignedOutOnly, safeNextPath, showsMaintenance } from '../routes';
+import { holdsForBirthMonth, isPublicPath, isSignedOutOnly, safeNextPath, showsMaintenance } from '../routes';
 
 describe('isPublicPath', () => {
   it.each([
@@ -25,6 +25,22 @@ describe('isPublicPath', () => {
     ['/auth', false],
   ])('%s is public: %s', (path, expected) => {
     expect(isPublicPath(path)).toBe(expected);
+  });
+});
+
+describe('holdsForBirthMonth', () => {
+  it.each([
+    ['/home', true],
+    ['/welcome', true],
+    ['/review', true],
+    ['/settings', true],
+    ['/login/birth', false],
+    ['/login', false],
+    ['/privacy', false],
+    ['/delete-account', false],
+    ['/auth/callback', false],
+  ])('%s holds back an account without its birth month: %s', (path, expected) => {
+    expect(holdsForBirthMonth(path)).toBe(expected);
   });
 });
 

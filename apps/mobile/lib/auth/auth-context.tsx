@@ -41,6 +41,8 @@ type AuthContextType = {
     error: Error | null;
     cancelled?: boolean;
   }>;
+  /** Keeps a Google sign-up's month and year of birth where email sign-up keeps them. */
+  saveBirthMonth: (birthMonth: BirthMonth) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 };
 
@@ -141,6 +143,13 @@ export function AuthProvider({
     return signInWithGoogleNative();
   };
 
+  const saveBirthMonth = async (birthMonth: BirthMonth) => {
+    const { error } = await supabase.auth.updateUser({
+      data: { birth_month: birthMonth },
+    });
+    return { error: error ? new Error(error.message) : null };
+  };
+
   const signOut = () =>
     store.signOutEverywhere({
       beforeClear: async () => {
@@ -161,6 +170,7 @@ export function AuthProvider({
         signIn,
         signUp,
         signInWithGoogle,
+        saveBirthMonth,
         signOut,
       }}
     >

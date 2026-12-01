@@ -16,6 +16,7 @@
     "./ledger": "./src/ledger.ts",
     "./money-month": "./src/money-month/index.ts",
     "./read-model": "./src/read-model/index.ts",
+    "./sign-up-age": "./src/sign-up-age.ts",
     "./write-plans": "./src/write-plans/index.ts"
   },
   "dependencies": {

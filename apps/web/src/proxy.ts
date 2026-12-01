@@ -1,6 +1,14 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { isPublicPath, isSignedOutOnly, safeNextPath, showsMaintenance } from '@/lib/routes';
+import { needsBirthMonth } from '@repo/core/sign-up-age';
+import {
+  BIRTH_MONTH_PATH,
+  holdsForBirthMonth,
+  isPublicPath,
+  isSignedOutOnly,
+  safeNextPath,
+  showsMaintenance,
+} from '@/lib/routes';
 
 export async function proxy(request: NextRequest) {
   if (showsMaintenance(request.nextUrl.pathname, process.env.MONI_MAINTENANCE_UNTIL)) {
@@ -31,10 +39,13 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   const signedIn = Boolean(data?.claims);
-  if (signedIn ? isSignedOutOnly(pathname) : !isPublicPath(pathname)) {
-    const target = signedIn
-      ? safeNextPath(request.nextUrl.searchParams.get('next'))
-      : `/login?next=${encodeURIComponent(pathname + search)}`;
+  const owesBirthMonth = signedIn && needsBirthMonth(data?.claims) && holdsForBirthMonth(pathname);
+  if (owesBirthMonth || (signedIn ? isSignedOutOnly(pathname) : !isPublicPath(pathname))) {
+    const target = owesBirthMonth
+      ? `${BIRTH_MONTH_PATH}?next=${encodeURIComponent(pathname + search)}`
+      : signedIn
+        ? safeNextPath(request.nextUrl.searchParams.get('next'))
+        : `/login?next=${encodeURIComponent(pathname + search)}`;
     const redirect = NextResponse.redirect(new URL(target, request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;

@@ -218,6 +218,7 @@ const differ = (href: string, seeded: string, empty: string): Pick<RouteSpec, 's
 /** Every route file in app/. A new route without a row here fails the first test below. */
 const ROUTES: Record<string, RouteSpec> = {
   '(auth)/login.tsx': { ...same('/login', 'Welcome back'), signedOut: true },
+  '(auth)/birth-month.tsx': { ...same('/birth-month', 'One more step'), signedOut: true },
   '(tabs)/index.tsx': differ('/', 'Netflix RM54.90 is due tomorrow', 'Let Moni read bank alerts'),
   '(tabs)/activity.tsx': differ('/activity', 'Food & Dining, Cash', 'No spending yet'),
   '(tabs)/budget.tsx': differ('/budget', 'RM200.80 due by 31 Oct', 'Start with one wallet'),
@@ -417,12 +418,12 @@ async function settle(): Promise<void> {
   }
 }
 
-type Mount = { profile: Profile; theme: 'light' | 'dark'; signedOut?: boolean };
+type Mount = { profile: Profile; theme: 'light' | 'dark'; signedOut?: boolean; via?: 'email' | 'google' };
 
-async function mount(href: string, { profile, theme, signedOut = false }: Mount): Promise<void> {
+async function mount(href: string, { profile, theme, signedOut = false, via }: Mount): Promise<void> {
   mockTheme = theme;
   serve(profile);
-  const [key, session] = sessionStorageEntry();
+  const [key, session] = sessionStorageEntry(via);
   if (signedOut) await authMMKV.removeItem(key);
   else await authMMKV.setItem(key, session);
   jest.useFakeTimers({ now: new Date('2026-10-14T05:00:00.000Z') });
@@ -507,6 +508,12 @@ describe('offline', () => {
     setOnline(false);
     mockOnline = false;
     await visit(spec.seeded, { profile: 'full', theme: 'light' });
+  });
+});
+
+describe('a Google sign-up without a birth month (#155)', () => {
+  it.each(['/', '/profile', '/login'])('%s opens the birth month page, not the app', async (href) => {
+    await visit({ href, text: 'One more step' }, { profile: 'empty', theme: 'light', via: 'google' });
   });
 });
 

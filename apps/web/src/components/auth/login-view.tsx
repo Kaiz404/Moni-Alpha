@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { Select } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import {
   authErrorStatus,
@@ -17,31 +16,36 @@ import {
 } from '@/lib/auth-form';
 import { createClient } from '@/lib/supabase/client';
 import { AuthFrame } from './auth-frame';
+import { BirthMonthFields } from './birth-month-fields';
 import { FieldError, PasswordField, TextField } from './fields';
 import { PromoPanel } from './promo-panel';
 import { QrPanel } from './qr-panel';
 
 export type LoginMode = 'signIn' | 'createAccount';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-const CALLBACK_FAILED: FormStatus = { kind: 'failed', message: "Moni couldn't finish signing you in. Try again." };
+/** What `?error=` on /login opens with: the callback failed, or the birth month page refused a Google sign-up under 18. */
+const OPENING_ERRORS: Record<'auth' | 'age', FormStatus> = {
+  auth: { kind: 'failed', message: "Moni couldn't finish signing you in. Try again." },
+  age: { kind: 'failed', message: UNDER_AGE },
+};
 
 /** W2-Auth's sign in and create account, one page with the mode in the URL (`?mode=create`). */
 export function LoginView({
   initialMode,
   next,
   initialEmail,
-  callbackFailed,
+  error,
 }: {
   initialMode: LoginMode;
   next: string;
   initialEmail: string;
-  callbackFailed: boolean;
+  error: string | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<LoginMode>(initialMode);
-  const [status, setStatus] = useState<FormStatus>(callbackFailed ? CALLBACK_FAILED : { kind: 'idle' });
+  const [status, setStatus] = useState<FormStatus>(
+    error === 'auth' || error === 'age' ? OPENING_ERRORS[error] : { kind: 'idle' },
+  );
   const [name, setName] = useState('');
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
@@ -54,7 +58,6 @@ export function LoginView({
   const details = { name, email, password, birthMonth: birth, agreed };
   const busy = status.kind === 'busy';
   const message = statusMessage(status);
-  const thisYear = new Date().getFullYear();
 
   function switchMode(nextMode: LoginMode) {
     setMode(nextMode);
@@ -224,37 +227,13 @@ export function LoginView({
               </span>
             }
           />
-          <div>
-            <span className="label" id="dob-label">
-              Date of birth
-            </span>
-            <div className="auth-row" role="group" aria-labelledby="dob-label">
-              <Select
-                label="Month"
-                className="field"
-                invalid={!age.ok && age.underAge}
-                lead={<Icon name="calendar-blank-outline" size={20} />}
-                value={birthMonth || null}
-                options={MONTHS.map((label, i) => ({ value: String(i + 1).padStart(2, '0'), label }))}
-                onChange={edited(setBirthMonth)}
-              />
-              <Select
-                label="Year"
-                className="field"
-                invalid={!age.ok && age.underAge}
-                value={birthYear || null}
-                options={Array.from({ length: 100 }, (_, i) => String(thisYear - i)).map((year) => ({ value: year, label: year }))}
-                onChange={edited(setBirthYear)}
-              />
-            </div>
-            {!age.ok && age.underAge ? (
-              <FieldError>{UNDER_AGE}</FieldError>
-            ) : (
-              <p className="meta" style={{ margin: '6px 0 0' }}>
-                Moni is for people 18 and over. We keep only the month and year.
-              </p>
-            )}
-          </div>
+          <BirthMonthFields
+            month={birthMonth}
+            year={birthYear}
+            underAge={!age.ok && age.underAge}
+            onMonth={edited(setBirthMonth)}
+            onYear={edited(setBirthYear)}
+          />
           <label className="auth-check">
             <input type="checkbox" checked={agreed} onChange={(e) => edited(setAgreed)(e.target.checked)} />
             <span>
