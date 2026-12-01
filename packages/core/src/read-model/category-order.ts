@@ -32,9 +32,14 @@ export function categoryPrefsFromRows(table: RawTable): Map<string, CategoryPref
   return latest;
 }
 
-/** Lists sort by the user's rank; equal ranks fall back to the name. */
-export function byCategoryRank(a: Pick<FinanceCategory, 'rank' | 'name'>, b: Pick<FinanceCategory, 'rank' | 'name'>): number {
-  return a.rank - b.rank || a.name.localeCompare(b.name);
+const TYPE_ORDER = { expense: 0, income: 1 } as const;
+const typeOrder = (type: FinanceCategory['type']): number => (type === null ? 2 : TYPE_ORDER[type]);
+
+type Ranked = Pick<FinanceCategory, 'type' | 'rank' | 'name'>;
+
+/** Lists put expenses first, then income, each in the user's rank (each type counts from 1); equal ranks fall back to the name. */
+export function byCategoryRank(a: Ranked, b: Ranked): number {
+  return typeOrder(a.type) - typeOrder(b.type) || a.rank - b.rank || a.name.localeCompare(b.name);
 }
 
 /**

@@ -203,7 +203,7 @@ export function expenseCategories(
 /** Every listed category, by type, then the user's order. */
 export function categoryList(categories: readonly FinanceCategory[]): CategoryListRow[] {
   return listedCategories(categories)
-    .sort((a, b) => a.type?.localeCompare(b.type ?? '') || byCategoryRank(a, b))
+    .sort(byCategoryRank)
     .map((category) => ({
       id: category.id,
       userId: category.userId,

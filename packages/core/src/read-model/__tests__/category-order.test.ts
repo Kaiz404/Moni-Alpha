@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { categoryIconNames } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 
-import { categoryPrefsFromRows, moveCategory } from '../category-order';
+import { byCategoryRank, categoryPrefsFromRows, moveCategory } from '../category-order';
 import { projectCategories } from '../projection';
 import { categoryList, expenseCategories, recentExpenseCategories } from '../selections';
 import { planCategoryArrangement } from '../../write-plans/categories';
@@ -49,6 +49,18 @@ describe("the user's category order", () => {
       ['Other Expenses', false],
       ['Pets', false],
       ['Salary', false],
+    ]);
+  });
+
+  it('sorts expenses before income, each in its own order, though both count ranks from 1', () => {
+    const projected = Object.values(projectCategories(categories, {}));
+    expect(projected.sort(byCategoryRank).map((row) => row.name)).toEqual([
+      'Food & Dining',
+      'Groceries',
+      'Fuel',
+      'Other Expenses',
+      'Pets',
+      'Salary',
     ]);
   });
 
