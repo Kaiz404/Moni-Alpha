@@ -10,7 +10,7 @@ import {
 } from '@shopify/react-native-skia';
 import { useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import {
   useWindowDimensions,
   type LayoutChangeEvent,
@@ -26,7 +26,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 export const FIELD_CORNER = 34;
 
 /** The flat edge at `edge` whose corners curve down into the sides (tokens.md § Home field and hero). */
-function fieldPath(width: number, edge: number) {
+export function fieldPath(width: number, edge: number) {
   const c = FIELD_CORNER;
   return `M0,0 L0,${edge + c} Q0,${edge} ${c},${edge} L${width - c},${edge} Q${width},${edge} ${width},${edge + c} L${width},0 Z`;
 }
@@ -104,11 +104,16 @@ export function MintField({ edge }: { edge: number }) {
 }
 
 /**
- * A tab whose top sits on the Mint field (Home, Budget, Debts): the field's flat edge sits `gap`
- * under the band laid out with `onBandLayout`, and the status bar turns light while the field is
- * under it. Pass `backdrop` to `Page`, `onScroll` to its `PageScroll`, and render `statusBar`.
+ * A page whose top sits on a field (Home, Budget and Debts on the Mint field, a wallet on its own
+ * colour): the field's flat edge sits `gap` under the band laid out with `onBandLayout`, and the
+ * status bar takes `barStyle` while the field is under it. Pass `backdrop` to `Page`, `onScroll`
+ * to its `PageScroll`, and render `statusBar`.
  */
-export function useFieldBand(gap: number) {
+export function useFieldBand(
+  gap: number,
+  draw: (edge: number) => ReactNode = (edge) => <MintField edge={edge} />,
+  barStyle: 'light' | 'dark' = 'light',
+) {
   const contentTop = usePageContentTop();
   const insets = useSafeAreaInsets();
   const [bandBottom, setBandBottom] = useState(0);
@@ -123,13 +128,13 @@ export function useFieldBand(gap: number) {
   // The content starts 12 under the header row.
   const edge = contentTop - 12 + bandBottom + gap;
   return {
-    backdrop: <MintField edge={bandBottom ? edge : contentTop + 440} />,
+    backdrop: draw(bandBottom ? edge : contentTop + 440),
     onBandLayout: (event: LayoutChangeEvent) => {
       const { y, height } = event.nativeEvent.layout;
       setBandBottom(y + height);
     },
     onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) =>
       setUnderField(event.nativeEvent.contentOffset.y < edge - insets.top),
-    statusBar: focused && underField ? <StatusBar style="light" /> : null,
+    statusBar: focused && underField ? <StatusBar style={barStyle} /> : null,
   };
 }

@@ -17,6 +17,7 @@ function chart() {
   render(
     <WalletBalanceChart
       wallet={financeWallet({ createdAt: on(8, 1) })}
+      color="#f7cf3a"
       balanceMinor={decimalToMinor('5000')}
       now={now}
       transactions={[
@@ -34,6 +35,9 @@ function chart() {
   );
 }
 
+const figures = () =>
+  ['in', 'out', 'moved'].map((key) => screen.getByTestId(`wallet.chart.${key}`).props.accessibilityLabel);
+
 const shown = () => ({
   window: screen.getByTestId('wallet.chart.window').props.children,
   earlier: !screen.getByTestId('wallet.chart.earlier').props.accessibilityState.disabled,
@@ -45,7 +49,7 @@ describe('WalletBalanceChart', () => {
     chart();
     expect(shown()).toEqual({ window: 'October', earlier: true, later: false });
     expect(screen.getByText('Up RM4,401.10 since 1 Oct')).toBeTruthy();
-    expect(screen.getByText('In +RM4,550.00, Out −RM45.90, Moved RM100.00')).toBeTruthy();
+    expect(figures()).toEqual(['In RM4,550.00', 'Out RM45.90', 'Moved RM100.00']);
     expect(screen.getByTestId('wallet.chart.plot').props.accessibilityValue.text).toBe(
       'Today, RM5,000.00',
     );
@@ -56,7 +60,7 @@ describe('WalletBalanceChart', () => {
     fireEvent.press(screen.getByTestId('wallet.chart.earlier'));
     expect(shown()).toEqual({ window: 'September', earlier: true, later: true });
     expect(screen.getByText('Down RM100.00')).toBeTruthy();
-    expect(screen.getByText('Out −RM100.00')).toBeTruthy();
+    expect(figures()).toEqual(['In RM0.00', 'Out RM100.00', 'Moved RM0.00']);
     expect(screen.getByTestId('wallet.chart.plot').props.accessibilityLabel).toBe(
       'Maybank balance, 1 Sep to 30 Sep, from RM698.90 to RM598.90. The axis starts at RM550, not zero.',
     );

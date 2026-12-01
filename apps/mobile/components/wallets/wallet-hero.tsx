@@ -6,7 +6,6 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { WalletIcon } from '@/components/wallets/wallet-icon';
-import { getWalletCardStyle } from '@/constants/wallet-card-styles';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { minorToNumber } from '@/lib/finance/money';
 import { openSheet } from '@/lib/sheet/sheet-store';
@@ -20,7 +19,7 @@ import { showToast } from '@/lib/toast/toast-store';
 import { correctBalance } from '@repo/core';
 import type { WalletAlertLink } from '@/lib/wallets/wallet-link';
 import { walletMeta } from '@/lib/wallets/wallet-meta';
-import { type FinanceWallet, formatMoney, formatSignedMoney } from '@repo/core';
+import { currencySymbol, type FinanceWallet, formatMoney, formatSignedMoney } from '@repo/core';
 
 /**
  * Asks for the real balance in the balance sheet. A different balance writes one balance
@@ -60,7 +59,53 @@ async function correctWalletBalance(wallet: FinanceWallet, balanceMinor: MinorAm
   }
 }
 
-/** V2H-WalletDetail top: the wallet's name, then its amount. The pencil opens the balance sheet. */
+/** "RM2,281.80" as SX8-11 splits it: the symbol and the cents at 40% of the digits, raised by a tenth. */
+function SplitBalance({ balanceMinor, currency }: { balanceMinor: MinorAmount; currency: string }) {
+  const big = 40;
+  const small = Math.round(big * 0.4);
+  const raised = Math.round(big * 0.1);
+  const text = formatMoney(balanceMinor, currency);
+  const symbol = currencySymbol(currency);
+  const at = text.indexOf(symbol);
+  const [whole, cents] = text.slice(at + symbol.length).split('.');
+  const side = { fontSize: small, lineHeight: small, marginTop: raised, letterSpacing: -0.01 * small };
+  return (
+    <View
+      testID={tid('wallet', 'balance', 'amount')}
+      className="min-w-0 flex-shrink flex-row items-start"
+      accessible
+      accessibilityLabel={text}
+    >
+      <Text
+        className="font-display-bold text-on-category"
+        style={[side, { marginRight: 2 }]}
+      >
+        {text.slice(0, at + symbol.length)}
+      </Text>
+      <Text
+        className="font-display-bold text-on-category"
+        style={{ fontSize: big, lineHeight: big, letterSpacing: -0.035 * big, fontVariant: ['tabular-nums'] }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {whole}
+      </Text>
+      {cents ? (
+        <Text
+          className="font-display-bold text-on-category"
+          style={side}
+        >
+          .{cents}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * SX8-11's hero on the wallet's band: its type badge, name and type line, then the split balance
+ * with the correction pencil. The balance and the pencil open the balance sheet.
+ */
 export function WalletHero({
   wallet,
   balanceMinor,
@@ -74,7 +119,6 @@ export function WalletHero({
   openBalance: boolean;
 }) {
   const tokens = useThemeTokens();
-  const style = getWalletCardStyle(wallet.cardStyleId);
   const currency = wallet.currency;
   const correct = () => void correctWalletBalance(wallet, balanceMinor);
 
@@ -87,31 +131,28 @@ export function WalletHero({
 
   const balance = formatMoney(balanceMinor, currency);
   return (
-    <View className="gap-2.5">
-      <View className="flex-row items-center gap-3">
-        <View
-          className="h-[52px] w-[52px] items-center justify-center rounded-full"
-          style={{ backgroundColor: wallet.color ?? style.swatchHex }}
-        >
+    <View className="gap-6 pt-1.5">
+      <View className="flex-row items-center gap-2.5">
+        <View className="h-10 w-10 items-center justify-center rounded-[12px] bg-primary-foreground">
           <WalletIcon
-            color={style.contentColor}
+            color={tokens.primary}
             icon={wallet.icon}
             type={wallet.type}
-            size={24}
+            size={22}
           />
         </View>
         <View className="min-w-0 flex-1">
           <Text
             testID={tid('wallet', 'name')}
-            variant="sectionTitle"
-            className="text-foreground"
+            variant="cardTitle"
+            className="text-on-category"
             numberOfLines={1}
           >
             {wallet.name}
           </Text>
           <Text
             variant="meta"
-            className="text-muted"
+            className="text-on-category opacity-70"
             numberOfLines={1}
           >
             {walletMeta(wallet.type, currency, link)}
@@ -120,33 +161,27 @@ export function WalletHero({
       </View>
 
       <Press
-          testID={tid('wallet', 'balance', 'edit')}
-          accessibilityLabel={`Edit amount, ${balance}`}
-          pressedClassName=""
-          className="flex-row items-center gap-2 self-start"
-          onPress={correct}
+        testID={tid('wallet', 'balance', 'edit')}
+        accessibilityLabel={`Edit amount, ${balance}`}
+        pressedClassName=""
+        className="flex-row items-end justify-between gap-3"
+        onPress={correct}
+      >
+        <SplitBalance
+          balanceMinor={balanceMinor}
+          currency={currency}
+        />
+        <View
+          pointerEvents="none"
+          className="h-10 w-10 items-center justify-center rounded-full bg-card"
         >
-          <Text
-            testID={tid('wallet', 'balance', 'amount')}
-            variant="amountHero"
-            className="min-w-0 flex-shrink text-foreground"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            {balance}
-          </Text>
-          <View
-            pointerEvents="none"
-            className="h-8 w-8 items-center justify-center rounded-full bg-sand"
-          >
-            <IconSymbol
-              name="pencil-outline"
-              size={16}
-              color={tokens.foreground}
-            />
-          </View>
-        </Press>
+          <IconSymbol
+            name="pencil-outline"
+            size={18}
+            color={tokens.foreground}
+          />
+        </View>
+      </Press>
     </View>
   );
 }

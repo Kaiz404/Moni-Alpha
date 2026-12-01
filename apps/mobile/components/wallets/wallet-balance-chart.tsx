@@ -19,11 +19,11 @@ import {
   CHART_RANGES,
   type ChartRange,
   formatMoney,
-  formatSignedMoney,
   monthName,
   monthShort,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { mixHex, withAlpha } from '@/lib/theme/glyph-on';
 
 const STEPS_IN = FadeIn.duration(180);
 const STEPS_OUT = FadeOut.duration(180);
@@ -87,8 +87,11 @@ export function WalletBalanceChart({
   balanceMinor,
   transactions,
   now,
+  color,
 }: {
   wallet: FinanceWallet;
+  /** The wallet's own colour: the line takes it a third of the way to the text colour, the fill a soft tint. */
+  color: string;
   /** The live balance the history walks back from. */
   balanceMinor: number;
   transactions: readonly FinanceTransaction[];
@@ -129,14 +132,14 @@ export function WalletBalanceChart({
       {
         id: wallet.id,
         values: index.total,
-        color: tokens.foreground,
+        color: mixHex(color, tokens.foreground, 0.3),
         strokeWidth: 3,
         dash: undefined,
-        area: tokens.sand,
+        area: withAlpha(color, 0.16),
         dotSize: 14,
       },
     ],
-    [wallet.id, index, tokens],
+    [wallet.id, index, tokens, color],
   );
 
   const { from, to } = target;
@@ -152,13 +155,11 @@ export function WalletBalanceChart({
   const direction = change < 0 ? 'Down' : 'Up';
   const moved = change === 0 ? 'No change' : `${direction} ${amount}`;
   const title = back === 0 ? `${moved} since ${since}` : moved;
-  const sub = [
-    flows.inMinor ? `In ${formatSignedMoney('income', flows.inMinor, wallet.currency)}` : null,
-    flows.outMinor ? `Out ${formatSignedMoney('expense', flows.outMinor, wallet.currency)}` : null,
-    flows.movedMinor ? `Moved ${formatMoney(flows.movedMinor, wallet.currency)}` : null,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const figures = [
+    { key: 'in', label: 'In', minor: flows.inMinor },
+    { key: 'out', label: 'Out', minor: flows.outMinor },
+    { key: 'moved', label: 'Moved', minor: flows.movedMinor },
+  ] as const;
 
   return (
     <View
@@ -197,21 +198,33 @@ export function WalletBalanceChart({
           </Animated.View>
         )}
       </View>
-      <View>
-        <Text
-          variant="cardTitle"
-          className="text-foreground"
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          {title}
-        </Text>
-        <Text
-          variant="meta"
-          className="text-ink-2"
-          numberOfLines={1}
-        >
-          {sub || ' '}
-        </Text>
+      <Text
+        variant="cardTitle"
+        className="text-foreground"
+        style={{ fontVariant: ['tabular-nums'] }}
+      >
+        {title}
+      </Text>
+      <View className="mb-1 flex-row gap-2">
+        {figures.map((figure) => (
+          <View
+            key={figure.key}
+            testID={tid('wallet', 'chart', figure.key)}
+            className="min-w-0 flex-1"
+            accessible
+            accessibilityLabel={`${figure.label} ${formatMoney(figure.minor, wallet.currency)}`}
+          >
+            <Text className="text-[12px] leading-4 text-muted">{figure.label}</Text>
+            <Text
+              className="text-[15px] leading-5 font-display-bold text-foreground"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              {formatMoney(figure.minor, wallet.currency)}
+            </Text>
+          </View>
+        ))}
       </View>
       <BalancePlot
         index={index}

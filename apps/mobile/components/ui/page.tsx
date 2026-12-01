@@ -54,6 +54,8 @@ export type PageHeader =
       titleTag?: ReactNode;
       trailing?: ReactNode;
       onBack?: () => void;
+      /** The header sits on a wallet's coloured band: filled back button, Ink title in both themes. */
+      onBand?: boolean;
     }
   | {
       kind: 'task';
@@ -266,6 +268,8 @@ function HeaderRow(props: PageProps) {
     case 'pushed':
     case 'task': {
       const back = props.kind === 'pushed';
+      const onBand = props.kind === 'pushed' && props.onBand;
+      const titleColor = onBand ? 'text-on-category' : 'text-foreground';
       const leave =
         (back ? props.onBack : props.onClose) ??
         (() => router.back());
@@ -277,6 +281,7 @@ function HeaderRow(props: PageProps) {
             glyphSize={22}
             accessibilityLabel={back ? 'Back' : 'Close'}
             onPress={leave}
+            filled={onBand}
           />
           {props.kind === 'pushed' ? props.mark : null}
           <View className="min-w-0 flex-1">
@@ -284,7 +289,7 @@ function HeaderRow(props: PageProps) {
               <View className="flex-row items-center gap-2">
                 <Text
                   variant="cardTitle"
-                  className="shrink text-foreground"
+                  className={`shrink ${titleColor}`}
                   accessibilityRole="header"
                   numberOfLines={1}
                 >
@@ -295,7 +300,7 @@ function HeaderRow(props: PageProps) {
             ) : (
               <Text
                 variant="cardTitle"
-                className="text-foreground"
+                className={titleColor}
                 accessibilityRole="header"
                 numberOfLines={1}
               >

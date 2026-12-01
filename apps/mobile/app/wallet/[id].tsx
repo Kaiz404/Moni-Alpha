@@ -11,13 +11,16 @@ import { NotFound } from '@/components/ui/empty-tile';
 import { HoldHint } from '@/components/ui/hold-menu';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
+import { useFieldBand } from '@/components/home/mint-field';
+import { WalletBand } from '@/components/wallets/wallet-band';
 import { WalletBalanceChart } from '@/components/wallets/wallet-balance-chart';
 import { WalletHero } from '@/components/wallets/wallet-hero';
+import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { HeaderMenu } from '@/components/ui/header-menu';
 import { ReviewStrip } from '@/components/wallets/wallet-sections';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { merchantName } from '@repo/core';
+import { merchantName, walletTint } from '@repo/core';
 import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, pendingProposals$, transactions$, walletBalanceMinor$, walletById$, walletsForUser$ } from '@/lib/finance/selectors';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
@@ -26,14 +29,18 @@ import { compactWalletNames } from '@repo/core';
 import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
 import { useWalletAlertLink } from '@/lib/wallets/wallet-link';
 
+/** The band's flat edge under the hero, and the month card under the edge. */
+const EDGE_UNDER_HERO = 22;
+const CARD_UNDER_EDGE = 18;
+
 const WALLET_MENU = [
   { action: 'edit', label: 'Edit wallet', icon: 'cog-outline' },
   { action: 'delete', label: 'Delete wallet', icon: 'trash-can-outline', destructive: true },
 ] as const;
 
 /**
- * V2H-WalletDetail at `/wallet/<id>`, for looking: the balance, the month chart, and the wallet's
- * transactions a page at a time. Its settings live on Edit wallet. `?edit=balance` opens it with
+ * SX8-11 and SX8-12 at `/wallet/<id>`, for looking: the wallet's own colour as a band behind the
+ * header and the balance, the month chart, and the wallet's transactions a page at a time. Its settings live on Edit wallet. `?edit=balance` opens it with
  * the balance sheet up: the Home check-in's Fix it uses it.
  */
 export default function WalletScreen() {
@@ -61,6 +68,18 @@ export default function WalletScreen() {
   const reduceMotion = useReducedMotion();
   const contentTop = usePageContentTop();
   const hold = useTransactionHold('wallet');
+  const tokens = useThemeTokens();
+  const color = tokens[walletTint(wallet?.cardStyleId ?? null, wallet?.type ?? 'other')];
+  const band = useFieldBand(
+    EDGE_UNDER_HERO,
+    (edge) => (
+      <WalletBand
+        edge={edge}
+        color={color}
+      />
+    ),
+    'dark',
+  );
   const [page, setPage] = usePageNumber(id);
   const turnPage = (next: number) => {
     setPage(next);
@@ -128,10 +147,13 @@ export default function WalletScreen() {
       screen="wallet"
       kind="pushed"
       title="Wallet"
+      onBand
+      backdrop={band.backdrop}
       trailing={
         <HeaderMenu
           screen="wallet"
           accessibilityLabel={`More actions for ${wallet.name}`}
+          filled
           items={WALLET_MENU}
           onAction={(action) =>
             action === 'edit'
@@ -149,16 +171,24 @@ export default function WalletScreen() {
         className="flex-1"
         contentContainerClassName="gap-3.5 px-5 pb-10"
         showsVerticalScrollIndicator={false}
+        onScroll={band.onScroll}
+        scrollEventThrottle={16}
       >
-        <WalletHero
-          key={wallet.id}
-          wallet={wallet}
-          balanceMinor={balanceMinor}
-          link={link}
-          openBalance={params.edit === 'balance'}
-        />
+        <View
+          onLayout={band.onBandLayout}
+          style={{ marginBottom: EDGE_UNDER_HERO + CARD_UNDER_EDGE - 14 }}
+        >
+          <WalletHero
+            key={wallet.id}
+            wallet={wallet}
+            balanceMinor={balanceMinor}
+            link={link}
+            openBalance={params.edit === 'balance'}
+          />
+        </View>
         {wallet.currency === mainCurrency ? (
           <WalletBalanceChart
+            color={color}
             wallet={wallet}
             balanceMinor={Number(balanceMinor)}
             transactions={transactions}
@@ -214,6 +244,7 @@ export default function WalletScreen() {
         </View>
       </PageScroll>
       {hold.menu}
+      {band.statusBar}
     </Page>
   );
 }

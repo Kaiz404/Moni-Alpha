@@ -297,7 +297,7 @@ const ROUTES: Record<string, RouteSpec> = {
   ),
   'wallet/[id].tsx': differ(
     `/wallet/${WALLET}`,
-    'RM2,281.80',
+    '2,281',
     "This wallet isn't here any more",
   ),
   'wallet/edit.tsx': differ(

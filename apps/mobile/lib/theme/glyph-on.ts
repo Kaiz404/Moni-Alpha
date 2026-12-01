@@ -22,3 +22,18 @@ export function withAlpha(hex: string, opacity: number) {
   const n = parseInt(hex.slice(1, 7), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
 }
+
+/** `from` moved `by` (0 to 1) of the way to `to`, both #RRGGBB, as #rrggbb. */
+export function mixHex(from: string, to: string, by: number) {
+  const a = parseInt(from.slice(1, 7), 16);
+  const b = parseInt(to.slice(1, 7), 16);
+  return `#${[16, 8, 0]
+    .map((shift) => {
+      const x = (a >> shift) & 255;
+      const y = (b >> shift) & 255;
+      return Math.round(x + (y - x) * by)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+}

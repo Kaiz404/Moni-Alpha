@@ -39,11 +39,14 @@ export function HeaderMenu<A extends string>({
   accessibilityLabel,
   items,
   onAction,
+  filled,
 }: {
   screen: Screen;
   accessibilityLabel: string;
   items: readonly HeaderMenuItem<A>[];
   onAction: (action: A) => void;
+  /** The ⋯ on a coloured band, as `HeaderIconButton`'s `filled`. */
+  filled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const tokens = useThemeTokens();
@@ -59,6 +62,7 @@ export function HeaderMenu<A extends string>({
         icon="dots-horizontal"
         accessibilityLabel={accessibilityLabel}
         onPress={() => setOpen(true)}
+        filled={filled}
       />
       <Modal
         visible={open}

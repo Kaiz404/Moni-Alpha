@@ -21,6 +21,8 @@ type HeaderIconButtonProps = {
   active?: boolean;
   /** Back and close draw at 22; every other header glyph at 20. */
   glyphSize?: 20 | 22;
+  /** A card fill instead of the hairline, for a header on a coloured band (a wallet page). */
+  filled?: boolean;
 };
 
 /** The 44 hairline circle used for every header action. */
@@ -32,13 +34,16 @@ export function HeaderIconButton({
   disabled = false,
   active = false,
   glyphSize = 20,
+  filled = false,
 }: HeaderIconButtonProps) {
   const tokens = useThemeTokens();
   const edge = disabled
     ? 'border-sand-light'
     : active
       ? 'border-primary bg-primary'
-      : 'border-hairline';
+      : filled
+        ? 'border-card bg-card'
+        : 'border-hairline';
   return (
     <Press
       testID={testID}

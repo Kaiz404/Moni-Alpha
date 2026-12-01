@@ -25,6 +25,18 @@ export const WALLET_TINT_CLASS: Record<BubbleTint, string> = {
 export const WALLET_CARD_WIDTH = 148;
 export const WALLET_CARD_HEIGHT = 96;
 
+/** The card's two soft blobs in its 148 by 96 box: White at 42% top right, Black at 12% bottom right. */
+export const WALLET_BLOBS = {
+  width: WALLET_CARD_WIDTH,
+  height: WALLET_CARD_HEIGHT,
+  light: 'M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z',
+  lightColor: '#ffffff',
+  lightOpacity: 0.42,
+  dark: 'M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z',
+  darkColor: '#000000',
+  darkOpacity: 0.12,
+} as const;
+
 /**
  * XW-WalletCardStyle-Final: soft blobs in the wallet's colour (white at 42% top right, black at 12% bottom
  * right), a type badge, the name and the balance in its own currency. The card keeps one size.
@@ -62,14 +74,14 @@ export function WalletCard({
         style={{ position: 'absolute', left: 0, top: 0 }}
       >
         <Path
-          d="M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z"
-          fill="#ffffff"
-          fillOpacity={0.42}
+          d={WALLET_BLOBS.light}
+          fill={WALLET_BLOBS.lightColor}
+          fillOpacity={WALLET_BLOBS.lightOpacity}
         />
         <Path
-          d="M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z"
-          fill="#000000"
-          fillOpacity={0.12}
+          d={WALLET_BLOBS.dark}
+          fill={WALLET_BLOBS.darkColor}
+          fillOpacity={WALLET_BLOBS.darkOpacity}
         />
       </Svg>
       <View className="absolute left-3 right-3 top-3 flex-row items-center gap-2">
