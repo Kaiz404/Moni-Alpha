@@ -9,6 +9,7 @@ import {
   type BillLook,
 } from '@/components/budget/bills-list';
 import { MerchantList } from '@/components/budget/merchant-list';
+import { SplitAmount } from '@/components/budget/split-amount';
 import { openSpending } from '@/components/budget/open-spending';
 import { useMerchantNames } from '@/components/merchants/use-merchant-names';
 import { useBudgetData } from '@/components/budget/use-budget';
@@ -33,6 +34,7 @@ import {
   lastPaymentBySeries,
   budgetNote,
   categoryPerDay,
+  perDayVersus,
   cumulativeSpend,
   dailySpend,
   merchantKey,
@@ -70,7 +72,7 @@ const leftTone = {
   over: 'text-over',
 } as const;
 
-/** The one page per category (`V2P-BudgetDetail`): its month, its budget in place, its rows. */
+/** The one page per category (`SX8-03`): its month, its budget in place, its average a day, its rows. */
 export default function CategoryBudgetScreen() {
   const params = useLocalSearchParams<{
     categoryId: string;
@@ -116,7 +118,7 @@ export default function CategoryBudgetScreen() {
     };
   }, [spend, month, now]);
   const spentMinor = series[series.length - 1] ?? (0 as MinorAmount);
-  const perDayMinor = useMemo(
+  const perDay = useMemo(
     () =>
       categoryPerDay(data.transactions, {
         categoryId: params.categoryId,
@@ -124,7 +126,7 @@ export default function CategoryBudgetScreen() {
         today: deviceCalendar.dayKey(now),
         currency,
         calendar: deviceCalendar,
-      }).month.perDayMinor,
+      }),
     [data.transactions, params.categoryId, month, now, currency],
   );
   const { merchants, count: merchantCount } = useMemo(
@@ -193,6 +195,38 @@ export default function CategoryBudgetScreen() {
     walletNames: data.walletNames,
   };
 
+  const versus = perDayVersus(perDay, currency);
+  const perDayTile = (
+    <View
+      testID={tid('budget', 'category', 'per-day')}
+      accessible
+      accessibilityLabel={`A day on average, ${formatMoney(perDay.month.perDayMinor, currency)}${versus ? `, ${versus}` : ''}`}
+      className="h-[78px] min-w-0 flex-1 justify-center gap-0.5 rounded-tile bg-card pl-3.5 pr-2.5"
+    >
+      <Text
+        className="text-[13px] leading-[18px] text-muted"
+        numberOfLines={1}
+      >
+        A day on average
+      </Text>
+      <Text
+        className="text-[20px] leading-6 font-display-bold text-foreground"
+        style={{ fontVariant: ['tabular-nums'] }}
+      >
+        {formatMoney(perDay.month.perDayMinor, currency)}
+      </Text>
+      {versus ? (
+        <Text
+          className="text-[12px] leading-4 text-muted"
+          style={{ fontVariant: ['tabular-nums'] }}
+          numberOfLines={1}
+        >
+          {versus}
+        </Text>
+      ) : null}
+    </View>
+  );
+
   const save = async (typedMinor: MinorAmount): Promise<Saved | void> => {
     const before = budgetMinor;
     if (typedMinor === before) return;
@@ -231,6 +265,13 @@ export default function CategoryBudgetScreen() {
       screen="budget"
       kind="pushed"
       title={category.name}
+      mark={
+        <TintBubble
+          icon={bubbleIcon}
+          color={category.color}
+          size={32}
+        />
+      }
       trailing={
         <View className="flex-row">
           {category.userId ? (
@@ -261,32 +302,28 @@ export default function CategoryBudgetScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="gap-2.5">
-          <View className="gap-0.5">
-            <Text
-              variant="caps"
-              className="text-muted"
-            >
-              {`Spent in ${name}`}
-            </Text>
-            <View className="flex-row flex-wrap items-baseline gap-2">
-              <Text
-                testID={tid('budget', 'category', 'spent')}
-                variant="amountHero"
-                className="text-foreground"
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
-                {formatMoney(spentMinor, currency)}
+        <View className="mt-1 gap-2">
+          <Text
+            variant="caps"
+            className="text-muted"
+          >
+            {`Spent in ${name}`}
+          </Text>
+          <View className="flex-row flex-wrap items-end gap-2">
+            <SplitAmount
+              testID={tid('budget', 'category', 'spent')}
+              text={formatMoney(spentMinor, currency)}
+              size={48}
+              className="text-foreground"
+            />
+            {budgetMinor !== null ? (
+              <Text className="mb-1 text-[17px] leading-[22px] font-display-semibold text-ink-2">
+                {`of ${formatMoney(budgetMinor, currency, { whole: true })}`}
               </Text>
-              {budgetMinor !== null ? (
-                <Text className="text-[17px] leading-[22px] font-display-semibold text-ink-2">
-                  {`of ${formatMoney(budgetMinor, currency, { whole: true })}`}
-                </Text>
-              ) : null}
-            </View>
+            ) : null}
           </View>
           {note ? (
-            <View className="gap-2">
+            <>
               <View
                 accessible
                 accessibilityRole="progressbar"
@@ -313,7 +350,7 @@ export default function CategoryBudgetScreen() {
                   </Text>
                 ) : null}
               </View>
-            </View>
+            </>
           ) : null}
         </View>
 
@@ -350,92 +387,81 @@ export default function CategoryBudgetScreen() {
                 {editor}
               </View>
             ) : budgetMinor !== null ? (
-              <ListCard>
-                <View className="min-h-[66px] flex-row items-center gap-3.5 py-3 pl-[18px] pr-3.5">
-                  <TintBubble
-                    icon={bubbleIcon}
-                    color={category.color}
-                  />
-                  <View className="min-w-0 flex-1">
-                    <Text
-                      variant="rowTitle"
-                      className="text-foreground"
-                    >
-                      Monthly budget
-                    </Text>
-                    <Text
-                      variant="meta"
-                      className="text-muted"
-                    >
-                      Every month
-                    </Text>
-                  </View>
+              <View className="flex-row gap-2.5">
+                <View className="h-[78px] min-w-0 flex-1 justify-center rounded-tile bg-card pl-3.5 pr-2.5">
                   {editable(
-                    <Text
-                      variant="rowTitle"
-                      className="text-foreground"
-                      style={{ fontVariant: ['tabular-nums'] }}
-                    >
-                      {formatMoney(budgetMinor, currency, { whole: true })}
-                    </Text>,
+                    <View className="gap-0.5">
+                      <Text className="text-[13px] leading-[18px] text-muted">Monthly budget</Text>
+                      <Text
+                        className="text-[20px] leading-6 font-display-bold text-foreground"
+                        style={{ fontVariant: ['tabular-nums'] }}
+                      >
+                        {formatMoney(budgetMinor, currency, { whole: true })}
+                      </Text>
+                    </View>,
                     {
+                      className: 'min-h-11 flex-row items-center gap-1.5',
                       accessibilityLabel: `Monthly budget ${formatMoney(budgetMinor, currency, { whole: true })}. Edit`,
                     },
                   )}
                 </View>
-              </ListCard>
+                {perDayTile}
+              </View>
             ) : (
-              <View className="items-start gap-2.5 rounded-tile border-[1.5px] border-dashed border-border-strong px-[18px] py-[22px]">
-                <TintBubble
-                  icon={bubbleIcon}
-                  color={category.color}
-                />
-                <Text
-                  variant="cardTitle"
-                  className="text-foreground"
-                >
-                  {`No budget for ${category.name}`}
-                </Text>
-                <Text className="text-[14px] leading-5 text-ink-2">
-                  {[
-                    "Set one and this page shows what's left as you go.",
-                    bills[0]
-                      ? `${bills[0].name}, ${formatMoney(bills[0].amountMinor, currency)}, is due ${dayLabel(bills[0].dueDate, deviceCalendar.dayKey(now))}.`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                </Text>
-                <Press
-                  testID={tid('budget', 'category', 'set-budget')}
-                  accessibilityLabel={`Set a budget for ${category.name}`}
-                  onPress={open}
-                  radius={{ rest: 22, pressed: 16 }}
-                  pressedClassName="bg-hairline"
-                  className="h-11 flex-row items-center gap-1.5 bg-sand pl-3.5 pr-[18px]"
-                >
-                  <IconSymbol
-                    name="plus"
-                    size={20}
-                    color={tokens.foreground}
+              <View className="gap-2.5">
+                <View className="items-start gap-2.5 rounded-tile border-[1.5px] border-dashed border-border-strong px-[18px] py-[22px]">
+                  <TintBubble
+                    icon={bubbleIcon}
+                    color={category.color}
                   />
-                  <Text className="text-[15px] leading-5 font-display-semibold text-foreground">
-                    Set a budget
+                  <Text
+                    variant="cardTitle"
+                    className="text-foreground"
+                  >
+                    {`No budget for ${category.name}`}
                   </Text>
-                </Press>
-                <AskMoniButton
-                  testID={tid('budget', 'category', 'ask-moni')}
-                  label="Ask Moni"
-                  accessibilityLabel={`Ask Moni to suggest a budget for ${category.name}`}
-                  href={{ pathname: '/chat', params: { suggest: category.id } }}
-                />
+                  <Text className="text-[14px] leading-5 text-ink-2">
+                    {[
+                      "Set one and this page shows what's left as you go.",
+                      bills[0]
+                        ? `${bills[0].name}, ${formatMoney(bills[0].amountMinor, currency)}, is due ${dayLabel(bills[0].dueDate, deviceCalendar.dayKey(now))}.`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                  </Text>
+                  <Press
+                    testID={tid('budget', 'category', 'set-budget')}
+                    accessibilityLabel={`Set a budget for ${category.name}`}
+                    onPress={open}
+                    radius={{ rest: 22, pressed: 16 }}
+                    pressedClassName="bg-hairline"
+                    className="h-11 flex-row items-center gap-1.5 bg-sand pl-3.5 pr-[18px]"
+                  >
+                    <IconSymbol
+                      name="plus"
+                      size={20}
+                      color={tokens.foreground}
+                    />
+                    <Text className="text-[15px] leading-5 font-display-semibold text-foreground">
+                      Set a budget
+                    </Text>
+                  </Press>
+                  <AskMoniButton
+                    testID={tid('budget', 'category', 'ask-moni')}
+                    label="Ask Moni"
+                    accessibilityLabel={`Ask Moni to suggest a budget for ${category.name}`}
+                    href={{ pathname: '/chat', params: { suggest: category.id } }}
+                  />
+                </View>
+                <View className="flex-row">{perDayTile}</View>
               </View>
             )
           }
         </InPlaceField>
 
-        <View className="gap-2 rounded-card bg-card px-[18px] py-3.5">
-          <View className="flex-row items-center justify-between">
+        <View className="gap-2 rounded-card bg-card px-[18px] pb-3.5 pt-3">
+          <View className="h-[30px] flex-row items-center justify-between">
             <Text
               variant="caps"
               className="text-muted"
@@ -459,14 +485,8 @@ export default function CategoryBudgetScreen() {
             currency={currency}
             endsToday={isCurrent}
             what={`${category.name} spending so far in ${name}`}
+            color={category.color ?? undefined}
           />
-          <Text
-            testID={tid('budget', 'category', 'per-day')}
-            className="text-[13px] leading-[18px] text-ink-2"
-            style={{ fontVariant: ['tabular-nums'] }}
-          >
-            {`${formatMoney(perDayMinor, currency)} a day on average`}
-          </Text>
         </View>
 
         {bills.length ? (

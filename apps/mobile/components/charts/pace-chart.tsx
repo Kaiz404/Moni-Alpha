@@ -55,6 +55,8 @@ export type PaceChartProps = {
   endsToday?: boolean;
   /** Leads the screen-reader sentence: "Transport spending so far in October". */
   what?: string;
+  /** The line and its fill in a category's colour (a Budget category page); Ink over Sand otherwise. */
+  color?: string;
 };
 
 /**
@@ -71,6 +73,7 @@ export function PaceChart({
   safePerDay = null,
   endsToday = true,
   what,
+  color,
 }: PaceChartProps) {
   const geometryOf = useCallback(
     (width: number) =>
@@ -82,6 +85,7 @@ export function PaceChart({
       screen={screen}
       mode={mode}
       geometryOf={geometryOf}
+      color={color}
     />
   );
 }
@@ -90,10 +94,12 @@ function Plot({
   screen,
   mode,
   geometryOf,
+  color,
 }: {
   screen: Screen;
   mode: PaceChartMode;
   geometryOf: (width: number) => PaceGeometry;
+  color?: string;
 }) {
   const tokens = useThemeTokens();
   const reduceMotion = useReducedMotion();
@@ -168,6 +174,7 @@ function Plot({
               geometry={geometry}
               animate={animate}
               tokens={tokens}
+              color={color}
             />
           )}
         </Svg>
@@ -305,10 +312,12 @@ function LineMarks({
   geometry: g,
   animate: drawIn,
   tokens,
+  color,
 }: {
   geometry: PaceGeometry;
   animate: boolean;
   tokens: Tokens;
+  color?: string;
 }) {
   const right = g.width - 4;
   const lastPoint = g.line[g.line.length - 1];
@@ -356,8 +365,8 @@ function LineMarks({
       {fill ? (
         <Path
           d={fill}
-          fill={tokens.sand}
-          opacity={0.8}
+          fill={color ?? tokens.sand}
+          opacity={color ? 0.22 : 0.8}
         />
       ) : null}
       {g.evenPace ? (
@@ -372,7 +381,7 @@ function LineMarks({
         <DrawnLine
           points={g.line}
           animate={drawIn}
-          color={tokens.foreground}
+          color={color ?? tokens.foreground}
         />
       ) : null}
       {g.budgetY !== null ? (
