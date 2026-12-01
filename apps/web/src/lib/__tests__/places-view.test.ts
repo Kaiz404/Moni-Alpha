@@ -1,4 +1,4 @@
-import { placeDays, type Place } from '@repo/core';
+import { placeDays, type Place, type Point } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 import {
@@ -8,6 +8,7 @@ import {
   FIT,
   flingSpeed,
   heatSize,
+  miniMapPins,
   hotSpot,
   panView,
   pinchView,
@@ -247,5 +248,18 @@ describe('pinClear', () => {
   it('shows a capsule clear of every edge and control, a hidden control left out', () => {
     expect(pinClear({ x: 250, y: 210 }, pin, box, [row])).toBe(true);
     expect(pinClear({ x: 150, y: 150 }, pin, box, [{ left: 0, top: 0, right: 0, bottom: 0 }])).toBe(true);
+  });
+});
+
+describe('miniMapPins', () => {
+  it('merges Home pins whose capsules would touch, onto the largest member, and leaves the others apart', () => {
+    const places = [place('cafe', 'Cafe', 1500, 1), place('mart', 'Mart', 1300, 1), place('mall', 'Mall', 4500, 1)];
+    const spots: Record<string, Point> = { cafe: { x: 150, y: 60 }, mart: { x: 190, y: 70 }, mall: { x: 300, y: 100 } };
+    const at = (point: { latitude: number; longitude: number }) => spots[places.find((each) => each === point)!.id]!;
+    const pins = miniMapPins(places, at, (minor) => `RM${minor / 100}`);
+    expect(pins.map((pin) => [pin.lead.id, pin.members.map((member) => member.id), pin.totalMinor, pin.x, pin.y])).toEqual([
+      ['mall', ['mall'], 4500, 300, 100],
+      ['cafe', ['cafe', 'mart'], 2800, 150, 60],
+    ]);
   });
 });

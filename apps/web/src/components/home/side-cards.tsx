@@ -10,6 +10,7 @@ import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { useMapsUsable } from '@/components/places/map-ground';
 import { useTheme } from '@/components/use-theme';
 import { MAPS_KEY, staticCover, staticFrame, staticMapUrl } from '@/lib/google-maps';
+import { miniMapPins } from '@/lib/places-view';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 
 /** "Next 14 days": a timeline strip of what's due, then each bill and debt (W2-Home). */
@@ -98,7 +99,8 @@ export function NextDaysCard({ ledger }: { ledger: Ledger }) {
   );
 }
 
-/** Static Maps sizes step by 40 px, so a small resize asks for the same image again from the cache. */
+/** The Map unavailable label's band at the tile's foot, which the pins keep clear of. */
+const LABEL_ROOM = 44;
 
 /**
  * Where you spend: a Maps Static API image of this month's three biggest places with their pins drawn on
@@ -116,8 +118,18 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
   const usable = useMapsUsable();
   const dark = useTheme().resolved === 'dark';
   const { width, height, zoom } = staticCover(size.width, size.height);
-  const frame = width > 0 && height > 0 && places.length ? staticFrame(places.map((place) => ({ lat: place.latitude, lng: place.longitude })), width, height, 36 / zoom) : null;
+  const image = usable && Boolean(MAPS_KEY);
+  // With no image, the pins keep above the Map unavailable label; there is no picture for them to line up with.
+  const framed = height - (image ? 0 : LABEL_ROOM / zoom);
+  const frame = width > 0 && height > 0 && places.length ? staticFrame(places.map((place) => ({ lat: place.latitude, lng: place.longitude })), width, framed, 36 / zoom) : null;
   const offset = { x: (size.width - width * zoom) / 2, y: (size.height - height * zoom) / 2 };
+  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const pins = frame
+    ? miniMapPins(places, ({ latitude, longitude }) => {
+        const at = frame.at({ lat: latitude, lng: longitude });
+        return { x: at.x * zoom + offset.x, y: at.y * zoom + offset.y };
+      }, whole)
+    : [];
   return (
     <section aria-label="Where you spend" className="card places-card" data-card="map">
       <div className="section-head">
@@ -144,9 +156,9 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
           ref={ref}
           href="/home/places"
           className="mini-map press"
-          aria-label={`Open map: ${places.map((place) => `${place.name}, ${formatMoney(place.totalMinor, currency, { whole: true })}`).join('; ')}`}
+          aria-label={`Open map: ${places.map((place) => `${place.name}, ${whole(place.totalMinor)}`).join('; ')}`}
         >
-          {usable && frame && MAPS_KEY ? (
+          {image && frame && MAPS_KEY ? (
             // eslint-disable-next-line @next/next/no-img-element -- a Google image, sized by the request itself
             <img
               className="mini-map-image"
@@ -159,17 +171,16 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
           ) : (
             <span className="map-unavailable">Map unavailable</span>
           )}
-          {frame &&
-            places.map((place) => {
-              const category = place.categories[0]?.categoryId ? projection.categoriesById[place.categories[0].categoryId] : undefined;
-              const at = frame.at({ lat: place.latitude, lng: place.longitude });
-              return (
-                <span key={place.id} className="map-pin" style={{ left: at.x * zoom + offset.x, top: at.y * zoom + offset.y }} title={place.name}>
-                  <Bubble icon={category?.icon} color={category?.color ?? null} size={26} glyph={15} />
-                  <span className="num">{formatMoney(place.totalMinor, currency, { whole: true })}</span>
-                </span>
-              );
-            })}
+          {pins.map((pin) => {
+            const category = pin.categories[0]?.categoryId ? projection.categoriesById[pin.categories[0].categoryId] : undefined;
+            return (
+              <span key={pin.lead.id} className="map-pin" style={{ left: pin.x, top: pin.y }} title={pin.members.map((member) => member.name).join(' and ')}>
+                <Bubble icon={category?.icon} color={category?.color ?? null} size={26} glyph={15} />
+                <span className="num">{whole(pin.totalMinor)}</span>
+                {pin.members.length > 1 && <span className="num pin-count">{pin.members.length}</span>}
+              </span>
+            );
+          })}
         </Link>
       )}
     </section>

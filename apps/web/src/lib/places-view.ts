@@ -1,5 +1,5 @@
 import { addMinor, type MinorAmount } from '@repo/types';
-import { monthOf, monthShort, placesTotal, sharePercent, shortDate, type Box, type Insets, type Place, type PlaceDay, type PlaceDayTotal, type PlaceRangeKey, type Point } from '@repo/core';
+import { clusterPins, monthOf, monthShort, placesTotal, sharePercent, shortDate, type Box, type Insets, type LatLng, type Place, type PlaceDay, type PlaceDayTotal, type PinCluster, type PlaceRangeKey, type Point } from '@repo/core';
 
 /** Where you spend's state in the URL, so a reload or the 700 crossing keeps it. */
 export type PlacesQuery = {
@@ -206,6 +206,20 @@ export function flingSpeed(speed: Point, ms: number): Point {
 /** W2-Places' capsule: the bubble and padding, 18 more for each stacked bubble, about 9 a glyph, and the count badge. */
 export function pinWidth(label: string, members: number, discs = 1): number {
   return 52 + (discs - 1) * 18 + label.length * 9 + (members > 1 ? 30 : 0);
+}
+
+/** Home's 34-tall mini map capsules with a little air: closer than this up and down, they merge. */
+const MINI_PIN_ROW = 38;
+
+/**
+ * Where you spend's pins on Home, merged where their capsules would touch at the card's size, each at its
+ * largest member's spot. `at` maps a place to card px and `label` writes a total as the pin shows it.
+ */
+export function miniMapPins(places: readonly Place[], at: (point: LatLng) => Point, label: (totalMinor: MinorAmount) => string): (PinCluster & Point)[] {
+  return clusterPins(places, at, (total, members) => pinWidth(label(total), members), MINI_PIN_ROW).map((cluster) => ({
+    ...cluster,
+    ...at(cluster.lead),
+  }));
 }
 
 /** A heat blob's width: 56 at nothing, 206 for the biggest place, by the square root of its share. */
