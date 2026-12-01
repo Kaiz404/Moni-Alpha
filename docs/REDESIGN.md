@@ -48,14 +48,15 @@ The owner locked these from 30 Nov to 1 Dec 2026 in #157 and #159. The boards ar
 
 | Area | Boards | Defines | Build issue |
 | --- | --- | --- | --- |
-| Home | `SX7-20` (first screen), `SX7-21` (full scroll); `SX7-01a` is the decision record | The Mint field, the rings hero, the Today dropdown, wallet cards on the green, then the Cream sheet | #171 |
-| Spent by category | `SX7-31` (the pick), `SX7-40` to `SX7-56` (data sizes, periods, the menu, dark) | Home's lower chart: stacked bars, tap a bar, its breakdown | #172 |
+| Home | `SX7-20` (first screen), `SX7-21` (full scroll); `SX7-01a` is the decision record | The Mint field, the rings hero, the Today dropdown, wallet cards on the green, then the Cream sheet | #171, built 2 Dec 2026 |
+| Spent by category | `SX7-31` (the pick), `SX7-40` to `SX7-56` (data sizes, periods, the menu, dark) | Home's lower chart: stacked bars, tap a bar, its breakdown | #172, built 2 Dec 2026 |
 | Activity | none (`SX7-13` and `SX7-14` drew a pace chart that was dropped) | `V2A-Activity` without its chart | #173 |
 | Budget calendar | `SX7-111` | The category-fill month grid and the picked day | #174 |
 | Category colours | `SX7-21` (Recent, map pins) | Category icons in their own colours everywhere | #175 |
 
 - **Home field.** A Mint field fills the top of Home behind the header, the hero and the wallet cards. Its bottom edge is flat: a straight line whose two corners curve down into the sides, so the Cream sheet below starts as a rounded top. The field is a quiet gradient within one hue with a tone-on-tone grain, kept subtle (surface round 6's rules: a few % lightness, texture at about half of round 5, no glows). In dark mode the field stays green over near-black. This replaces "Home has no background treatment for now" under Wallet cards on Home.
 - **Header.** The avatar and greeting sit on the field. A **Today** dropdown sits top right with the periods Today, 7 days, This month, 90 days, 1 year and All time; it sets the hero only.
+- **Periods.** One period covers the same days on the hero and on Spent by category (`periodDays` in `@repo/core`): 90 days is the 13 calendar weeks to this one, 1 year the 12 calendar months to this one, This month the 1st to today, and All time starts at the first spend. Spending with no category is its own slice, "No category" with the neutral bubble.
 - **Rings hero.** Concentric category rings for the period: at most four, the top three categories plus Other, the biggest outermost, each arc's length its share of the period's spending. To the right: Spent, the amount, and a legend sorted high to low (category bubble, name, amount). No "left for today" (it reads as a daily limit), no "Close your day" button, no "5 transactions" line. Budgets stay monthly and per category.
 - **Wallet cards on the green.** The 21 Nov strip, unchanged: solid bright stored colours, Net worth above it, all on the field. A wallet colour that echoes a category colour is accepted (owner, 1 Dec 2026); there is no separate wallet palette.
 - **The sheet.** Cream, in this order: ask box, Review card, Recent (category icons in their own colours), Spent by category, Where you spend (pins in category colours), bills, check-in.

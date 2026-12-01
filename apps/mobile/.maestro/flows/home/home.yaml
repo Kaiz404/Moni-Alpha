@@ -12,35 +12,30 @@ tags:
     id: home.ask-box
 - assertVisible:
     id: home.net-worth.amount
-# At rest a chart shows only its marks; the callout shows only under a finger (Jest covers the scrub).
-- assertNotVisible:
-    id: home.chart.callout
 - assertVisible:
-    id: home.chart.pace
-- assertVisible:
-    id: home.chart.plot
-- assertVisible:
-    id: home.ask-box
+    id: home.period
+- assertVisible: Spent
 - takeScreenshot: h1-l1-home
 - scrollUntilVisible:
     element:
       text: Recent
 - takeScreenshot: h1-l1-home-recent
 
-# Toggle Daily and back.
+# The Today dropdown sets the hero's period.
 - scrollUntilVisible:
     element:
-      id: home.chart.daily
+      id: home.period
     direction: UP
 - tapOn:
-    id: home.chart.daily
-- assertVisible:
-    id: home.chart.even-pace
-- takeScreenshot: h1-l4-daily
+    id: home.period
 - tapOn:
-    id: home.chart.pace
-- assertNotVisible:
-    id: home.chart.even-pace
+    id: home.period.7d
+- assertVisible: 7 days
+- takeScreenshot: h1-l4-hero-7-days
+- tapOn:
+    id: home.period
+- tapOn:
+    id: home.period.today
 
 # Net worth opens Wallets.
 - tapOn:

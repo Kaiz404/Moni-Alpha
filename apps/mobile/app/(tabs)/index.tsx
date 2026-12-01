@@ -16,7 +16,11 @@ import {
   SetupTiles,
   type SetupStep,
 } from '@/components/home/setup-tiles';
-import { SpentCard } from '@/components/home/spent-card';
+import { CategorySpendCard } from '@/components/home/category-spend-card';
+import { categoryLook } from '@/components/home/category-look';
+import { MintField } from '@/components/home/mint-field';
+import { PeriodMenu } from '@/components/home/period-menu';
+import { SpentHero } from '@/components/home/spent-hero';
 import { WalletStrip } from '@/components/home/wallet-strip';
 import {
   useBudgetData,
@@ -26,7 +30,8 @@ import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
-import { Page, PageScroll } from '@/components/ui/page';
+import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { SKELETON_DELAY_MS } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
 import { userPhotoUrl } from '@repo/core';
@@ -39,7 +44,17 @@ import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import type { RowLookups } from '@repo/core';
-import { compactWalletNames, walletGroups } from '@repo/core';
+import {
+  amountsBetween,
+  categoryLedger,
+  compactWalletNames,
+  foldSlices,
+  HERO_PERIODS,
+  periodDays,
+  totalOf,
+  walletGroups,
+  type HeroPeriod,
+} from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 function timeAwareGreeting(now: Date): string {
@@ -55,6 +70,20 @@ function headerDate(date: Date): string {
     new Intl.DateTimeFormat('en-GB', options).format(date);
   return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
 }
+
+/** How the hero's accessibility label names each period: "RM46.70 spent today". */
+const HERO_SAID: Record<HeroPeriod, string> = {
+  today: 'today',
+  '7d': 'in the last 7 days',
+  month: 'this month',
+  '90d': 'in the last 13 weeks',
+  '1y': 'in the last 12 months',
+  all: 'in all',
+};
+
+/** The Mint field's flat edge sits 22 under the wallet strip; the sheet's first card 18 under it. */
+const EDGE_UNDER_STRIP = 22;
+const SHEET_UNDER_EDGE = 18;
 
 function firstName(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -100,6 +129,35 @@ export default function HomeScreen() {
     () => !syncState(wallets$).isLoaded.get(),
   );
   const [refreshing, setRefreshing] = useState(false);
+  const tokens = useThemeTokens();
+  const contentTop = usePageContentTop();
+  const [fieldBottom, setFieldBottom] = useState(0);
+  const [heroPeriod, setHeroPeriod] = useState<HeroPeriod>('today');
+  const categoryIds = useMemo(() => Object.keys(overview.categoriesById), [overview.categoriesById]);
+  const ledger = useMemo(
+    () =>
+      categoryLedger({
+        now: budgetData.now,
+        transactions: budgetData.transactions,
+        currency,
+        calendar: deviceCalendar,
+        categoryIds,
+      }),
+    [budgetData.now, budgetData.transactions, currency, categoryIds],
+  );
+  const hero = useMemo(() => {
+    const { start, end } = periodDays(ledger, heroPeriod);
+    const amounts = amountsBetween(ledger, start, end);
+    return {
+      totalMinor: totalOf(amounts),
+      parts: foldSlices(amounts, 4).map((slice) => ({
+        ...categoryLook(slice, overview.categoriesById, tokens),
+        amountMinor: slice.amountMinor,
+      })),
+    };
+  }, [ledger, heroPeriod, overview.categoriesById, tokens]);
+  // The field's flat edge, in the scroll's coordinates: the content starts 12 under the header row.
+  const edge = contentTop - 12 + fieldBottom + EDGE_UNDER_STRIP;
 
   const name =
     firstName(user?.user_metadata?.display_name) ??
@@ -145,7 +203,7 @@ export default function HomeScreen() {
     {
       key: 'budget',
       title: `Set ${monthLong(now)}'s budget`,
-      body: 'This draws your spending chart',
+      body: 'See what is left as you spend',
       done: month.budgetMinor !== null,
       onPress: () => router.push('/budget/edit'),
     },
@@ -183,6 +241,16 @@ export default function HomeScreen() {
           : `${timeAwareGreeting(now)}${name ? `, ${name}` : ''}`
       }
       onAvatarPress={() => router.push('/profile')}
+      trailing={
+        <PeriodMenu
+          name="period"
+          tone="field"
+          options={HERO_PERIODS}
+          value={heroPeriod}
+          onChange={setHeroPeriod}
+        />
+      }
+      backdrop={<MintField edge={fieldBottom ? edge : contentTop + 440} />}
     >
       {firstSync && firstRun ? (
         <PageScroll scrollEnabled={false}>
@@ -202,31 +270,42 @@ export default function HomeScreen() {
           }
           showsVerticalScrollIndicator={false}
         >
-          <SyncBanner screen="home" />
-          <NetWorth
-            amountMinor={netWorthMinor}
-            currency={currency}
-            firstRun={firstRun}
-            onPress={() => router.push('/wallets')}
-          />
-          {groups.length > 0 ? (
-            <WalletStrip
-              groups={groups}
-              balances={overview.balancesByWallet}
-              onOpen={(id) =>
-                router.push({ pathname: '/wallet/[id]', params: { id } })
-              }
-              onAdd={() => router.push('/wallet/new')}
-              onReorder={reorderWallets}
+          <View
+            className="mt-1"
+            onLayout={(event) => {
+              const { y, height } = event.nativeEvent.layout;
+              setFieldBottom(y + height);
+            }}
+          >
+            <SpentHero
+              parts={hero.parts}
+              totalMinor={hero.totalMinor}
+              currency={currency}
+              period={HERO_SAID[heroPeriod]}
             />
-          ) : null}
+            <View className="mt-6 gap-2.5">
+              <NetWorth
+                amountMinor={netWorthMinor}
+                currency={currency}
+                firstRun={firstRun}
+                onPress={() => router.push('/wallets')}
+              />
+              {groups.length > 0 ? (
+                <WalletStrip
+                  groups={groups}
+                  balances={overview.balancesByWallet}
+                  onOpen={(id) =>
+                    router.push({ pathname: '/wallet/[id]', params: { id } })
+                  }
+                  onAdd={() => router.push('/wallet/new')}
+                  onReorder={reorderWallets}
+                />
+              ) : null}
+            </View>
+          </View>
+          <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
+          <SyncBanner screen="home" />
           {showSetup ? <SetupTiles steps={steps} /> : null}
-          <SpentCard
-            month={month}
-            currency={currency}
-            transactions={budgetData.transactions}
-            now={budgetData.now}
-          />
           <AskBox
             onPress={() =>
               router.push({
@@ -253,6 +332,11 @@ export default function HomeScreen() {
             onOpen={openTransaction}
             onSeeAll={() => router.navigate('/activity')}
             onAdd={() => void openCaptureChooser()}
+          />
+          <CategorySpendCard
+            ledger={ledger}
+            categoriesById={overview.categoriesById}
+            currency={currency}
           />
           {overview.transactions.length > 0 ? (
             <MapTeaser

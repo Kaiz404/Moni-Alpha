@@ -68,9 +68,15 @@ jest.mock('@shopify/react-native-skia', () => {
     __esModule: true,
     Canvas: host('SkiaCanvas'),
     Circle: host('SkiaCircle'),
+    ColorMatrix: host('SkiaColorMatrix'),
     DashPathEffect: host('SkiaDashPathEffect'),
+    FractalNoise: host('SkiaFractalNoise'),
+    Group: host('SkiaGroup'),
     Line: host('SkiaLine'),
+    LinearGradient: host('SkiaLinearGradient'),
     Path: host('SkiaPath'),
+    Rect: host('SkiaRect'),
     RoundedRect: host('SkiaRoundedRect'),
+    vec: (x, y) => ({ x, y }),
   };
 });

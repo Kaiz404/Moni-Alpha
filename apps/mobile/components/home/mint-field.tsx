@@ -1,0 +1,94 @@
+import {
+  Canvas,
+  ColorMatrix,
+  FractalNoise,
+  Group,
+  LinearGradient,
+  Path,
+  Rect,
+  vec,
+} from '@shopify/react-native-skia';
+import { useWindowDimensions } from 'react-native';
+
+import { useThemeTokens } from '@/hooks/use-theme-tokens';
+
+/** How far the field's corners curve down into the sides below its flat edge. */
+export const FIELD_CORNER = 34;
+
+/** The flat edge at `edge` whose corners curve down into the sides (tokens.md § Home field and hero). */
+function fieldPath(width: number, edge: number) {
+  const c = FIELD_CORNER;
+  return `M0,0 L0,${edge + c} Q0,${edge} ${c},${edge} L${width - c},${edge} Q${width},${edge} ${width},${edge + c} L${width},0 Z`;
+}
+
+/** Noise's red or green channel as alpha: 3.2 × noise − 1.45, in `hex`. */
+function grainMatrix(hex: string, channel: 'red' | 'green') {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+  const alpha = channel === 'red' ? [3.2, 0, 0, 0, -1.45] : [0, 3.2, 0, 0, -1.45];
+  return [0, 0, 0, 0, r!, 0, 0, 0, 0, g!, 0, 0, 0, 0, b!, ...alpha];
+}
+
+/**
+ * Home's Mint field: a one-hue gradient with a still tone-on-tone grain, from the top of the scroll
+ * to a flat edge at `edge`. It scrolls with the content behind the header, hero and wallet strip.
+ */
+export function MintField({ edge }: { edge: number }) {
+  const tokens = useThemeTokens();
+  const { width } = useWindowDimensions();
+  const height = edge + FIELD_CORNER;
+  const path = fieldPath(width, edge);
+  return (
+    <Canvas
+      pointerEvents="none"
+      style={{ position: 'absolute', left: 0, top: 0, width, height }}
+    >
+      <Path path={path}>
+        <LinearGradient
+          start={vec(0, 0)}
+          end={vec(0, edge + 40)}
+          colors={[tokens.fieldTop, tokens.fieldBottom]}
+        />
+      </Path>
+      <Group
+        clip={path}
+        opacity={0.5}
+      >
+        <Rect
+          x={0}
+          y={0}
+          width={width}
+          height={height}
+          opacity={0.34}
+        >
+          <FractalNoise
+            freqX={0.9}
+            freqY={0.9}
+            octaves={2}
+            seed={3}
+            tileWidth={width}
+            tileHeight={height}
+          />
+          <ColorMatrix matrix={grainMatrix(tokens.fieldGrainLight, 'red')} />
+        </Rect>
+        <Rect
+          x={0}
+          y={0}
+          width={width}
+          height={height}
+          opacity={0.34}
+        >
+          <FractalNoise
+            freqX={0.75}
+            freqY={0.75}
+            octaves={2}
+            seed={9}
+            tileWidth={width}
+            tileHeight={height}
+          />
+          <ColorMatrix matrix={grainMatrix(tokens.fieldGrainDark, 'green')} />
+        </Rect>
+      </Group>
+    </Canvas>
+  );
+}

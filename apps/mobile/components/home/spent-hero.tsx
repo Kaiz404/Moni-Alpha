@@ -1,0 +1,184 @@
+import { useEffect } from 'react';
+import { View } from 'react-native';
+import Animated, {
+  useAnimatedProps,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
+import Svg, { Circle, G } from 'react-native-svg';
+
+import { TintBubble } from '@/components/ui/transaction-row';
+import { Text } from '@/components/ui/text';
+import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { withAlpha } from '@/lib/theme/glyph-on';
+import { formatMoney, currencySymbol } from '@repo/core';
+import { springs } from '@repo/design';
+
+import type { CategoryLook } from './category-look';
+
+const BOX = 148;
+const STROKE = 11;
+const STEP = 15;
+const RINGS = 4;
+/** A full share would close the round caps over each other. */
+const MOST = 0.9999;
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+
+// The hero sweeps in once a session; later shows and period changes spring from where they were.
+let sweptThisSession = false;
+
+export type HeroPart = CategoryLook & { amountMinor: number };
+
+function RingArc({ radius, share, color, delay }: { radius: number; share: number; color: string; delay: number }) {
+  const reduceMotion = useReducedMotion();
+  const length = 2 * Math.PI * radius;
+  const shown = useSharedValue(sweptThisSession || reduceMotion ? share : 0);
+  useEffect(() => {
+    if (reduceMotion) shown.set(share);
+    else shown.set(withDelay(sweptThisSession ? 0 : delay, withSpring(share, springs.value)));
+  }, [share, delay, reduceMotion, shown]);
+  const props = useAnimatedProps(() => ({
+    strokeDashoffset: length * (1 - Math.min(Math.max(shown.get(), 0), MOST)),
+    strokeOpacity: shown.get() > 0.001 ? 1 : 0,
+  }));
+  return (
+    <AnimatedCircle
+      cx={BOX / 2}
+      cy={BOX / 2}
+      r={radius}
+      fill="none"
+      stroke={color}
+      strokeWidth={STROKE}
+      strokeLinecap="round"
+      strokeDasharray={`${length} ${length}`}
+      transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
+      animatedProps={props}
+    />
+  );
+}
+
+/** "RM46.70": the symbol and the cents at 36% of the amount, raised by a tenth of it. */
+function BigAmount({ amountMinor, currency }: { amountMinor: number; currency: string }) {
+  const big = amountMinor >= 100000 ? 38 : 46;
+  const small = Math.round(big * 0.36);
+  const raised = Math.round(big * 0.1);
+  const [whole, cents] = formatMoney(amountMinor, currency).replace(currencySymbol(currency), '').split('.');
+  return (
+    <View
+      className="flex-row items-start"
+      accessible={false}
+    >
+      <Text
+        className="font-display-bold text-on-field"
+        style={{ fontSize: small, lineHeight: small, marginTop: raised, marginRight: Math.round(big * 0.05), letterSpacing: -0.01 * small }}
+      >
+        {currencySymbol(currency)}
+      </Text>
+      <Text
+        className="font-display-bold text-on-field"
+        style={{ fontSize: big, lineHeight: Math.round(big * 0.92), letterSpacing: -0.035 * big, fontVariant: ['tabular-nums'] }}
+      >
+        {amountMinor ? whole : '0'}
+      </Text>
+      {amountMinor ? (
+        <Text
+          className="font-display-bold text-on-field"
+          style={{ fontSize: small, lineHeight: small, marginTop: raised, letterSpacing: -0.01 * small }}
+        >
+          .{cents}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Home's hero on the Mint field: concentric rings for the period's top three categories and Other,
+ * biggest outermost, each arc its share; then Spent, the amount and the legend high to low.
+ */
+export function SpentHero({ parts, totalMinor, currency, period }: { parts: readonly HeroPart[]; totalMinor: number; currency: string; period: string }) {
+  const tokens = useThemeTokens();
+  useEffect(() => {
+    if (parts.length) sweptThisSession = true;
+  }, [parts.length]);
+  const track = withAlpha(tokens.onField, 0.11);
+  const said = parts.length
+    ? `${formatMoney(totalMinor, currency)} spent ${period}: ${parts.map((part) => `${part.name} ${formatMoney(part.amountMinor, currency)}`).join(', ')}`
+    : `Nothing spent ${period}`;
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={said}
+      className="min-h-[196px] flex-row items-center gap-[18px]"
+    >
+      <Svg
+        width={BOX}
+        height={BOX}
+      >
+        {Array.from({ length: RINGS }, (_, ring) => {
+          const radius = BOX / 2 - STROKE / 2 - 1 - ring * STEP;
+          const part = parts[ring];
+          return (
+            <G key={ring}>
+              <Circle
+                cx={BOX / 2}
+                cy={BOX / 2}
+                r={radius}
+                fill="none"
+                stroke={track}
+                strokeWidth={STROKE}
+              />
+              {part ? (
+                <RingArc
+                  radius={radius}
+                  share={totalMinor > 0 ? part.amountMinor / totalMinor : 0}
+                  color={part.mark}
+                  delay={200 + ring * 120}
+                />
+              ) : null}
+            </G>
+          );
+        })}
+      </Svg>
+      <View className="min-w-0 flex-1">
+        <View className="gap-1">
+          <Text className="font-display-semibold text-[14px] leading-[18px] text-on-field-2">Spent</Text>
+          <BigAmount
+            amountMinor={totalMinor}
+            currency={currency}
+          />
+        </View>
+        <View className="mt-3 gap-0.5">
+          {parts.map((part) => (
+            <View
+              key={part.key}
+              className="h-7 flex-row items-center gap-2"
+            >
+              <TintBubble
+                icon={part.icon}
+                color={part.color}
+                size={22}
+              />
+              <Text
+                numberOfLines={1}
+                className="min-w-0 flex-1 font-display-semibold text-[13px] leading-[18px] text-on-field-2"
+              >
+                {part.name}
+              </Text>
+              <Text
+                className="font-display-bold text-[15px] leading-[20px] text-on-field"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {formatMoney(part.amountMinor, currency)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}

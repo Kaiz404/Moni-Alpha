@@ -1,9 +1,8 @@
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
-import { spendTarget } from '@/components/charts/spend-geometry';
 import { frameFor, linePath } from '@/components/charts/zoom';
 import { netWorthTarget } from '@/components/wallets/net-worth-geometry';
-import { balanceIndex, spendIndex, type FinanceTransaction } from '@repo/core';
+import { balanceIndex, categoryBuckets, categoryLedger, type FinanceTransaction } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 const now = new Date(2026, 10, 12, 12);
@@ -53,31 +52,23 @@ describe('chart build timing (logged, not asserted)', () => {
       balanceMinor: 500000,
       createdAt: new Date(2023, 0, 1).toISOString(),
     }));
-    const spend = () => spendIndex({ now, transactions, currency, calendar: deviceCalendar });
+    const spend = () => categoryLedger({ now, transactions, currency, calendar: deviceCalendar, categoryIds: [] });
     const balance = () => balanceIndex({ now, wallets, transactions, calendar: deviceCalendar });
-    const index = spend();
+    const ledger = spend();
     const balances = balance();
     const frame = frameFor(314, 44, 142);
-    const month = { name: 'November', daysInMonth: 30, budget: 180000, safePerDay: null };
-    const all = spendTarget({ index, now, range: 'all', mode: 'pace', month, currency });
     const names = Object.fromEntries(WALLETS.map((id) => [id, id]));
     const worth = netWorthTarget({ index: balances, now, range: 'all', view: 'by-wallet', names, currency });
     const result = {
-      spendIndexMs: time(20, spend),
+      categoryLedgerMs: time(20, spend),
       balanceIndexMs: time(20, balance),
-      spendAllTargetMs: time(20, () =>
-        spendTarget({ index, now, range: 'all', mode: 'pace', month, currency }),
-      ),
-      spendAllPathMs: time(500, () =>
-        linePath(index.cumulative, all.from, all.to, 0, all.high, all.shift, frame, 1),
-      ),
+      categoryAllBucketsMs: time(20, () => categoryBuckets(ledger, 'all')),
       netWorthAllTargetMs: time(20, () =>
         netWorthTarget({ index: balances, now, range: 'all', view: 'by-wallet', names, currency }),
       ),
       netWorthAllPathMs: time(500, () =>
         linePath(balances.total, worth.from, worth.to, worth.low, worth.high, 0, frame, 1),
       ),
-      pathPoints: linePath(index.cumulative, all.from, all.to, 0, all.high, all.shift, frame, 1).d.split(' ').length,
       days: balances.days,
     };
     console.log(JSON.stringify(result));

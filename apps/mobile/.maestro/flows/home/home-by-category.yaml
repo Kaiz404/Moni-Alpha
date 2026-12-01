@@ -1,0 +1,31 @@
+# H1 Spent by category: the card opens with nothing picked; a tap on a bar narrows the breakdown to
+# it, the x goes back, and a new period resets the pick. What each bar holds lives in Jest
+# (components/home/__tests__/category-spend-card.test.tsx).
+# Run: scripts/device/run-flows.sh .maestro/flows/home/home-by-category.yaml
+appId: com.anonymous.moni.e2e
+name: H1 Spent by category
+tags:
+  - h1
+  - seed-full
+---
+- runFlow: ../../subflows/launch.yaml
+- scrollUntilVisible:
+    element:
+      id: home.by-category.bar.6
+- assertVisible: Last 7 days
+- takeScreenshot: h1-l5-by-category
+- tapOn:
+    id: home.by-category.bar.6
+- assertVisible:
+    id: home.by-category.clear
+- takeScreenshot: h1-l5-by-category-picked
+- tapOn:
+    id: home.by-category.clear
+- assertNotVisible:
+    id: home.by-category.clear
+- tapOn:
+    id: home.by-category
+- tapOn:
+    id: home.by-category.1y
+- assertVisible: Last 12 months
+- takeScreenshot: h1-l5-by-category-1-year
