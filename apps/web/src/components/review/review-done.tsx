@@ -137,7 +137,7 @@ export function CaughtUp({ ledger, now }: { ledger: Ledger; now: Date }) {
     <>
       {cleared ? (
         <div className="caught-up rise">
-          <Cat mood="celebrate" size={120} id="review-done" />
+          <Cat mood="celebrate" size={120} id="review-done" alive hop />
           <div className="caught-up-words">
             <h3 className="caught-up-title">All caught up</h3>
             <p className="num">{caughtUpLine(ledger.reviewed, today, (at) => calendar.dayKey(at), currency)}</p>
