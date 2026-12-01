@@ -3,37 +3,36 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { CalendarHeat } from '@/components/budget/calendar-heat';
-import { MerchantList } from '@/components/budget/merchant-list';
+import { CalendarGrid } from '@/components/budget/calendar-grid';
 import { openSpending } from '@/components/budget/open-spending';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListCard } from '@/components/ui/list-card';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
-import { TransactionRow } from '@/components/ui/transaction-row';
+import { TintBubble, TransactionRow } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { tid } from '@/lib/test-ids';
+import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import {
-  calendarHeat,
-  type MoneyMonth,
-  monthSpend,
-  topMerchants,
-  merchantName,
+  budgetCalendar,
+  calendarDayLine,
+  calendarPace,
+  dayKeyOf,
+  type CalendarTile,
   type FinanceCategory,
   type FinanceTransaction,
-  addDays,
-  dayOfMonth,
-  firstDayOf,
   formatMoney,
+  merchantName,
   monthName,
+  type MoneyMonth,
   monthShort,
+  monthSpend,
+  transactionRow,
   weekdayShort,
 } from '@repo/core';
-import { tid } from '@/lib/test-ids';
-import { transactionRow } from '@repo/core';
 
-import { deviceCalendar } from '@/lib/dates/device-calendar';
-
-/** The day panel shows this many rows, then links to the rest in Activity. */
+/** The picked day shows this many payments, then links to the rest. */
 const DAY_ROWS = 3;
 
 type CalendarViewProps = {
@@ -43,10 +42,11 @@ type CalendarViewProps = {
   walletNames: Record<string, string>;
   bills: readonly UpcomingBill[];
   aliases: readonly Pick<MerchantAlias, 'rawKey' | 'displayName'>[];
-  now: Date;
 };
 
-/** The Calendar side of the Budget tab: heat by day, the picked day's rows, top merchants. */
+type MonthTile = Exclude<CalendarTile, { kind: 'outside' }>;
+
+/** The Calendar side of the Budget tab: the category-fill grid and the picked day's payments. */
 export function CalendarView({
   month,
   transactions,
@@ -54,17 +54,14 @@ export function CalendarView({
   walletNames,
   bills,
   aliases,
-  now,
 }: CalendarViewProps) {
   const tokens = useThemeTokens();
-  const { currency, evenPaceMinor } = month;
-  const today = month.isCurrent ? now.getDate() : null;
-  const [picked, setPicked] = useState<{
-    month: string;
-    day: number;
-  } | null>(null);
-  const selected =
-    picked?.month === month.month ? picked.day : month.throughDay;
+  const { currency } = month;
+  const today = month.isCurrent ? month.throughDay : null;
+  const [picked, setPicked] = useState<{ month: string; date: number } | null>(null);
+  const selected = picked?.month === month.month ? picked.date : month.throughDay;
+  const [year, monthNumber] = month.month.split('-').map(Number) as [number, number];
+
   const spend = useMemo(
     () =>
       monthSpend(transactions, month.month, currency, deviceCalendar).map((transaction) =>
@@ -74,207 +71,150 @@ export function CalendarView({
       ),
     [transactions, aliases, month.month, currency],
   );
-  const billByDay = useMemo(() => {
-    const byDay: Record<number, UpcomingBill> = {};
-    for (const bill of month.isCurrent ? bills : []) {
-      if (
-        bill.status !== 'due' ||
-        !bill.dueDate.startsWith(month.month)
-      )
-        continue;
-      byDay[Number(bill.dueDate.slice(8))] ??= bill;
-    }
-    return byDay;
-  }, [bills, month.isCurrent, month.month]);
-  const days = useMemo(
+  const pace = useMemo(
     () =>
-      calendarHeat(
-        month.daily.map((spentMinor, index) => ({
-          day: index + 1,
-          spentMinor:
-            index + 1 <= month.throughDay ? spentMinor : null,
-          billDue: Boolean(billByDay[index + 1]),
-        })),
-        evenPaceMinor,
-      ),
-    [month.daily, month.throughDay, billByDay, evenPaceMinor],
+      calendarPace({
+        evenPaceMinor: month.evenPaceMinor,
+        transactions,
+        currency,
+        through: dayKeyOf(year, monthNumber, month.throughDay),
+        calendar: deviceCalendar,
+      }),
+    [month.evenPaceMinor, transactions, currency, year, monthNumber, month.throughDay],
   );
-  const short = monthShort(month.month);
-  const weekday = weekdayShort(addDays(firstDayOf(month.month), selected - 1));
-  const title = `${selected === today ? 'Today, ' : ''}${weekday} ${selected} ${short}`;
-  const rows = spend.filter(
-    (transaction) =>
-      dayOfMonth(deviceCalendar.dayKey(transaction.transactionDate)) === selected,
+  const tiles = useMemo(
+    () =>
+      budgetCalendar({
+        month: month.month,
+        throughDay: month.throughDay,
+        spend,
+        categoriesById,
+        paceMinor: pace,
+        bills: month.isCurrent ? bills.filter((bill) => bill.currency === currency) : [],
+        calendar: deviceCalendar,
+      }),
+    [month.month, month.throughDay, month.isCurrent, spend, categoriesById, pace, bills, currency],
   );
-  const daySpent = Number(month.daily[selected - 1] ?? 0);
-  const whole = (value: number) =>
-    formatMoney(value, currency, { whole: true });
-  const bill = billByDay[selected];
-  const paceNote =
-    evenPaceMinor === null
-      ? null
-      : daySpent <= evenPaceMinor
-        ? `${formatMoney(evenPaceMinor - daySpent, currency)} under even pace`
-        : `${formatMoney(daySpent - evenPaceMinor, currency)} over even pace`;
-  const { merchants } = useMemo(
-    () => topMerchants(spend, 4),
-    [spend],
-  );
+
+  const tile = tiles.find(
+    (item): item is MonthTile => item.kind !== 'outside' && item.date === selected,
+  )!;
+  const rows = spend
+    .filter((transaction) => deviceCalendar.dayKey(transaction.transactionDate) === tile.day)
+    .sort((a, b) => Number(b.amountMinor) - Number(a.amountMinor));
+  const due = tile.kind === 'ahead' ? tile.bill : null;
+  const title = `${weekdayShort(tile.day)} ${tile.date} ${monthShort(month.month)}`;
+  const total = due ? due.bill.amountMinor : tile.kind === 'counted' ? tile.spentMinor : 0;
   const lookup = { categoriesById, walletNames };
-  const lastCategory = (name: string) => {
-    const transaction = spend.find(
-      (item) => (item.merchant ?? item.description) === name,
-    );
-    const category = transaction?.categoryId
-      ? categoriesById[transaction.categoryId]
-      : undefined;
-    return {
-      icon: category?.icon ?? null,
-      color: category?.color ?? null,
-    };
-  };
+  const dueWallet = due?.bill.walletId ? walletNames[due.bill.walletId] : undefined;
 
   return (
-    <View className="gap-3">
-      {evenPaceMinor !== null && month.paceDays !== null && month.spentMinor > 0 ? (
-        <Text
-          variant="meta"
-          className="text-ink-2"
-          style={{ fontVariant: ['tabular-nums'] }}
-        >
-          {`${month.paceDays.atOrUnder} of ${month.paceDays.counted} days at or under even pace, ${whole(evenPaceMinor)} a day`}
-        </Text>
-      ) : null}
-      <CalendarHeat
-        month={month.month}
+    <View className="gap-6">
+      <CalendarGrid
         monthName={monthName(month.month)}
-        days={days}
+        totalMinor={month.spentMinor}
+        tiles={tiles}
         today={today}
         selected={selected}
         currency={currency}
-        billNames={Object.fromEntries(
-          Object.entries(billByDay).map(([day, due]) => [
-            day,
-            `${due.name} ${formatMoney(due.amountMinor, due.currency)}`,
-          ]),
-        )}
-        onSelect={(day) => setPicked({ month: month.month, day })}
+        onSelect={(date) => setPicked({ month: month.month, date })}
       />
       <View
-        className="gap-2"
+        className="gap-2.5"
         accessibilityLiveRegion="polite"
       >
-        <View className="flex-row items-baseline justify-between">
+        <View className="px-1">
+          <View className="flex-row items-baseline justify-between">
+            <Text
+              className="text-[20px] leading-[26px] font-display-bold text-foreground"
+              accessibilityRole="header"
+            >
+              {title}
+            </Text>
+            <Text
+              className="text-[20px] leading-[26px] font-display-bold text-foreground"
+              style={{ fontVariant: ['tabular-nums'] }}
+            >
+              {formatMoney(total, currency)}
+            </Text>
+          </View>
           <Text
-            variant="sectionTitle"
-            className="text-foreground"
-            accessibilityRole="header"
-          >
-            {title}
-          </Text>
-          <Text
-            variant="sectionTitle"
-            className="text-foreground"
+            variant="meta"
+            className="text-ink-2"
             style={{ fontVariant: ['tabular-nums'] }}
           >
-            {formatMoney(daySpent, currency)}
+            {calendarDayLine(tile, rows.length, pace, currency)}
           </Text>
         </View>
         {rows.length ? (
-          <>
-            <Text
-              variant="meta"
-              className="-mt-1 text-ink-2"
-            >
-              {[
-                rows.length === 1
-                  ? '1 payment'
-                  : `${rows.length} payments`,
-                paceNote,
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            </Text>
-            <ListCard>
-              {rows.slice(0, DAY_ROWS).map((transaction) => (
-                <TransactionRow
-                  key={transaction.id}
-                  testID={tid('budget', 'day', 'row', transaction.id)}
-                  row={transactionRow(transaction, lookup)}
-                  metaLead="category"
-                  onPress={() =>
-                    router.push({
-                      pathname: '/transaction/[id]',
-                      params: { id: transaction.id },
-                    })
-                  }
+          <ListCard>
+            {rows.slice(0, DAY_ROWS).map((transaction) => (
+              <TransactionRow
+                key={transaction.id}
+                testID={tid('budget', 'day', 'row', transaction.id)}
+                row={transactionRow(transaction, lookup)}
+                metaLead="category"
+                onPress={() =>
+                  router.push({
+                    pathname: '/transaction/[id]',
+                    params: { id: transaction.id },
+                  })
+                }
+              />
+            ))}
+            {rows.length > DAY_ROWS ? (
+              <Press
+                testID={tid('budget', 'day', 'all')}
+                accessibilityLabel={`All ${rows.length} on ${title}`}
+                onPress={() => openSpending({ kind: 'day', day: tile.day }, month.month)}
+                className="min-h-12 flex-row items-center gap-1 px-4"
+              >
+                <Text className="text-[15px] leading-5 font-display-bold text-deep-mint">
+                  {`All ${rows.length} on ${title}`}
+                </Text>
+                <IconSymbol
+                  name="chevron-right"
+                  size={18}
+                  color={tokens.deepMint}
                 />
-              ))}
-              {rows.length > DAY_ROWS ? (
-                <Press
-                  testID={tid('budget', 'day', 'all')}
-                  accessibilityLabel={`All ${rows.length} on ${weekday} ${selected} ${short}`}
-                  onPress={() =>
-                    openSpending(
-                      { kind: 'day', day: `${month.month}-${String(selected).padStart(2, '0')}` },
-                      month.month,
-                    )
-                  }
-                  className="min-h-11 flex-row items-center gap-0.5 pl-[18px] pr-3"
-                >
-                  <Text className="text-[15px] leading-5 font-display-semibold text-deep-mint">
-                    {`All ${rows.length} on ${weekday} ${selected} ${short}`}
-                  </Text>
-                  <IconSymbol
-                    name="chevron-right"
-                    size={20}
-                    color={tokens.deepMint}
-                  />
-                </Press>
-              ) : null}
-            </ListCard>
-          </>
-        ) : (
-          <View className="gap-1 rounded-tile border-[1.5px] border-dashed border-hairline px-[18px] py-4">
-            <Text
-              variant="rowTitle"
-              className="text-foreground"
-            >
-              {bill
-                ? `${bill.name} ${formatMoney(bill.amountMinor, bill.currency)} is due`
-                : today !== null && selected > today
-                  ? 'Nothing spent yet'
-                  : 'Nothing spent'}
-            </Text>
-            {bill && month.left ? (
-              <Text
-                variant="meta"
-                className="text-ink-2"
-              >
-                {`Budget has set this aside, so it is already out of your ${whole(Math.max(0, month.left.leftMinor))} left.`}
-              </Text>
-            ) : evenPaceMinor !== null &&
-              today !== null &&
-              selected >= today ? (
-              <Text
-                variant="meta"
-                className="text-ink-2"
-              >
-                {`Days fill in as you spend. Even pace stays ${whole(evenPaceMinor)} a day.`}
-              </Text>
+              </Press>
             ) : null}
-          </View>
-        )}
-      </View>
-      <View className="pt-2">
-        <MerchantList
-          merchants={merchants}
-          currency={currency}
-          walletNames={walletNames}
-          look={(merchant) => lastCategory(merchant.name)}
-          onOpen={(merchant) => openSpending({ kind: 'merchant', name: merchant.name }, month.month)}
-          onSeeAll={() => router.navigate('/activity')}
-        />
+          </ListCard>
+        ) : due ? (
+          <ListCard>
+            <View className="min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3">
+              <TintBubble
+                icon={resolveTransactionIcon(due.icon, 'expense')}
+                color={due.color}
+              />
+              <View className="min-w-0 flex-1">
+                <Text
+                  variant="rowTitle"
+                  className="text-foreground"
+                  numberOfLines={1}
+                >
+                  {due.bill.name}
+                </Text>
+                {dueWallet ? (
+                  <Text
+                    variant="meta"
+                    className="text-muted"
+                    numberOfLines={1}
+                  >
+                    {dueWallet}
+                  </Text>
+                ) : null}
+              </View>
+              <Text
+                variant="rowTitle"
+                className="text-foreground"
+                style={{ fontVariant: ['tabular-nums'] }}
+              >
+                {formatMoney(due.bill.amountMinor, due.bill.currency)}
+              </Text>
+            </View>
+          </ListCard>
+        ) : null}
       </View>
     </View>
   );

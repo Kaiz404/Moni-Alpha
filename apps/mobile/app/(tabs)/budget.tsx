@@ -172,7 +172,6 @@ export default function BudgetScreen() {
                 walletNames={data.walletNames}
                 bills={data.bills}
                 aliases={data.aliases}
-                now={data.now}
               />
             )}
           </>

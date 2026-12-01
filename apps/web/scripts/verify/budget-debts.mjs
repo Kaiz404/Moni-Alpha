@@ -317,8 +317,11 @@ export async function verifyBudgetDebts(t) {
 
   await p.getByRole('radio', { name: 'Calendar' }).click();
   await p.waitForURL(/view=calendar/);
-  const days = await p.locator('.calendar-day').count();
-  check('Calendar shows every day of the month', days >= 28 && days <= 31, days);
+  const days = await p.locator('.budget-cal-day').count();
+  const inMonth = await p.locator('.budget-cal-day:not([data-kind="outside"])').count();
+  check('Calendar is six full Monday-first rows with every day of the month', days === 42 && inMonth >= 28 && inMonth <= 31, `${days} tiles, ${inMonth} in the month`);
+  await p.locator('.budget-cal-day[data-kind="counted"]').first().click();
+  check('a picked day shows its date, total and line under the grid', /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) 1 /.test((await p.locator('.budget-cal-picked h2').textContent()) ?? '') && (await p.locator('.budget-cal-picked-line').isVisible()));
   await shot(p, 'budget-1440-light-calendar');
   await ctx.close();
 

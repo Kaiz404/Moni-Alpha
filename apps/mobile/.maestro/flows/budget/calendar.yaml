@@ -1,4 +1,4 @@
-# B1 Calendar view (V2P-InsightsCalendar): heat by day, the picked day's rows, top merchants.
+# B1 Calendar view (SX7-111): the category-fill grid and the picked day's rows.
 # Needs at least one MYR wallet.
 # Run: scripts/device/run-flows.sh .maestro/flows/budget/calendar.yaml
 appId: com.anonymous.moni.e2e

@@ -51,7 +51,7 @@ The owner locked these from 30 Nov to 1 Dec 2026 in #157 and #159. The boards ar
 | Home | `SX7-20` (first screen), `SX7-21` (full scroll); `SX7-01a` is the decision record | The Mint field, the rings hero, the Today dropdown, wallet cards on the green, then the Cream sheet | #171 |
 | Spent by category | `SX7-31` (the pick), `SX7-40` to `SX7-56` (data sizes, periods, the menu, dark) | Home's lower chart: stacked bars, tap a bar, its breakdown | #172 |
 | Activity | none (`SX7-13` and `SX7-14` drew a pace chart that was dropped) | `V2A-Activity` without its chart | #173 |
-| Budget calendar | `SX7-111` | The category-fill month grid and the picked day | #174 |
+| Budget calendar | `SX7-111` | The category-fill month grid and the picked day | #174 (built, phone and web) |
 | Category colours | `SX7-21` (Recent, map pins) | Category icons in their own colours everywhere | #175 |
 
 - **Home field.** A Mint field fills the top of Home behind the header, the hero and the wallet cards. Its bottom edge is flat: a straight line whose two corners curve down into the sides, so the Cream sheet below starts as a rounded top. The field is a quiet gradient within one hue with a tone-on-tone grain, kept subtle (surface round 6's rules: a few % lightness, texture at about half of round 5, no glows). In dark mode the field stays green over near-black. This replaces "Home has no background treatment for now" under Wallet cards on Home.

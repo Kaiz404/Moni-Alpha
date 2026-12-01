@@ -2,7 +2,10 @@
 
 import {
   addDays,
-  calendarHeat,
+  budgetCalendar,
+  calendarDayLine,
+  calendarPace,
+  compactAmount,
   daysBetween,
   dayOfMonth,
   firstDayOf,
@@ -14,11 +17,15 @@ import {
   planCategoryBudgets,
   budgetsFromSpending,
   setAsideLabel,
+  monthSpend,
   shiftMonth,
-  weekday,
+  transactionRow,
+  weekdayShort,
   type BudgetInput,
+  type CalendarTile,
 } from '@repo/core';
-import type { MinorAmount } from '@repo/types';
+import { legacyColor, type MinorAmount } from '@repo/types';
+import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { MonthField } from '@/components/controls/date-picker';
@@ -28,6 +35,7 @@ import { useShellApi } from '@/components/shell/shell-context';
 import { showToast } from '@/components/shell/shell-store';
 import { useLayout } from '@/components/shell/use-layout';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
+import { TxnRow } from '@/components/ledger/txn-row';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { parseBudgetDraft, type BudgetLine } from '@/lib/budget-view';
@@ -701,48 +709,178 @@ function BudgetRings({
   );
 }
 
-const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const DAY_ROWS = 3;
 
-/** The Calendar view: each day's spending against even pace, with the days a bill is due marked. */
+/** The Calendar view (`SX7-111`): the category-fill grid, then the picked day's payments. */
 function CalendarCard({ data, ledger }: { data: BudgetData; ledger: Ledger }) {
   const { money } = data;
-  const dueDays = new Set(money.billsDue.map((bill) => bill.dueDate));
-  const first = firstDayOf(data.month);
-  const heat = calendarHeat(
-    money.daily.map((spent, index) => ({
-      day: index + 1,
-      spentMinor: index < money.throughDay ? spent : null,
-      billDue: dueDays.has(addDays(first, index)),
-    })),
-    money.evenPaceMinor,
-  );
-  const lead = (weekday(first) + 6) % 7;
+  const { currency, calendar } = ledger;
+  const categoriesById = ledger.projection.categoriesById;
+  const today = money.isCurrent ? money.throughDay : null;
+  const [picked, setPicked] = useState<{ month: string; date: number } | null>(null);
+  const selected = picked?.month === data.month ? picked.date : money.throughDay;
+  const spend = monthSpend(data.ledger.transactions, data.month, currency, calendar);
+  const pace = calendarPace({
+    evenPaceMinor: money.evenPaceMinor,
+    transactions: data.ledger.transactions,
+    currency,
+    through: addDays(firstDayOf(data.month), money.throughDay - 1),
+    calendar,
+  });
+  const tiles = budgetCalendar({
+    month: data.month,
+    throughDay: money.throughDay,
+    spend,
+    categoriesById,
+    paceMinor: pace,
+    bills: money.billsDue,
+    calendar,
+  });
+  const tile = tiles.find((item) => item.kind !== 'outside' && item.date === selected) as Exclude<CalendarTile, { kind: 'outside' }>;
+  const rows = spend
+    .filter((transaction) => calendar.dayKey(transaction.transactionDate) === tile.day)
+    .sort((a, b) => Number(b.amountMinor) - Number(a.amountMinor));
+  const due = tile.kind === 'ahead' ? tile.bill : null;
+  const title = `${weekdayShort(tile.day)} ${tile.date} ${monthShort(data.month)}`;
+  const total = due ? due.bill.amountMinor : tile.kind === 'counted' ? tile.spentMinor : 0;
+  const lookup = { categoriesById, walletNames: data.walletNames };
   return (
-    <section className="card calendar-card" aria-label={`${monthName(data.month)} by day`}>
-      <div className="card-head">
-        <h2 className="card-title">{monthName(data.month)} by day</h2>
-        {money.evenPaceMinor !== null && (
-          <span className="num meta">Even pace {formatMoney(money.evenPaceMinor, ledger.currency, { whole: true })}</span>
-        )}
-      </div>
-      <div className="calendar-grid" role="grid">
-        {WEEK.map((day) => (
-          <span key={day} className="caps calendar-dow" role="columnheader">
-            {day}
-          </span>
-        ))}
-        {Array.from({ length: lead }, (_, index) => (
-          <span key={`lead-${index}`} />
-        ))}
-        {heat.map((day) => (
-          <span key={day.day} className="calendar-day" role="gridcell" data-heat={day.bucket} data-bill={day.billDue || undefined}>
-            <span className="calendar-date">{day.day}</span>
-            {day.spentMinor !== null && day.spentMinor > 0 && (
-              <span className="num calendar-spent">{formatMoney(day.spentMinor, ledger.currency, { whole: true })}</span>
+    <div className="budget-cal-view">
+      <section className="card budget-cal-card" aria-label={`${monthName(data.month)} calendar`}>
+        <div className="budget-cal-head">
+          <span className="caps">{monthName(data.month)}</span>
+          <span className="num budget-cal-total">{formatMoney(money.spentMinor, currency)}</span>
+        </div>
+        <div className="budget-cal-grid" role="grid">
+          {WEEK.map((day, index) => (
+            <span key={index} className="budget-cal-dow" role="columnheader">
+              {day}
+            </span>
+          ))}
+          {tiles.map((item) =>
+            item.kind === 'outside' ? (
+              <span key={item.day} className="budget-cal-day" data-kind="outside" aria-hidden="true">
+                <span className="num budget-cal-date">{item.date}</span>
+              </span>
+            ) : (
+              <CalendarDay
+                key={item.day}
+                tile={item}
+                today={today === item.date}
+                selected={selected === item.date}
+                currency={currency}
+                onPick={() => setPicked({ month: data.month, date: item.date })}
+              />
+            ),
+          )}
+        </div>
+      </section>
+      <section className="budget-cal-picked" aria-live="polite" aria-label={title}>
+        <div className="budget-cal-picked-head">
+          <h2>{title}</h2>
+          <span className="num">{formatMoney(total, currency)}</span>
+        </div>
+        <p className="num budget-cal-picked-line">{calendarDayLine(tile, rows.length, pace, currency)}</p>
+        {rows.length > 0 ? (
+          <div className="card budget-cal-rows">
+            {rows.slice(0, DAY_ROWS).map((transaction) => {
+              const row = transactionRow(transaction, lookup);
+              return <TxnRow key={row.id} row={row} href={`/activity/${row.id}`} meta={`${row.category ?? 'No category'}, ${row.wallet}`} />;
+            })}
+            {rows.length > DAY_ROWS && (
+              <Link href={`/activity?from=${tile.day}&to=${tile.day}&type=expense`} className="see-all press budget-cal-all">
+                All {rows.length} on {title}
+                <Glyph name="chevron-right" size={18} />
+              </Link>
             )}
+          </div>
+        ) : (
+          due && (
+            <div className="card budget-cal-rows">
+              <div className="txn-row">
+                <Bubble icon={due.icon} color={due.color} />
+                <span className="row-text">
+                  <span className="row-title">{due.bill.name}</span>
+                  {due.bill.walletId && data.walletNames[due.bill.walletId] && (
+                    <span className="row-meta">
+                      <span className="row-meta-text">{data.walletNames[due.bill.walletId]}</span>
+                    </span>
+                  )}
+                </span>
+                <span className="num txn-amount">{formatMoney(due.bill.amountMinor, due.bill.currency)}</span>
+              </div>
+            </div>
+          )
+        )}
+      </section>
+    </div>
+  );
+}
+
+function CalendarDay({
+  tile,
+  today,
+  selected,
+  currency,
+  onPick,
+}: {
+  tile: Exclude<CalendarTile, { kind: 'outside' }>;
+  today: boolean;
+  selected: boolean;
+  currency: string;
+  onPick: () => void;
+}) {
+  const spent = tile.kind === 'counted' ? tile.spentMinor : 0;
+  const due = tile.bill?.bill;
+  const label = [
+    `${weekdayShort(tile.day)} ${tile.date}`,
+    spent > 0 ? `spent ${formatMoney(spent, currency)}` : null,
+    tile.kind === 'counted' && spent > 0 && tile.overPace ? 'over pace' : null,
+    due ? `${due.name} ${formatMoney(due.amountMinor, due.currency)} is due` : null,
+    today ? 'today' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return (
+    <button
+      type="button"
+      role="gridcell"
+      className="budget-cal-day press"
+      data-kind={tile.kind}
+      data-today={today || undefined}
+      aria-selected={selected}
+      aria-label={label}
+      onClick={onPick}
+    >
+      {tile.kind === 'counted' && (
+        <span className="budget-cal-fill" aria-hidden="true">
+          {tile.bands.map((band) => (
+            <span key={band.categoryId ?? 'none'} style={{ height: `${band.height * 100}%`, background: band.color ? legacyColor(band.color) : undefined }} />
+          ))}
+        </span>
+      )}
+      {tile.kind === 'counted' && tile.overflow && (
+        <svg className="budget-cal-break" viewBox="0 0 16 9" aria-hidden="true">
+          <path d="M1 7l7-5M6 7l7-5" />
+        </svg>
+      )}
+      <span className="num budget-cal-date">{tile.date}</span>
+      <span className="budget-cal-foot" aria-hidden="true">
+        {tile.kind === 'counted' && spent > 0 ? (
+          <span className="num budget-cal-pill" data-over={tile.overPace || undefined}>
+            {compactAmount(spent)}
           </span>
-        ))}
-      </div>
-    </section>
+        ) : tile.bill ? (
+          <Bubble icon={tile.bill.icon} color={tile.bill.color} size={18} glyph={11} />
+        ) : (
+          tile.kind === 'counted' && (
+            <span className="budget-cal-check">
+              <Glyph name="check" size={12} />
+            </span>
+          )
+        )}
+      </span>
+    </button>
   );
 }
