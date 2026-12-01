@@ -378,6 +378,10 @@ html:not([data-layout='phone']) .icon-round-key {
   fill: var(--color-coral);
 }
 
+.bar-in {
+  fill: var(--color-deep-mint);
+}
+
 [data-hover] .bar {
   fill: var(--color-ink-2);
 }
@@ -471,6 +475,11 @@ html:not([data-layout='phone']) .icon-round-key {
   white-space: nowrap;
   pointer-events: none;
   animation: fade-in 100ms ease both;
+}
+
+.chart-tip[data-lines='2'] {
+  width: 168px;
+  height: 56px;
 }
 
 .chart-tip-date {

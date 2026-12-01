@@ -10,7 +10,7 @@ import { NO_FILTERS, type ActivityFilters, type SourceFilter } from '@/lib/activ
 import { SOURCE_LABELS } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 
-type Key = 'dates' | 'type' | 'wallets' | 'category' | 'source' | 'amount' | 'search';
+type Key = 'type' | 'wallets' | 'category' | 'source' | 'amount' | 'search';
 
 const KIND_SHORT: Record<ActivityKind, string> = { all: 'All', expense: 'Expense', income: 'Income', transfer: 'Transfer' };
 const SOURCES: { key: SourceFilter; label: string }[] = [
@@ -22,6 +22,60 @@ function names(ids: readonly string[], lookup: (id: string) => string | undefine
   if (ids.length === 0) return 'All';
   const first = lookup(ids[0]!) ?? '1';
   return ids.length === 1 ? first : `${first} +${ids.length - 1}`;
+}
+
+/** Where the All time preset starts: before any row Moni can hold. */
+export const ALL_TIME_FROM = '2000-01-01';
+
+/**
+ * Dates: the span the list and the chart cover, with the presets and Moni's calendar. It sits in the
+ * chart card's header, the one place the range is seen and changed, on every layout.
+ */
+export function DatesChip({
+  ledger,
+  filters,
+  base,
+  range,
+  shown,
+  onChange,
+}: {
+  ledger: Ledger;
+  filters: ActivityFilters;
+  base: ActivityFilters;
+  /** This month so far, what no picked range means. */
+  range: { from: string; to: string };
+  /** The days the chart draws, when they differ from the picked span (All time). */
+  shown?: { from: string; to: string };
+  onChange: (next: Partial<ActivityFilters>) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const span = { from: filters.from ?? range.from, to: filters.to ?? range.to };
+  const presets = rangePresets(ledger.now, ledger.calendar);
+  const presetSpan = (preset: RangePreset) => ({ from: preset.range?.from ?? ALL_TIME_FROM, to: preset.range?.to ?? range.to });
+  return (
+    <FilterChip
+      label="Dates"
+      value={spanLabel(shown ?? span)}
+      changed={filters.from !== base.from || filters.to !== base.to}
+      open={open}
+      wide
+      onOpen={setOpen}
+    >
+      <RangePicker
+        presets={presets.map((preset) => ({ key: preset.key, label: preset.label, selected: filters.from === null && filters.to === null ? preset.key === 'this-month' : sameRange(presetSpan(preset), span) }))}
+        value={span}
+        today={ledger.calendar.dayKey(ledger.now)}
+        onPreset={(key) => {
+          onChange(key === 'this-month' ? { from: null, to: null } : presetSpan(presets.find((preset) => preset.key === key)!));
+          setOpen(false);
+        }}
+        onRange={(next) => {
+          onChange(next);
+          setOpen(false);
+        }}
+      />
+    </FilterChip>
+  );
 }
 
 /** A filter chip and its popover; the whole chip opens it. */
@@ -72,19 +126,17 @@ export function Check({ on, children, onToggle }: { on: boolean; children: React
   );
 }
 
-/** Dates, Type, Wallets, Category, Source and Amount, each a chip with its popover (W2-Activity). */
+/** Type, Wallets, Category, Source and Amount, each a chip with its popover (W2-Activity); Dates sits on the chart card. */
 export function FilterBar({
   ledger,
   filters,
   base,
-  range,
   onChange,
 }: {
   ledger: Ledger;
   filters: ActivityFilters;
   /** The view's own filters; a chip that differs from them turns Ink, and Clear goes back to them. */
   base: ActivityFilters;
-  range: { from: string; to: string };
   onChange: (next: Partial<ActivityFilters>) => void;
 }) {
   const [open, setOpen] = useState<Key | null>(null);
@@ -94,15 +146,11 @@ export function FilterBar({
     .filter((category) => category.isActive && (category.userId === null || category.userId === ledger.userId))
     .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name));
   const wallets = ledger.wallets.filter((wallet) => wallet.currency === ledger.currency);
-  const span = { from: filters.from ?? range.from, to: filters.to ?? range.to };
-  const today = ledger.calendar.dayKey(ledger.now);
-  const presets = rangePresets(ledger.now, ledger.calendar);
-  const presetSpan = (preset: RangePreset) => ({ from: preset.range?.from ?? '2000-01-01', to: preset.range?.to ?? range.to });
   const amount =
     filters.min === null && filters.max === null ? 'Any' : filters.max === null ? `${filters.min}+` : `${filters.min ?? 0}–${filters.max}`;
 
   const chip = (key: Key, label: string, value: string, changed: boolean, body: ReactNode) => (
-    <FilterChip key={key} label={label} value={value} changed={changed} open={open === key} search={key === 'search'} wide={key === 'dates'} onOpen={(next) => setOpen(next ? key : null)}>
+    <FilterChip key={key} label={label} value={value} changed={changed} open={open === key} search={key === 'search'} onOpen={(next) => setOpen(next ? key : null)}>
       {body}
     </FilterChip>
   );
@@ -112,25 +160,6 @@ export function FilterBar({
 
   return (
     <div role="group" aria-label="Filters" className="filter-bar">
-      {chip(
-        'dates',
-        'Dates',
-        spanLabel(span),
-        changed('from') || changed('to'),
-        <RangePicker
-          presets={presets.map((preset) => ({ key: preset.key, label: preset.label, selected: filters.from === null && filters.to === null ? preset.key === 'this-month' : sameRange(presetSpan(preset), span) }))}
-          value={span}
-          today={today}
-          onPreset={(key) => {
-            onChange(key === 'this-month' ? { from: null, to: null } : presetSpan(presets.find((preset) => preset.key === key)!));
-            close();
-          }}
-          onRange={(next) => {
-            onChange(next);
-            close();
-          }}
-        />,
-      )}
       {chip(
         'type',
         'Type',
