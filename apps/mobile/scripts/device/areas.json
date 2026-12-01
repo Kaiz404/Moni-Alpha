@@ -80,6 +80,10 @@
       "review",
       "smoke"
     ],
+    "apps/mobile/app/summary.tsx": [
+      "home",
+      "review"
+    ],
     "apps/mobile/app/transaction/**": [
       "activity",
       "budget",
