@@ -257,6 +257,8 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
     range === `${want.monthRows ? 1 : 0}–${Math.min(25, want.monthRows)} of ${want.monthRows}` && rows === Math.min(25, want.monthRows),
     { range, rows, want: want.monthRows },
   );
+  const cutDates = await a.locator('.activity-table [role="row"][data-row-id] .td-meta').evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));
+  check('every date in the table shows whole, Today and Yesterday included', cutDates.length === 0, cutDates);
   await a.getByRole('button', { name: 'Amount', exact: true }).click();
   await a.waitForURL(/sort=amount/).catch(() => {});
   check('a column head sorts and the sort goes in the URL', a.url().includes('sort=amount'), a.url());

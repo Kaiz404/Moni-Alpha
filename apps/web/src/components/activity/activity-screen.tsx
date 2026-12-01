@@ -5,6 +5,7 @@ import {
   countsAsIncome,
   countsAsSpending,
   dayHeading,
+  dayLabel,
   firstDayOf,
   formatMoney,
   paymentBill,
@@ -660,7 +661,7 @@ export function ActivityScreen() {
                     >
                       <span role="gridcell">{checkbox(item)}</span>
                       <span role="gridcell" className="td-meta num">
-                        {ledger.mounted ? dayHeading(item.day, today).replace(/^(Today|Yesterday) · /, '') : ''}
+                        {ledger.mounted ? dayLabel(item.day, today) : ''}
                       </span>
                       <span role="gridcell" className="td-merchant">
                         <span className="td-title" title={item.title}>
