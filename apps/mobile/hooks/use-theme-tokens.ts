@@ -61,6 +61,8 @@ function buildThemeTokens(values: readonly (string | number | undefined)[]) {
     sandLight: t['sand-light'],
     hairline: t.hairline,
     track: t.track,
+    calendarOutside: t['calendar-outside'],
+    onCalendarOutside: t['on-calendar-outside'],
     ink2: t['ink-2'],
     inactive: t.inactive,
     tabBar: t['tab-bar'],

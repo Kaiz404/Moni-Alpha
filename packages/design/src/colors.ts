@@ -59,6 +59,13 @@ export const colorGroups = [
     ['sand-light', '#efe8da', '#252320'],
     ['hairline', '#ddd5c5', '#443f38'],
     ['track', '#ece5d6', '#252320'],
+    [
+      'calendar-outside',
+      '#faf6ee',
+      '#151412',
+      "The Budget calendar's tiles for the days of the months before and after.",
+    ],
+    ['on-calendar-outside', '#d3cbbb', '#443f38'],
     ['ink-2', '#4a463e', '#cec8bd'],
     ['inactive', '#a9a397', '#a39c90'],
     ['tab-bar', '#17181a', '#242220'],
