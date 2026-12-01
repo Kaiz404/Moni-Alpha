@@ -17,8 +17,8 @@ const WALLETS = [
 ];
 const WALLET_ICONS = { bank: 'bank', cash: 'cash', ewallet: 'wallet' };
 
-// Sample category ids to the names the database seeds. Groceries has no system row, so the
-// seed creates it as the user's own category.
+// Sample category ids to the names the database seeds, Groceries among them since
+// 20261202000000_flat_categories.sql. A custom category here would be the user's own.
 const CATEGORY_NAMES = {
   food: 'Food & Dining',
   transport: 'Transportation',
@@ -32,7 +32,7 @@ const CATEGORY_NAMES = {
   salary: 'Salary',
   freelance: 'Freelance',
 };
-export const CUSTOM_CATEGORIES = [{ key: 'groceries', name: 'Groceries', type: 'expense', icon: 'shopping', color: '#ADE451' }];
+export const CUSTOM_CATEGORIES = [];
 const BUDGETS = { food: 450, transport: 120, groceries: 350, shopping: 200, entertainment: 100, subscriptions: 80 };
 const MONTHLY_BUDGET = 1800;
 
@@ -470,6 +470,7 @@ export function buildProfile(profile, { userId, today, systemCategories }) {
 
 export const DELETE_ORDER = [
   'ai_consents',
+  'user_category_prefs',
   'transaction_tags',
   'auto_add_rules',
   'merchant_aliases',

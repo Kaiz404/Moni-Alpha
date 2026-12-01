@@ -9,9 +9,10 @@ type CategoryLike = {
   icon: string | null;
   color: string | null;
   userId: string | null;
+  hidden: boolean;
 };
 
-/** Joins categories with this month's spend and budget in one currency, recent ids first. */
+/** Joins categories with this month's spend and budget in one currency, recent ids first. A category the user hid is not offered. */
 export function toCategoryTiles(
   categories: CategoryLike[],
   progress: BudgetProgress[],
@@ -27,7 +28,8 @@ export function toCategoryTiles(
     const index = recentIds.indexOf(id);
     return index === -1 ? recentIds.length : index;
   };
-  return [...categories]
+  return categories
+    .filter((category) => !category.hidden)
     .sort((a, b) => rank(a.id) - rank(b.id))
     .map((category) => {
       const row = byCategory.get(category.id);

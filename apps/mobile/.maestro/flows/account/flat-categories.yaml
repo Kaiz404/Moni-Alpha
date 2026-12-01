@@ -1,8 +1,8 @@
-# Y2 presets: Transit and Tolls list before Other Expenses. TNG Reloads, PTPTN and Takaful are retired
-# (20261116000000_remove_reload_ptptn_takaful_presets.sql) and must not list.
-# Run: scripts/device/run-flows.sh .maestro/flows/account/malaysian-categories.yaml
+# One flat set of presets (#170, 20261202000000_flat_categories.sql): Groceries, Coffee & Snacks and
+# Fuel list; the retired Tolls, Transit, TNG Reloads, PTPTN and Takaful must not.
+# Run: scripts/device/run-flows.sh .maestro/flows/account/flat-categories.yaml
 appId: com.anonymous.moni.e2e
-name: Y2 Malaysian categories
+name: Flat categories
 tags:
   - y2
   - seed-full
@@ -12,14 +12,14 @@ tags:
 - extendedWaitUntil:
     visible: Categories
     timeout: 10000
-- scrollUntilVisible:
-    element: Transit
-    direction: DOWN
-- assertVisible: Tolls
-- takeScreenshot: y2-categories-transit-tolls
+- assertVisible: Groceries
+- assertVisible: Coffee & Snacks
+- takeScreenshot: flat-categories-top
 - scrollUntilVisible:
     element: Other Expenses
     direction: DOWN
+- assertNotVisible: Tolls
+- assertNotVisible: Transit
 - assertNotVisible: Takaful
 - assertNotVisible: TNG Reloads
 - assertNotVisible: PTPTN
