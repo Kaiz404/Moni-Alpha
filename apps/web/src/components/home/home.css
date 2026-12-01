@@ -410,6 +410,7 @@ html[data-layout='phone'] .panel-field {
 }
 
 .net-worth-row {
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -433,6 +434,7 @@ html[data-layout='phone'] .panel-field {
 /* ---------- the period capsules and their menu ---------- */
 
 .period-pick {
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -440,6 +442,18 @@ html[data-layout='phone'] .panel-field {
   border-radius: 9999px;
   font-weight: 600;
   transition: background-color 120ms ease;
+}
+
+/* The capsules keep the boards' 40 and 34 heights; the finger's 44 reaches past them. */
+.period-pick::before,
+.net-worth-row::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+.net-worth-row::before {
+  inset: -11px 0;
 }
 
 .period-pick .select-value {

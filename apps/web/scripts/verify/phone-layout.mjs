@@ -182,8 +182,11 @@ function smallTargets({ skip }) {
   return [...new Set(found)];
 }
 
-/** Left out of the target check: the shell's tab bar and the dev server's indicator. */
-const TARGET_SKIP = 'nav.tabbar, nextjs-portal';
+/**
+ * Left out of the target check: the shell's tab bar, the dev server's indicator, and Spent by category's
+ * bars, which fill the plot slot to slot (SX7-31) so a tap anywhere picks the nearest one.
+ */
+const TARGET_SKIP = 'nav.tabbar, nextjs-portal, .bars-hits';
 
 async function scrollToEnd(page) {
   await page.evaluate(async () => {
