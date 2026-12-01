@@ -7,7 +7,7 @@ import { FieldError } from './fields';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** W2-Auth's Date of birth: a month and a year, never the day, with the 18+ line or the refusal under them. */
+/** W2-Auth's Date of birth: a month and a year, never the day, with the 18+ line or the refusal under them. The field says the month short, as the phone's does, so December fits at 390. */
 export function BirthMonthFields({
   month,
   year,
@@ -34,6 +34,7 @@ export function BirthMonthFields({
           invalid={underAge}
           lead={<Icon name="calendar-blank-outline" size={20} />}
           value={month || null}
+          text={month ? MONTHS[Number(month) - 1]?.slice(0, 3) : undefined}
           options={MONTHS.map((label, i) => ({ value: String(i + 1).padStart(2, '0'), label }))}
           onChange={onMonth}
         />

@@ -395,6 +395,11 @@ try {
   await page.goto(`${base}/login`);
   await shot(page, 'auth-sign-in-390');
   check('sign in at 390 has no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.goto(`${base}/login?mode=create`);
+  await page.getByRole('combobox', { name: /^Month:/ }).click();
+  await page.getByRole('option', { name: 'December', exact: true }).click();
+  const monthShown = await page.getByRole('combobox', { name: /^Month:/ }).locator('.select-value').evaluate((el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth }));
+  check('Create account at 390 shows December whole in the month field', monthShown.text === 'Dec' && !monthShown.cut, monthShown);
   await out.close();
 
   }
