@@ -2,6 +2,7 @@ export * from './activity-filter';
 export * from './activity-series';
 export * from './auto-add-rules';
 export * from './balance-history';
+export * from './category-breakdown';
 export * from './category-presets';
 export * from './check-in';
 export * from './debt-summary';

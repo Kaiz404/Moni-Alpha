@@ -6,6 +6,8 @@ import {
   formatSignedMoney,
   monthName,
   monthShort,
+  type CategoryBreakdown,
+  type CategoryPerDay,
   type FinanceProposal,
   type FinanceTransaction,
 } from '@repo/core';
@@ -17,6 +19,7 @@ import { Callout } from '@/components/ledger/chart-parts';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { reviewHref } from '@/lib/review-view';
 import { BudgetEditor, type BudgetEdit } from './budget-editor';
+import { BreakdownSections, PerDayStats } from './category-breakdown';
 
 const CHART_W = 340;
 const CHART_H = 150;
@@ -102,6 +105,7 @@ export function CategoryPane({
   currency,
   isCurrent,
   payments,
+  detail,
   toReview,
   walletNames,
   calendar,
@@ -120,6 +124,7 @@ export function CategoryPane({
   currency: string;
   isCurrent: boolean;
   payments: readonly FinanceTransaction[];
+  detail: { perDay: CategoryPerDay; breakdown: CategoryBreakdown };
   toReview: readonly FinanceProposal[];
   walletNames: Record<string, string>;
   calendar: Calendar;
@@ -182,10 +187,12 @@ export function CategoryPane({
           )}
         </div>
       </div>
+      <PerDayStats perDay={detail.perDay} breakdown={detail.breakdown} isCurrent={isCurrent} currency={currency} />
       <div className="detail-rule">
         <span className="caps">Last {months.length} months</span>
         <HistoryChart line={line} months={months} currency={currency} />
       </div>
+      <BreakdownSections breakdown={detail.breakdown} walletNames={walletNames} currency={currency} />
       <PaneRows key={month} line={line} heading={isCurrent ? 'This month' : `In ${monthShort(month)}`} reviewRows={reviewRows} payments={payments} currency={currency} walletNames={walletNames} calendar={calendar} today={today} />
     </div>
   );

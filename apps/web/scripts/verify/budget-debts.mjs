@@ -223,7 +223,7 @@ export async function verifyBudgetDebts(t) {
   await first.locator('.row-name').click();
   await p.waitForURL(new RegExp(`category=${firstId}`));
   check('picking a row opens its category pane with its name', (await p.locator('aside.side-panel h2').textContent()) === firstName);
-  const history = p.locator('aside.side-panel .history-plot');
+  const history = p.locator('aside.side-panel').getByRole('img', { name: /spending by month/ });
   const restText = await history.evaluate((el) => [...el.querySelectorAll('span')].map((span) => span.textContent).join('|'));
   const historyBox = await history.boundingBox();
   await p.mouse.move(historyBox.x + historyBox.width - 12, historyBox.y + historyBox.height - 12);
@@ -235,7 +235,22 @@ export async function verifyBudgetDebts(t) {
     { restText, tipValue, rowSpent },
   );
   await p.mouse.move(0, 0);
-  const paneHrefs = await p.locator('aside.side-panel a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
+  const perDay = await p.locator('aside.side-panel .per-day > div').first().evaluate((el) => ({ label: el.querySelector('dt').textContent, value: el.querySelector('dd').textContent }));
+  const dayOfMonth = await p.evaluate(() => new Date().getDate());
+  check(
+    "the category pane's average a day is what its row spent over the days of the month so far, today included",
+    perDay.label === 'a day this month' && near(ringgit(perDay.value), Math.round((ringgit(rowSpent) * 100) / dayOfMonth) / 100),
+    { perDay, rowSpent, dayOfMonth },
+  );
+  const shares = await p.locator('aside.side-panel .shares').evaluateAll((all) =>
+    all.map((el) => ({ title: el.querySelector('.caps').textContent, amounts: [...el.querySelectorAll('.share-amount')].map((span) => span.textContent) })),
+  );
+  check(
+    "the category pane's By merchant and By wallet each add up to what its row spent",
+    shares.length === 2 && shares.every((share) => near(Math.round(share.amounts.reduce((sum, text) => sum + ringgit(text) * 100, 0)) / 100, ringgit(rowSpent))),
+    { shares, rowSpent },
+  );
+  const paneHrefs =await p.locator('aside.side-panel a[href]').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
   const pager = p.locator('aside.side-panel nav[aria-label="Pages"]');
   let paged = { pages: 0 };
   if (await pager.isVisible()) {
