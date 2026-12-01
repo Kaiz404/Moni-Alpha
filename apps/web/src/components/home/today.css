@@ -1,0 +1,196 @@
+/* Today's summary (OB-C3, OB-C4; #158): the field with the rings and the chain, then the sheet. */
+
+.today {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 760px;
+}
+
+.today-field {
+  position: relative;
+  box-sizing: border-box;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 28px 24px;
+  color: var(--color-on-field);
+}
+
+.today-field > :not(.panel-field) {
+  position: relative;
+}
+
+html[data-layout='phone'] .today-field {
+  overflow: visible;
+  border-radius: 0;
+  padding: 0;
+}
+
+.today-head {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.today-date {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  font-size: 18px;
+}
+
+.today-date .meta {
+  color: var(--color-on-field-2);
+}
+
+.today-chain-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
+}
+
+.today-chain-pill svg {
+  color: var(--color-lemon);
+}
+
+.today-chain {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 6px 18px 6px 10px;
+  border-radius: var(--radius-tile);
+  background: color-mix(in srgb, var(--color-on-field) 10%, transparent);
+  font-size: 17px;
+}
+
+.today-dots {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.today-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1.5px var(--color-on-field-2);
+}
+
+.today-dot[data-on] {
+  background: var(--color-on-field-2);
+  box-shadow: none;
+}
+
+.today-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.today-sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.today-caught {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.today-caught-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.today-caught-row .meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.today-amount {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.today-tag {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-foreground);
+  background: var(--color-sand);
+}
+
+.today-tag[data-tone='review'] {
+  background: color-mix(in srgb, var(--color-lilac) 30%, transparent);
+}
+
+.today-guesses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.today-guess {
+  width: 100%;
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-tile);
+  background: var(--color-sand-light);
+  color: var(--color-foreground);
+  text-align: left;
+}
+
+.today-guess[data-done] {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+.today-guess[data-done] .meta {
+  color: inherit;
+  opacity: 0.75;
+}
+
+.today-guess-tick {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: var(--color-mint);
+  color: var(--color-on-category);
+}
+
+.today-done {
+  justify-content: center;
+  height: 52px;
+  margin-top: 6px;
+}

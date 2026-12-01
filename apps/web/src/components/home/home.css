@@ -239,7 +239,22 @@ html[data-layout='phone'] .slot-edit {
 .home-hero-head {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
   margin-bottom: -24px;
+}
+
+.today-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-on-field);
+  background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
 }
 
 html[data-layout='phone'] .home-hero {
@@ -420,6 +435,16 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
 
 .net-worth-row::before {
   inset: -11px 0;
+}
+
+/* Today's summary under net worth on the phone layout: a 44 tall row of its own, as tall as it looks short. */
+.today-row {
+  min-height: 44px;
+  margin: -12px 0;
+}
+
+.today-row::before {
+  content: none;
 }
 
 .period-pick .select-value {

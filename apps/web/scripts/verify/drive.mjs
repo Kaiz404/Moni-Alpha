@@ -61,6 +61,7 @@ const ROUTES = [
   { path: '/budget', title: /^Budget$/ },
   { path: '/debts', title: /^Debts$/ },
   { path: '/home/places', title: /^Where you spend$/, pushed: true },
+  { path: '/home/today', title: /^Today$/, pushed: true },
   { path: '/home/wallets', title: /^Wallets$/, pushed: true },
   { path: '/settings', title: /^Settings$/, pushed: true },
 ];

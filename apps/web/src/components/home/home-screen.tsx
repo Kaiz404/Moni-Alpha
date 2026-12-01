@@ -190,6 +190,10 @@ export function HomeScreen() {
         <section aria-label="Spent" className="home-hero home-slot" data-locked={editing || undefined}>
           <PanelField />
           <div className="home-hero-head" data-only="sidebar rail rail-one-column">
+            <Link href="/home/today" className="today-link press">
+              <Glyph name="calendar-today" size={18} />
+              Today&apos;s summary
+            </Link>
             <PeriodPicker label="Spent period" value={period} options={HERO_PERIODS} onChange={setPeriod} tone="field" />
           </div>
           <div data-on-field>
@@ -205,6 +209,10 @@ export function HomeScreen() {
               {netWorth !== null ? formatMoney(netWorth, currency) : !ledger.loaded && <span className="net-worth-wait" />}
               <Icon name="chevron-right" size={18} />
             </span>
+          </Link>
+          <Link href="/home/today" className="net-worth-row today-row press" data-on-field data-only="phone">
+            Today&apos;s summary
+            <Icon name="chevron-right" size={18} />
           </Link>
           {editing && <SlotLock text="Spent stays first" />}
         </section>
