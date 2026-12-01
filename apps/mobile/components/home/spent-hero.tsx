@@ -159,7 +159,7 @@ export function SpentHero({ parts, totalMinor, currency, period }: { parts: read
           {parts.map((part) => (
             <View
               key={part.key}
-              className="h-7 flex-row items-center gap-2"
+              className="min-h-7 flex-row items-center gap-2"
             >
               <TintBubble
                 icon={part.icon}
@@ -167,7 +167,7 @@ export function SpentHero({ parts, totalMinor, currency, period }: { parts: read
                 size={22}
               />
               <Text
-                numberOfLines={1}
+                numberOfLines={2}
                 className="min-w-0 flex-1 font-display-semibold text-[13px] leading-[18px] text-on-field-2"
               >
                 {part.name}

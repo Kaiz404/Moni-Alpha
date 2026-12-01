@@ -221,6 +221,10 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
         check(`${path} at ${size.width} ${theme} with the seed: no sideways scroll`, wide);
         await shot(p, `${path.slice(1)}-seed-${size.width}-${theme}`);
         if (path === '/home') await p.screenshot({ path: join(OUT, `home-seed-${size.width}-full-${theme}.png`), fullPage: true });
+        if (path === '/home') {
+          const clipped = await p.locator('.home-hero .hero-legend-name').evaluateAll((names) => names.filter((name) => name.scrollWidth > name.clientWidth || name.scrollHeight > name.clientHeight).map((name) => name.textContent));
+          check(`the hero's category names show in full at ${size.width} ${theme} (#184)`, clipped.length === 0, clipped);
+        }
         if (path === '/home' && size.width === 390) {
           // SX7-31 and SX7-56: a picked bar fades the rest (dark: one neutral).
           const card = p.locator('.bars-card');

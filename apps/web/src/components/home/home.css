@@ -368,19 +368,22 @@ html[data-layout='phone'] .panel-field {
 }
 
 .hero-legend-row {
-  height: 28px;
+  min-height: 28px;
   display: flex;
   align-items: center;
   gap: 8px;
   animation: rise var(--duration-sheet) var(--ease-sheet) both;
 }
 
+/* A long name (Bills & Utilities) wraps to a second line rather than losing its end on a phone (#184). */
 .hero-legend-name {
   flex: 1 1 auto;
   min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
