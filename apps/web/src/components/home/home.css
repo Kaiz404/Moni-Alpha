@@ -1,32 +1,44 @@
 @import '../ledger/ledger.css';
 
-/* W2-Home: the wallet strip, Spent and Review, then three equal columns (Recent, Next 14 days, Where you
-   spend). The rail puts Recent beside Next 14 days over Where you spend, the rail with one column stacks
-   them, and the phone layout reads them as the phone's Home does (W2-Responsive). */
+/* Home under the locked look (#171, #172): the wallet strip, the hero in a Mint field panel beside Review,
+   Spent by category under them, then three equal columns (Recent, Next 14 days, Where you spend). The rail
+   puts Recent beside the other two, a narrow Home stacks everything, and the phone layout reads it as the
+   phone's Home does (SX7-21): the field behind the header, the hero, net worth and the strip. */
+
+.page-enter:has(> .home) {
+  container: home / inline-size;
+  position: relative;
+  isolation: isolate;
+}
 
 .home {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 448px;
+  grid-template-areas: 'strip strip' 'hero s0' 'bars bars' 'grid grid';
   gap: 20px;
 }
 
-.home-top {
-  display: flex;
-  gap: 20px;
-}
-
-.home-top > .slot-spent {
-  flex: 1 1 auto;
+.home-strip {
+  grid-area: strip;
   min-width: 0;
+}
+
+.home-hero {
+  grid-area: hero;
   height: 372px;
 }
 
-.home-top > .slot-0 {
-  flex: 0 0 448px;
+.home > .slot-0 {
+  grid-area: s0;
   height: 372px;
+}
+
+.slot-bars {
+  grid-area: bars;
 }
 
 .home-grid {
+  grid-area: grid;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: 376px;
@@ -55,12 +67,16 @@
   height: 100%;
 }
 
+.slot-bars > .card {
+  height: auto;
+}
+
 .home-slot[data-hidden] > .card {
   opacity: 0.45;
 }
 
-html[data-layout='rail'] .home-top > .slot-0 {
-  flex-basis: 380px;
+html[data-layout='rail'] .home {
+  grid-template-columns: minmax(0, 1fr) 380px;
 }
 
 html[data-layout='rail'] .home-grid {
@@ -69,12 +85,16 @@ html[data-layout='rail'] .home-grid {
   grid-template-areas: 's1 s2' 's1 s3';
 }
 
-html[data-layout='rail-one-column'] .home-top {
-  flex-direction: column;
+html[data-layout='rail-one-column'] .home {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'strip' 'hero' 's0' 'bars' 'grid';
 }
 
-html[data-layout='rail-one-column'] .home-top > .slot-0 {
-  flex-basis: auto;
+html[data-layout='rail-one-column'] .home-hero {
+  height: auto;
+}
+
+html[data-layout='rail-one-column'] .home > .slot-0 {
   height: auto;
   min-height: 300px;
 }
@@ -89,22 +109,14 @@ html[data-layout='rail-one-column'] .home-grid .home-slot {
   min-height: 200px;
 }
 
-html[data-layout='rail-one-column'] .slot-spent {
-  height: 380px;
-}
-
 /* Moni chat, docked, narrows Home on the desktop, and the cards reflow as the
    narrower layouts lay them out instead of squeezing. */
-.home {
-  container: home / inline-size;
-}
-
 @container home (max-width: 959.98px) {
-  :root:is([data-layout='sidebar'], [data-layout='rail']) .home .home-top > .slot-0 {
-    flex-basis: 380px;
+  :root:is([data-layout='sidebar'], [data-layout='rail']) .home {
+    grid-template-columns: minmax(0, 1fr) 380px;
   }
 
-  :root:is([data-layout='sidebar'], [data-layout='rail']) .home .home-grid {
+  :root:is([data-layout='sidebar'], [data-layout='rail']) .home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: 200px 156px;
     grid-template-areas: 's1 s2' 's1 s3';
@@ -112,49 +124,86 @@ html[data-layout='rail-one-column'] .slot-spent {
 }
 
 @container home (max-width: 719.98px) {
-  :root:is([data-layout='sidebar'], [data-layout='rail']) .home .home-top {
-    flex-direction: column;
+  :root:is([data-layout='sidebar'], [data-layout='rail']) .home {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'strip' 'hero' 's0' 'bars' 'grid';
   }
 
-  :root:is([data-layout='sidebar'], [data-layout='rail']) .home .home-top > .slot-0 {
-    flex-basis: auto;
+  :root:is([data-layout='sidebar'], [data-layout='rail']) .home-hero {
+    height: auto;
+  }
+
+  :root:is([data-layout='sidebar'], [data-layout='rail']) .home > .slot-0 {
     height: auto;
     min-height: 300px;
   }
 
-  :root:is([data-layout='sidebar'], [data-layout='rail']) .home .home-grid {
+  :root:is([data-layout='sidebar'], [data-layout='rail']) .home-grid {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;
     grid-template-areas: 's1' 's2' 's3';
   }
 
-  :root:is([data-layout='sidebar'], [data-layout='rail']) .home .home-grid .home-slot {
+  :root:is([data-layout='sidebar'], [data-layout='rail']) .home-grid .home-slot {
     min-height: 200px;
-  }
-
-  :root:is([data-layout='sidebar'], [data-layout='rail']) .home .slot-spent {
-    height: 380px;
   }
 }
 
-/* ---------- the phone layout: V2H-Home card for card ---------- */
+/* ---------- the phone layout: SX7-21 card for card ---------- */
 
-html[data-layout='phone'] .home,
-html[data-layout='phone'] .home-top,
-html[data-layout='phone'] .home-grid {
+html[data-layout='phone'] .home {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  margin-top: -4px;
 }
 
-html[data-layout='phone'] .home-top > .slot-spent,
-html[data-layout='phone'] .home-top > .slot-0 {
-  flex: none;
+html[data-layout='phone'] .home-grid {
+  display: contents;
+}
+
+html[data-layout='phone'] .home-hero {
+  order: 1;
   height: auto;
 }
 
-html[data-layout='phone'] .slot-spent {
-  height: 330px !important;
+html[data-layout='phone'] .home-strip {
+  order: 2;
+  margin-top: -2px;
+}
+
+html[data-layout='phone'] .get-app {
+  order: 3;
+}
+
+html[data-layout='phone'] .ask-box {
+  order: 4;
+  margin-top: 28px;
+}
+
+html[data-layout='phone'] .home > .slot-0 {
+  order: 5;
+  height: auto;
+}
+
+html[data-layout='phone'] .slot-1 {
+  order: 6;
+}
+
+html[data-layout='phone'] .slot-bars {
+  order: 7;
+}
+
+html[data-layout='phone'] .slot-2 {
+  order: 8;
+}
+
+html[data-layout='phone'] .slot-3 {
+  order: 9;
+}
+
+html[data-layout='phone'] .home > .check-in {
+  order: 10;
 }
 
 html[data-layout='phone'] .home-slot[data-hidden],
@@ -167,24 +216,286 @@ html[data-layout='phone'] .slot-edit {
   display: none;
 }
 
-.net-worth-block {
+/* ---------- the Mint field (tokens.md § Home field and hero) ---------- */
+
+.field-paint {
+  display: block;
+}
+
+.field-top {
+  stop-color: var(--color-field-top);
+}
+
+.field-bottom {
+  stop-color: var(--color-field-bottom);
+}
+
+.phone-field {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: calc(-1 * var(--spacing-screen));
+  right: calc(-1 * var(--spacing-screen));
+  pointer-events: none;
+}
+
+/* The header sits on the field on Home: the text in the field's colours, the avatar a light tint. */
+html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-head {
+  color: var(--color-on-field);
+}
+
+html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-head .meta {
+  color: var(--color-on-field-2);
+}
+
+html[data-layout='phone'] .page-enter:has(> .phone-field) .phone-me {
+  background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
+  color: var(--color-on-field);
+}
+
+.home-hero {
+  position: relative;
+  box-sizing: border-box;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px 28px 22px;
+  color: var(--color-on-field);
+}
+
+.home-hero > :not(.panel-field, .slot-edit) {
+  position: relative;
+}
+
+.home-hero > [data-on-field]:first-of-type {
+  margin: auto 0;
+}
+
+.panel-field {
+  position: absolute;
+  inset: 0;
+}
+
+.home-hero-head {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -24px;
+}
+
+html[data-layout='phone'] .home-hero {
+  overflow: visible;
+  border-radius: 0;
+  padding: 0;
+}
+
+html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
+  margin: 0;
+}
+
+html[data-layout='phone'] .panel-field {
+  display: none;
+}
+
+.spent-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 148px;
+}
+
+.hero-rings {
+  flex: none;
+  display: block;
+}
+
+.ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-on-field) 11%, transparent);
+}
+
+.ring-arc {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+  animation: ring-sweep 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ring-sweep {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
+.hero-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+}
+
+.hero-label {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--color-on-field-2);
+}
+
+.hero-amount {
+  margin-top: 4px;
+  display: flex;
+  align-items: flex-start;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--color-on-field);
+}
+
+.hero-amount small {
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+}
+
+.hero-legend {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-top: 8px;
 }
 
-.net-worth-caps {
-  display: inline-flex;
+.hero-legend-row {
+  height: 28px;
+  display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
+  animation: rise var(--duration-sheet) var(--ease-sheet) both;
+}
+
+.hero-legend-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--color-on-field-2);
+}
+
+.hero-legend-amount {
+  flex: none;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--color-on-field);
+}
+
+.hero-empty {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-arc,
+  .hero-legend-row {
+    animation: none;
+  }
+}
+
+.net-worth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--color-on-field-2);
 }
 
 .net-worth {
-  font-size: 52px;
-  line-height: 56px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  color: var(--color-on-field);
+}
+
+/* ---------- the period capsules and their menu ---------- */
+
+.period-pick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9999px;
+  font-weight: 600;
+  transition: background-color 120ms ease;
+}
+
+.period-pick .select-value {
+  flex: none;
+}
+
+.period-pick-field {
+  height: 40px;
+  padding: 0 10px 0 16px;
+  font-size: 15px;
+  background: color-mix(in srgb, var(--color-on-field) 12%, transparent);
+  color: var(--color-on-field);
+}
+
+.period-pick-field[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-on-field) 22%, transparent);
+}
+
+.period-pick-field.select-trigger > svg:last-child {
+  color: var(--color-on-field-2);
+}
+
+.period-pick-sand {
+  height: 34px;
+  padding: 0 8px 0 14px;
+  font-size: 14px;
+  background: var(--color-sand);
+  color: var(--color-foreground);
+}
+
+.period-pick-sand.select-trigger > svg:last-child {
+  color: var(--color-ink-2);
+}
+
+.period-pick.select-trigger[aria-expanded='true'] > svg:last-child {
+  transform: none;
+}
+
+.popover-select.period-menu {
+  min-width: 200px;
+}
+
+.period-menu .popover-row {
+  font-weight: 500;
+}
+
+.period-menu .popover-row[data-selected] {
+  font-weight: 700;
+}
+
+.bars-card .card-head .period-pick-sand {
+  box-shadow: none;
+}
+
+html[data-layout='phone'] .phone-head .period-pick {
+  margin-left: auto;
 }
 
 .ask-box {
@@ -199,76 +510,269 @@ html[data-layout='phone'] .slot-edit {
   color: var(--color-ink-2);
 }
 
-/* ---------- Spent in October ---------- */
+/* ---------- Spent by category (tokens.md § Spent by category card) ---------- */
 
-.spent-card {
-  padding: 16px 22px 18px;
-  gap: 10px;
+.bars-card {
+  container: bars / inline-size;
+  padding: 16px 20px 18px;
+  gap: 8px;
 }
 
-.spent-plot {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 120px;
-}
-
-.spent-foot {
+.bars-card .card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 36px;
+  gap: 12px;
 }
 
-.spent-foot .seg-tabs {
-  flex: none;
-  margin-left: auto;
-}
-
-.spent-line {
-  flex: 1 1 auto;
-  min-width: 0;
+.bars-card h2.caps {
   margin: 0;
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--color-ink-2);
 }
 
-.spent-line[data-off] {
+.bars-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bars-plot {
+  position: relative;
+  min-height: 154px;
+}
+
+.bars-svg {
+  display: block;
+  overflow: visible;
+}
+
+.bars-grid {
+  stroke: var(--color-hairline);
+  stroke-width: 1;
+}
+
+.bars-axis,
+.bars-label {
+  font-size: 12px;
+  fill: var(--color-muted);
+}
+
+.bars-label[data-strong] {
+  font-weight: 700;
+  fill: var(--color-foreground);
+}
+
+.bars-bar {
+  transition: opacity 200ms ease;
+}
+
+.bars-stub {
+  fill: var(--color-sand-light);
+}
+
+.bars-stub[data-future] {
+  opacity: 0.6;
+}
+
+.bars-rest {
+  fill: none;
+}
+
+.bars-slash {
+  fill: none;
+  stroke: var(--color-card);
+  stroke-width: 2.5;
+}
+
+.bars-spike {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--color-foreground);
+}
+
+.bars-svg[data-picked] .bars-bar:not([data-picked]) {
+  opacity: 0.28;
+}
+
+/* Dark: the bars not picked turn one neutral with no category colours (SX7-56 B). */
+[data-theme='dark'] .bars-svg[data-picked] .bars-bar:not([data-picked]) {
+  opacity: 1;
+}
+
+[data-theme='dark'] .bars-svg[data-picked] .bars-bar:not([data-picked]) :is(.bars-segs, .bars-slash) {
   visibility: hidden;
 }
 
-/* The phone layout puts the range under the chart full width, as the phone's Home does, and the line under it. */
-html[data-layout='phone'] .spent-foot {
-  flex-direction: column;
-  align-items: stretch;
+[data-theme='dark'] .bars-svg[data-picked] .bars-bar:not([data-picked]) .bars-rest {
+  fill: color-mix(in srgb, var(--color-foreground) 16%, transparent);
 }
 
-html[data-layout='phone'] .spent-foot .seg-tabs {
-  order: -1;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .bars-svg[data-picked] .bars-bar:not([data-picked]) {
+    opacity: 1;
+  }
+
+  :root:not([data-theme]) .bars-svg[data-picked] .bars-bar:not([data-picked]) :is(.bars-segs, .bars-slash) {
+    visibility: hidden;
+  }
+
+  :root:not([data-theme]) .bars-svg[data-picked] .bars-bar:not([data-picked]) .bars-rest {
+    fill: color-mix(in srgb, var(--color-foreground) 16%, transparent);
+  }
+}
+
+.bars-pill rect {
+  fill: var(--color-foreground);
+}
+
+.bars-pill text {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--color-card);
+}
+
+.bars-hits {
+  position: absolute;
+  inset: 0;
+}
+
+.bars-hit {
+  position: absolute;
+  top: 0;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.bars-hit:disabled {
+  cursor: default;
+}
+
+.bars-hit:focus-visible {
+  outline: 2px solid var(--color-foreground);
+  outline-offset: -2px;
+}
+
+.bars-list {
+  min-width: 0;
+  border-top: 1px solid var(--color-hairline);
+  padding-top: 2px;
+}
+
+.bars-head {
+  min-height: 32px;
   display: flex;
-  margin-left: 0;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
 }
 
-html[data-layout='phone'] .spent-foot .seg-tabs button {
-  flex: 1 1 0;
+.bars-head-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.bars-clear {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--color-sand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bars-rows {
+  list-style: none;
+  margin: 4px 0 0;
   padding: 0;
 }
 
-html[data-layout='phone'] .spent-card {
-  padding: 14px 18px;
+.bars-row {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
 }
 
-html[data-layout='phone'] .spent-card .toggle {
-  grid-auto-columns: 70px;
+.bars-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
 }
 
-html[data-layout='phone'] .spent-card .toggle-pill {
-  width: 70px;
+.bars-row-share {
+  flex: none;
+  width: 40px;
+  text-align: right;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--color-muted);
 }
 
-html[data-layout='phone'] .spent-card .toggle-pill[data-at='daily'] {
-  transform: translateX(70px);
+.bars-row-amount {
+  flex: none;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.bars-row-other > svg:last-child {
+  flex: none;
+  color: var(--color-ink-2);
+}
+
+.bars-less {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+
+.bars-empty {
+  margin: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: var(--color-muted);
+}
+
+/* Wide enough, the breakdown sits beside the bars instead of under them. */
+@container bars (min-width: 640px) {
+  .bars-body {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 32px;
+  }
+
+  .bars-plot {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .bars-list {
+    flex: 0 0 340px;
+    border-top: 0;
+    padding-top: 0;
+  }
 }
 
 /* ---------- captures to review ---------- */

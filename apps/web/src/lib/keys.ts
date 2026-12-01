@@ -74,8 +74,8 @@ export const SHORTCUT_GROUPS: readonly { title: string; rows: readonly ShortcutR
   {
     title: 'Home',
     rows: [
-      { label: 'Pace', keys: ['P'] },
-      { label: 'Daily', keys: ['D'] },
+      { label: 'Spent by category: the bar before or after', keys: ['Left', 'Right'] },
+      { label: 'Spent by category: the whole period', keys: ['Esc'] },
     ],
   },
   {
