@@ -398,13 +398,20 @@ export function ActivityScreen() {
           : suggestedCategories(ledger, { type: item.kind, merchant: item.row.title, text: item.notes, sourceApp: null, categoryHint: null }).flatMap(
               (id) => choices.find((category) => category.id === id) ?? [],
             );
-      const first = suggested[0] ?? matches[0];
-      const firstRow = suggested[0] ? `suggested-${suggested[0].id}` : matches[0] ? `all-${matches[0].id}` : 'new';
-      const option = (category: (typeof choices)[number], group: 'suggested' | 'all') => (
-        <button type="button" role="option" aria-selected={firstRow === `${group}-${category.id}`} key={`${group}-${category.id}`} className="popover-row" onClick={() => saveCell(item, category.id)}>
+      const marked = new Set(suggested.map((category) => category.id));
+      const listed = [...suggested, ...matches.filter((category) => !marked.has(category.id))];
+      const first = listed[0];
+      const option = (category: (typeof choices)[number]) => (
+        <button type="button" role="option" aria-selected={first?.id === category.id} key={category.id} className="popover-row" onClick={() => saveCell(item, category.id)}>
           <Bubble icon={category.icon} color={category.color} size={26} glyph={14} />
           <span className="popover-row-text">{category.name}</span>
           <span className="popover-side num">{leftFor(category.id)}</span>
+          {marked.has(category.id) && (
+            <span className="popover-suggested" title="Suggested">
+              <Icon name="suggested" size={16} />
+              <span className="sr-only">Suggested</span>
+            </span>
+          )}
         </button>
       );
       const newCategory = () => {
@@ -443,21 +450,8 @@ export function ActivityScreen() {
             />
           </label>
           <Floating anchor={cellField} role="listbox" label="Categories" className="cell-pop" autoFocus={false} onClose={() => setCell(null)}>
-            {suggested.length > 0 ? (
-              <>
-                <div role="group" aria-label="Suggested" className="popover-group">
-                  <span className="caps popover-group-label">Suggested</span>
-                  {suggested.map((category) => option(category, 'suggested'))}
-                </div>
-                <div role="group" aria-label="All categories" className="popover-group">
-                  <span className="caps popover-group-label">All categories</span>
-                  {matches.map((category) => option(category, 'all'))}
-                </div>
-              </>
-            ) : (
-              matches.map((category) => option(category, 'all'))
-            )}
-            <button type="button" role="option" aria-selected={firstRow === 'new'} className="popover-row" onClick={newCategory}>
+            {listed.map((category) => option(category))}
+            <button type="button" role="option" aria-selected={!first} className="popover-row" onClick={newCategory}>
               <Bubble icon="plus" color={null} dashed size={26} glyph={14} />
               <span className="popover-row-text">New category</span>
             </button>
