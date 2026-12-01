@@ -19,6 +19,7 @@ export type Database = {
           use: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           granted: boolean;
@@ -49,6 +50,7 @@ export type Database = {
           user_id: string;
           wallet_id: string;
         };
+        ComputedFields: never;
         Insert: {
           category_id: string;
           created_at?: string;
@@ -109,6 +111,7 @@ export type Database = {
           updated_at: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           color: string;
           created_at?: string;
@@ -149,6 +152,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           category_id: string;
@@ -196,6 +200,7 @@ export type Database = {
           user_id: string;
           wallet_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           activity_date?: string;
           amount: number;
@@ -240,6 +245,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           counterparty_name: string;
           created_at?: string;
@@ -278,6 +284,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           deleted?: boolean;
@@ -304,15 +311,16 @@ export type Database = {
           created_at: string;
           display_name: string;
           id: string;
-          preferences: Json;
+          preferences: NonNullable<Json>;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           created_at?: string;
           display_name: string;
           id: string;
-          preferences?: Json;
+          preferences?: NonNullable<Json>;
           updated_at?: string;
         };
         Update: {
@@ -320,7 +328,7 @@ export type Database = {
           created_at?: string;
           display_name?: string;
           id?: string;
-          preferences?: Json;
+          preferences?: NonNullable<Json>;
           updated_at?: string;
         };
         Relationships: [];
@@ -359,6 +367,7 @@ export type Database = {
           wallet_hint: string | null;
           wallet_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           ai_confidence?: number | null;
           ai_reasoning?: string | null;
@@ -483,6 +492,7 @@ export type Database = {
           token_hash: string | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           browser: string;
           code: string;
@@ -529,6 +539,7 @@ export type Database = {
           user_id: string;
           wallet_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           category_id?: string | null;
           created_at?: string;
@@ -600,6 +611,7 @@ export type Database = {
           name: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           color: string;
           created_at?: string;
@@ -626,6 +638,7 @@ export type Database = {
           transaction_id: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           deleted?: boolean;
           id?: string;
@@ -673,7 +686,7 @@ export type Database = {
           location_longitude: number | null;
           location_name: string | null;
           merchant: string | null;
-          metadata: Json;
+          metadata: NonNullable<Json>;
           notes: string | null;
           place_coords_at: string | null;
           place_id: string | null;
@@ -685,6 +698,7 @@ export type Database = {
           user_id: string;
           wallet_id: string;
         };
+        ComputedFields: never;
         Insert: {
           amount: number;
           analysis_excluded?: boolean;
@@ -700,7 +714,7 @@ export type Database = {
           location_longitude?: number | null;
           location_name?: string | null;
           merchant?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           notes?: string | null;
           place_coords_at?: string | null;
           place_id?: string | null;
@@ -727,7 +741,7 @@ export type Database = {
           location_longitude?: number | null;
           location_name?: string | null;
           merchant?: string | null;
-          metadata?: Json;
+          metadata?: NonNullable<Json>;
           notes?: string | null;
           place_coords_at?: string | null;
           place_id?: string | null;
@@ -795,6 +809,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           category_id: string;
           created_at?: string;
@@ -847,6 +862,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           balance_confirmed_at?: string | null;
           card_style_id?: string;
@@ -901,6 +917,7 @@ export type Database = {
           use: string | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
       wallet_balances: {
@@ -919,6 +936,7 @@ export type Database = {
           updated_at: string | null;
           user_id: string | null;
         };
+        ComputedFields: never;
         Relationships: [];
       };
     };

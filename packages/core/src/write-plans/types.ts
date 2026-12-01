@@ -31,7 +31,7 @@ type DecimalColumn = 'amount' | 'initial_balance' | 'expected_amount';
 export type JsonColumn = Record<string, unknown> | unknown[] | string | number | boolean | null | undefined;
 
 type Stored<Shape> = {
-  [K in keyof Shape]: K extends DecimalColumn ? Shape[K] | string : Json extends Shape[K] ? JsonColumn : Shape[K];
+  [K in keyof Shape]: K extends DecimalColumn ? Shape[K] | string : NonNullable<Json> extends NonNullable<Shape[K]> ? JsonColumn : Shape[K];
 };
 
 /**
