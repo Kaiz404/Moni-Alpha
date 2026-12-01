@@ -861,6 +861,10 @@ html[data-layout='phone'] .icon-round-line {
   gap: 8px;
 }
 
+.phone-filters > .filter-chip {
+  flex: none;
+}
+
 .phone-kinds {
   display: flex;
   gap: 8px;

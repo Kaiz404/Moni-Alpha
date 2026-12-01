@@ -49,7 +49,7 @@ export function DatesChip({
   return (
     <FilterChip
       label="Dates"
-      value={spanLabel(span)}
+      value={filters.from === ALL_TIME_FROM ? 'All time' : spanLabel(span)}
       changed={filters.from !== base.from || filters.to !== base.to}
       open={open}
       wide
