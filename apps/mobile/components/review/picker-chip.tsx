@@ -1,5 +1,4 @@
 import { View } from 'react-native';
-import { glyphOn } from '@/lib/theme/glyph-on';
 import { useUniwind } from 'uniwind';
 
 import { CategoryIcon } from '@/components/categories/category-icon';
@@ -9,7 +8,8 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 
-export type ChipLook = { name: string; icon: string | null; color: string | null };
+/** `mdi` marks a wallet's or a type's icon, not a category's (`CategoryIcon`). */
+export type ChipLook = { name: string; icon: string | null; color: string | null; mdi?: boolean };
 
 /**
  * The 44 chip that opens a picker sheet on Moni's draft card: a 28 bubble in the item's colour,
@@ -79,8 +79,9 @@ export function PickerChip({
       >
         <CategoryIcon
           icon={look.icon}
-          color={look.color ? glyphOn(look.color) : tokens.foreground}
+          on={look.color}
           size={16}
+          mdi={look.mdi}
         />
       </View>
       <Text

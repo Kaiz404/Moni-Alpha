@@ -123,7 +123,7 @@ export function CapturePane({
           {filed?.name ?? 'No category'}
         </Fact>
         {into && (
-          <Fact icon={into.icon} color={into.color}>
+          <Fact mdi icon={into.icon} color={into.color}>
             {into.name}
           </Fact>
         )}
@@ -209,7 +209,7 @@ export function CapturePane({
     </div>
   );
   const walletOptions = (skip?: string | null) =>
-    sameCurrency.filter((each) => each.id !== skip).map((each) => ({ value: each.id, label: each.name, lead: <Bubble icon={each.icon} color={each.color} size={28} glyph={15} /> }));
+    sameCurrency.filter((each) => each.id !== skip).map((each) => ({ value: each.id, label: each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={28} glyph={15} /> }));
 
   return (
     <section className="capture-card" aria-label="Capture" data-capture={capture.id}>
@@ -319,7 +319,7 @@ export function CapturePane({
             )}
             {row(
               type === 'transfer' ? 'From' : 'Wallet',
-              wallet ? <Bubble icon={wallet.icon} color={wallet.color} size={28} glyph={15} /> : <Glyph name="wallet-outline" size={18} />,
+              wallet ? <Bubble mdi icon={wallet.icon} color={wallet.color} size={28} glyph={15} /> : <Glyph name="wallet-outline" size={18} />,
               wallet?.name ?? 'Pick a wallet',
               next.walletId,
               walletOptions(),
@@ -329,7 +329,7 @@ export function CapturePane({
             {type === 'transfer' &&
               row(
                 'To',
-                to ? <Bubble icon={to.icon} color={to.color} size={28} glyph={15} /> : null,
+                to ? <Bubble mdi icon={to.icon} color={to.color} size={28} glyph={15} /> : null,
                 to?.name ?? 'Pick a wallet',
                 next.transferToWalletId,
                 walletOptions(next.walletId),

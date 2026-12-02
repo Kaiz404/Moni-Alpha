@@ -229,7 +229,7 @@ export function MerchantsSection() {
                     </button>
                   </span>
                   <span role="cell" className="mn-code">
-                    {wallet ? <Bubble icon={wallet.icon} color={wallet.color} size={26} glyph={14} label={wallet.name} /> : <Bubble icon="store-outline" color={null} size={26} glyph={14} />}
+                    {wallet ? <Bubble mdi icon={wallet.icon} color={wallet.color} size={26} glyph={14} label={wallet.name} /> : <Bubble icon="store-outline" color={null} size={26} glyph={14} />}
                     <b>{entry.raw}</b>
                   </span>
                   <span role="cell" className="mn-name">

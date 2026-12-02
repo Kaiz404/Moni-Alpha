@@ -13,7 +13,11 @@
     "lint": "eslint --max-warnings 0 src scripts",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@repo/types": "workspace:*"
+  },
   "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^22.15.3",

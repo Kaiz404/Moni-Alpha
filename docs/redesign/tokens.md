@@ -25,7 +25,7 @@ Current+ palette (owner's pick, 12 Nov 2026, canvas `Colour explorations` page a
 
 Blocks keep their pastels and ink text in light: Mint #A9DDB5 (Approve, check-in buttons), Lemon #F2DC72 (check-in, warning), Lilac #C9B6F0 (Review / AI, Moni glyph), Peach #F5BE98. Their secondary text is #6B5410 on Lemon, #3E3654 on Lilac and #174831 on Mint (`on-lemon`, `on-lilac`, `on-mint`). Soft fills for pills and states stay too: attention #F8EDB8, pending #E4DAF6, primary-muted #D3EED9, destructive #F9D5D0. Secondary text on an Ink card is #A9A397 and #EFE8DA (`on-ink-meta`, `on-ink-body`). Moni's chat cards and bubbles use their own `moni-card` roles: Ink with those secondaries in light, and in dark the Raised #1D1B19 with Text #F6F3ED, Text 2 #CEC8BD and Meta #A39C90, a Sand #2D2A27 inset, a #F6F3ED main button and a Lilac #C9B7FF Moni glyph (#146).
 
-Category colours (the chart set). A category bubble wears the category's colour solid, with an Ink glyph, in both themes; it is never a pale tint (owner's direction, 12 Nov 2026: "the icons don't pop"). The same colour draws the category's ring arc, bar and chart marks. Core set, light / dark:
+Category colours (the chart set). A category bubble wears the category's colour solid, with an Ink Phosphor Duotone glyph whose second tone is Paper at 60%, in both themes (a 22 bubble takes a 14 glyph, a 24 takes 15); it is never a pale tint (owner's direction, 12 Nov 2026: "the icons don't pop"). The same colour draws the category's ring arc, bar and chart marks. Core set, light / dark:
 
 | Category colour | Light | Dark |
 | --- | --- | --- |

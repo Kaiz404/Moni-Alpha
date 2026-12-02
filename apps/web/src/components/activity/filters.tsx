@@ -192,7 +192,7 @@ export function FilterBar({
         changed('wallets'),
         wallets.map((wallet) => (
           <Check key={wallet.id} on={filters.wallets.includes(wallet.id)} onToggle={() => onChange({ wallets: toggle(filters.wallets, wallet.id) })}>
-            <Bubble icon={wallet.icon} color={wallet.color} size={26} glyph={14} />
+            <Bubble mdi icon={wallet.icon} color={wallet.color} size={26} glyph={14} />
             {wallet.name}
           </Check>
         )),

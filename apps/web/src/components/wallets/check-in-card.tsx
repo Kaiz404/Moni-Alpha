@@ -38,7 +38,7 @@ export function CheckInCard({ ledger, only }: { ledger: Ledger; only: string }) 
   return (
     <section className="check-in motion-rise" aria-label="Check-in" data-only={only}>
       <div className="check-in-wallet">
-        <Bubble icon={ask.wallet.icon} color={ask.wallet.color} size={32} glyph={17} />
+        <Bubble mdi icon={ask.wallet.icon} color={ask.wallet.color} size={32} glyph={17} />
         <span className="check-in-name">{ask.wallet.name}</span>
         <span className="num check-in-balance">{formatMoney(ask.balanceMinor, currency)}</span>
       </div>

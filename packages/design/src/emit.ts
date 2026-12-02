@@ -1,5 +1,6 @@
 // The generator's renderers. Imports carry `.ts` so `node scripts/generate.ts` runs them unbundled;
 // the package index does not export this file, so the apps never compile it.
+import { type DuotoneGlyph } from './category-glyphs.ts';
 import {
   type ColorRoleEntry,
   colorGroups,
@@ -101,6 +102,34 @@ ${names.map((name) => `  '${name}',`).join('\n')}
 ] as const;
 
 export type IconName = (typeof iconNames)[number];
+`;
+}
+
+/** packages/design/src/category-glyphs.generated.ts: the Phosphor duotone layers each category icon name draws. */
+export function categoryGlyphsTs(
+  glyphs: readonly (readonly [string, DuotoneGlyph])[],
+  version: string,
+  licence: string,
+) {
+  const key = (name: string) => (/^[a-z]+$/.test(name) ? name : `'${name}'`);
+  const rows = glyphs.map(
+    ([name, { tone, line }]) => `  ${key(name)}: {\n    tone: '${tone}',\n    line: '${line}',\n  },`,
+  );
+  return `// ${GENERATED}
+/*
+ * Glyphs from @phosphor-icons/core ${version} (https://phosphoricons.com), duotone weight.
+ *
+${licence
+  .trim()
+  .split('\n')
+  .map((line) => ` * ${line}`.trimEnd())
+  .join('\n')}
+ */
+import type { CategoryGlyphName, DuotoneGlyph } from './category-glyphs';
+
+export const categoryGlyphPaths: Readonly<Record<CategoryGlyphName, DuotoneGlyph>> = {
+${rows.join('\n')}
+};
 `;
 }
 

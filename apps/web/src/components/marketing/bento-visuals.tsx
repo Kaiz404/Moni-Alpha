@@ -1,22 +1,19 @@
 import {
   mdiBellRingOutline,
   mdiCameraOutline,
-  mdiCar,
-  mdiCart,
   mdiKeyboardOutline,
   mdiMicrophone,
-  mdiShopping,
-  mdiSilverwareForkKnife,
 } from '@mdi/js';
 import type { CSSProperties, ReactNode } from 'react';
 import { Cat } from '@/components/brand';
+import { CategoryGlyph } from '@/components/ledger/glyph';
 import { MdiIcon } from './parts';
 
 const CATEGORY = {
-  food: { color: 'var(--color-coral)', icon: mdiSilverwareForkKnife },
-  transport: { color: 'var(--color-sky)', icon: mdiCar },
-  groceries: { color: 'var(--color-mint)', icon: mdiCart },
-  shopping: { color: 'var(--color-peach)', icon: mdiShopping },
+  food: { color: 'var(--color-coral)', icon: 'silverware-fork-knife' },
+  transport: { color: 'var(--color-sky)', icon: 'car' },
+  groceries: { color: 'var(--color-mint)', icon: 'cart' },
+  shopping: { color: 'var(--color-peach)', icon: 'shopping' },
 } as const;
 
 type Category = keyof typeof CATEGORY;
@@ -25,7 +22,7 @@ function Bubble({ category, size, glyph }: { category: Category; size: number; g
   const { color, icon } = CATEGORY[category];
   return (
     <span className="bn-rb" style={{ width: size, height: size, background: color }}>
-      <MdiIcon path={icon} size={glyph} />
+      <CategoryGlyph name={icon} onColour size={glyph} />
     </span>
   );
 }

@@ -239,7 +239,7 @@ export function CategoryPickerSheet({
                 >
                   <View className="h-11 w-11 items-center justify-center rounded-full bg-sand">
                     <CategoryIcon
-                      color={tokens.foreground}
+                      on={null}
                       icon="plus"
                       size={22}
                     />

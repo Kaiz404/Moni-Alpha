@@ -1,7 +1,7 @@
 import { View } from 'react-native';
-import { glyphOn } from '@/lib/theme/glyph-on';
 import Animated from 'react-native-reanimated';
 
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { useHold, type HoldAnchor } from '@/components/ui/hold-menu';
 import {
   IconSymbol,
@@ -208,10 +208,9 @@ function RowBubble({ row }: { row: TransactionRowData }) {
         className="h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] border-dashed bg-card"
         style={{ borderColor: row.color ?? tokens.sky }}
       >
-        <IconSymbol
-          name={icon}
-          size={20}
-          color={tokens.foreground}
+        <CategoryIcon
+          icon={icon}
+          on={null}
         />
       </View>
     );
@@ -226,8 +225,8 @@ function RowBubble({ row }: { row: TransactionRowData }) {
 
 /** Bubble diameter to glyph size: Home's legend 22 and breakdown 24, Type it fields 32, rows 42, picker tiles 44, detail heroes 52. */
 export const BUBBLE_GLYPH = {
-  22: 12,
-  24: 13,
+  22: 14,
+  24: 15,
   32: 17,
   42: 20,
   44: 22,
@@ -240,12 +239,14 @@ export function TintBubble({
   icon,
   color,
   size = 42,
+  mdi = false,
 }: {
   icon: IconSymbolName;
   color: string | null;
   size?: TintBubbleSize;
+  /** `icon` is a wallet's or a control's, not a category's (`CategoryIcon`). */
+  mdi?: boolean;
 }) {
-  const tokens = useThemeTokens();
   return (
     <View
       className={`items-center justify-center rounded-full ${color ? '' : 'bg-sand'}`}
@@ -254,10 +255,11 @@ export function TintBubble({
         color ? { backgroundColor: color } : null,
       ]}
     >
-      <IconSymbol
-        name={icon}
+      <CategoryIcon
+        icon={icon}
+        on={color}
         size={BUBBLE_GLYPH[size]}
-        color={color ? glyphOn(color) : tokens.foreground}
+        mdi={mdi}
       />
     </View>
   );

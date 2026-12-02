@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CategoryGlyph } from '@/components/ledger/glyph';
 import { MdiIcon } from './parts';
 
 /**
@@ -9,18 +10,27 @@ export function HeroBubble({
   size,
   glyph,
   icon,
+  category,
   tone,
   children,
 }: {
   size: number;
   glyph: number;
   icon?: string;
+  /** A category's icon name, drawn as the app draws it; `icon` is an MDI path. */
+  category?: string;
   tone: string;
   children?: ReactNode;
 }) {
   return (
     <span className="hx-rb" data-tone={tone} style={{ width: size, height: size }}>
-      {icon ? <MdiIcon path={icon} size={glyph} /> : children}
+      {category ? (
+        <CategoryGlyph name={category} onColour={tone !== 'sand' && tone !== 'dashed'} size={glyph} />
+      ) : icon ? (
+        <MdiIcon path={icon} size={glyph} />
+      ) : (
+        children
+      )}
     </span>
   );
 }

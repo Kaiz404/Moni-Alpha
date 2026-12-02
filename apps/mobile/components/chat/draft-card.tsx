@@ -262,6 +262,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
               ? {
                   name: compactWalletNames(wallets)[wallet.id],
                   icon: wallet.icon ?? 'wallet-outline',
+                  mdi: true,
                   color: wallet.color,
                 }
               : null

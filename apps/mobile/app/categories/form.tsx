@@ -15,6 +15,7 @@ import {
   View,
 } from 'react-native';
 
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { Button } from '@/components/ui/button';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -170,7 +171,7 @@ export default function CategoryFormScreen() {
               className="h-[42px] w-[42px] items-center justify-center rounded-full"
               style={{ backgroundColor: colour }}
             >
-              <IconSymbol name={icon} size={20} color={tokens.onCategory} />
+              <CategoryIcon icon={icon} on={colour} />
             </View>
             <TextInput
               testID={tid('activity', 'category-form', 'name')}
@@ -218,8 +219,9 @@ export default function CategoryFormScreen() {
                   style={{ width: iconWidth, height: 44 }}
                   onPress={() => setIcon(glyph)}
                 >
-                  <IconSymbol
-                    name={glyph}
+                  <CategoryIcon
+                    icon={glyph}
+                    on={null}
                     size={22}
                     color={selected ? tokens.primaryForeground : tokens.foreground}
                   />

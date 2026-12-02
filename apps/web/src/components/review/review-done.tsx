@@ -43,7 +43,7 @@ function RuleList({ rules, wallets }: { rules: AutoAddRuleItem[]; wallets: Ledge
           return (
             <li key={item.rule.id} className="recent-row" data-rule={item.rule.merchantKey}>
               {app ? (
-                <Bubble icon={app.icon} color={app.color} size={36} glyph={18} label={app.notificationAppLabel ?? app.name} />
+                <Bubble mdi icon={app.icon} color={app.color} size={36} glyph={18} label={app.notificationAppLabel ?? app.name} />
               ) : (
                 <Bubble icon="bell-outline" color={null} size={36} glyph={18} label="Bank alert" />
               )}
@@ -94,7 +94,7 @@ export function RecentList({ ledger, titled = true }: { ledger: Ledger; titled?:
                         {category?.name ?? 'No category'}
                       </Fact>
                       {wallet && (
-                        <Fact icon={wallet.icon} color={wallet.color}>
+                        <Fact mdi icon={wallet.icon} color={wallet.color}>
                           {wallet.name}
                         </Fact>
                       )}

@@ -575,7 +575,7 @@ function MatchColumns({
             placeholder="Choose a wallet"
             empty={!wallet}
             options={ledger.wallets.map((each) => ({ value: each.id, label: each.name }))}
-            lead={wallet ? <Bubble icon={wallet.icon} color={wallet.color} size={26} glyph={14} /> : lead(null)}
+            lead={wallet ? <Bubble mdi icon={wallet.icon} color={wallet.color} size={26} glyph={14} /> : lead(null)}
             onChange={(id) => {
               const chosen = ledger.wallets.find((each) => each.id === id);
               onChoices({ wallet: chosen ? { id: chosen.id, currency: chosen.currency } : null });

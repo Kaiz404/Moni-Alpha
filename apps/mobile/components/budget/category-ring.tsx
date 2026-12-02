@@ -28,8 +28,9 @@ import Animated, {
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useUniwind } from 'uniwind';
 
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { arcPath, ringPoint } from '@/components/budget/ring-geometry';
-import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
+import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
@@ -271,10 +272,11 @@ function ArcIcon(
       className="absolute left-0 top-0 items-center justify-center"
       style={[{ width: ICON_BOX, height: ICON_BOX }, style]}
     >
-      <IconSymbol
-        name={arc.icon}
-        size={ICON}
+      <CategoryIcon
+        icon={arc.icon}
+        on={arc.color}
         color={glyph}
+        size={ICON}
       />
     </Animated.View>
   );

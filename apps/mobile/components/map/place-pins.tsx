@@ -1,12 +1,10 @@
 import type { CurrencyCode, MinorAmount } from '@repo/types';
-import { glyphOn } from '@/lib/theme/glyph-on';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Marker } from 'react-native-maps';
 
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { Text } from '@/components/ui/text';
-import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { CategoryLook } from './use-places';
 import { clusterPins, formatMoney, pinMix, projector, singlePin, type PinCluster, type Place, type Region } from '@repo/core';
 
@@ -173,7 +171,6 @@ function PinBubbles({
  * A pin's category bubble, as on a row: the colour solid with an Ink glyph.
  */
 export function PinBubble({ look, size, glyph }: { look: CategoryLook; size: number; glyph: number }) {
-  const tokens = useThemeTokens();
   return (
     <View
       className="overflow-hidden rounded-full bg-sand"
@@ -183,10 +180,10 @@ export function PinBubble({ look, size, glyph }: { look: CategoryLook; size: num
         className="flex-1 items-center justify-center"
         style={look.color ? { backgroundColor: look.color } : undefined}
       >
-        <IconSymbol
-          name={look.icon}
+        <CategoryIcon
+          icon={look.icon}
+          on={look.color}
           size={glyph}
-          color={look.color ? glyphOn(look.color) : tokens.foreground}
         />
       </View>
     </View>

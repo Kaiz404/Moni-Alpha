@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { glyphOn } from '@/lib/theme/glyph-on';
 import { View } from 'react-native';
 
 import { CategoryIcon } from '@/components/categories/category-icon';
@@ -58,8 +57,9 @@ export function FieldRow({
             >
               <CategoryIcon
                 icon={look.icon}
-                color={look.color ? glyphOn(look.color) : tokens.foreground}
+                on={look.color}
                 size={16}
+                mdi={look.mdi}
               />
             </View>
             <Text

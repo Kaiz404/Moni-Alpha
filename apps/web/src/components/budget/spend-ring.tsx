@@ -1,7 +1,7 @@
 'use client';
 
 import { monthName, ringSegments, spentCentre, type RingOptions, type SpendSlice } from '@repo/core';
-import { Glyph } from '@/components/ledger/glyph';
+import { CategoryGlyph } from '@/components/ledger/glyph';
 
 const SIZE = 200;
 /** The phone's ring (284 wide) scaled to 200, so both draw the same arcs and gaps. */
@@ -80,7 +80,7 @@ export function SpendRing({
         const [x, y] = point(arc.start + arc.sweep / 2);
         return (
           <span key={arc.key} className="ring-glyph" style={{ left: x - GLYPH / 2, top: y - GLYPH / 2 }}>
-            <Glyph name={arc.icon} size={GLYPH} />
+            <CategoryGlyph name={arc.icon} onColour={Boolean(arc.color)} size={GLYPH} />
           </span>
         );
       })}

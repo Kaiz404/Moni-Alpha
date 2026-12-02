@@ -107,7 +107,7 @@ export function ReviewCard({ ledger, setup }: { ledger: Ledger; setup: Checklist
                   value={null}
                   options={wallets
                     .filter((wallet) => wallet.currency === capture.currency)
-                    .map((wallet) => ({ value: wallet.id, label: wallet.name, lead: <Bubble icon={wallet.icon} color={wallet.color} size={28} glyph={15} /> }))}
+                    .map((wallet) => ({ value: wallet.id, label: wallet.name, lead: <Bubble mdi icon={wallet.icon} color={wallet.color} size={28} glyph={15} /> }))}
                   onChange={(walletId) => pickWallet(capture, walletId)}
                 >
                   <Glyph name="wallet-outline" size={20} />

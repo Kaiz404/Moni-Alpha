@@ -150,7 +150,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
     </Select>
   );
   const walletOptions = (list: FinanceWallet[]) =>
-    list.map((each) => ({ value: each.id, label: ledger.walletNames[each.id] ?? each.name, lead: <Bubble icon={each.icon} color={each.color} size={26} glyph={14} /> }));
+    list.map((each) => ({ value: each.id, label: ledger.walletNames[each.id] ?? each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={26} glyph={14} /> }));
 
   return (
     <div
@@ -195,7 +195,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
           <dd>
             {pick(
               copy.wallet,
-              <Bubble icon={wallet?.icon} color={wallet?.color} size={26} glyph={15} />,
+              <Bubble mdi icon={wallet?.icon} color={wallet?.color} size={26} glyph={15} />,
               wallet ? (ledger.walletNames[wallet.id] ?? wallet.name) : 'Pick a wallet',
               walletId,
               walletOptions(wallets),
@@ -209,7 +209,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
             <dd>
               {pick(
                 'To',
-                <Bubble icon={toWallet?.icon} color={toWallet?.color} size={26} glyph={15} />,
+                <Bubble mdi icon={toWallet?.icon} color={toWallet?.color} size={26} glyph={15} />,
                 toWallet ? (ledger.walletNames[toWallet.id] ?? toWallet.name) : 'Pick a wallet',
                 toWallet?.id ?? null,
                 walletOptions(wallets.filter((each) => each.id !== walletId)),
