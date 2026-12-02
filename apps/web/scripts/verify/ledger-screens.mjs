@@ -119,7 +119,7 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   check('the hero opens on Today', ((await heroPick.textContent()) ?? '').trim() === 'Today');
   await heroPick.click();
   const heroOptions = await h.getByRole('option').allTextContents();
-  check('the hero offers Today, 7 days, This month, 90 days, 1 year and All time', heroOptions.map((text) => text.trim()).join('|') === 'Today|7 days|This month|90 days|1 year|All time', heroOptions);
+  check('the hero offers the seven periods', heroOptions.map((text) => text.trim()).join('|') === 'Today|7 days|30 days|This month|90 days|1 year|All time', heroOptions);
   await shot(h, 'home-1440-hero-menu');
   await h.getByRole('option', { name: 'This month' }).click();
   await h.waitForTimeout(300);
@@ -157,8 +157,11 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await h.waitForTimeout(200);
   const yesterday = await barsHead();
   check(`← picks the day before: ${money(spending(dayBefore(1), dayBefore(1)))}`, (await bars.locator('.bars-hit').nth(5).getAttribute('aria-pressed')) === 'true' && yesterday.total === money(spending(dayBefore(1), dayBefore(1))), yesterday);
+  const barsTall = async () => (await bars.boundingBox()).height;
+  const tall = await barsTall();
   await h.keyboard.press('Escape');
   await h.waitForTimeout(200);
+  check('the card keeps its size as the pick comes and goes', (await barsTall()) === tall, { tall });
   check('Esc goes back to the whole 7 days', (await barsHead()).name === 'Last 7 days' && (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0);
   await bars.locator('.bars-hit').nth(3).click();
   await bars.locator('.bars-hit').nth(3).click();
@@ -166,6 +169,24 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await bars.locator('.bars-hit').nth(3).click();
   await bars.getByRole('button', { name: 'Back to Last 7 days' }).click();
   check('so does the x', (await barsHead()).name === 'Last 7 days');
+  const barCentre = async (index) => {
+    const box = await bars.locator('.bars-hit').nth(index).boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  await h.mouse.move(...(await barCentre(4)));
+  await h.mouse.move(...(await barCentre(5)), { steps: 3 });
+  check('the mouse over a bar lists it and holds nothing', (await barsHead()).total === money(spending(dayBefore(1), dayBefore(1))) && (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0, await barsHead());
+  const [, plotY] = await barCentre(5);
+  await h.mouse.move((await bars.boundingBox()).x - 8, plotY, { steps: 3 });
+  check('off the bars the whole 7 days are back', (await barsHead()).name === 'Last 7 days');
+  await h.mouse.move(...(await barCentre(2)));
+  await h.mouse.down();
+  await h.mouse.move(...(await barCentre(6)), { steps: 12 });
+  await h.mouse.up();
+  check('a drag carries the pick to Today and keeps it', (await barsHead()).name.startsWith('Today') && (await bars.locator('.bars-hit').nth(6).getAttribute('aria-pressed')) === 'true', await barsHead());
+  await bars.locator('.period-pick').click();
+  check('Spent by category offers the same seven periods', (await h.getByRole('option').allTextContents()).map((text) => text.trim()).join('|') === heroOptions.map((text) => text.trim()).join('|'));
+  await h.keyboard.press('Escape');
   await bars.locator('.bars-hit').nth(3).click();
   await bars.locator('.period-pick').click();
   await h.getByRole('option', { name: '1 year' }).click();
@@ -173,6 +194,16 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const yearHead = await barsHead();
   check('1 year draws twelve months, drops the pick and heads Last 12 months', (await bars.locator('.bars-hit').count()) === 12 && (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0 && yearHead.name === 'Last 12 months', yearHead);
   await shot(h, 'home-1440-bars-1y');
+  // Other (owner, 2 Dec 2026): the card takes the hero's period, every category listed, nothing picked.
+  const other = hero.locator('.hero-other');
+  if (await other.count()) {
+    await other.click();
+    await h.waitForTimeout(800);
+    const all = await barsHead();
+    check("the hero's Other opens the card on This month in full", (await bars.getAttribute('data-period')) === 'month' && all.total === want.spent && (await bars.locator('.bars-row-other').count()) === 0, all);
+    check('with nothing picked', (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0);
+    check('the hero keeps its own period', (await heroLabel()).startsWith(`${want.spent} spent this month`));
+  }
   await bars.locator('.period-pick').click();
   await h.getByRole('option', { name: '7 days' }).click();
 

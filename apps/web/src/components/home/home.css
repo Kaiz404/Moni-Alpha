@@ -367,6 +367,40 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   color: var(--color-on-field);
 }
 
+/* Other opens every category in Spent by category; the finger's 44 reaches past its 28. */
+.hero-other {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+}
+
+.hero-other::before {
+  content: '';
+  position: absolute;
+  inset: -2px 0 -16px;
+}
+
+.hero-other .hero-legend-name {
+  flex: none;
+}
+
+.hero-other > svg {
+  flex: none;
+  margin-left: -6px;
+  color: var(--color-on-field-2);
+}
+
+.hero-other .hero-legend-amount {
+  margin-left: auto;
+}
+
+@media (hover: hover) {
+  .hero-other:hover :is(.hero-legend-name, svg) {
+    color: var(--color-on-field);
+  }
+}
+
 .hero-empty {
   margin: 12px 0 0;
   font-size: 15px;
@@ -519,6 +553,7 @@ html[data-layout='phone'] .phone-head .period-pick {
 
 .bars-card {
   container: bars / inline-size;
+  scroll-margin-top: 16px;
   padding: 16px 20px 18px;
   gap: 8px;
 }
@@ -532,6 +567,7 @@ html[data-layout='phone'] .phone-head .period-pick {
 
 .bars-card h2.caps {
   margin: 0;
+  outline: none;
 }
 
 .bars-body {
@@ -635,9 +671,12 @@ html[data-layout='phone'] .phone-head .period-pick {
   fill: var(--color-card);
 }
 
+/* A sideways drag walks the bars; up and down stays the page's scroll. */
 .bars-hits {
   position: absolute;
   inset: 0;
+  touch-action: pan-y;
+  user-select: none;
 }
 
 .bars-hit {
@@ -649,6 +688,7 @@ html[data-layout='phone'] .phone-head .period-pick {
 
 .bars-hit:disabled {
   cursor: default;
+  pointer-events: none;
 }
 
 .bars-hit:focus-visible {
