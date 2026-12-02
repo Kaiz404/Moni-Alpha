@@ -31,12 +31,20 @@ export function fieldPath(width: number, edge: number) {
   return `M0,0 L0,${edge + c} Q0,${edge} ${c},${edge} L${width - c},${edge} Q${width},${edge} ${width},${edge + c} L${width},0 Z`;
 }
 
-/** Noise's red or green channel as alpha: 3.2 × noise − 1.45, in `hex`. */
+/** The board's layers show at 0.17; on the phone a grain is about 3 pixels wide, so it goes softer. */
+const GRAIN_STRENGTH = 0.13;
+
+/**
+ * Noise's red or green channel as alpha, GRAIN_STRENGTH × (3.2 × noise − 1.45), in `hex`. The strength
+ * is in the matrix because Skia applies a paint's opacity before its colour filter, and this matrix
+ * ignores the alpha it is given: an `opacity` on the Rect or a Group has no effect.
+ */
 function grainMatrix(hex: string, channel: 'red' | 'green') {
   const n = parseInt(hex.slice(1, 7), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
-  const alpha = channel === 'red' ? [3.2, 0, 0, 0, -1.45] : [0, 3.2, 0, 0, -1.45];
-  return [0, 0, 0, 0, r!, 0, 0, 0, 0, g!, 0, 0, 0, 0, b!, ...alpha];
+  const gain = 3.2 * GRAIN_STRENGTH;
+  const alpha = channel === 'red' ? [gain, 0, 0, 0] : [0, gain, 0, 0];
+  return [0, 0, 0, 0, r!, 0, 0, 0, 0, g!, 0, 0, 0, 0, b!, ...alpha, -1.45 * GRAIN_STRENGTH];
 }
 
 /**
@@ -60,16 +68,12 @@ export function MintField({ edge }: { edge: number }) {
           colors={[tokens.fieldTop, tokens.fieldBottom]}
         />
       </Path>
-      <Group
-        clip={path}
-        opacity={0.5}
-      >
+      <Group clip={path}>
         <Rect
           x={0}
           y={0}
           width={width}
           height={height}
-          opacity={0.34}
         >
           <FractalNoise
             freqX={0.9}
@@ -86,7 +90,6 @@ export function MintField({ edge }: { edge: number }) {
           y={0}
           width={width}
           height={height}
-          opacity={0.34}
         >
           <FractalNoise
             freqX={0.75}
