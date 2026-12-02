@@ -5,7 +5,9 @@ import {
   useMemo,
   useState,
   type ReactNode,
+  type Ref,
 } from 'react';
+import { View, type ViewProps, type ViewStyle } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -23,6 +25,8 @@ const FADE = { duration: 200 };
 const MAX_RISING = 6;
 /** Rows that mount later than this after their list (new data, a refresh) do not rise. */
 const FIRST_LOAD_WINDOW_MS = 600;
+/** Past the fade and every spring a list rises on; the row is then drawn at rest. */
+const REST_AFTER_MS = 600;
 
 type Entrance = {
   mountedAt: number;
@@ -63,11 +67,39 @@ export function RiseInGroup({
 
 type Arrival = 'rise' | 'fade' | 'none';
 
+const RESTED: ViewStyle = { opacity: 1 };
+
+/**
+ * Drops every style Reanimated hands it once `rested`. Reanimated's own copy of a finished style can
+ * go missing or stay at its first frame, and a row must be visible either way.
+ */
+function RowView({
+  rested,
+  style,
+  children,
+  ref,
+  collapsable,
+  nativeID,
+}: ViewProps & { rested: boolean; ref?: Ref<View> }) {
+  return (
+    <View
+      ref={ref}
+      collapsable={collapsable}
+      nativeID={nativeID}
+      style={rested ? RESTED : style}
+    >
+      {children}
+    </View>
+  );
+}
+
+const AnimatedRowView = Animated.createAnimatedComponent(RowView);
+
 /**
  * One row of a `RiseInGroup`. On first load the first 6 rise; a row that
  * arrives later (the next page, new data) fades in alone with no rise, as
- * V2F-States draws older spends arriving. Reduce Motion fades the first
- * rows in together.
+ * V2F-States draws older spends arriving. Under Reduce Motion rows are
+ * there at once. A row whose index changes keeps the entrance it began.
  */
 export function RiseIn({
   index,
@@ -78,32 +110,26 @@ export function RiseIn({
 }) {
   const entrance = useContext(EntranceContext);
   const reduceMotion = useReducedMotion();
-  const [arrival] = useState<Arrival>(() => {
-    if (entrance === null) return 'none';
-    if (Date.now() - entrance.mountedAt >= FIRST_LOAD_WINDOW_MS)
-      return 'fade';
-    return index < MAX_RISING ? 'rise' : 'none';
-  });
-  const rises = arrival === 'rise' && !reduceMotion;
+  const [{ arrival, delay, spring }] = useState(() =>
+    arrive(entrance, index, reduceMotion),
+  );
+  const [rested, setRested] = useState(false);
   const shown = useSharedValue(arrival === 'none' ? 1 : 0);
-  const settled = useSharedValue(rises ? 0 : 1);
+  const settled = useSharedValue(arrival === 'rise' ? 0 : 1);
 
   useEffect(() => {
-    if (arrival === 'none' || !entrance) return;
-    if (arrival === 'fade') {
-      shown.set(withTiming(1, FADE));
-      return;
-    }
-    const delay = reduceMotion
-      ? entrance.delay
-      : entrance.delay + index * entrance.stagger;
+    if (arrival === 'none') return;
     shown.set(withDelay(delay, withTiming(1, FADE)));
-    if (rises) {
-      settled.set(
-        withDelay(delay, withSpring(1, springs[entrance.spring])),
-      );
+    if (arrival === 'rise') {
+      settled.set(withDelay(delay, withSpring(1, springs[spring])));
     }
-  }, [arrival, entrance, index, reduceMotion, rises, settled, shown]);
+    const timer = setTimeout(() => {
+      shown.set(1);
+      settled.set(1);
+      setRested(true);
+    }, delay + REST_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [arrival, delay, spring, settled, shown]);
 
   const style = useAnimatedStyle(() => ({
     opacity: shown.get(),
@@ -111,5 +137,30 @@ export function RiseIn({
   }));
 
   if (arrival === 'none') return children;
-  return <Animated.View style={style}>{children}</Animated.View>;
+  return (
+    <AnimatedRowView
+      rested={rested}
+      style={style}
+    >
+      {children}
+    </AnimatedRowView>
+  );
+}
+
+function arrive(
+  entrance: Entrance | null,
+  index: number,
+  reduceMotion: boolean,
+): { arrival: Arrival; delay: number; spring: SpringToken } {
+  const spring = entrance?.spring ?? 'press';
+  const there = { arrival: 'none', delay: 0, spring } as const;
+  if (!entrance || reduceMotion) return there;
+  if (Date.now() - entrance.mountedAt >= FIRST_LOAD_WINDOW_MS)
+    return { arrival: 'fade', delay: 0, spring };
+  if (index >= MAX_RISING) return there;
+  return {
+    arrival: 'rise',
+    delay: entrance.delay + index * entrance.stagger,
+    spring,
+  };
 }
