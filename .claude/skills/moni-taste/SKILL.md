@@ -34,6 +34,8 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Example: transaction meta "Mon 16 Nov · 8:48 pm · Alert says X" became the date and time only (#33). "Add a receipt photo / Keeps the slip with this transaction" became "Add a receipt photo" (#35). Budget previews that each said "nothing in October by now" lost the line (#49).
 - Example: Debts' Coming up section and every average spend a day went from the phone and the web (2 Dec 2026).
 - Owner: "Any of the debts coming up we can just remove that, we don't need it anymore." "For the average day, I don't think we need that number, no need to calculate the amount compared with averages."
+- Example: Budget's safe to spend a day, phone and web, and the web Budgets table's 3-month average column went; what is left and what it is after stayed (3 Dec 2026).
+- Owner: "remove safe to spend and the 3-month average column too"
 - Owner: "Remove this clutter text." "the charts dont need to have the 'Tap or Drag' text because that is already sort of implied"
 
 **2. A sheet is a title and one short line.**

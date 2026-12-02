@@ -160,18 +160,6 @@ html[data-layout='phone'] .ring-card .spend-ring {
   color: var(--color-ink-2);
 }
 
-.ring-rule {
-  height: 1.5px;
-  background: var(--color-sand-light);
-  margin: 8px 0 4px;
-}
-
-.ring-perday {
-  font-size: 20px;
-  line-height: 24px;
-  font-weight: 700;
-}
-
 .bills-card {
   padding: 8px 0;
   display: flex;
@@ -269,7 +257,7 @@ html[data-layout='phone'] .phone-controls .round-btn {
 }
 
 .budget-row {
-  grid-template-columns: minmax(0, 1fr) 88px 96px 88px 84px 94px 98px 32px;
+  grid-template-columns: minmax(0, 1fr) 100px 108px 104px minmax(84px, 160px) 112px 32px;
 }
 
 .grid-row.budget-row {
@@ -298,10 +286,10 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
   padding: 0 12px;
 }
 
-/* Narrower cards drop the bar first, then the past columns, keeping category, spent, budget and left. */
-@container budgets (max-width: 860px) {
+/* Narrower cards drop the bar first, then Last month, keeping category, spent, budget and left. */
+@container budgets (max-width: 760px) {
   .budget-row {
-    grid-template-columns: minmax(110px, 1fr) 84px 92px 84px 96px 104px 28px;
+    grid-template-columns: minmax(110px, 1fr) 88px 96px 88px 104px 28px;
     column-gap: 8px;
   }
 
@@ -315,8 +303,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
     grid-template-columns: minmax(0, 1fr) 84px 92px 84px 28px;
   }
 
-  .budget-row [data-col='last'],
-  .budget-row [data-col='avg'] {
+  .budget-row [data-col='last'] {
     display: none;
   }
 

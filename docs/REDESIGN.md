@@ -122,7 +122,7 @@ Already supported: debts with repayments and write-off, monthly category budgets
 
 The app builds the default for each. [`redesign/PLAN.md`](redesign/PLAN.md) ("Operator actions and owner decisions") gives the full wording.
 
-- D1. "Left this month" subtracts bills and debts due, labelled "after bills and RM40 to Mei" (Home, Budget, and Activity's safe to spend a day).
+- D1. "Left this month" subtracts bills and debts due, labelled "after bills and RM40 to Mei" (Home and Budget). Budget names no safe to spend a day, and the web's Budgets table has no 3-month average (owner, 3 Dec 2026: "remove safe to spend and the 3-month average column too").
 - D2. Budgets show as rings on the Budget tab. Home's concentric category rings (Locked look, 1 Dec 2026) are Home's hero for a period, not budgets; the Budget calendar has no rings (`SX7-111`).
 - D3. Superseded 29 Nov 2026 by [`redesign/engagement.md`](redesign/engagement.md): close your day with a chain on the user's own rhythm, celebrations, and onboarding ending in a hard paywall. The brand (Cat Pebble, the wordmark, the icons) was locked on 18 Nov 2026 and is in the app; the cat is called Moni in the app.
 - D4. Decided 16 Nov 2026: Home keeps the ask box only; the Moni header button is gone from Home and Activity.

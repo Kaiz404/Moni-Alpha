@@ -1,6 +1,5 @@
 import {
   budgetNote,
-  lastMonthAndAverage,
   type BudgetNote,
   type CategorySpend,
   type FinanceCategory,
@@ -19,7 +18,6 @@ export type BudgetLine = {
   budgetMinor: MinorAmount | null;
   note: BudgetNote;
   lastMonthMinor: MinorAmount;
-  averageMinor: MinorAmount | null;
   /** Spend per month, oldest first, ending with this month. */
   months: MinorAmount[];
 };
@@ -34,8 +32,9 @@ export type BudgetTable = {
   inCategoriesMinor: MinorAmount;
   spentMinor: MinorAmount;
   lastMonthMinor: MinorAmount;
-  averageMinor: MinorAmount | null;
 };
+
+const lastMonth = (months: readonly MinorAmount[]) => months.at(-2) ?? (0 as MinorAmount);
 
 function line(spend: CategorySpend, month: MoneyMonth, history: SpendByMonth): BudgetLine {
   const months = history.byCategory.get(spend.categoryId) ?? history.months.map(() => 0 as MinorAmount);
@@ -47,7 +46,7 @@ function line(spend: CategorySpend, month: MoneyMonth, history: SpendByMonth): B
     spentMinor: spend.spentMinor,
     budgetMinor: spend.budgetMinor,
     note: budgetNote(spend.spentMinor, spend.budgetMinor, month.currency),
-    ...lastMonthAndAverage(history, months),
+    lastMonthMinor: lastMonth(months),
     months,
   };
 }
@@ -72,15 +71,13 @@ export function budgetTable(
       spentMinor: 0 as MinorAmount,
       budgetMinor: null,
     }));
-  const totals = lastMonthAndAverage(history, history.totals);
   return {
     budgeted: month.budgeted.map((spend) => line(spend, month, history)),
     unbudgeted: [...month.unbudgeted, ...quiet].map((spend) => line(spend, month, history)),
     budgetMinor: month.budgetMinor,
     inCategoriesMinor: month.budgeted.reduce((sum, spend) => sum + Number(spend.budgetMinor ?? 0), 0) as MinorAmount,
     spentMinor: month.spentMinor,
-    lastMonthMinor: totals.lastMonthMinor,
-    averageMinor: totals.averageMinor,
+    lastMonthMinor: lastMonth(history.totals),
   };
 }
 

@@ -23,7 +23,7 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | AI is off | What Moni did with an alert while Moni's AI was off for alerts: it keeps the alert and reads it once AI is on. The Capture log's action is "Turn on AI". |
 | Trying again, Couldn't reach Moni, Retry | A capture the backend could not read. Trying again: Moni keeps it and tries by itself. Couldn't reach Moni: it tried for 7 days and stopped. Retry is the control on both, and Capture sources counts them: "2 couldn't reach Moni". Never Ignored, which means not a payment. |
 | Keep it for Review, Kept for Review | The button on Say it and Scan's failed page, and its toast. Moni reads the capture once it is back, and it lands in Review. |
-| safe to spend a day | What's left ÷ days left in the month ("RM443 left for 18 days, RM24 a day"). |
+| safe to spend a day | What's left ÷ days left in the month ("RM443 left for 18 days, RM24 a day"). Not shown on Budget, which says only "RM443 left for 18 days after bills and RM40 to Mei" (owner, 3 Dec 2026). |
 | even pace | The month's budget ÷ days in the month ("Even pace RM58"). "a day" may follow only "even pace". |
 | bills | Recurring bills still due this month. Debts are not bills. |
 | Make it a bill | A transaction's action that opens New bill filled from that payment (#136). |

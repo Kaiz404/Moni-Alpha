@@ -216,6 +216,10 @@ export async function verifyBudgetDebts(t) {
 
   await open(p, '/budget');
   await ready(p);
+  const ringWords = await p.locator('.ring-words').innerText();
+  check('the ring card says what is left and after what, with no amount a day', /left|over/.test(ringWords) && !/a day|safe to spend/i.test(ringWords), ringWords);
+  const heads = (await p.locator('.budgets-card [role="columnheader"]').allTextContents()).filter(Boolean);
+  check('the Budgets table has Category, Spent, Budget, Left and Last month', heads.join() === 'Category,Spent,Budget,Left,Last month', heads);
   const rowIds = await p.locator('.budget-row[data-category]').evaluateAll((els) => els.map((el) => el.dataset.category));
   const first = p.locator('.budget-row[data-budgeted="true"]').first();
   const firstId = await first.getAttribute('data-category');

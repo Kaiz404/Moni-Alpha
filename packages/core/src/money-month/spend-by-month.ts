@@ -41,26 +41,6 @@ export function spendByMonth(
 }
 
 /**
- * What a row spent the month before the history's last, and its average over the three months
- * before it. Months before the user's first spending don't count toward the average; with none of
- * the three counted it is null.
- */
-export function lastMonthAndAverage(
-  history: SpendByMonth,
-  row: readonly MinorAmount[],
-): { lastMonthMinor: MinorAmount; averageMinor: MinorAmount | null } {
-  const end = history.months.length - 1;
-  const counted = [end - 1, end - 2, end - 3].filter(
-    (index) => index >= 0 && history.firstMonth !== null && history.months[index]! >= history.firstMonth,
-  );
-  const sum = counted.reduce((total, index) => total + Number(row[index] ?? 0), 0);
-  return {
-    lastMonthMinor: (row[end - 1] ?? 0) as MinorAmount,
-    averageMinor: counted.length ? (Math.round(sum / counted.length) as MinorAmount) : null,
-  };
-}
-
-/**
  * The months a budget suggestion starts from: the three full months before `month`, in its
  * currency, leaving out months before the user's first spending. `categoryId` null reads the
  * whole month, for the monthly total.

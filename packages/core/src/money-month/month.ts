@@ -46,7 +46,7 @@ export type LeftThisMonth = {
 
 /** The month's ready sentences; each is null where it does not apply. See `words.ts`. */
 export type MoneyMonthWords = {
-  /** Budget tab: "RM443 left for 18 days after bills and RM40 to Mei, RM24 a day". */
+  /** Budget tab: "RM443 left for 18 days after bills and RM40 to Mei". */
   budgetLine: string | null;
   /** Home's spent card: names debts due only when no bills strip carries them. */
   homeLine: string | null;

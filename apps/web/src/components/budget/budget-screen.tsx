@@ -378,7 +378,6 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
   const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
   let headline: ReactNode;
   let sub: string | null = null;
-  let perDay: ReactNode = null;
   if (left) {
     const after = setAsideLabel(left, currency);
     const days = `${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
@@ -388,13 +387,6 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
     } else {
       headline = `${whole(left.leftMinor)} left`;
       sub = `for ${days}${after ? ` ${after}` : ''}`;
-      perDay = (
-        <>
-          <span className="ring-rule" aria-hidden="true" />
-          <span className="num ring-perday">{whole(left.perDayMinor)} a day</span>
-          <span className="ring-sub">safe to spend a day</span>
-        </>
-      );
     }
   } else if (money.budgetMinor !== null) {
     const under = money.budgetMinor - money.spentMinor;
@@ -413,7 +405,6 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
           {headline}
         </span>
         {sub && <span className="ring-sub">{sub}</span>}
-        {perDay}
       </div>
     </section>
   );
@@ -467,7 +458,7 @@ function BillsCard({ data, ledger }: { data: BudgetData; ledger: Ledger }) {
   );
 }
 
-const GRID_LABEL = ['Category', 'Spent', 'Budget', 'Left', '', 'Last month', '3-month avg', ''];
+const GRID_LABEL = ['Category', 'Spent', 'Budget', 'Left', '', 'Last month', ''];
 
 function BudgetGrid({
   data,
@@ -561,9 +552,6 @@ function BudgetGrid({
         <span role="gridcell" className="num past-cell" data-col="last">
           {money(line.lastMonthMinor)}
         </span>
-        <span role="gridcell" className="num past-cell" data-col="avg">
-          {line.averageMinor === null ? '' : money(line.averageMinor)}
-        </span>
         <button
           type="button"
           className="row-more"
@@ -582,7 +570,7 @@ function BudgetGrid({
     <div className="budget-grid" role="grid" aria-label={`Budgets by category, ${monthName(data.month)}`}>
       <div className="grid-head budget-row" role="row">
         {GRID_LABEL.map((label, index) => (
-          <span key={index} role="columnheader" className="caps" data-col={['name', 'spent', 'budget', 'left', 'bar', 'last', 'avg', 'more'][index]}>
+          <span key={index} role="columnheader" className="caps" data-col={['name', 'spent', 'budget', 'left', 'bar', 'last', 'more'][index]}>
             {label}
           </span>
         ))}
@@ -623,9 +611,6 @@ function BudgetGrid({
         <span data-col="bar" />
         <span className="num past-cell" data-col="last">
           {money(table.lastMonthMinor)}
-        </span>
-        <span className="num past-cell" data-col="avg">
-          {table.averageMinor === null ? '' : money(table.averageMinor)}
         </span>
         <span />
       </div>

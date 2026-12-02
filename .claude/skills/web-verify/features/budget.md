@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-The month (`?month=YYYY-MM`, arrows and a picker), Month and Calendar (`?view=calendar`). The ring of the month's spending by category with what is left, after bills and debts due, and safe to spend a day. Bills still due this month. The Budgets table: Spent, Budget (edited in its cell), Left with a bar, Last month and 3-month avg, a total row, and No budget yet. "Copy <last month>'s spending" sets budgets from last month, with Undo. The category pane (`?category=<id>`): spent and left, Monthly budget · every month (edited in the pane too), the last 6 months against the budget line, this month's payments and captures to review. The phone layout shows the ring card, one ring per category and the bills; a ring opens the category as a page.
+The month (`?month=YYYY-MM`, arrows and a picker), Month and Calendar (`?view=calendar`). The ring of the month's spending by category with what is left, after bills and debts due (no safe to spend a day). Bills still due this month. The Budgets table: Spent, Budget (edited in its cell), Left with a bar, Last month, a total row, and No budget yet. "Copy <last month>'s spending" sets budgets from last month, with Undo. The category pane (`?category=<id>`): spent and left, Monthly budget · every month (edited in the pane too), the last 6 months against the budget line, this month's payments and captures to review. The phone layout shows the ring card, one ring per category and the bills; a ring opens the category as a page.
 
 ## How to get to it (user POV)
 

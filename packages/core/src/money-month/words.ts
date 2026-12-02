@@ -3,8 +3,8 @@
  * the edges its own way, and these are the only copies:
  *
  * - Budget (`budgetLine`, `leftSentence`) names bills and debts: "RM443 left for 18 days after
- *   bills and RM40 to Mei, RM24 a day". It keeps ", RM0 a day" when nothing is safe to spend, and
- *   over budget it keeps what was set aside: "RM20 over after bills and RM40 to Mei".
+ *   bills and RM40 to Mei". It never says safe to spend a day (owner, 3 Dec 2026). Over budget it
+ *   keeps what was set aside: "RM20 over after bills and RM40 to Mei".
  * - Home (`homeLine`) names only debts, and only when no bills strip carries them: "RM443 left
  *   for 18 days after RM40 to Mei, RM24 a day". At RM0 a day it drops the per-day part, and over
  *   budget it says only "RM20 over". New transaction (`leftLine`) reads the same, naming nothing.
@@ -46,7 +46,7 @@ export function setAsideLabel(left: LeftThisMonth, currency: string): string | n
   return parts.length ? `after ${parts.join(' and ')}` : null;
 }
 
-/** The line under "Spent in October": what is left, after what, and safe to spend a day. */
+/** The line under "Spent in October": what is left and after what. */
 export function leftSentence(
   month: Pick<MoneyMonth, 'budgetMinor' | 'spentMinor' | 'currency' | 'left'>,
 ): string | null {
@@ -63,7 +63,7 @@ export function leftSentence(
   if (left.leftMinor < 0)
     return [`${whole(-left.leftMinor)} over`, after].filter(Boolean).join(' ');
   const days = left.daysLeft === 1 ? '1 day' : `${left.daysLeft} days`;
-  return `${[`${whole(left.leftMinor)} left for ${days}`, after].filter(Boolean).join(' ')}, ${whole(left.perDayMinor)} a day`;
+  return [`${whole(left.leftMinor)} left for ${days}`, after].filter(Boolean).join(' ');
 }
 
 /**

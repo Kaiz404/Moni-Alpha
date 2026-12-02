@@ -3,7 +3,7 @@ import type { CurrencyCode, MinorAmount } from '@repo/types';
 
 import { createCalendar } from '../../calendar';
 import type { FinanceTransaction } from '../../read-model/types';
-import { lastMonthAndAverage, spendByMonth, suggestionMonths } from '../spend-by-month';
+import { spendByMonth, suggestionMonths } from '../spend-by-month';
 
 const KL = createCalendar('Asia/Kuala_Lumpur');
 const MYR = 'MYR' as CurrencyCode;
@@ -64,20 +64,6 @@ describe('spendByMonth', () => {
       null: [0, 0, 0, 500],
     });
     expect(history.firstMonth).toBe('2026-08');
-  });
-
-  it('reads last month and the three months before, leaving out months before the first spend', () => {
-    const history = spendByMonth(rows, { month: '2026-10', count: 6, currency: MYR, calendar: KL });
-    expect(lastMonthAndAverage(history, history.byCategory.get('transport')!)).toEqual({
-      lastMonthMinor: 6000,
-      averageMinor: 7500,
-    });
-    expect(lastMonthAndAverage(history, history.totals)).toEqual({ lastMonthMinor: 9000, averageMinor: 9000 });
-  });
-
-  it('has no average before any spending', () => {
-    const history = spendByMonth([], { month: '2026-10', count: 6, currency: MYR, calendar: KL });
-    expect(lastMonthAndAverage(history, history.totals)).toEqual({ lastMonthMinor: 0, averageMinor: null });
   });
 });
 

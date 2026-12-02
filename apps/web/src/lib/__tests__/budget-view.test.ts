@@ -27,19 +27,19 @@ const history: SpendByMonth = {
 };
 
 describe('budgetTable', () => {
-  it('reads each row against its budget and its last three months', () => {
+  it('reads each row against its budget and last month', () => {
     const table = budgetTable(month, history);
     expect(
-      table.budgeted.map((row) => [row.name, row.note.label, row.note.tone, row.lastMonthMinor, row.averageMinor]),
+      table.budgeted.map((row) => [row.name, row.note.label, row.note.tone, row.lastMonthMinor]),
     ).toEqual([
-      ['Food & Dining', 'RM100 left', 'near', 42000, 36000],
-      ['Transport', 'RM20 over', 'over', 6000, 5000],
+      ['Food & Dining', 'RM100 left', 'near', 42000],
+      ['Transport', 'RM20 over', 'over', 6000],
     ]);
-    expect(table.unbudgeted.map((row) => [row.name, row.note.label, row.lastMonthMinor, row.averageMinor, row.months])).toEqual([
-      ['Gifts', 'RM45.00 spent', 0, 0, [0, 0, 0, 0]],
+    expect(table.unbudgeted.map((row) => [row.name, row.note.label, row.lastMonthMinor, row.months])).toEqual([
+      ['Gifts', 'RM45.00 spent', 0, [0, 0, 0, 0]],
     ]);
-    expect([table.budgetMinor, table.inCategoriesMinor, table.spentMinor, table.lastMonthMinor, table.averageMinor]).toEqual([
-      180000, 57000, 51000, 48000, 41000,
+    expect([table.budgetMinor, table.inCategoriesMinor, table.spentMinor, table.lastMonthMinor]).toEqual([
+      180000, 57000, 51000, 48000,
     ]);
   });
 
