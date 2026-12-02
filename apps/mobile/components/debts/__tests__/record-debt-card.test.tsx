@@ -13,7 +13,7 @@ jest.mock('uniwind', () => ({
 }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
-  useScrollToTop: () => {},  useFocusEffect: () => {},
+  useScrollToTop: () => {},
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -25,12 +25,6 @@ jest.mock('@/components/debts/net-position', () => ({
     return <MockText>Overall, you are owed</MockText>;
   },
 }));
-jest.mock('@/components/debts/coming-up', () => ({
-  ComingUp: () => {
-    const { Text: MockText } = jest.requireActual('react-native');
-    return <MockText>Coming up</MockText>;
-  },
-}));
 jest.mock('@/components/debts/person-row', () => ({ PersonRow: () => null }));
 jest.mock('@/components/debts/closed-row', () => ({ ClosedRow: () => null }));
 jest.mock('@/components/debts/use-debts', () => ({ useDebtSummary: jest.fn() }));
@@ -39,7 +33,7 @@ function order(): string[] {
   const seen: string[] = [];
   for (const node of screen.UNSAFE_getAllByType(Text)) {
     const words = String(node.props.children);
-    if (['Overall, you are owed', 'Record a debt', 'Coming up'].includes(words) && !seen.includes(words))
+    if (['Overall, you are owed', 'Record a debt', 'Records'].includes(words) && !seen.includes(words))
       seen.push(words);
   }
   return seen;
@@ -48,7 +42,6 @@ function order(): string[] {
 beforeEach(() => {
   jest.mocked(router.push).mockClear();
   jest.mocked(useDebtSummary).mockReturnValue({
-    comingUp: [],
     closed: [],
     open: [{ debt: { id: 'mei', direction: 'i_owe' }, state: 'open' }],
   } as never);
@@ -58,7 +51,7 @@ afterEach(() => act(() => dismissSheet()));
 describe('Record a debt on the Debts tab', () => {
   it('sits right under the overall card and opens the new debt page', () => {
     render(<DebtsScreen />);
-    expect(order()).toEqual(['Overall, you are owed', 'Record a debt', 'Coming up']);
+    expect(order()).toEqual(['Overall, you are owed', 'Record a debt', 'Records']);
     const card = screen.getByTestId('debts.record-debt');
     expect(within(card).getByText('Record a debt')).toBeTruthy();
     fireEvent.press(card);
@@ -66,7 +59,7 @@ describe('Record a debt on the Debts tab', () => {
   });
 
   it('gives way to the empty tile, which has its own button', () => {
-    jest.mocked(useDebtSummary).mockReturnValue({ comingUp: [], closed: [], open: [] } as never);
+    jest.mocked(useDebtSummary).mockReturnValue({ closed: [], open: [] } as never);
     render(<DebtsScreen />);
     expect(screen.queryByTestId('debts.record-debt')).toBeNull();
     expect(screen.getByLabelText('Moni, happy')).toBeTruthy();
@@ -76,8 +69,7 @@ describe('Record a debt on the Debts tab', () => {
 
   it('shows one happy cat on the all settled tile, once only Open is ticked', async () => {
     jest.mocked(useDebtSummary).mockReturnValue({
-      comingUp: [],
-      closed: [{ debt: { id: 'ali', direction: 'owed_to_me' }, state: 'settled' }],
+        closed: [{ debt: { id: 'ali', direction: 'owed_to_me' }, state: 'settled' }],
       open: [],
     } as never);
     render(<DebtsScreen />);

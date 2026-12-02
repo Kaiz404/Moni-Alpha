@@ -4,7 +4,6 @@ import {
   biggestPayment,
   buildMoneyMonth,
   categoryBreakdown,
-  categoryPerDay,
   countsAsSpending,
   isMonthKey,
   lastPaymentBySeries,
@@ -15,7 +14,6 @@ import {
   spendMonths,
   spendSlices,
   topMerchants,
-  weekdayAverages,
   type FinanceTransaction,
   type MonthKey,
 } from '@repo/core';
@@ -56,14 +54,11 @@ export function useBudget(source: Ledger, requested: string | null, setup: boole
         )
         .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate));
     const categoryDetail = (categoryId: string) => {
-      const perDay = categoryPerDay(ledger.transactions, { categoryId, month, today: calendar.dayKey(now), currency, calendar });
       const payments = monthSpend(categoryId).map((payment) => ({ ...payment, merchant: merchantName(payment.merchant, aliases) }));
-      const breakdown = categoryBreakdown(payments, calendar, PANE_MERCHANTS);
       return {
-        perDay,
-        breakdown,
+        breakdown: categoryBreakdown(payments, calendar, PANE_MERCHANTS),
         merchants: topMerchants(payments, PANE_MERCHANTS),
-        weekdayAverages: weekdayAverages(breakdown.weekdays, month, perDay.month.days),
+        monthDays: money.throughDay,
         biggest: biggestPayment(payments, calendar),
       };
     };

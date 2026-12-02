@@ -20,10 +20,9 @@ import { formatMoney } from '@repo/core';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-const BOX = 48;
+const BOX = 44;
 const STROKE = 5;
-const RADIUS = (BOX - STROKE) / 2;
-const BUBBLE = 32;
+const RADIUS = (BOX - STROKE) / 2 - 0.5;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const NEAR_LIMIT = 0.75;
 
@@ -78,9 +77,9 @@ type RingProps = {
 };
 
 /**
- * One budget on the Budget tab root (`SX8-01`): a 48 ring with stroke 5, the track, and
- * an Ink 2 fill from 12 o'clock on the `value` spring, the 32 category bubble
- * inside, and what is left under it. Over budget is a full Coral ring; no budget a dashed one.
+ * One budget on the Budget tab root: a 44 ring with stroke 5, Sand track, and
+ * an Ink 2 fill from 12 o'clock on the `value` spring, the category bubble
+ * inside, and what is left under it. Over budget is a full Coral ring.
  */
 export function Ring({
   testID,
@@ -121,7 +120,7 @@ export function Ring({
         max: 100,
         now: Math.round(state.sweep * 100),
       }}
-      className="min-h-[86px] items-center gap-1.5 rounded-field pt-0.5"
+      className="min-h-[78px] items-center gap-1 rounded-field pt-0.5"
     >
       <View style={{ width: BOX, height: BOX }}>
         <Svg
@@ -133,7 +132,7 @@ export function Ring({
           <Circle
             cx={BOX / 2}
             cy={BOX / 2}
-            r={BUBBLE / 2}
+            r={16}
             fill={
               color ?? tokens.sand
             }
@@ -144,9 +143,9 @@ export function Ring({
               cy={BOX / 2}
               r={RADIUS}
               fill="none"
-              stroke={tokens.muted}
-              strokeWidth={1.5}
-              strokeDasharray="3 3"
+              stroke={tokens.hairline}
+              strokeWidth={2}
+              strokeDasharray="3 4"
             />
           ) : (
             <>
@@ -185,14 +184,14 @@ export function Ring({
       </View>
       <View className="items-center">
         <Text
-          className={`text-[13px] leading-[17px] font-display-bold ${amountClass[state.tone]}`}
+          className={`text-[12px] leading-4 font-display-bold ${amountClass[state.tone]}`}
           style={{ fontVariant: ['tabular-nums'] }}
           numberOfLines={1}
         >
           {state.amount}
         </Text>
         <Text
-          className="text-[12px] leading-[15px] text-muted"
+          className={`text-[12px] leading-[14px] ${state.tone === 'over' ? 'text-over' : 'text-muted'}`}
         >
           {state.word}
         </Text>

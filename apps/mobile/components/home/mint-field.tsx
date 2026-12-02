@@ -104,8 +104,8 @@ export function MintField({ edge }: { edge: number }) {
 }
 
 /**
- * A page whose top sits on a field (Home, Budget and Debts on the Mint field, a wallet on its own
- * colour): the field's flat edge sits `gap` under the band laid out with `onBandLayout`, and the
+ * A page whose top sits on a field (Home and today's summary on the Mint field, a wallet on its
+ * own colour): the field's flat edge sits `gap` under the band laid out with `onBandLayout`, and the
  * status bar takes `barStyle` while the field is under it and the page's colour once it has gone. Pass `backdrop` to `Page`, `onScroll`
  * to its `PageScroll`, and render `statusBar`.
  */

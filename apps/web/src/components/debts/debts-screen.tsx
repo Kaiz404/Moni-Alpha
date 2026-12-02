@@ -2,7 +2,6 @@
 
 import {
   dateLabel,
-  dayOfMonth,
   daysBetween,
   DEBT_SIDES,
   DEBT_STATUS_CHOICES,
@@ -15,7 +14,6 @@ import {
   planDebtActivityAmount,
   planDebtActivityDelete,
   planDebtDelete,
-  weekdayShort,
   type DebtFilter,
   type DebtLine,
   type NewDebt,
@@ -25,14 +23,12 @@ import { useState } from 'react';
 import { Cat } from '@/components/brand';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Check, FilterChip } from '@/components/activity/filters';
-import { PanelField, PhoneField } from '@/components/home/home-field';
 import { Glyph, PersonTile } from '@/components/ledger/glyph';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { Page } from '@/components/shell/page';
 import { showToast } from '@/components/shell/shell-store';
 import {
-  comingUpWords,
   debtMoney,
   deleteWords,
   netLabel,
@@ -92,8 +88,7 @@ function DebtsLoaded({ ledger }: { ledger: Ledger }) {
   const currency = ledger.currency;
   const today = ledger.calendar.dayKey(ledger.now);
   const filter: DebtFilter = { sides: readChoices(params.get('side'), DEBT_SIDES), statuses: readChoices(params.get('status'), DEBT_STATUS_CHOICES) };
-  const view = filterDebts(summary, filter);
-  const order = view.lines;
+  const order = filterDebts(summary, filter);
   const recording = params.get('record') === 'debt';
   const selectedId = recording ? null : params.get('person');
   const selected = data.allLines.find((line) => line.debt.id === selectedId) ?? null;
@@ -237,7 +232,6 @@ function DebtsLoaded({ ledger }: { ledger: Ledger }) {
 
   return (
     <Page title="Debts" phone="tab" actions={recordButton || undefined}>
-      {!empty && <PhoneField />}
       <div className="ledger" data-screen="debts">
         <div className="ledger-main">
           {empty ? (
@@ -261,54 +255,8 @@ function DebtsLoaded({ ledger }: { ledger: Ledger }) {
                 <b>Record a debt</b>
                 <Glyph name="chevron-right" />
               </button>
-              {view.comingUp.length > 0 && (
-                <section className="card coming-up" aria-label="Coming up">
-                  <div className="coming-head">
-                    <span className="caps">Coming up</span>
-                    <span className="coming-note">
-                      <Glyph name="bell-outline" size={15} />
-                      Moni reminds you the day before
-                    </span>
-                  </div>
-                  {view.comingUp.map(({ line, dueDate, daysLeft }) => {
-                    const words = comingUpWords(line, daysLeft);
-                    return (
-                      <div key={line.debt.id} className="coming-row" data-debt={line.debt.id}>
-                        <button type="button" className="coming-open press" aria-current={selectedId === line.debt.id || undefined} onClick={() => select(line.debt.id)}>
-                          <span className="date-tile">
-                            <span className="caps">{weekdayShort(dueDate)}</span>
-                            <b className="num">{dayOfMonth(dueDate)}</b>
-                          </span>
-                          <span className="row-text">
-                            <b>{words.title}</b>
-                            <span className={daysLeft < 0 ? 'tone-over' : undefined}>{words.meta}</span>
-                          </span>
-                          <span className="coming-chevron" data-only="phone rail-one-column">
-                            <Glyph name="chevron-right" />
-                          </span>
-                        </button>
-                        {line.debt.direction === 'i_owe' ? (
-                          <button type="button" className="btn btn-ink press" data-only="rail sidebar" onClick={() => startRepay(line)}>
-                            Pay
-                          </button>
-                        ) : reminded.has(line.debt.id) ? (
-                          <span className="reminded" data-only="rail sidebar">
-                            <Glyph name="check" size={18} />
-                            Reminded today
-                          </span>
-                        ) : (
-                          <button type="button" className="btn btn-out press coming-remind" data-only="rail sidebar" onClick={() => void remind(line)}>
-                            <Glyph name="send-outline" size={18} />
-                            Remind {line.debt.counterpartyName}
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </section>
-              )}
               <PeopleCard
-                lines={view.lines}
+                lines={order}
                 summary={data.summary}
                 filter={filter}
                 selectedId={selectedId}
@@ -421,8 +369,7 @@ function NetStrip({ data, currency }: { data: DebtsData; currency: string }) {
     </span>
   );
   return (
-    <section className="net-strip" aria-label="Where you stand" data-on-field>
-      <PanelField />
+    <section className="card net-strip" aria-label="Where you stand">
       <div className="net-words">
         <span className="net-label">{netLabel(summary)}</span>
         <span className="num net-amount" data-testid="net-amount">

@@ -26,7 +26,7 @@ import {
 } from '@repo/core';
 import { legacyColor, type MinorAmount } from '@repo/types';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { MonthField } from '@/components/controls/date-picker';
 import { SidePanel } from '@/components/ledger/side-panel';
@@ -35,7 +35,6 @@ import { useShellApi } from '@/components/shell/shell-context';
 import { showToast } from '@/components/shell/shell-store';
 import { useLayout } from '@/components/shell/use-layout';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
-import { PanelField, PhoneField } from '@/components/home/home-field';
 import { TxnRow } from '@/components/ledger/txn-row';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { useScreenKeys } from '@/lib/screen-keys';
@@ -265,10 +264,9 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
         </>
       }
     >
-      <PhoneField />
       <div className="ledger" data-screen="budget">
         <div className="ledger-main">
-          <div className="phone-controls" data-only="phone" data-on-field>
+          <div className="phone-controls" data-only="phone">
             {viewSwitch}
             {monthNav}
           </div>
@@ -378,9 +376,9 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
   const { money } = data;
   const left = money.left;
   const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
-  let headline: string;
+  let headline: ReactNode;
   let sub: string | null = null;
-  let perDay: string | null = null;
+  let perDay: ReactNode = null;
   if (left) {
     const after = setAsideLabel(left, currency);
     const days = `${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
@@ -390,7 +388,13 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
     } else {
       headline = `${whole(left.leftMinor)} left`;
       sub = `for ${days}${after ? ` ${after}` : ''}`;
-      perDay = `${whole(left.perDayMinor)} a day`;
+      perDay = (
+        <>
+          <span className="ring-rule" aria-hidden="true" />
+          <span className="num ring-perday">{whole(left.perDayMinor)} a day</span>
+          <span className="ring-sub">safe to spend a day</span>
+        </>
+      );
     }
   } else if (money.budgetMinor !== null) {
     const under = money.budgetMinor - money.spentMinor;
@@ -400,30 +404,17 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
     headline = formatMoney(money.spentMinor, currency);
     sub = 'spent';
   }
-  /** The phone's lines under the ring (SX8-01), the same words as the phone's Budget tab. */
-  const phone = money.words.budgetLine ?? { head: headline, tail: sub };
   return (
-    <section className="ring-card" aria-label={`Spent in ${monthName(money.month)}`} data-on-field>
-      <PanelField />
+    <section className="card ring-card" aria-label={`Spent in ${monthName(money.month)}`}>
       <SpendRing slices={data.slices} spentMinor={money.spentMinor} budgetMinor={money.budgetMinor} currency={currency} month={money.month} onPick={onPick} />
-      <div className="ring-words" data-only="sidebar rail rail-one-column">
+      <div className="ring-words">
         <span className="caps">Spent in {monthName(money.month)}</span>
         <span className="num ring-headline" data-testid="budget-left">
           {headline}
         </span>
         {sub && <span className="ring-sub">{sub}</span>}
-        {perDay && (
-          <>
-            <span className="ring-rule" aria-hidden="true" />
-            <span className="num ring-perday">{perDay}</span>
-            <span className="ring-sub">safe to spend a day</span>
-          </>
-        )}
+        {perDay}
       </div>
-      <p className="ring-phone-words" data-only="phone">
-        <b className="num">{phone.head}</b>
-        {phone.tail && <span>{phone.tail}</span>}
-      </p>
     </section>
   );
 }
@@ -476,8 +467,7 @@ function BillsCard({ data, ledger }: { data: BudgetData; ledger: Ledger }) {
   );
 }
 
-const GRID_LABEL = ['Category', 'Spent', 'Budget', 'Left', '', 'A day', 'Last month', '3-month avg', ''];
-const GRID_COLUMN = ['name', 'spent', 'budget', 'left', 'bar', 'day', 'last', 'avg', 'more'];
+const GRID_LABEL = ['Category', 'Spent', 'Budget', 'Left', '', 'Last month', '3-month avg', ''];
 
 function BudgetGrid({
   data,
@@ -568,9 +558,6 @@ function BudgetGrid({
             </span>
           )}
         </span>
-        <span role="gridcell" className="num past-cell" data-col="day">
-          {money(line.perDayMinor)}
-        </span>
         <span role="gridcell" className="num past-cell" data-col="last">
           {money(line.lastMonthMinor)}
         </span>
@@ -595,7 +582,7 @@ function BudgetGrid({
     <div className="budget-grid" role="grid" aria-label={`Budgets by category, ${monthName(data.month)}`}>
       <div className="grid-head budget-row" role="row">
         {GRID_LABEL.map((label, index) => (
-          <span key={index} role="columnheader" className="caps" data-col={GRID_COLUMN[index]}>
+          <span key={index} role="columnheader" className="caps" data-col={['name', 'spent', 'budget', 'left', 'bar', 'last', 'avg', 'more'][index]}>
             {label}
           </span>
         ))}
@@ -634,9 +621,6 @@ function BudgetGrid({
         </span>
         <span data-col="left" />
         <span data-col="bar" />
-        <span className="num past-cell" data-col="day">
-          {money(table.perDayMinor)}
-        </span>
         <span className="num past-cell" data-col="last">
           {money(table.lastMonthMinor)}
         </span>

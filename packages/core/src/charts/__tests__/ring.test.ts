@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { budgetRingSegments, ringHit, ringSegments, spentCentre, type RingSegment } from '../ring';
+import { ringHit, ringSegments, spentCentre, type RingSegment } from '../ring';
 
 const options = {
   radius: 100,
@@ -20,32 +20,6 @@ function expectAngles(segments: RingSegment[], expected: number[][]) {
     expect(sweep).toBeCloseTo(expected[index]![1]!, 2);
   });
 }
-
-describe('budgetRingSegments', () => {
-  const budget = { radius: 100, gap: 10, minSweep: 2, maxSegments: 8 };
-
-  it.each([
-    ['half the budget spent fills half the turn, the rest left to the track', [300, 100], 800, [[2.86, 126.41], [135.0, 42.14]]],
-    ['spending past the budget fills the whole turn', [300, 100], 200, [[2.86, 261.41], [270.0, 87.14]]],
-    ['no budget shares the whole turn', [300, 100], null, [[2.86, 261.41], [270.0, 87.14]]],
-    ['a tiny value keeps the smallest arc', [1, 1000], 1001, [[2.86, 346.54], [355.14, 2]]],
-  ])('%s', (_name, values, whole, expected) => {
-    expectAngles(budgetRingSegments(values, whole, budget), expected);
-  });
-
-  it('reads each share of the values, biggest first, and folds past the limit', () => {
-    const segments = budgetRingSegments([10, 0, 30, 20, 40], 1000, { ...budget, maxSegments: 3 });
-    expect(segments.map(({ indexes, share }) => [indexes, share])).toEqual([
-      [[4], 0.4],
-      [[2], 0.3],
-      [[3, 0], 0.3],
-    ]);
-  });
-
-  it('draws nothing with nothing spent', () => {
-    expect(budgetRingSegments([0], 1000, budget)).toEqual([]);
-  });
-});
 
 describe('ringSegments', () => {
   it.each([

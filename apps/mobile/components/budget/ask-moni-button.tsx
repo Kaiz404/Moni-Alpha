@@ -14,15 +14,12 @@ export function AskMoniButton({
   accessibilityLabel,
   href,
   disabled = false,
-  centred = false,
 }: {
   testID: TestId;
   label: string;
   accessibilityLabel: string;
   href: Href;
   disabled?: boolean;
-  /** Sits in the middle of its card, under the ring on Edit budgets. */
-  centred?: boolean;
 }) {
   const tokens = useThemeTokens();
   return (
@@ -33,10 +30,10 @@ export function AskMoniButton({
       onPress={() => router.push(href)}
       radius={{ rest: 22, pressed: 16 }}
       pressedClassName="bg-hairline"
-      className={`h-11 flex-row items-center gap-2 bg-sand pl-3 pr-[18px] ${centred ? 'self-center' : 'self-start'}`}
+      className="h-11 flex-row items-center gap-1.5 self-start bg-sand pl-3.5 pr-[18px]"
     >
       <MoniGlyph
-        size={centred ? 24 : 18}
+        size={18}
         color={tokens.foreground}
       />
       <Text className="text-[15px] leading-5 font-display-semibold text-foreground">{label}</Text>

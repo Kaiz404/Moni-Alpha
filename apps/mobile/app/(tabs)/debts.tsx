@@ -6,12 +6,10 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { FilterTrigger } from '@/components/activity/filter-row';
 import { Mascot } from '@/components/brand/mascot';
 import { ClosedRow } from '@/components/debts/closed-row';
-import { ComingUp } from '@/components/debts/coming-up';
 import { debtMoney, SIDE_WORDS } from '@/components/debts/debt-words';
 import { NetPosition } from '@/components/debts/net-position';
 import { PersonRow } from '@/components/debts/person-row';
 import { useDebtSummary } from '@/components/debts/use-debts';
-import { useFieldBand } from '@/components/home/mint-field';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
@@ -40,9 +38,6 @@ const STATUS_LABEL: Record<DebtStatusChoice, string> = {
   open: 'Open',
   closed: 'Settled',
 };
-/** The field's flat edge under the hero, and the Cream sheet's first card under that edge (SX8-07). */
-const EDGE_UNDER_HERO = 22;
-const SHEET_UNDER_EDGE = 14;
 const debtCount = (count: number) => `${count} ${count === 1 ? 'debt' : 'debts'}`;
 const isSide = (id: string): id is DebtSide => DEBT_SIDES.some((side) => side === id);
 const isStatus = (id: string): id is DebtStatusChoice =>
@@ -58,13 +53,12 @@ export default function DebtsScreen() {
   useScrollToTop(scroll);
   const clearance = useTabBarClearance();
   const summary = useDebtSummary();
-  const field = useFieldBand(EDGE_UNDER_HERO);
   const [filter, setFilter] = useState<DebtFilter>({ sides: [], statuses: [] });
   const empty =
     summary.open.length === 0 && summary.closed.length === 0;
   const onlyOpen = filter.statuses.length === 1 && filter.statuses[0] === 'open';
   const allSettled = summary.open.length === 0 && !empty && onlyOpen;
-  const { lines, comingUp } = filterDebts(summary, filter);
+  const lines = filterDebts(summary, filter);
 
   const pickSides = async () => {
     const picked = await openSheet({
@@ -97,34 +91,23 @@ export default function DebtsScreen() {
       screen="debts"
       kind="tabRoot"
       title="Debts"
-      onField
-      backdrop={field.backdrop}
     >
       <PageScroll
         ref={scroll}
         className="flex-1"
-        contentContainerClassName="gap-3 px-5"
+        contentContainerClassName="gap-4 px-5"
         contentContainerStyle={{ paddingBottom: clearance }}
         showsVerticalScrollIndicator={false}
-        scrollEventThrottle={32}
-        onScroll={field.onScroll}
       >
-        <View
-          className="mt-0.5"
-          onLayout={field.onBandLayout}
-        >
-          {empty ? null : <NetPosition summary={summary} />}
-        </View>
-        <View style={{ height: EDGE_UNDER_HERO + SHEET_UNDER_EDGE - 24 }} />
         <SyncBanner screen="debts" />
         {empty ? (
           <NoDebtsTile />
         ) : (
           <>
+            <NetPosition summary={summary} />
             <RecordDebtCard />
-            <ComingUp rows={comingUp} />
-            <View className="gap-2 pt-2">
-              <View className="min-h-10 flex-row items-center justify-between gap-2">
+            <View className="gap-2 pt-1">
+              <View className="min-h-9 flex-row items-center justify-between gap-2">
                 <Text
                   variant="sectionTitle"
                   className="text-foreground"
@@ -184,7 +167,6 @@ export default function DebtsScreen() {
           </>
         )}
       </PageScroll>
-      {field.statusBar}
     </Page>
   );
 }

@@ -21,7 +21,7 @@ export function ClosedRow({ line }: { line: DebtLine }) {
     <Press
       testID={tid('debts', 'settled', id)}
       accessibilityLabel={`${name}, ${meta}, ${formatMoney(line.principalMinor, currency)}`}
-      className="min-h-[66px] flex-row items-center gap-3 py-3 pl-4 pr-3.5"
+      className="flex-row items-center gap-3.5 px-[18px] py-3"
       onPress={() =>
         router.push({ pathname: '/debt/[id]', params: { id } })
       }
@@ -33,7 +33,7 @@ export function ClosedRow({ line }: { line: DebtLine }) {
       <View className="min-w-0 flex-1">
         <Text
           variant="rowTitle"
-          className="text-ink-2"
+          className="text-foreground"
           numberOfLines={1}
         >
           {name}
@@ -59,11 +59,6 @@ export function ClosedRow({ line }: { line: DebtLine }) {
       >
         {formatMoney(line.principalMinor, currency)}
       </Text>
-      <IconSymbol
-        name="chevron-right"
-        size={20}
-        color={tokens.muted}
-      />
     </Press>
   );
 }

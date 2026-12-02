@@ -181,17 +181,16 @@ describe('filterDebts', () => {
     KL,
   );
   const ids = (filter: Parameters<typeof filterDebts>[1]) =>
-    filterDebts(summary, filter).lines.map((line) => line.debt.id);
+    filterDebts(summary, filter).map((line) => line.debt.id);
 
   it('shows every debt, open first, when nothing is picked', () => {
     expect(ids({ sides: [], statuses: [] })).toEqual(['Mei', 'Aiman', 'Hana']);
   });
 
-  it('keeps to the ticked sides and statuses, with Coming up on the same sides', () => {
+  it('keeps to the ticked sides and statuses', () => {
     expect(ids({ sides: ['owed_to_me'], statuses: [] })).toEqual(['Aiman', 'Hana']);
     expect(ids({ sides: [], statuses: ['closed'] })).toEqual(['Hana']);
     expect(ids({ sides: ['i_owe'], statuses: ['closed'] })).toEqual([]);
-    expect(filterDebts(summary, { sides: ['owed_to_me'], statuses: [] }).comingUp).toEqual([]);
   });
 });
 

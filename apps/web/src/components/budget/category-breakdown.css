@@ -1,58 +1,5 @@
 /* ---------- the category pane's figures (W3-BudgetCategory, #154, #176) ---------- */
 
-.per-day-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.per-day-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: var(--color-sand-light);
-}
-
-.per-day-label {
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--color-ink-2);
-}
-
-.per-day-value {
-  font-size: 20px;
-  line-height: 26px;
-  font-weight: 700;
-}
-
-.per-day-meta {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--color-ink-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Last 6 months beside A day by weekday in landscape; the phone keeps the months alone. */
-.pane-charts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-
-html[data-layout='phone'] .pane-charts {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.pane-charts > .detail-rule {
-  min-width: 0;
-}
-
 .share-cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -161,13 +108,4 @@ html[data-layout='phone'] .pane-charts {
   margin: 0;
   font-weight: 700;
   text-align: right;
-}
-
-html[data-layout='phone'] .per-day-value {
-  font-size: 17px;
-  line-height: 22px;
-}
-
-html[data-layout='phone'] .per-day-tile {
-  padding: 12px 14px;
 }

@@ -32,6 +32,8 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Do: keep only what the screen does not already show.
 - Don't: add subtitles under simple rows, a summary line under a card, chart legends, "Tap or drag" hints, or a header number the chart already shows.
 - Example: transaction meta "Mon 16 Nov · 8:48 pm · Alert says X" became the date and time only (#33). "Add a receipt photo / Keeps the slip with this transaction" became "Add a receipt photo" (#35). Budget previews that each said "nothing in October by now" lost the line (#49).
+- Example: Debts' Coming up section and every average spend a day went from the phone and the web (2 Dec 2026).
+- Owner: "Any of the debts coming up we can just remove that, we don't need it anymore." "For the average day, I don't think we need that number, no need to calculate the amount compared with averages."
 - Owner: "Remove this clutter text." "the charts dont need to have the 'Tap or Drag' text because that is already sort of implied"
 
 **2. A sheet is a title and one short line.**
@@ -99,7 +101,7 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 **12. Rows are rows.**
 - Do: make a list row one tappable row that opens its detail, and make anything tappable look tappable (chevron, ⋯, chevron-down on pickers).
 - Don't: add inline action buttons on rows, or hide a feature behind long press alone.
-- Example: Coming up rows lost their Pay and Remind buttons on the phone (#87). The landscape web keeps Pay (`WEB.md`).
+- Example: Coming up rows lost their Pay and Remind buttons on the phone (#87), and the whole section went on 2 Dec 2026.
 - Owner: "No need for immediate action buttons."
 
 **13. One way in, and no pages that don't pay their way.**
@@ -166,8 +168,10 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Owner: "having just solid color backgrounds, solid color like shapes or buttons or cards doesn't feel that premium"
 - Direction (30 Nov 2026, after rejecting two rounds of colourful surface explorations): minimal but loud. A relatively plain ground, one loud accent or brand colour, a gradient at most, and few colours on any screen.
 - Owner: "too colorful. Too much colors are going on and too much is just going on in general… focus on just having a relatively plain background, but have like a loud sort of accent color"
-- Picked (30 Nov 2026, #157): Mint Field. A coloured field on top meets Cream with a curved background edge; the field carries a texture in its own hue only (grain, waves, leaves). Scenes (field colour, texture, key colour) are earned at chain milestones, Mint grain by default; a scene adds one field colour and nothing below the field changes. The field runs across the main tabs (Home tallest), sheets and forms stay Cream, and in dark mode the field stays coloured over near-black. Final values land in `tokens.md` once the owner picks from round 5.
+- Picked (30 Nov 2026, #157): Mint Field. A coloured field on top meets Cream with a curved background edge; the field carries a texture in its own hue only (grain, waves, leaves). Scenes (field colour, texture, key colour) are earned at chain milestones, Mint grain by default; a scene adds one field colour and nothing below the field changes. The field is Home's (the main tabs were tried and rejected, below), sheets and forms stay Cream, and in dark mode the field stays coloured over near-black. Final values land in `tokens.md` once the owner picks from round 5.
 - Locked (1 Dec 2026, #157, canvas SX7-01a/20/21): the Today dropdown top right; concentric category rings with the amount and a high-to-low legend; solid wallet cards on the green; category icons in their own colours everywhere (lists, map pins); one main chart per page, with Spent by category as stacked bars lower on Home under its own period picker, and no chart on Activity (1 Dec 2026: it is the transaction list with its filters). Wallet cards keep their bright stored colours even where they echo a category colour (owner, 1 Dec 2026: "I much prefer the original, bright color palettes… it's fine, just keep it as it is"); don't propose separate wallet palettes again. Budget Calendar locked to canvas SX7-111 (1 Dec 2026): square category-fill tiles with a compact amount on every day that has spending; no rings (owner: "the rings are not working at all").
+- Rejected (2 Dec 2026, #177): carrying Home's Mint field and a new ring to Budget and Debts. The field stays on Home, today's summary and a wallet's own colour; Budget's ring and Debts stay on Cream in their earlier design. Don't restyle a tab to match Home.
+- Owner: "Keep the budget ring on cream like before, I also don't like what you've done with the redesigns of the budget ring, this new design looks bad." "Same with Debt, I don't want the debt to match like the Home page, rewind to the older design."
 
 **22. Cat Pebble.**
 - Do: use the cat from `@repo/brand` (`catart.py` on the canvas side): no tail, a gold coin held at its chest, and the one monochrome cat for one-ink uses.

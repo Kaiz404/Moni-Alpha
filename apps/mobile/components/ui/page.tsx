@@ -38,13 +38,7 @@ export type PageHeader =
       /** Sits at the header's right, as the hero's Today dropdown does. */
       trailing?: ReactNode;
     }
-  | {
-      kind: 'tabRoot';
-      title: string;
-      trailing?: ReactNode;
-      /** The title sits on the Mint field (Budget, Debts). */
-      onField?: boolean;
-    }
+  | { kind: 'tabRoot'; title: string; trailing?: ReactNode }
   | {
       kind: 'pushed';
       title: string;
@@ -280,7 +274,7 @@ function HeaderRow(props: PageProps) {
           <Text
             testID={tid(props.screen, 'title')}
             variant="screenTitle"
-            className={`flex-1 ${props.onField ? 'text-on-field' : 'text-foreground'}`}
+            className="flex-1 text-foreground"
             accessibilityRole="header"
             numberOfLines={1}
           >

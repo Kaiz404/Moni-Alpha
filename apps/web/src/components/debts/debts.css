@@ -1,4 +1,4 @@
-/* W2-Debts and W3-Debts: the net position on the Mint field, Coming up on Paper, the people table and the person pane's forms.
+/* W2-Debts: the mint net position, the people table and the person pane's forms.
    The phone layout is the mobile Debts tab: the same cards stacked, rows with the amount on the right. */
 
 
@@ -31,22 +31,15 @@
 /* ---------- net position ---------- */
 
 .net-strip {
-  position: relative;
-  box-sizing: border-box;
-  border-radius: var(--radius-card);
-  overflow: hidden;
-  color: var(--color-on-field);
-  min-height: 132px;
-  padding: 22px 26px;
+  background: var(--color-block-mint);
+  color: var(--color-on-pastel);
+  min-height: 120px;
+  padding: 18px 18px 18px 26px;
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
-}
-
-.net-strip > :not(.panel-field) {
-  position: relative;
 }
 
 /* Beside a side panel the bar drops under the amount rather than run into it. */
@@ -61,7 +54,7 @@
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
-  color: var(--color-on-field-2);
+  color: var(--color-on-mint);
 }
 
 .net-amount {
@@ -92,17 +85,12 @@
   transition: flex-grow var(--duration-control) var(--ease-control);
 }
 
-/* SX8-07: what you are owed in the Mint key, what you owe in the field's light tint. */
 .net-bar > [data-side='owed_to_me'] {
-  background: var(--color-mint-key);
+  background: var(--color-on-pastel);
 }
 
 .net-bar > [data-side='i_owe'] {
-  background: color-mix(in srgb, var(--color-on-field) 34%, transparent);
-}
-
-.net-end-label {
-  color: var(--color-on-field-2);
+  background: var(--color-card);
 }
 
 .net-ends {
@@ -136,14 +124,10 @@
   font-weight: 700;
 }
 
-/* On the phone the hero is the full-bleed field under the title (SX8-07). */
 html[data-layout='phone'] .net-strip {
   flex-direction: column;
   align-items: stretch;
-  min-height: 0;
-  padding: 0;
-  border-radius: 0;
-  overflow: visible;
+  padding: 18px;
 }
 
 html[data-layout='phone'] .net-amount {
@@ -186,107 +170,6 @@ html[data-layout='phone'] .net-split {
   justify-content: center;
 }
 
-/* ---------- coming up ---------- */
-
-.coming-up {
-  padding: 14px 22px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.coming-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.coming-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--color-ink-2);
-}
-
-.coming-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 52px;
-}
-
-.coming-open {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 52px;
-  margin: 0 -8px;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 16px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.coming-open:hover,
-.coming-open[aria-current] {
-  background: var(--color-sand-light);
-}
-
-.coming-remind {
-  height: 40px;
-  padding: 0 14px;
-  font-size: 14px;
-}
-
-.coming-row .row-text {
-  flex: 1 1 auto;
-}
-
-.coming-chevron {
-  display: flex;
-  color: var(--color-muted);
-}
-
-.coming-row .row-text > span {
-  color: var(--color-ink-2);
-}
-
-.coming-row .row-text > span.tone-over {
-  color: var(--color-over);
-}
-
-.date-tile {
-  width: 48px;
-  height: 52px;
-  flex: none;
-  border-radius: 14px;
-  background: var(--color-sand-light);
-  color: var(--color-foreground);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
-.date-tile .caps {
-  font-size: 11px;
-  line-height: 13px;
-  color: var(--color-ink-2);
-}
-
-.date-tile b {
-  font-size: 20px;
-  line-height: 22px;
-}
-
 .reminded {
   display: inline-flex;
   align-items: center;
@@ -295,6 +178,10 @@ html[data-layout='phone'] .net-split {
   font-weight: 600;
   color: var(--color-ink-2);
   animation: rise-in var(--duration-control) var(--ease-control) both;
+}
+
+[data-theme='dark'] .net-strip {
+  color: var(--color-on-pastel);
 }
 
 /* ---------- people ---------- */
@@ -700,61 +587,4 @@ html[data-layout='phone'] .tl-amount-edit::before {
   font-weight: 600;
   text-align: right;
   outline: none;
-}
-
-/* ---------- the person pane's facts as rows (W3-Debts): label left, value right ---------- */
-
-html:not([data-layout='phone']) .side-panel .pane-fields.person-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-html:not([data-layout='phone']) .side-panel .pane-fields.person-fields > .field-row {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 52px;
-}
-
-html:not([data-layout='phone']) .side-panel .pane-fields.person-fields > .field-row > .pill-field {
-  width: auto;
-}
-
-/* The quieter actions in one Sand card (SX8-09), so the foot keeps Record a repayment and Remind. */
-.person-quiet {
-  margin-top: 8px;
-  border-radius: 18px;
-  background: var(--color-sand-light);
-  padding: 4px;
-}
-
-.person-quiet-row {
-  width: 100%;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.person-quiet-row:hover {
-  background: var(--color-sand);
-}
-
-.person-quiet-row > span {
-  flex: 1 1 auto;
-}
-
-.person-quiet-row > svg:last-child {
-  color: var(--color-muted);
 }

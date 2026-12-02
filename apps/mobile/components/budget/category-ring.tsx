@@ -1,5 +1,5 @@
 import { noCategoryIcon, type MinorAmount } from '@repo/types';
-import { glyphOn, withAlpha } from '@/lib/theme/glyph-on';
+import { glyphOn } from '@/lib/theme/glyph-on';
 import {
   createContext,
   useCallback,
@@ -26,18 +26,18 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { useUniwind } from 'uniwind';
 
-import { SplitAmount } from '@/components/budget/split-amount';
 import { arcPath, ringPoint } from '@/components/budget/ring-geometry';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
-  budgetRingSegments,
   formatMoney,
   ringHit,
+  ringSegments,
   spentCentre,
-  type BudgetRingOptions,
+  type RingOptions,
   type SpendSlice,
 } from '@repo/core';
 import { scrubStep } from '@/lib/haptics';
@@ -45,28 +45,29 @@ import { springs } from '@repo/design';
 import { tid, type TestId } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 
-/** Budget's month ring (`SX8-01`, `SX8-05`): stroke 16, a 26 category bubble on each arc that holds one. */
-const STROKE = 16;
-const BUBBLE = 26;
-/** The bubble's ring in the ground's colour, so it reads apart from the arc under it. */
-const HALO = 3;
-const GAP = 3;
-const MIN_SWEEP = 1.5;
-const MAX_SEGMENTS = 8;
-/** An arc shows its bubble once it is this much longer than the bubble. */
-const BUBBLE_ROOM = 10;
+const SIZE = 284;
+const CENTRE = SIZE / 2;
+const RING = {
+  radius: 124,
+  strokeWidth: 34,
+  gap: 10,
+  minSweep: 2,
+  maxSegments: 8,
+} as const satisfies RingOptions;
 const TAP_SLOP = 8;
 const SELECTED_GROW = 4;
 const DIMMED = 0.6;
+const ICON = 20;
+const ICON_BOX = 44;
+const NUMBER_WIDTH = 186;
 const FADE_MS = 180;
 const NUMBER_FADE_MS = 140;
-const AMOUNT = 34;
+
+const hero = { fontSize: 46, lineHeight: 50, letterSpacing: -1.38 };
+const heroPart = { fontSize: 18, letterSpacing: 0 };
 
 // The tab can leave and come back; the ring sweeps in only the first time.
 let sweptThisSession = false;
-
-/** The centre line sits so the bubbles fit inside the box. */
-const radiusOf = (size: number) => size / 2 - STROKE / 2 - (BUBBLE - STROKE) / 2 - 1;
 
 type RingArc = {
   key: string;
@@ -84,16 +85,15 @@ type RingArc = {
   gone: boolean;
 };
 
-/** One category's part of the ring: what it spent on the Budget tab, its budget on Edit budgets. */
+/** One category's share of the ring: what it spent on the Budget tab, its budget on Edit budgets. */
 export type RingSlice = Pick<SpendSlice, 'categoryId' | 'name' | 'icon' | 'color'> & {
   amountMinor: MinorAmount;
 };
 
-function ringArcs(slices: readonly RingSlice[], wholeMinor: number | null, options: BudgetRingOptions): RingArc[] {
-  return budgetRingSegments(
+function ringArcs(slices: readonly RingSlice[]): RingArc[] {
+  return ringSegments(
     slices.map((slice) => Number(slice.amountMinor)),
-    wholeMinor,
-    options,
+    RING,
   ).map((segment) => {
     const place = { share: segment.share, start: segment.start, sweep: segment.sweep, gone: false };
     if (segment.indexes.length > 1)
@@ -152,10 +152,17 @@ function nextDrawn(drawn: Drawn, arcs: RingArc[], reduceMotion: boolean): Drawn 
   };
 }
 
+function arcLook(
+  color: string | null,
+  dark: boolean,
+  tokens: ReturnType<typeof useThemeTokens>,
+) {
+  const neutral = dark ? tokens.inactive : tokens.hairline;
+  return { fill: color ?? neutral, glyph: color ? glyphOn(color) : tokens.onCategory };
+}
+
 type ArcProps = {
   arc: RingArc;
-  centre: number;
-  radius: number;
   morph: boolean;
   fan: boolean;
   selected: boolean;
@@ -186,16 +193,26 @@ function useArcMotion({ arc, morph, fan, dimmed }: ArcProps) {
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 function ArcStroke(props: ArcProps & { fill: string }) {
-  const { fill, selected, centre, radius } = props;
+  const { fill, selected } = props;
   const { start, sweep, presence } = useArcMotion(props);
-  const width = useSharedValue<number>(STROKE);
+  const width = useSharedValue<number>(RING.strokeWidth);
 
   useEffect(() => {
-    width.set(withSpring(selected ? STROKE + SELECTED_GROW : STROKE, springs.press));
+    width.set(
+      withSpring(
+        selected ? RING.strokeWidth + SELECTED_GROW : RING.strokeWidth,
+        springs.press,
+      ),
+    );
   }, [selected, width]);
 
   const animatedProps = useAnimatedProps(() => ({
-    d: arcPath(centre, radius, start.get(), Math.max(0.01, sweep.get())),
+    d: arcPath(
+      CENTRE,
+      RING.radius,
+      start.get(),
+      Math.max(0.01, sweep.get()),
+    ),
     strokeWidth: width.get(),
     opacity: presence.get(),
   }));
@@ -204,38 +221,41 @@ function ArcStroke(props: ArcProps & { fill: string }) {
     <AnimatedPath
       fill="none"
       stroke={fill}
-      strokeLinecap="butt"
+      strokeLinecap="round"
       animatedProps={animatedProps}
     />
   );
 }
 
-function ArcBubble(
+function ArcIcon(
   props: ArcProps & {
-    fill: string;
-    halo: string;
+    glyph: string;
     onActivate: () => void;
     amount: string;
     shareWords: string;
   },
 ) {
-  const { arc, fill, halo, radius, centre, selected, onActivate, amount, shareWords } = props;
+  const { arc, glyph, selected, onActivate, amount, shareWords } = props;
   const { start, sweep, presence } = useArcMotion(props);
-  const fits = (arc.sweep * Math.PI * radius) / 180 > BUBBLE + BUBBLE_ROOM;
-  const box = BUBBLE + HALO * 2;
 
   const style = useAnimatedStyle(() => {
-    const at = ringPoint(centre, radius, start.get() + sweep.get() / 2);
+    const at = ringPoint(
+      CENTRE,
+      RING.radius,
+      start.get() + sweep.get() / 2,
+    );
     return {
       opacity: presence.get(),
       transform: [
-        { translateX: at.x - box / 2 },
-        { translateY: at.y - box / 2 },
+        { translateX: at.x - ICON_BOX / 2 },
+        { translateY: at.y - ICON_BOX / 2 },
       ],
     };
   });
 
-  const within = arc.members.length ? `, ${arc.members.join(', ')}` : '';
+  const within = arc.members.length
+    ? `, ${arc.members.join(', ')}`
+    : '';
   return (
     <Animated.View
       testID={arc.gone ? undefined : tid('budget', 'slice', arc.name)}
@@ -248,21 +268,58 @@ function ArcBubble(
       accessibilityState={{ selected }}
       accessibilityActions={[{ name: 'activate' }]}
       onAccessibilityAction={onActivate}
-      className="absolute left-0 top-0 items-center justify-center rounded-full"
-      style={[
-        { width: box, height: box },
-        fits ? { backgroundColor: fill, borderWidth: HALO, borderColor: halo } : null,
-        style,
-      ]}
+      className="absolute left-0 top-0 items-center justify-center"
+      style={[{ width: ICON_BOX, height: ICON_BOX }, style]}
     >
-      {fits ? (
-        <IconSymbol
-          name={arc.icon}
-          size={15}
-          color={glyphOn(fill)}
-        />
-      ) : null}
+      <IconSymbol
+        name={arc.icon}
+        size={ICON}
+        color={glyph}
+      />
     </Animated.View>
+  );
+}
+
+/** "RM1,116.20" as a quiet symbol, big digits, quiet cents. */
+export function RingAmount({
+  testID,
+  text,
+  whole,
+  width = NUMBER_WIDTH,
+}: {
+  testID?: ReturnType<typeof tid>;
+  text: string;
+  whole: boolean;
+  width?: number;
+}) {
+  const parts = /^([^\d]*)([\d,]+)(\.\d+)?$/.exec(text);
+  const quiet = 'font-display-bold text-muted';
+  return (
+    <Text
+      testID={testID}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.6}
+      maxFontSizeMultiplier={1.2}
+      className="text-center font-display-bold text-foreground"
+      style={[hero, { width }]}
+    >
+      {parts ? (
+        <>
+          <Text className={quiet} style={heroPart}>
+            {parts[1]}
+          </Text>
+          {parts[2]}
+          {!whole && parts[3] ? (
+            <Text className={quiet} style={heroPart}>
+              {parts[3]}
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        text
+      )}
+    </Text>
   );
 }
 
@@ -321,21 +378,10 @@ export function useRingBlur() {
   return { scope, pageProps, blur };
 }
 
-/** The ring's ground: the Mint field on the Budget tab, a Paper card on Edit budgets. */
-export type RingTone = 'field' | 'card';
-
-/** Text classes for what the middle says, on either ground. */
-export const ringText: Record<RingTone, { main: string; quiet: string }> = {
-  field: { main: 'text-on-field', quiet: 'text-on-field-2' },
-  card: { main: 'text-foreground', quiet: 'text-muted' },
-};
-
-type MonthRingProps = {
+type CategoryRingProps = {
   /** Parts are `<testID>.tap`, `.selected` and the caller's own in the middle. */
   testID: TestId;
   slices: readonly RingSlice[];
-  /** What the arcs are parts of: the month's budget. Null, or less than the slices, fills the ring. */
-  wholeMinor: number | null;
   currency: string;
   /** A picked arc lasts until this changes. */
   month: string;
@@ -343,39 +389,29 @@ type MonthRingProps = {
   of: string;
   /** Budgets read in whole ringgit; spending keeps its cents. */
   wholeAmounts?: boolean;
-  size: number;
-  tone: RingTone;
   /** What the middle shows while no arc is picked. */
   centre: ReactNode;
 };
 
 /**
- * The month's categories as square-ended arcs from 12 o'clock, biggest first, each its part of the
- * month's budget, the rest left to the track: spending on the Budget tab and the budgets on Edit
- * budgets. Tap an arc to read it in the middle; tap it again, or the middle, to go back. Inside a
- * `RingBlur`, turning to anything else goes back too.
+ * Categories as separate round-capped arcs round a middle, biggest first: the month's spending on
+ * the Budget tab and the budgets on Edit budgets. Tap an arc to read it in the middle; tap it
+ * again, or the middle, to go back. Inside a `RingBlur`, turning to anything else goes back too.
  */
-export function MonthRing({
+export function CategoryRing({
   testID,
   slices,
-  wholeMinor,
   currency,
   month,
   of,
   wholeAmounts = false,
-  size,
-  tone,
-  centre: middle,
-}: MonthRingProps) {
+  centre,
+}: CategoryRingProps) {
   const money = (minor: number) => formatMoney(minor, currency, { whole: wholeAmounts });
   const tokens = useThemeTokens();
+  const dark = useUniwind().theme === 'dark';
   const reduceMotion = useReducedMotion();
-  const centre = size / 2;
-  const radius = radiusOf(size);
-  const arcs = useMemo(
-    () => ringArcs(slices, wholeMinor, { radius, gap: GAP, minSweep: MIN_SWEEP, maxSegments: MAX_SEGMENTS }),
-    [slices, wholeMinor, radius],
-  );
+  const arcs = useMemo(() => ringArcs(slices), [slices]);
   const [drawn, setDrawn] = useState<Drawn>(() => {
     const entering = !sweptThisSession;
     return {
@@ -427,58 +463,60 @@ export function MonthRing({
     .runOnJS(true)
     .onEnd((event, success) => {
       if (!success) return;
-      const hit = ringHit(arcs, event.x - centre, event.y - centre, {
-        radius,
-        strokeWidth: BUBBLE,
+      const hit = ringHit(arcs, event.x - CENTRE, event.y - CENTRE, {
+        radius: RING.radius,
+        strokeWidth: RING.strokeWidth,
         slop: TAP_SLOP,
       });
       if (hit?.kind === 'centre') backToTotal();
       else if (hit) toggle(arcs[hit.index].key);
     });
 
-  const onField = tone === 'field';
-  const track = onField ? withAlpha(tokens.onField, 0.11) : tokens.track;
-  const halo = onField ? tokens.fieldBottom : tokens.card;
-  const text = ringText[tone];
-  const inner = 2 * (radius - BUBBLE / 2) - 8;
+  const [width, setWidth] = useState(SIZE);
+  const scale = Math.min(1, width / SIZE);
 
   return (
     <View
       testID={testID}
       onTouchStart={blurScope?.touchedRing}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       className="items-center justify-center"
-      style={{ height: size }}
+      style={{ height: SIZE * scale }}
     >
       <GestureDetector gesture={tap}>
         <View
           collapsable={false}
-          style={{ width: size, height: size }}
+          style={{
+            width: SIZE,
+            height: SIZE,
+            transform: [{ scale }],
+          }}
         >
           <Animated.View
             className="absolute inset-0"
             style={ringStyle}
           >
             <Svg
-              width={size}
-              height={size}
-              viewBox={`0 0 ${size} ${size}`}
+              width={SIZE}
+              height={SIZE}
+              viewBox={`0 0 ${SIZE} ${SIZE}`}
               style={{ position: 'absolute' }}
             >
-              <Circle
-                cx={centre}
-                cy={centre}
-                r={radius}
-                fill="none"
-                stroke={track}
-                strokeWidth={STROKE}
-              />
+              {arcs.length ? null : (
+                <Circle
+                  cx={CENTRE}
+                  cy={CENTRE}
+                  r={RING.radius}
+                  fill="none"
+                  stroke={tokens.sand}
+                  strokeWidth={RING.strokeWidth}
+                />
+              )}
               {drawn.arcs.map((arc) => (
                 <ArcStroke
                   key={arc.key}
                   arc={arc}
-                  centre={centre}
-                  radius={radius}
-                  fill={arc.color ?? tokens.categoryOther}
+                  fill={arcLook(arc.color, dark, tokens).fill}
                   morph={drawn.morph}
                   fan={fan}
                   selected={selected?.key === arc.key}
@@ -487,13 +525,10 @@ export function MonthRing({
               ))}
             </Svg>
             {drawn.arcs.map((arc) => (
-              <ArcBubble
+              <ArcIcon
                 key={arc.key}
                 arc={arc}
-                centre={centre}
-                radius={radius}
-                fill={arc.color ?? tokens.categoryOther}
-                halo={halo}
+                glyph={arcLook(arc.color, dark, tokens).glyph}
                 morph={drawn.morph}
                 fan={fan}
                 selected={selected?.key === arc.key}
@@ -521,24 +556,25 @@ export function MonthRing({
                 accessibilityActions={[{ name: 'activate' }]}
                 onAccessibilityAction={backToTotal}
                 className="items-center"
-                style={{ maxWidth: inner }}
               >
-                <Text
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.2}
-                  className={`text-[13px] leading-[18px] font-display-semibold ${text.quiet}`}
-                >
-                  {selected.name}
-                </Text>
-                <SplitAmount
+                <RingAmount
                   text={money(selected.amountMinor)}
-                  size={AMOUNT}
-                  className={text.main}
+                  whole={wholeAmounts}
                 />
                 <Text
                   numberOfLines={1}
                   maxFontSizeMultiplier={1.2}
-                  className={`mt-0.5 text-[14px] leading-[18px] font-display-semibold ${text.quiet}`}
+                  className="text-[15px] leading-[21px] font-display-semibold text-foreground"
+                  style={{ maxWidth: NUMBER_WIDTH }}
+                >
+                  {selected.name}
+                </Text>
+                <Text
+                  variant="meta"
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={1.2}
+                  className="text-muted"
+                  style={{ maxWidth: NUMBER_WIDTH }}
                 >
                   {selected.members.length
                     ? `${selected.members.length} categories, ${Math.max(1, Math.round(selected.share * 100))}%`
@@ -551,9 +587,8 @@ export function MonthRing({
                 collapsable={false}
                 entering={FadeIn.duration(NUMBER_FADE_MS)}
                 className="items-center"
-                style={{ maxWidth: inner }}
               >
-                {middle}
+                {centre}
               </Animated.View>
             )}
           </View>
@@ -563,7 +598,7 @@ export function MonthRing({
   );
 }
 
-/** The Budget tab's middle (`SX8-01`): "Spent in October", the split amount, then "of RM1,800" or how far over. */
+/** The Budget tab's middle: the month's spending, then what it is of the budget or how far over. */
 export function SpentCentre({
   totalMinor,
   budgetMinor,
@@ -577,30 +612,21 @@ export function SpentCentre({
   monthName: string;
 }) {
   const words = spentCentre(Number(totalMinor), budgetMinor === null ? null : Number(budgetMinor), currency);
-  const text = ringText.field;
   return (
     <View
       accessible
       accessibilityLabel={`Spent in ${monthName}, ${words.total}${words.line === 'spent' ? '' : `${words.over ? ',' : ''} ${words.line}`}`}
       className="items-center"
     >
-      <Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.2}
-        className={`text-[13px] leading-[18px] font-display-semibold ${text.quiet}`}
-      >
-        {`Spent in ${monthName}`}
-      </Text>
-      <SplitAmount
+      <RingAmount
         testID={tid('budget', 'spend-ring', 'total')}
         text={words.total}
-        size={AMOUNT}
-        className={text.main}
+        whole={words.whole}
       />
       <Text
         numberOfLines={1}
         maxFontSizeMultiplier={1.2}
-        className={`mt-0.5 text-[14px] leading-[18px] ${words.over ? `font-display-bold ${text.main}` : `font-display-semibold ${text.quiet}`}`}
+        className={`text-[13px] leading-[18px] ${words.over ? 'font-display-bold text-over' : 'text-muted'}`}
       >
         {words.line}
       </Text>

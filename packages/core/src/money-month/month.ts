@@ -21,7 +21,7 @@ import type { DebtWithBalance } from '../read-model/selections';
 import type { FinanceBudget, FinanceCategory, FinanceTransaction } from '../read-model/types';
 import { selectUpcomingBills } from './bills';
 import { daysAtOrUnderPace, evenPace, safePerDay } from './pace';
-import { type BudgetLines, budgetLines, debtPhrase, leftLine } from './words';
+import { debtPhrase, leftLine, leftSentence } from './words';
 
 export type CategorySpend = {
   categoryId: string;
@@ -46,8 +46,8 @@ export type LeftThisMonth = {
 
 /** The month's ready sentences; each is null where it does not apply. See `words.ts`. */
 export type MoneyMonthWords = {
-  /** Budget tab, under the ring: "RM443 left, RM24 a day" over "after bills and RM40 to Mei". */
-  budgetLine: BudgetLines | null;
+  /** Budget tab: "RM443 left for 18 days after bills and RM40 to Mei, RM24 a day". */
+  budgetLine: string | null;
   /** Home's spent card: names debts due only when no bills strip carries them. */
   homeLine: string | null;
   /** New transaction's empty amount: "RM443 left for 18 days, RM24 a day". */
@@ -264,7 +264,7 @@ export function buildMoneyMonth(
     billsDue,
     left,
     words: {
-      budgetLine: budgetLines(shape),
+      budgetLine: leftSentence(shape),
       homeLine: left ? leftLine(left, currency, billsDue.length ? null : debts) : null,
       leftLine: left ? leftLine(left, currency) : null,
       debts,

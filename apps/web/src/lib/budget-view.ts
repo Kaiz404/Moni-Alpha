@@ -1,7 +1,6 @@
 import {
   budgetNote,
   lastMonthAndAverage,
-  spendPerDay,
   type BudgetNote,
   type CategorySpend,
   type FinanceCategory,
@@ -19,8 +18,6 @@ export type BudgetLine = {
   spentMinor: MinorAmount;
   budgetMinor: MinorAmount | null;
   note: BudgetNote;
-  /** Spent a day so far: through today in the current month, every day in a past one. */
-  perDayMinor: MinorAmount;
   lastMonthMinor: MinorAmount;
   averageMinor: MinorAmount | null;
   /** Spend per month, oldest first, ending with this month. */
@@ -36,7 +33,6 @@ export type BudgetTable = {
   /** The category budgets added up ("RM1,300 of it in categories"). */
   inCategoriesMinor: MinorAmount;
   spentMinor: MinorAmount;
-  perDayMinor: MinorAmount;
   lastMonthMinor: MinorAmount;
   averageMinor: MinorAmount | null;
 };
@@ -51,7 +47,6 @@ function line(spend: CategorySpend, month: MoneyMonth, history: SpendByMonth): B
     spentMinor: spend.spentMinor,
     budgetMinor: spend.budgetMinor,
     note: budgetNote(spend.spentMinor, spend.budgetMinor, month.currency),
-    perDayMinor: spendPerDay(spend.spentMinor, month.throughDay),
     ...lastMonthAndAverage(history, months),
     months,
   };
@@ -84,7 +79,6 @@ export function budgetTable(
     budgetMinor: month.budgetMinor,
     inCategoriesMinor: month.budgeted.reduce((sum, spend) => sum + Number(spend.budgetMinor ?? 0), 0) as MinorAmount,
     spentMinor: month.spentMinor,
-    perDayMinor: spendPerDay(month.spentMinor, month.throughDay),
     lastMonthMinor: totals.lastMonthMinor,
     averageMinor: totals.averageMinor,
   };
