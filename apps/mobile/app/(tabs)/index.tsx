@@ -3,6 +3,8 @@ import { useValue } from '@legendapp/state/react';
 import { router, useScrollToTop } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AskBox } from '@/components/home/ask-box';
 import { BillsStrip } from '@/components/home/bills-strip';
@@ -17,7 +19,7 @@ import {
   SetupTiles,
   type SetupStep,
 } from '@/components/home/setup-tiles';
-import { CategorySpendCard } from '@/components/home/category-spend-card';
+import { CategorySpendCard, type CategorySpendHandle } from '@/components/home/category-spend-card';
 import { categoryLook } from '@/components/home/category-look';
 import { useFieldBand } from '@/components/home/mint-field';
 import { PeriodMenu } from '@/components/home/period-menu';
@@ -31,7 +33,7 @@ import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
-import { Page, PageScroll } from '@/components/ui/page';
+import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { SKELETON_DELAY_MS } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -47,15 +49,16 @@ import {
   categoryLedger,
   compactWalletNames,
   foldSlices,
-  HERO_PERIODS,
   merchantName,
   periodDays,
+  periodSaid,
+  SPEND_PERIODS,
   totalOf,
   userPhotoUrl,
   walletGroups,
   type FinanceTransaction,
-  type HeroPeriod,
   type RowLookups,
+  type SpendPeriod,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
@@ -72,16 +75,6 @@ function headerDate(date: Date): string {
     new Intl.DateTimeFormat('en-GB', options).format(date);
   return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
 }
-
-/** How the hero's accessibility label names each period: "RM46.70 spent today". */
-const HERO_SAID: Record<HeroPeriod, string> = {
-  today: 'today',
-  '7d': 'in the last 7 days',
-  month: 'this month',
-  '90d': 'in the last 13 weeks',
-  '1y': 'in the last 12 months',
-  all: 'in all',
-};
 
 /** The Mint field's flat edge sits 22 under the wallet strip; the sheet's first card 18 under it. */
 const EDGE_UNDER_STRIP = 22;
@@ -133,7 +126,22 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const tokens = useThemeTokens();
   const field = useFieldBand(EDGE_UNDER_STRIP);
-  const [heroPeriod, setHeroPeriod] = useState<HeroPeriod>('today');
+  const [heroPeriod, setHeroPeriod] = useState<SpendPeriod>('today');
+  const reduceMotion = useReducedMotion();
+  const insets = useSafeAreaInsets();
+  const contentTop = usePageContentTop();
+  const byCategory = useRef<CategorySpendHandle>(null);
+  const byCategoryY = useRef(0);
+  // The content starts 12 under the header row; the card lands 12 under the status bar.
+  const showEveryCategory = () => {
+    byCategory.current?.showAll(heroPeriod);
+    requestAnimationFrame(() =>
+      scroll.current?.scrollTo({
+        y: contentTop - 12 + byCategoryY.current - insets.top - 12,
+        animated: !reduceMotion,
+      }),
+    );
+  };
   const categoryIds = useMemo(() => Object.keys(overview.categoriesById), [overview.categoriesById]);
   const ledger = useMemo(
     () =>
@@ -244,7 +252,7 @@ export default function HomeScreen() {
         <PeriodMenu
           name="period"
           tone="field"
-          options={HERO_PERIODS}
+          options={SPEND_PERIODS}
           value={heroPeriod}
           onChange={setHeroPeriod}
         />
@@ -269,7 +277,11 @@ export default function HomeScreen() {
           }
           showsVerticalScrollIndicator={false}
           scrollEventThrottle={32}
-          onScroll={field.onScroll}
+          onScroll={(event) => {
+            field.onScroll(event);
+            byCategory.current?.clear();
+          }}
+          onTouchStart={() => byCategory.current?.touched()}
         >
           <View
             className="mt-1"
@@ -279,7 +291,8 @@ export default function HomeScreen() {
               parts={hero.parts}
               totalMinor={hero.totalMinor}
               currency={currency}
-              period={HERO_SAID[heroPeriod]}
+              onOther={showEveryCategory}
+              period={periodSaid(heroPeriod)}
             />
             <View className="mt-6 gap-2.5">
               <NetWorth
@@ -332,11 +345,18 @@ export default function HomeScreen() {
             onSeeAll={() => router.navigate('/activity')}
             onAdd={() => void openCaptureChooser()}
           />
-          <CategorySpendCard
-            ledger={ledger}
-            categoriesById={overview.categoriesById}
-            currency={currency}
-          />
+          <View
+            onLayout={(event) => {
+              byCategoryY.current = event.nativeEvent.layout.y;
+            }}
+          >
+            <CategorySpendCard
+              ref={byCategory}
+              ledger={ledger}
+              categoriesById={overview.categoriesById}
+              currency={currency}
+            />
+          </View>
           {overview.transactions.length > 0 ? (
             <MapTeaser
               places={places}

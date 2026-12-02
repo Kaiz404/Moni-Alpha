@@ -1,6 +1,5 @@
 import {
   amountsBetween,
-  BARS_PERIODS,
   categoryBarChart,
   categoryBuckets,
   foldSlices,
@@ -8,19 +7,24 @@ import {
   periodDays,
   periodHead,
   shareLabel,
+  SPEND_PERIODS,
   totalOf,
-  type BarsPeriod,
   type CategoryAmount,
   type CategoryBar,
   type CategoryLedger,
   type FinanceCategory,
+  type SpendPeriod,
 } from '@repo/core';
-import { useMemo, useState } from 'react';
-import { View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react';
+import { AppState, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeOut, LinearTransition, useSharedValue } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useUniwind } from 'uniwind';
 
+import { scrubPoints, useChartScrub } from '@/components/charts/scrub';
+import type { Frame } from '@/components/charts/zoom';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
@@ -35,6 +39,10 @@ import { categoryLook } from './category-look';
 import { PeriodMenu } from './period-menu';
 
 const FADE = 0.28;
+const ROW_HEIGHT = 34;
+const LIST_MOST = 6;
+/** The bars never zoom, so the scrub's viewport is the plot's own pixels. */
+const PIXELS: Frame = { left: 0, right: 1, top: 0, base: 0 };
 const FONT = fontFaces.display.expo;
 const FONT_BOLD = fontFaces['display-bold'].expo;
 
@@ -49,15 +57,18 @@ function Bars({
   ledger,
   period,
   pick,
-  onPick,
+  onTap,
+  onReach,
   categoriesById,
   currency,
   width,
 }: {
   ledger: CategoryLedger;
-  period: BarsPeriod;
+  period: SpendPeriod;
   pick: number | null;
-  onPick: (index: number) => void;
+  onTap: (index: number) => void;
+  /** A drag or hold reached a bar; the scrub plays the haptic. */
+  onReach: (index: number) => void;
   categoriesById: Readonly<Record<string, FinanceCategory>>;
   currency: string;
   width: number;
@@ -67,161 +78,189 @@ function Bars({
   const buckets = useMemo(() => categoryBuckets(ledger, period), [ledger, period]);
   const chart = useMemo(() => categoryBarChart({ buckets, pick, currency, width }), [buckets, pick, currency, width]);
   const neutral = withAlpha(tokens.foreground, 0.16);
+  // Laid out with no pick: a drag that moves the pick must not rebuild the gesture under the finger.
+  const points = useMemo(
+    () =>
+      scrubPoints(
+        categoryBarChart({ buckets, pick: null, currency, width }).bars.flatMap((bar, index) =>
+          bar.future ? [] : [[bar.slotX + bar.slotWidth / 2, index, true] as const],
+        ),
+      ),
+    [buckets, currency, width],
+  );
+  const from = useSharedValue(0);
+  const to = useSharedValue(1);
+  const { gesture } = useChartScrub({
+    testID: tid('home', 'by-category'),
+    points,
+    zoom: { from, to },
+    frame: PIXELS,
+    onPoint: (index) => {
+      if (index !== null) onReach(index);
+    },
+    keeps: { picked: pick },
+  });
   return (
-    <View style={{ width: chart.width, height: chart.height }}>
-      <Svg
-        width={chart.width}
-        height={chart.height}
+    <GestureDetector gesture={gesture}>
+      <View
+        collapsable={false}
+        style={{ width: chart.width, height: chart.height }}
       >
-        {chart.gridlines.map((line) => (
-          <G key={line.label}>
-            <Line
-              x1={chart.axisWidth}
-              x2={chart.width}
-              y1={line.y}
-              y2={line.y}
-              stroke={tokens.hairline}
-              strokeWidth={1}
-            />
-            <SvgText
-              x={0}
-              y={line.y + 4}
-              fontSize={12}
-              fontFamily={FONT}
-              fill={tokens.muted}
-            >
-              {line.label}
-            </SvgText>
-          </G>
-        ))}
-        <Defs>
-          {chart.bars.map((bar, index) =>
-            bar.stub ? null : (
-              <ClipPath
-                key={index}
-                id={`bar-${index}`}
-              >
-                <Path d={barOutline(bar, chart.base)} />
-              </ClipPath>
-            ),
-          )}
-        </Defs>
-        {chart.bars.map((bar, index) => {
-          if (bar.stub)
-            return (
-              <Rect
-                key={index}
-                x={bar.x}
-                y={chart.base - 4}
-                width={bar.width}
-                height={4}
-                rx={2}
-                fill={tokens.sandLight}
-                opacity={bar.future ? 0.6 : 1}
+        <Svg
+          width={chart.width}
+          height={chart.height}
+        >
+          {chart.gridlines.map((line) => (
+            <G key={line.label}>
+              <Line
+                x1={chart.axisWidth}
+                x2={chart.width}
+                y1={line.y}
+                y2={line.y}
+                stroke={tokens.hairline}
+                strokeWidth={1}
               />
-            );
-          const faded = pick !== null && index !== pick;
-          return (
-            <G key={index}>
-              <G
-                clipPath={`url(#bar-${index})`}
-                opacity={faded && !dark ? FADE : 1}
+              <SvgText
+                x={0}
+                y={line.y + 4}
+                fontSize={12}
+                fontFamily={FONT}
+                fill={tokens.muted}
               >
-                {faded && dark ? (
-                  <Rect
-                    x={bar.x}
-                    y={bar.top}
-                    width={bar.width}
-                    height={chart.base - bar.top}
-                    fill={neutral}
-                  />
-                ) : (
-                  bar.segments.map((segment, at) => (
+                {line.label}
+              </SvgText>
+            </G>
+          ))}
+          <Defs>
+            {chart.bars.map((bar, index) =>
+              bar.stub ? null : (
+                <ClipPath
+                  key={index}
+                  id={`bar-${index}`}
+                >
+                  <Path d={barOutline(bar, chart.base)} />
+                </ClipPath>
+              ),
+            )}
+          </Defs>
+          {chart.bars.map((bar, index) => {
+            if (bar.stub)
+              return (
+                <Rect
+                  key={index}
+                  x={bar.x}
+                  y={chart.base - 4}
+                  width={bar.width}
+                  height={4}
+                  rx={2}
+                  fill={tokens.sandLight}
+                  opacity={bar.future ? 0.6 : 1}
+                />
+              );
+            const faded = pick !== null && index !== pick;
+            return (
+              <G key={index}>
+                <G
+                  clipPath={`url(#bar-${index})`}
+                  opacity={faded && !dark ? FADE : 1}
+                >
+                  {faded && dark ? (
                     <Rect
-                      key={at}
                       x={bar.x}
-                      y={segment.y}
+                      y={bar.top}
                       width={bar.width}
-                      height={segment.height}
-                      fill={categoryLook(segment.slice, categoriesById, tokens).mark}
+                      height={chart.base - bar.top}
+                      fill={neutral}
                     />
-                  ))
-                )}
+                  ) : (
+                    bar.segments.map((segment, at) => (
+                      <Rect
+                        key={at}
+                        x={bar.x}
+                        y={segment.y}
+                        width={bar.width}
+                        height={segment.height}
+                        fill={categoryLook(segment.slice, categoriesById, tokens).mark}
+                      />
+                    ))
+                  )}
+                  {bar.broken ? (
+                    <Path
+                      d={`M${bar.x - 2} ${bar.broken.slashY + 4} L${bar.x + bar.width + 2} ${bar.broken.slashY - 3} M${bar.x - 2} ${bar.broken.slashY + 10} L${bar.x + bar.width + 2} ${bar.broken.slashY + 3}`}
+                      stroke={tokens.card}
+                      strokeWidth={2.5}
+                    />
+                  ) : null}
+                </G>
                 {bar.broken ? (
-                  <Path
-                    d={`M${bar.x - 2} ${bar.broken.slashY + 4} L${bar.x + bar.width + 2} ${bar.broken.slashY - 3} M${bar.x - 2} ${bar.broken.slashY + 10} L${bar.x + bar.width + 2} ${bar.broken.slashY + 3}`}
-                    stroke={tokens.card}
-                    strokeWidth={2.5}
-                  />
+                  <SvgText
+                    x={bar.broken.labelX}
+                    y={bar.broken.labelY + 4}
+                    fontSize={12}
+                    fontFamily={FONT_BOLD}
+                    textAnchor="middle"
+                    fill={tokens.foreground}
+                    opacity={faded ? FADE : 1}
+                  >
+                    {bar.broken.label}
+                  </SvgText>
                 ) : null}
               </G>
-              {bar.broken ? (
-                <SvgText
-                  x={bar.broken.labelX}
-                  y={bar.broken.labelY + 4}
-                  fontSize={12}
-                  fontFamily={FONT_BOLD}
-                  textAnchor="middle"
-                  fill={tokens.foreground}
-                  opacity={faded ? FADE : 1}
-                >
-                  {bar.broken.label}
-                </SvgText>
-              ) : null}
-            </G>
-          );
-        })}
-        {chart.labels.map((label) => (
-          <SvgText
-            key={`${label.x}-${label.text}`}
-            x={label.x}
-            y={label.y - 4}
-            fontSize={label.size}
-            fontFamily={label.strong ? FONT_BOLD : FONT}
-            textAnchor="middle"
-            fill={label.strong ? tokens.foreground : tokens.muted}
-            opacity={label.future ? 0.6 : 1}
-          >
-            {label.text}
-          </SvgText>
-        ))}
-        {chart.pill ? (
-          <G>
-            <Rect
-              x={chart.pill.x}
-              y={chart.pill.y}
-              width={chart.pill.width}
-              height={chart.pill.height}
-              rx={10}
-              fill={tokens.foreground}
-            />
+            );
+          })}
+          {chart.labels.map((label) => (
             <SvgText
-              x={chart.pill.x + chart.pill.width / 2}
-              y={chart.pill.y + 14}
-              fontSize={12}
-              fontFamily={FONT_BOLD}
+              key={`${label.x}-${label.text}`}
+              x={label.x}
+              y={label.y - 4}
+              fontSize={label.size}
+              fontFamily={label.strong ? FONT_BOLD : FONT}
               textAnchor="middle"
-              fill={tokens.card}
+              fill={label.strong ? tokens.foreground : tokens.muted}
+              opacity={label.future ? 0.6 : 1}
             >
-              {chart.pill.text}
+              {label.text}
             </SvgText>
-          </G>
-        ) : null}
-      </Svg>
-      {chart.bars.map((bar, index) => (
-        <Press
-          key={index}
-          testID={tid('home', 'by-category', 'bar', String(index))}
-          accessibilityRole="button"
-          accessibilityLabel={`${buckets[index]!.head}, ${formatMoney(buckets[index]!.totalMinor, currency)}`}
-          accessibilityState={{ selected: pick === index }}
-          pressedClassName="bg-transparent"
-          pressedScale={1}
-          onPress={() => onPick(index)}
-          style={{ position: 'absolute', left: bar.slotX, top: 0, width: bar.slotWidth, height: chart.height }}
-        />
-      ))}
-    </View>
+          ))}
+          {chart.pill ? (
+            <G>
+              <Rect
+                x={chart.pill.x}
+                y={chart.pill.y}
+                width={chart.pill.width}
+                height={chart.pill.height}
+                rx={10}
+                fill={tokens.foreground}
+              />
+              <SvgText
+                x={chart.pill.x + chart.pill.width / 2}
+                y={chart.pill.y + 14}
+                fontSize={12}
+                fontFamily={FONT_BOLD}
+                textAnchor="middle"
+                fill={tokens.card}
+              >
+                {chart.pill.text}
+              </SvgText>
+            </G>
+          ) : null}
+        </Svg>
+        {chart.bars.map((bar, index) => (
+          <Press
+            key={index}
+            testID={tid('home', 'by-category', 'bar', String(index))}
+            accessibilityRole="button"
+            accessibilityLabel={`${buckets[index]!.head}, ${formatMoney(buckets[index]!.totalMinor, currency)}`}
+            accessibilityState={{ selected: pick === index, disabled: bar.future }}
+            disabled={bar.future}
+            pressedClassName="bg-transparent"
+            pressedScale={1}
+            onPress={() => onTap(index)}
+            style={{ position: 'absolute', left: bar.slotX, top: 0, width: bar.slotWidth, height: chart.height }}
+          />
+        ))}
+      </View>
+    </GestureDetector>
   );
 }
 
@@ -271,6 +310,9 @@ function Row({
 function Breakdown({
   head,
   amounts,
+  rowsMost,
+  expanded,
+  onExpand,
   categoriesById,
   currency,
   tokens,
@@ -278,19 +320,25 @@ function Breakdown({
 }: {
   head: string;
   amounts: readonly CategoryAmount[];
+  /** Rows the whole period takes; a picked bar never takes more, so the card keeps its size. */
+  rowsMost: number;
+  expanded: boolean;
+  onExpand: (expanded: boolean) => void;
   categoriesById: Readonly<Record<string, FinanceCategory>>;
   currency: string;
   tokens: ThemeTokens;
   onClear: (() => void) | null;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const total = totalOf(amounts);
-  const folded = foldSlices(amounts, 6);
+  const folded = foldSlices(amounts, LIST_MOST);
   const other = folded.find((slice) => slice.kind === 'other');
   const shown = expanded ? foldSlices(amounts, Infinity) : folded.filter((slice) => slice.kind === 'category');
   const spacer = other ? <View className="w-5" /> : null;
   return (
-    <Animated.View layout={LinearTransition.duration(180)}>
+    <Animated.View
+      layout={LinearTransition.duration(180)}
+      style={{ minHeight: 37 + Math.max(rowsMost * ROW_HEIGHT, 40) }}
+    >
       <View className="flex-row items-center gap-2.5 border-t border-hairline pt-1">
         <Text
           numberOfLines={1}
@@ -332,6 +380,7 @@ function Breakdown({
             return (
               <Animated.View
                 key={look.key}
+                layout={LinearTransition.duration(180)}
                 entering={FadeIn.duration(150)}
                 exiting={FadeOut.duration(120)}
               >
@@ -351,7 +400,7 @@ function Breakdown({
               accessibilityRole="button"
               accessibilityState={{ expanded: false }}
               pressedClassName="bg-transparent"
-              onPress={() => setExpanded(true)}
+              onPress={() => onExpand(true)}
             >
               <Row
                 bubble={categoryLook(other, categoriesById, tokens)}
@@ -376,7 +425,7 @@ function Breakdown({
               accessibilityRole="button"
               accessibilityState={{ expanded: true }}
               pressedClassName="bg-transparent"
-              onPress={() => setExpanded(false)}
+              onPress={() => onExpand(false)}
               className="h-[34px] flex-row items-center justify-center gap-1.5"
             >
               <Text className="font-display-semibold text-[14px] text-ink-2">Show less</Text>
@@ -393,37 +442,78 @@ function Breakdown({
   );
 }
 
+export type CategorySpendHandle = {
+  /** Back to the whole period: the page scrolled. */
+  clear: () => void;
+  /** A finger landed on the page: back to the whole period unless it landed on this card. */
+  touched: () => void;
+  /** Every category of `period`, nothing picked: the hero's Other. */
+  showAll: (period: SpendPeriod) => void;
+};
+
+type CardView = { period: SpendPeriod; pick: number | null; expanded: boolean };
+
 /**
  * Spent by category: stacked bars in category colours under their own period picker, then the
- * period's breakdown. A tap on a bar narrows the list to it; the x or a second tap goes back.
+ * period's breakdown. A tap picks a bar and a drag moves the pick from bar to bar, the list following;
+ * the x or a second tap goes back, and so do a scroll, a tap elsewhere and Home losing focus.
  */
 export function CategorySpendCard({
   ledger,
   categoriesById,
   currency,
+  ref,
 }: {
   ledger: CategoryLedger;
   categoriesById: Readonly<Record<string, FinanceCategory>>;
   currency: string;
+  ref?: Ref<CategorySpendHandle>;
 }) {
   const tokens = useThemeTokens();
-  const [period, setPeriod] = useState<BarsPeriod>('7d');
-  const [pick, setPick] = useState<number | null>(null);
+  const [{ period, pick, expanded }, setView] = useState<CardView>({ period: '7d', pick: null, expanded: false });
+  const setPick = useCallback(
+    (next: number | null) => setView((view) => (view.pick === next ? view : { ...view, pick: next })),
+    [],
+  );
+  const touchedHere = useRef(false);
+  useImperativeHandle(
+    ref,
+    () => ({
+      clear: () => setPick(null),
+      touched: () => {
+        if (!touchedHere.current) setPick(null);
+        touchedHere.current = false;
+      },
+      showAll: (next) => setView({ period: next, pick: null, expanded: true }),
+    }),
+    [setPick],
+  );
+  useFocusEffect(useCallback(() => () => setPick(null), [setPick]));
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') setPick(null);
+    });
+    return () => subscription.remove();
+  }, [setPick]);
   const [width, setWidth] = useState(314);
   const buckets = useMemo(() => categoryBuckets(ledger, period), [ledger, period]);
   const picked = pick === null ? null : buckets[pick];
-  const amounts = useMemo(() => {
-    if (picked) return picked.amounts;
+  const whole = useMemo(() => {
     const { start, end } = periodDays(ledger, period);
     return amountsBetween(ledger, start, end);
-  }, [picked, ledger, period]);
-  const choose = (index: number) => {
+  }, [ledger, period]);
+  const folds = whole.length > LIST_MOST;
+  const rowsMost = folds && expanded ? whole.length + 1 : Math.min(whole.length, LIST_MOST);
+  const tap = (index: number) => {
     scrubStep();
-    setPick((current) => (current === index ? null : index));
+    setPick(pick === index ? null : index);
   };
   return (
     <View
       accessibilityLabel="Spent by category"
+      onTouchStart={() => {
+        touchedHere.current = true;
+      }}
       className="gap-2.5 rounded-card bg-card px-[18px] pb-3.5 pt-4"
     >
       <View className="h-[34px] flex-row items-center justify-between">
@@ -437,12 +527,9 @@ export function CategorySpendCard({
         <PeriodMenu
           name="by-category"
           tone="card"
-          options={BARS_PERIODS}
+          options={SPEND_PERIODS}
           value={period}
-          onChange={(next) => {
-            setPick(null);
-            setPeriod(next);
-          }}
+          onChange={(next) => setView({ period: next, pick: null, expanded: false })}
         />
       </View>
       <Animated.View
@@ -454,16 +541,20 @@ export function CategorySpendCard({
           ledger={ledger}
           period={period}
           pick={pick}
-          onPick={choose}
+          onTap={tap}
+          onReach={setPick}
           categoriesById={categoriesById}
           currency={currency}
           width={width}
         />
       </Animated.View>
       <Breakdown
-        key={`${period}-${pick ?? 'all'}`}
+        key={period}
         head={picked ? picked.head : periodHead(ledger, period)}
-        amounts={amounts}
+        amounts={picked ? picked.amounts : whole}
+        rowsMost={rowsMost}
+        expanded={expanded}
+        onExpand={(next) => setView((view) => ({ ...view, expanded: next }))}
         categoriesById={categoriesById}
         currency={currency}
         tokens={tokens}

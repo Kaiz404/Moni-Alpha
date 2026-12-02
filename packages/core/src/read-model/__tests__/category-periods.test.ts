@@ -11,6 +11,8 @@ import {
   periodDays,
   periodHead,
   shareLabel,
+  SPEND_PERIODS,
+  totalOf,
   type CategoryLedger,
 } from '../category-periods';
 import type { FinanceTransaction } from '../types';
@@ -107,6 +109,65 @@ describe('categoryBuckets', () => {
   ]);
   const view = (period: Parameters<typeof categoryBuckets>[1]) =>
     categoryBuckets(ledger, period).map((bucket) => [bucket.axis, bucket.totalMinor, bucket.current, bucket.future]);
+
+  it('offers the same seven periods to both pickers', () => {
+    expect(SPEND_PERIODS.map((period) => period.label)).toEqual(['Today', '7 days', '30 days', 'This month', '90 days', '1 year', 'All time']);
+  });
+
+  it('Today by eight three-hour blocks on the local clock, blocks to come quiet', () => {
+    const today = ledgerOf([
+      spend('2026-10-13T16:00:00Z', 100, 'food'), // midnight in KL
+      spend('2026-10-14T00:59:59Z', 200, 'food'), // 8:59 am
+      spend('2026-10-14T01:00:00Z', 400, 'transport'), // 9 am
+      spend('2026-10-14T11:00:00Z', 800, 'food'), // 7 pm, later today
+    ]);
+    expect(categoryBuckets(today, 'today').map((bucket) => [bucket.axis, bucket.pill, bucket.totalMinor, bucket.current, bucket.future])).toEqual([
+      ['12 am', '12-3 am', 100, false, false],
+      ['3 am', '3-6 am', 0, false, false],
+      ['6 am', '6-9 am', 200, false, false],
+      ['9 am', '9 am-12 pm', 400, false, false],
+      ['12 pm', '12-3 pm', 0, true, false],
+      ['3 pm', '3-6 pm', 0, false, true],
+      ['6 pm', '6-9 pm', 800, false, false],
+      ['9 pm', '9 pm-12 am', 0, false, true],
+    ]);
+    expect(categoryBuckets(today, 'today')[2]!.head).toBe('Today, 6-9 am');
+    expect(periodHead(today, 'today')).toBe('Today');
+    const chart = categoryBarChart({ buckets: categoryBuckets(today, 'today'), pick: null, currency });
+    expect(chart.labels.map((label) => [label.text, label.strong])).toEqual([
+      ['12 am', false],
+      ['6 am', false],
+      ['12 pm', true],
+      ['6 pm', false],
+    ]);
+  });
+
+  it('keeps the clock hours on a day the clocks change', () => {
+    const at = new Date('2026-11-01T17:00:00Z'); // noon in New York, clocks went back at 2 am
+    const dst = categoryLedger({
+      now: at,
+      transactions: [spend('2026-11-01T13:30:00Z', 100, 'food'), spend('2026-11-01T14:30:00Z', 200, 'food')], // 8:30 and 9:30 am
+      currency,
+      calendar: NY,
+      categoryIds: ['food'],
+    });
+    const bars = categoryBuckets(dst, 'today');
+    expect([bars[2]!.totalMinor, bars[3]!.totalMinor, bars[4]!.current]).toEqual([100, 200, true]);
+  });
+
+  it("every period's bars add up to the hero's total, never over 13 of them", () => {
+    const full = ledgerOf(
+      Array.from({ length: 430 }, (_, at) => spend(new Date(now.getTime() + 6 * 3_600_000 - at * 20 * 3_600_000).toISOString(), 100 + at, at % 3 ? 'food' : 'fun')),
+    );
+    for (const { value } of SPEND_PERIODS) {
+      const { start, end } = periodDays(full, value);
+      const buckets = categoryBuckets(full, value);
+      const hero = totalOf(amountsBetween(full, start, end));
+      expect(hero, value).toBeGreaterThan(0);
+      expect(buckets.reduce((sum, bucket) => sum + bucket.totalMinor, 0), value).toBe(hero);
+      expect(buckets.length, value).toBeLessThanOrEqual(13);
+    }
+  });
 
   it('7 days by day, today last', () => {
     expect(view('7d')).toEqual([
