@@ -136,19 +136,15 @@ export function tickedChoices<T extends string>(picked: readonly T[], every: rea
   return picked.length === 0 ? [...every] : every.filter((choice) => picked.includes(choice));
 }
 
-/** The list under the filters, open debts first, and Coming up on the same sides. */
+/** The list under the filters, open debts first. */
 export function filterDebts(
-  summary: Pick<DebtSummary, 'open' | 'closed' | 'comingUp'>,
+  summary: Pick<DebtSummary, 'open' | 'closed'>,
   filter: DebtFilter,
-): { lines: DebtLine[]; comingUp: ComingUpRow[] } {
+): DebtLine[] {
   const sides = tickedChoices(filter.sides, DEBT_SIDES);
   const statuses = tickedChoices(filter.statuses, DEBT_STATUS_CHOICES);
-  const onSide = (line: DebtLine) => sides.includes(line.debt.direction);
-  return {
-    lines: [
-      ...(statuses.includes('open') ? summary.open : []),
-      ...(statuses.includes('closed') ? summary.closed : []),
-    ].filter(onSide),
-    comingUp: summary.comingUp.filter((row) => onSide(row.line)),
-  };
+  return [
+    ...(statuses.includes('open') ? summary.open : []),
+    ...(statuses.includes('closed') ? summary.closed : []),
+  ].filter((line) => sides.includes(line.debt.direction));
 }

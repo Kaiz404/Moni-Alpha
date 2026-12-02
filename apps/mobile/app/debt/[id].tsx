@@ -25,14 +25,12 @@ import { SyncBanner } from '@/components/providers/sync-banner';
 import { Button } from '@/components/ui/button';
 import { NotFound } from '@/components/ui/empty-tile';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { InPlaceField, InPlaceGroup, type Saved } from '@/components/ui/in-place-field';
 import { ListCard } from '@/components/ui/list-card';
 import { Page, PageActions, PageScroll } from '@/components/ui/page';
 import { PickerField } from '@/components/ui/picker-field';
 import { NavRow } from '@/components/ui/nav-row';
 import { Text } from '@/components/ui/text';
-import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { approve } from '@/lib/haptics';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import {
@@ -305,12 +303,7 @@ function DebtPage({
             <WrittenOff line={line} />
           )}
 
-          <View className="gap-3">
-            <NoteField
-              key={note ?? ''}
-              id={id}
-              note={note}
-            />
+          <View className="gap-2">
             {open ? (
               <PickerField
                 testID={tid('debts', 'due-date')}
@@ -320,6 +313,11 @@ function DebtPage({
                 onPress={() => setDueOpen(true)}
               />
             ) : null}
+            <NoteField
+              key={note ?? ''}
+              id={id}
+              note={note}
+            />
           </View>
 
           {open ? (
@@ -373,6 +371,7 @@ function DebtPage({
               icon="plus"
               label={words.more}
               pinned
+              className="flex-1"
               onPress={() => toAmount('more')}
             />
           </PageActions>
@@ -399,7 +398,6 @@ function DebtPage({
 
 /** The Note in the app's typed field: it saves when the keyboard leaves it, with Undo. */
 function NoteField({ id, note }: { id: string; note: string | null }) {
-  const tokens = useThemeTokens();
   const [draft, setDraft] = useState(note ?? '');
   return (
     <TextTile
@@ -410,15 +408,6 @@ function NoteField({ id, note }: { id: string; note: string | null }) {
       maxLength={1000}
       value={draft}
       onChangeText={setDraft}
-      trailing={
-        <View pointerEvents="none">
-          <IconSymbol
-            name="pencil-outline"
-            size={16}
-            color={tokens.ink2}
-          />
-        </View>
-      }
       onBlur={() => {
         const next = draft.trim() || null;
         if (next === note) return;

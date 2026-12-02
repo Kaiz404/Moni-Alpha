@@ -20,7 +20,6 @@ import {
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { withAlpha } from '@/lib/theme/glyph-on';
 import { glidePickUp, glideSnap, scrubStep } from '@/lib/haptics';
 import { springs } from '@repo/design';
 import { tid, type Screen } from '@/lib/test-ids';
@@ -61,8 +60,6 @@ type SegmentedProps<T extends string> = {
   size?: 'default' | 'medium' | 'compact';
   /** Fixed segment width, for a control that sits beside a title instead of filling its row (chart cards). */
   segmentWidth?: number;
-  /** `field` sits on the Mint field: a 40 track of the field's text at 12%, a Paper pill, labels on the field (Budget). */
-  tone?: 'sand' | 'field';
 };
 
 const sizes = {
@@ -83,12 +80,6 @@ const sizes = {
     pill: 'h-7',
     corners: 14,
     label: 'text-[12px] leading-4',
-  },
-  field: {
-    track: 'h-10',
-    pill: 'h-8',
-    corners: 16,
-    label: 'text-[14px] leading-[19px]',
   },
 } as const;
 
@@ -120,11 +111,8 @@ export function Segmented<T extends string>({
   disabled = false,
   size = 'default',
   segmentWidth,
-  tone = 'sand',
 }: SegmentedProps<T>) {
-  const tokens = useThemeTokens();
-  const onField = tone === 'field';
-  const look = sizes[onField ? 'field' : size];
+  const look = sizes[size];
   const last = options.length - 1;
   const index = Math.max(
     0,
@@ -274,13 +262,12 @@ export function Segmented<T extends string>({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={accessibilityLabel}
-        className={`${look.track} flex-row rounded-full p-1 ${onField ? '' : disabled ? 'bg-sand-light' : 'bg-sand'}`}
-        style={[
-          onField ? { backgroundColor: withAlpha(tokens.onField, 0.12) } : null,
+        className={`${look.track} flex-row rounded-full p-1 ${disabled ? 'bg-sand-light' : 'bg-sand'}`}
+        style={
           segmentWidth === undefined
-            ? null
-            : { width: segmentWidth * options.length + INSET * 2 },
-        ]}
+            ? undefined
+            : { width: segmentWidth * options.length + INSET * 2 }
+        }
         onLayout={
           segmentWidth === undefined
             ? (event) =>
@@ -294,8 +281,8 @@ export function Segmented<T extends string>({
         <Animated.View
           testID={tid(screen, name, 'pill')}
           pointerEvents="none"
-          className={`absolute left-1 top-1 ${look.pill} rounded-full ${onField ? '' : disabled ? 'bg-hairline' : 'bg-primary'}`}
-          style={[onField ? { backgroundColor: tokens.onField } : null, pill]}
+          className={`absolute left-1 top-1 ${look.pill} rounded-full ${disabled ? 'bg-hairline' : 'bg-primary'}`}
+          style={pill}
         />
         {options.map((option, optionIndex) => {
           const selected = option.value === value;
@@ -323,7 +310,6 @@ export function Segmented<T extends string>({
                 position={position}
                 labelClass={look.label}
                 disabled={disabled}
-                onField={onField}
               />
             </Press>
           );
@@ -340,18 +326,16 @@ function OptionFace({
   position,
   labelClass,
   disabled,
-  onField,
 }: {
   option: { label: string; icon?: IconSymbolName };
   index: number;
   position: SharedValue<number>;
   labelClass: string;
   disabled: boolean;
-  onField: boolean;
 }) {
   const tokens = useThemeTokens();
-  const rest = disabled ? tokens.muted : onField ? tokens.onField : tokens.foreground;
-  const onPill = disabled ? tokens.muted : onField ? tokens.onCategory : tokens.primaryForeground;
+  const rest = disabled ? tokens.muted : tokens.foreground;
+  const onPill = disabled ? tokens.muted : tokens.primaryForeground;
   const under = useDerivedValue(() =>
     Math.max(0, 1 - Math.abs(position.get() - index)),
   );

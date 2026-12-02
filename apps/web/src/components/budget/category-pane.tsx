@@ -7,7 +7,6 @@ import {
   monthName,
   monthShort,
   type CategoryBreakdown,
-  type CategoryPerDay,
   type DayKey,
   type FinanceProposal,
   type MerchantSpend,
@@ -22,10 +21,9 @@ import { Callout } from '@/components/ledger/chart-parts';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { reviewHref } from '@/lib/review-view';
 import { BudgetEditor, type BudgetEdit } from './budget-editor';
-import { BreakdownSections, PerDayTiles, WeekdayChart, useBoxWidth } from './category-breakdown';
+import { BreakdownSections, useBoxWidth } from './category-breakdown';
 import type { WalletLook } from './use-budget';
 
-const LANDSCAPE = 'sidebar rail rail-one-column';
 const CHART_H = 150;
 const AXIS = 44;
 const PLOT_H = CHART_H - 4;
@@ -134,10 +132,9 @@ export function CategoryPane({
   isCurrent: boolean;
   payments: readonly FinanceTransaction[];
   detail: {
-    perDay: CategoryPerDay;
     breakdown: CategoryBreakdown;
     merchants: { merchants: MerchantSpend[]; count: number };
-    weekdayAverages: MinorAmount[];
+    monthDays: number;
     biggest: { amountMinor: MinorAmount; day: DayKey } | null;
   };
   toReview: readonly FinanceProposal[];
@@ -203,25 +200,16 @@ export function CategoryPane({
           )}
         </div>
       </div>
-      <PerDayTiles perDay={detail.perDay} isCurrent={isCurrent} currency={currency} />
-      <div className="pane-charts">
-        <div className="detail-rule">
-          <span className="caps">Last {months.length} months</span>
-          <HistoryChart line={line} months={months} currency={currency} />
-        </div>
-        {detail.breakdown.payments > 0 && (
-          <div className="detail-rule" data-only={LANDSCAPE}>
-            <span className="caps">A day by weekday</span>
-            <WeekdayChart averages={detail.weekdayAverages} currency={currency} />
-          </div>
-        )}
+      <div className="detail-rule">
+        <span className="caps">Last {months.length} months</span>
+        <HistoryChart line={line} months={months} currency={currency} />
       </div>
       <BreakdownSections
         breakdown={detail.breakdown}
         merchants={detail.merchants}
         biggest={detail.biggest}
         walletLook={walletLook}
-        monthDays={detail.perDay.month.days}
+        monthDays={detail.monthDays}
         currency={currency}
       />
       <PaneRows key={month} line={line} heading={isCurrent ? 'This month' : `In ${monthShort(month)}`} reviewRows={reviewRows} payments={payments} currency={currency} walletNames={walletNames} calendar={calendar} today={today} />

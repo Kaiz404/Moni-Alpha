@@ -6,11 +6,12 @@ import { View } from 'react-native';
 
 import { AskMoniButton } from '@/components/budget/ask-moni-button';
 import {
-  MonthRing,
+  CategoryRing,
+  RingAmount,
   RingBlur,
   useRingBlur,
   type RingSlice,
-} from '@/components/budget/month-ring';
+} from '@/components/budget/category-ring';
 import {
   useBudgetData,
   useBudgetMonth,
@@ -37,7 +38,8 @@ import { currencySymbol, formatMoney, monthName } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 const TOTAL = 'total';
-const RING_SIZE = 216;
+/** Leaves room for the pencil inside the ring. */
+const TOTAL_WIDTH = 150;
 
 const fieldOf = (id: string) =>
   id === TOTAL ? tid('budget', 'total') : tid('budget', 'cap', id);
@@ -46,8 +48,8 @@ const fieldOf = (id: string) =>
 const wholeOf = (minor: number) => Math.floor(minor / 100);
 
 /**
- * `SX8-05`: the budgets drawn as parts of the monthly total on the month ring, the total and
- * each category cap edited in place on the system keyboard, kept as a draft until Save.
+ * `V2P-BudgetEdit`: the monthly total and each category cap, edited in place
+ * on the system keyboard, kept as a draft until "Save N budgets".
  */
 export default function EditBudgetsScreen() {
   const tokens = useThemeTokens();
@@ -153,15 +155,12 @@ export default function EditBudgetsScreen() {
       }),
     [data.categories, caps, editing, typedMinor],
   );
-  const inBudgets = counted
-    ? `${whole(sum)} in ${counted === 1 ? '1 budget' : `${counted} budgets`}`
-    : null;
-  const rest =
-    total === null
-      ? null
-      : liveTotal >= sum
-        ? { text: `${whole(liveTotal - sum)} for the rest`, over: false }
-        : { text: `${whole(sum - liveTotal)} more in budgets`, over: true };
+  const status = total === null
+    ? { text: 'in budgets', over: false }
+    : liveTotal >= sum
+      ? { text: `${whole(liveTotal - sum)} for everything else`, over: false }
+      : { text: `${whole(sum - liveTotal)} more in budgets`, over: true };
+
   const dropIfUnset = (id: string) => {
     if (caps[id] !== 0) return;
     const { [id]: _, ...rest } = caps;
@@ -214,7 +213,13 @@ export default function EditBudgetsScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="gap-3 rounded-card bg-card px-[18px] pb-4 pt-[18px]">
+        <View className="gap-3 rounded-card bg-card px-[18px] py-4">
+          <Text
+            variant="caps"
+            className="text-muted"
+          >
+            Monthly total
+          </Text>
           <InPlaceField
             testID={tid('budget', 'total')}
             label="Monthly total"
@@ -236,72 +241,43 @@ export default function EditBudgetsScreen() {
           >
             {({ editable, editor }) =>
               editor ?? (
-                <MonthRing
+                <CategoryRing
                   testID={tid('budget', 'edit', 'ring')}
                   slices={ringSlices}
-                  wholeMinor={liveTotal * 100}
                   currency={currency}
                   month={deviceCalendar.monthKey(data.now)}
                   of="budgets"
                   wholeAmounts
-                  size={RING_SIZE}
-                  tone="card"
                   centre={
                     <View className="items-center">
-                      <Text className="text-[13px] leading-[18px] font-display-semibold text-muted">
-                        Monthly total
-                      </Text>
-                      <Text
-                        testID={tid('budget', 'edit', 'total')}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        maxFontSizeMultiplier={1.2}
-                        className="font-display-bold text-foreground"
-                        style={{ fontSize: 34, lineHeight: 40, letterSpacing: -1, fontVariant: ['tabular-nums'] }}
-                      >
-                        {whole(liveTotal)}
-                      </Text>
                       {editable(
-                        <View className="mt-1 h-8 flex-row items-center gap-1.5 rounded-full bg-sand px-3">
-                          <IconSymbol
-                            name="pencil-outline"
-                            size={14}
-                            color={tokens.foreground}
-                          />
-                          <Text className="text-[13px] leading-[18px] font-display-bold text-foreground">Edit</Text>
-                        </View>,
-                        {
-                          pencil: false,
-                          className: 'min-h-11 items-center justify-center',
-                          accessibilityLabel: `Monthly total ${whole(liveTotal)}. Edit`,
-                        },
+                        <RingAmount
+                          text={whole(liveTotal)}
+                          whole
+                          width={TOTAL_WIDTH}
+                        />,
+                        { accessibilityLabel: `Monthly total ${whole(liveTotal)}. Edit` },
                       )}
+                      <Text
+                        testID={tid('budget', 'edit', 'status')}
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.2}
+                        className={`text-[13px] leading-[18px] ${status.over ? 'font-display-bold text-over' : 'text-muted'}`}
+                      >
+                        {status.text}
+                      </Text>
                     </View>
                   }
                 />
               )
             }
           </InPlaceField>
-          {inBudgets || rest ? (
-            <Text
-              testID={tid('budget', 'edit', 'status')}
-              className="text-center text-[15px] leading-5 text-ink-2"
-              style={{ fontVariant: ['tabular-nums'] }}
-            >
-              {inBudgets}
-              {inBudgets && rest ? ', ' : null}
-              {rest ? (
-                <Text className={`font-display-bold ${rest.over ? 'text-over' : 'text-deep-mint'}`}>{rest.text}</Text>
-              ) : null}
-            </Text>
-          ) : null}
           <AskMoniButton
             testID={tid('budget', 'edit', 'ask-moni')}
             label="Ask Moni to suggest"
             accessibilityLabel="Ask Moni to suggest a budget"
             href={{ pathname: '/chat', params: { suggest: 'pick', into: 'edit' } }}
             disabled={editing !== null}
-            centred
           />
         </View>
 
@@ -351,10 +327,16 @@ export default function EditBudgetsScreen() {
                     {({ editable, editor }) => (
                       <View>
                         <View className="min-h-[66px] flex-row items-center gap-3.5 py-3 pl-[18px] pr-3">
-                          <TintBubble
-                            icon={resolveTransactionIcon(category.icon, 'expense')}
-                            color={category.color}
-                          />
+                          <View>
+                            <TintBubble
+                              icon={resolveTransactionIcon(category.icon, 'expense')}
+                              color={category.color}
+                            />
+                            <View
+                              className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-[2.5px] border-card"
+                              style={{ backgroundColor: category.color ?? tokens.inactive }}
+                            />
+                          </View>
                           <View className="min-w-0 flex-1">
                             <Text
                               variant="rowTitle"
@@ -365,7 +347,7 @@ export default function EditBudgetsScreen() {
                             </Text>
                             <Text
                               variant="meta"
-                              className={spentMinor > (cap ?? 0) * 100 && cap > 0 ? 'font-display-bold text-over' : 'text-muted'}
+                              className="text-muted"
                               numberOfLines={1}
                             >
                               {`${was !== undefined && was !== cap ? `Was ${whole(was)}, ` : ''}${spent(category.id)} spent`}
@@ -375,7 +357,8 @@ export default function EditBudgetsScreen() {
                             ? null
                             : editable(
                                 <Text
-                                  className="text-[16px] leading-[22px] font-display-bold text-foreground"
+                                  variant="rowTitle"
+                                  className="text-foreground"
                                   style={{ fontVariant: ['tabular-nums'] }}
                                 >
                                   {whole(cap)}

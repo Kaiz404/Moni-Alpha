@@ -1,7 +1,6 @@
 import {
   dateLabel,
   dayLabel,
-  dueWords,
   formatMoney,
   tickedChoices,
   type DebtLine,
@@ -22,18 +21,6 @@ export function netLabel(summary: Pick<DebtSummary, 'netMinor'>): string {
   if (summary.netMinor > 0) return 'Overall, you are owed';
   if (summary.netMinor < 0) return 'Overall, you owe';
   return 'Everyone is square';
-}
-
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
-/** A Coming up row: "Pay Mei RM40" or "Aiman pays RM150", then "In 6 days, concert tickets". */
-export function comingUpWords(line: DebtLine, daysLeft: number): { title: string; meta: string } {
-  const { debt, balanceMinor } = line;
-  const amount = formatMoney(balanceMinor, debt.currency, { whole: true });
-  const title = debt.direction === 'i_owe' ? `Pay ${debt.counterpartyName} ${amount}` : `${debt.counterpartyName} pays ${amount}`;
-  return { title, meta: [dueWords(daysLeft), debt.note ? lowerFirst(debt.note) : null].filter(Boolean).join(', ') };
 }
 
 /**

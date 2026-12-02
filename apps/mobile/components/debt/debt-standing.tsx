@@ -13,7 +13,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { celebrate } from '@/lib/haptics';
 import { playCue } from '@/lib/sounds';
 import { tid } from '@/lib/test-ids';
-import { currencySymbol, type DebtLine, dayLabel, formatMoney } from '@repo/core';
+import { type DebtLine, dayLabel, formatMoney } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 function RepaidBar({
@@ -27,9 +27,9 @@ function RepaidBar({
   const money = (minor: number) => formatMoney(minor, debt.currency);
   const share = Math.min(1, repaidMinor / principalMinor);
   const repaid = `${money(repaidMinor)} of ${money(principalMinor)} paid back`;
-  const ink = onMint ? 'text-on-pastel' : 'text-muted';
+  const ink = onMint ? 'text-on-pastel' : 'text-ink-2';
   return (
-    <View className={onMint ? 'gap-1.5 pt-2' : 'gap-2 pt-1'}>
+    <View className="gap-1.5 pt-2">
       <View
         accessible
         accessibilityRole="progressbar"
@@ -39,7 +39,7 @@ function RepaidBar({
           max: 100,
           now: Math.round(share * 100),
         }}
-        className={`overflow-hidden rounded-full ${onMint ? 'h-2 bg-card' : 'h-3 bg-track'}`}
+        className={`h-2 overflow-hidden rounded-full ${onMint ? 'bg-card' : 'bg-track'}`}
       >
         <View
           className="absolute inset-y-0 left-0 rounded-full bg-ink-2"
@@ -49,59 +49,19 @@ function RepaidBar({
       <View className="flex-row justify-between gap-2">
         <Text
           variant="meta"
-          className={onMint ? ink : `text-[14px] leading-[19px] ${ink}`}
+          className={ink}
         >
           {repaidMinor > 0 ? repaid : 'Nothing paid back yet'}
         </Text>
         <Text
           variant="meta"
-          className={onMint ? ink : `text-[14px] leading-[19px] ${ink}`}
+          className={ink}
         >
           {balanceMinor > 0
             ? `${money(balanceMinor)} to go`
             : 'Paid in full'}
         </Text>
       </View>
-    </View>
-  );
-}
-
-/** "RM150.00" as SX8-09 draws it: the symbol and the cents at 40% of the digits, raised by a tenth. */
-function SplitAmount({ minor, currency, ink }: { minor: number; currency: string; ink: string }) {
-  const big = 48;
-  const small = Math.round(big * 0.4);
-  const raised = Math.round(big * 0.1);
-  const symbol = currencySymbol(currency);
-  const [whole, cents] = formatMoney(minor, currency).replace(symbol, '').split('.');
-  const quiet = { fontSize: small, lineHeight: small, marginTop: raised };
-  return (
-    <View
-      className="flex-row items-start"
-      accessible
-      accessibilityLabel={formatMoney(minor, currency)}
-    >
-      <Text
-        className={`font-display-bold ${ink}`}
-        style={{ ...quiet, marginRight: 2 }}
-      >
-        {symbol}
-      </Text>
-      <Text
-        className={`font-display-bold ${ink}`}
-        style={{ fontSize: big, lineHeight: big, letterSpacing: -0.035 * big, fontVariant: ['tabular-nums'] }}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {whole}
-      </Text>
-      {cents ? (
-        <Text
-          className={`font-display-bold ${ink}`}
-          style={quiet}
-        >
-          .{cents}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -114,19 +74,22 @@ export function OpenStanding({ line }: { line: DebtLine }) {
     <View
       accessible
       accessibilityLiveRegion="polite"
-      className="gap-2"
+      className="gap-1"
     >
       <Text
         variant="caps"
-        className="text-muted"
+        className="text-ink-2"
       >
         {words.caps(debt.counterpartyName)}
       </Text>
-      <SplitAmount
-        minor={balanceMinor}
-        currency={debt.currency}
-        ink={debt.direction === 'owed_to_me' ? 'text-deep-mint' : 'text-foreground'}
-      />
+      <Text
+        variant="amountHero"
+        className={debt.direction === 'owed_to_me' ? 'text-deep-mint' : 'text-foreground'}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {formatMoney(balanceMinor, debt.currency)}
+      </Text>
       <RepaidBar line={line} />
     </View>
   );

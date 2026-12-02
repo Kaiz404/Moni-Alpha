@@ -2,7 +2,6 @@ import type { DebtLine, FinanceDebt, FinanceDebtActivity } from '@repo/core';
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 import {
-  comingUpWords,
   deleteWords,
   netLabel,
   NO_WALLET,
@@ -57,15 +56,6 @@ describe('debt words', () => {
       'Overall, you owe',
       'Everyone is square',
     ]);
-  });
-
-  it('words Coming up from who pays whom', () => {
-    expect(comingUpWords(debtLine({}), 16)).toEqual({ title: 'Aiman pays RM150', meta: 'In 16 days, penang trip hotel share' });
-    expect(comingUpWords(debtLine({ counterpartyName: 'Mei', direction: 'i_owe', note: 'Concert tickets' }, { balanceMinor: m(4050) }), 1)).toEqual({
-      title: 'Pay Mei RM40',
-      meta: 'Tomorrow, concert tickets',
-    });
-    expect(comingUpWords(debtLine({ note: null }), -2)).toEqual({ title: 'Aiman pays RM150', meta: '2 days late' });
   });
 
   it('says what a debt is for, else when it started, or how it closed', () => {
@@ -165,7 +155,6 @@ describe('the hero and the Records filters', () => {
   const summary = {
     open: [aiman, mei],
     closed: [hana],
-    comingUp: [aiman, mei].map((line) => ({ line, dueDate: '2026-10-30', daysLeft: 16 })),
     owedToMeMinor: m(15000),
     iOweMinor: m(4050),
     currency: 'MYR',

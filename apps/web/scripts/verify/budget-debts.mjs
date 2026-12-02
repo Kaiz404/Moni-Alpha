@@ -235,13 +235,6 @@ export async function verifyBudgetDebts(t) {
     { restText, tipValue, rowSpent },
   );
   await p.mouse.move(0, 0);
-  const perDay = await p.locator('aside.side-panel .per-day-tile').first().evaluate((el) => ({ label: el.querySelector('.per-day-label').textContent, value: el.querySelector('.per-day-value').textContent }));
-  const dayOfMonth = await p.evaluate(() => new Date().getDate());
-  check(
-    "the category pane's average a day is what its row spent over the days of the month so far, today included",
-    perDay.label === 'This month' && near(ringgit(perDay.value), Math.round((ringgit(rowSpent) * 100) / dayOfMonth) / 100),
-    { perDay, rowSpent, dayOfMonth },
-  );
   const shares = await p.locator('aside.side-panel .shares').evaluateAll((all) =>
     all.map((el) => ({ title: el.querySelector('.caps').textContent, amounts: [...el.querySelectorAll('.share-amount')].map((span) => span.textContent) })),
   );
@@ -383,8 +376,7 @@ export async function verifyBudgetDebts(t) {
   await toggleFilter('Show', 'You owe');
   await d.waitForURL(/side=owed_to_me/);
   const filtered = await d.locator('.people-card').first().locator('.people-row[data-debt] [data-col="you-owe"]').allTextContents();
-  const coming = await d.locator('.coming-row .row-text b').allTextContents();
-  check('unticking You owe filters the table and Coming up to what others owe', filtered.every((text) => text === '') && coming.every((text) => !text.startsWith('Pay ')), { filtered, coming });
+  check('unticking You owe filters the table to what others owe', filtered.every((text) => text === ''), { filtered });
   await toggleFilter('Show', 'You owe');
   await d.waitForURL((url) => !url.search.includes('side='));
   await toggleFilter('Status', 'Open');
@@ -419,7 +411,7 @@ export async function verifyBudgetDebts(t) {
     const gone = await until('debt-activities', (rows) => rows.length === activities);
     check('Ctrl Z removes the repayment, on screen and in the dev project', gone.ok && near(ringgit(await d.locator('[data-testid="person-balance"]').textContent()), before), gone.rows.length);
 
-    const writeOffButton = d.locator('aside.side-panel .person-quiet button', { hasText: /^Write off$/ });
+    const writeOffButton = d.locator('aside.side-panel .pane-foot-actions button', { hasText: /^Write off$/ });
     const asks = d.getByRole('alertdialog', { name: /^Write off RM[\d,.]+\?$/ });
     await writeOffButton.click();
     await asks.waitFor({ timeout: 5000 }).catch(() => {});

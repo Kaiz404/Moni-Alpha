@@ -33,8 +33,6 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
   lastPaymentBySeries,
   budgetNote,
-  categoryPerDay,
-  perDayVersus,
   cumulativeSpend,
   dailySpend,
   merchantKey,
@@ -72,7 +70,7 @@ const leftTone = {
   over: 'text-over',
 } as const;
 
-/** The one page per category (`SX8-03`): its month, its budget in place, its average a day, its rows. */
+/** The one page per category (`SX8-03`): its month, its budget in place, its rows. */
 export default function CategoryBudgetScreen() {
   const params = useLocalSearchParams<{
     categoryId: string;
@@ -118,17 +116,6 @@ export default function CategoryBudgetScreen() {
     };
   }, [spend, month, now]);
   const spentMinor = series[series.length - 1] ?? (0 as MinorAmount);
-  const perDay = useMemo(
-    () =>
-      categoryPerDay(data.transactions, {
-        categoryId: params.categoryId,
-        month,
-        today: deviceCalendar.dayKey(now),
-        currency,
-        calendar: deviceCalendar,
-      }),
-    [data.transactions, params.categoryId, month, now, currency],
-  );
   const { merchants, count: merchantCount } = useMemo(
     () => topMerchants(spend, 3),
     [spend],
@@ -194,38 +181,6 @@ export default function CategoryBudgetScreen() {
     categoriesById: { [category.id]: category },
     walletNames: data.walletNames,
   };
-
-  const versus = perDayVersus(perDay, currency);
-  const perDayTile = (
-    <View
-      testID={tid('budget', 'category', 'per-day')}
-      accessible
-      accessibilityLabel={`A day on average, ${formatMoney(perDay.month.perDayMinor, currency)}${versus ? `, ${versus}` : ''}`}
-      className="h-[78px] min-w-0 flex-1 justify-center gap-0.5 rounded-tile bg-card pl-3.5 pr-2.5"
-    >
-      <Text
-        className="text-[13px] leading-[18px] text-muted"
-        numberOfLines={1}
-      >
-        A day on average
-      </Text>
-      <Text
-        className="text-[20px] leading-6 font-display-bold text-foreground"
-        style={{ fontVariant: ['tabular-nums'] }}
-      >
-        {formatMoney(perDay.month.perDayMinor, currency)}
-      </Text>
-      {versus ? (
-        <Text
-          className="text-[12px] leading-4 text-muted"
-          style={{ fontVariant: ['tabular-nums'] }}
-          numberOfLines={1}
-        >
-          {versus}
-        </Text>
-      ) : null}
-    </View>
-  );
 
   const save = async (typedMinor: MinorAmount): Promise<Saved | void> => {
     const before = budgetMinor;
@@ -387,8 +342,7 @@ export default function CategoryBudgetScreen() {
                 {editor}
               </View>
             ) : budgetMinor !== null ? (
-              <View className="flex-row gap-2.5">
-                <View className="h-[78px] min-w-0 flex-1 justify-center rounded-tile bg-card pl-3.5 pr-2.5">
+              <View className="h-[78px] justify-center rounded-tile bg-card pl-3.5 pr-2.5">
                   {editable(
                     <View className="gap-0.5">
                       <Text className="text-[13px] leading-[18px] text-muted">Monthly budget</Text>
@@ -404,12 +358,9 @@ export default function CategoryBudgetScreen() {
                       accessibilityLabel: `Monthly budget ${formatMoney(budgetMinor, currency, { whole: true })}. Edit`,
                     },
                   )}
-                </View>
-                {perDayTile}
               </View>
             ) : (
-              <View className="gap-2.5">
-                <View className="items-start gap-2.5 rounded-tile border-[1.5px] border-dashed border-border-strong px-[18px] py-[22px]">
+              <View className="items-start gap-2.5 rounded-tile border-[1.5px] border-dashed border-border-strong px-[18px] py-[22px]">
                   <TintBubble
                     icon={bubbleIcon}
                     color={category.color}
@@ -453,8 +404,6 @@ export default function CategoryBudgetScreen() {
                     accessibilityLabel={`Ask Moni to suggest a budget for ${category.name}`}
                     href={{ pathname: '/chat', params: { suggest: category.id } }}
                   />
-                </View>
-                <View className="flex-row">{perDayTile}</View>
               </View>
             )
           }

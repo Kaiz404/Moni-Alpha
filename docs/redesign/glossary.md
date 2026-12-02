@@ -25,7 +25,6 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | Keep it for Review, Kept for Review | The button on Say it and Scan's failed page, and its toast. Moni reads the capture once it is back, and it lands in Review. |
 | safe to spend a day | What's left ÷ days left in the month ("RM443 left for 18 days, RM24 a day"). |
 | even pace | The month's budget ÷ days in the month ("Even pace RM58"). "a day" may follow only "even pace". |
-| a day on average, Average spend | What a category spent ÷ the calendar days in the window, quiet days included and today counted whole ("RM11.67 a day on average"). The window is the month so far (all of a past month), or the three full months before it from the first month with any spending ("a day, Jul to Sep"). It is money that exists, so it keeps 2 decimals (`categoryPerDay` in `@repo/core`, #154). |
 | bills | Recurring bills still due this month. Debts are not bills. |
 | Make it a bill | A transaction's action that opens New bill filled from that payment (#136). |
 | bills and RM40 to Mei | The label when a total includes money owed to a person as well as bills. |

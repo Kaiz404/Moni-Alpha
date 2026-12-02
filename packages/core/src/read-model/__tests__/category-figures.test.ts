@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
-import { createCalendar, type MonthKey } from '../../calendar';
-import { biggestPayment, percentShares, spendPerDay, weekdayAverages } from '../category-figures';
+import { createCalendar } from '../../calendar';
+import { biggestPayment, percentShares } from '../category-figures';
 import type { FinanceTransaction } from '../types';
 
 const KL = createCalendar('Asia/Kuala_Lumpur');
 const LONDON = createCalendar('Europe/London');
-const OCTOBER = '2026-10' as MonthKey;
 
 function payment(id: string, when: string, minor: number): FinanceTransaction {
   return {
@@ -49,25 +48,6 @@ describe('percentShares', () => {
   it('reads all zero when nothing was spent', () => {
     expect(percentShares([0, 0])).toEqual([0, 0]);
     expect(percentShares([])).toEqual([]);
-  });
-});
-
-describe('spendPerDay', () => {
-  it('spreads an amount over the days, to the cent', () => {
-    expect(spendPerDay(34980, 14)).toBe(2499);
-    expect(spendPerDay(500, 0)).toBe(0);
-  });
-});
-
-describe('weekdayAverages', () => {
-  it('divides each weekday by how many of it the month has counted', () => {
-    // 1 to 14 Oct 2026 holds two of every weekday.
-    expect(weekdayAverages([1000, 2000, 0, 300, 0, 9000, 500], OCTOBER, 14)).toEqual([500, 1000, 0, 150, 0, 4500, 250]);
-  });
-
-  it('reads nothing for a weekday the month has not reached', () => {
-    // 1 Oct 2026 is a Thursday: through the 3rd only Thursday, Friday and Saturday have come.
-    expect(weekdayAverages([0, 0, 0, 1200, 800, 600, 0], OCTOBER, 3)).toEqual([0, 0, 0, 1200, 800, 600, 0]);
   });
 });
 

@@ -1,4 +1,4 @@
-/* The Mint field (tokens.md § Home field and hero), shared by Home, Budget and Debts: the phone layout's
+/* The Mint field (tokens.md § Home field and hero), shared by Home, today's summary and a wallet: the phone layout's
    full-bleed band behind the header and every [data-on-field] element, and the landscape panel. */
 
 .page-enter:has(> .phone-field) {

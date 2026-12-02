@@ -2,9 +2,9 @@
  * The money month's sentences. The numbers come from `buildMoneyMonth` (D1); each screen words
  * the edges its own way, and these are the only copies:
  *
- * - Budget (`budgetLine`, `budgetLines`) names bills and debts on a second line: "RM443 left,
- *   RM24 a day" over "after bills and RM40 to Mei". It keeps "RM0 a day" when nothing is safe to
- *   spend, and over budget it keeps what was set aside: "RM20 over" over the same second line.
+ * - Budget (`budgetLine`, `leftSentence`) names bills and debts: "RM443 left for 18 days after
+ *   bills and RM40 to Mei, RM24 a day". It keeps ", RM0 a day" when nothing is safe to spend, and
+ *   over budget it keeps what was set aside: "RM20 over after bills and RM40 to Mei".
  * - Home (`homeLine`) names only debts, and only when no bills strip carries them: "RM443 left
  *   for 18 days after RM40 to Mei, RM24 a day". At RM0 a day it drops the per-day part, and over
  *   budget it says only "RM20 over". New transaction (`leftLine`) reads the same, naming nothing.
@@ -46,23 +46,24 @@ export function setAsideLabel(left: LeftThisMonth, currency: string): string | n
   return parts.length ? `after ${parts.join(' and ')}` : null;
 }
 
-/** The Budget ring's two lines: "RM443 left, RM24 a day" over "after bills and RM40 to Mei". */
-export type BudgetLines = { head: string; tail: string | null };
-
-/** What is left and safe to spend a day, then what was set aside first; a past month says how it ended. */
-export function budgetLines(
+/** The line under "Spent in October": what is left, after what, and safe to spend a day. */
+export function leftSentence(
   month: Pick<MoneyMonth, 'budgetMinor' | 'spentMinor' | 'currency' | 'left'>,
-): BudgetLines | null {
+): string | null {
   const { budgetMinor, spentMinor, currency, left } = month;
   if (budgetMinor === null) return null;
   const whole = (value: number) => formatMoney(value, currency, { whole: true });
   if (!left) {
     const under = budgetMinor - spentMinor;
-    return { head: under >= 0 ? `${whole(under)} under budget` : `${whole(-under)} over budget`, tail: null };
+    return under >= 0
+      ? `${whole(under)} under the ${whole(budgetMinor)} budget`
+      : `${whole(-under)} over the ${whole(budgetMinor)} budget`;
   }
-  const tail = setAsideLabel(left, currency);
-  if (left.leftMinor < 0) return { head: `${whole(-left.leftMinor)} over`, tail };
-  return { head: `${whole(left.leftMinor)} left, ${whole(left.perDayMinor)} a day`, tail };
+  const after = setAsideLabel(left, currency);
+  if (left.leftMinor < 0)
+    return [`${whole(-left.leftMinor)} over`, after].filter(Boolean).join(' ');
+  const days = left.daysLeft === 1 ? '1 day' : `${left.daysLeft} days`;
+  return `${[`${whole(left.leftMinor)} left for ${days}`, after].filter(Boolean).join(' ')}, ${whole(left.perDayMinor)} a day`;
 }
 
 /**

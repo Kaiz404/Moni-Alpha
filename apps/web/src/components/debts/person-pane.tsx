@@ -129,7 +129,7 @@ export function PersonPane({
       </div>
 
       {!repay && (
-        <div className="pane-fields person-fields">
+        <div className="pane-fields">
           {debt.note && (
             <div className="field-row">
               <span className="label-text">Note</span>
@@ -155,15 +155,6 @@ export function PersonPane({
                 <Glyph name={principal?.walletId ? 'wallet-outline' : 'note-text-outline'} size={18} />
                 {lent.value ?? 'No wallet'}
               </span>
-            </div>
-          )}
-          {open && (
-            <div className="person-quiet">
-              <button type="button" className="person-quiet-row press" onClick={onWriteOff}>
-                <Glyph name="text-box-remove-outline" size={20} />
-                <span>Write off</span>
-                <Glyph name="chevron-right" size={20} />
-              </button>
             </div>
           )}
         </div>
@@ -313,6 +304,9 @@ export function PersonPane({
                     <span className="kbd">M</span>
                   </button>
                 ))}
+              <button type="button" className="btn btn-sand press" onClick={onWriteOff}>
+                Write off
+              </button>
             </>
           ) : (
             <button type="button" className="btn btn-sand press" onClick={onRecordAgain}>
