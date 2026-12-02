@@ -1,8 +1,8 @@
 'use client';
 
-import { HERO_PERIODS, categoryLedger, formatMoney, type HeroPeriod } from '@repo/core';
+import { SPEND_PERIODS, categoryLedger, formatMoney, type SpendPeriod } from '@repo/core';
 import Link from 'next/link';
-import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { AskMoniMark } from '@/components/brand';
 import { Icon } from '@/components/icon';
@@ -29,7 +29,7 @@ import { ReviewCard } from './review-card';
 import { useSetupChecklist } from './setup-card';
 import { CheckInCard } from '@/components/wallets/check-in-card';
 import { NextDaysCard, PlacesCard } from './side-cards';
-import { CategoryBarsCard } from './category-bars-card';
+import { CategoryBarsCard, type CategoryBarsHandle } from './category-bars-card';
 import { PanelField, PhoneField } from './home-field';
 import { PeriodPicker } from './period-picker';
 import { SpentHero } from './spent-hero';
@@ -104,7 +104,8 @@ function cardFor(card: HomeCard, ledger: Ledger, setup: ChecklistItem[] | null):
 export function HomeScreen() {
   const ledger = useLedger();
   const { user, run } = useShellApi();
-  const [period, setPeriod] = useState<HeroPeriod>('today');
+  const [period, setPeriod] = useState<SpendPeriod>('today');
+  const bars = useRef<CategoryBarsHandle>(null);
   const [editing, setEditing] = useState(false);
   const [layout, setLayout] = useState<HomeLayout>(DEFAULT_HOME_LAYOUT);
   const [dragging, setDragging] = useState<HomeCard | null>(null);
@@ -163,7 +164,7 @@ export function HomeScreen() {
       sub={editing ? 'Drag a card onto another to swap them. Cards keep their size.' : date}
       phone="home"
       phoneSub={date}
-      phoneEnd={!editing && <PeriodPicker label="Spent period" value={period} options={HERO_PERIODS} onChange={setPeriod} tone="field" />}
+      phoneEnd={!editing && <PeriodPicker label="Spent period" value={period} options={SPEND_PERIODS} onChange={setPeriod} tone="field" />}
       commandText={editing ? null : undefined}
       actions={
         editing ? (
@@ -194,11 +195,17 @@ export function HomeScreen() {
               <Glyph name="calendar-today" size={18} />
               Today&apos;s summary
             </Link>
-            <PeriodPicker label="Spent period" value={period} options={HERO_PERIODS} onChange={setPeriod} tone="field" />
+            <PeriodPicker label="Spent period" value={period} options={SPEND_PERIODS} onChange={setPeriod} tone="field" />
           </div>
           <div data-on-field>
             {ledger.loaded ? (
-              <SpentHero spend={spend} period={period} categoriesById={projection.categoriesById} currency={currency} />
+              <SpentHero
+                spend={spend}
+                period={period}
+                categoriesById={projection.categoriesById}
+                currency={currency}
+                onOther={() => bars.current?.showAll(period)}
+              />
             ) : (
               <div className="spent-hero" aria-busy="true" aria-label="Spent" />
             )}
@@ -231,7 +238,7 @@ export function HomeScreen() {
           {ledger.failed.includes('transactions') ? (
             <CardError title="Spent by category" what="your spending" />
           ) : ledger.loaded ? (
-            <CategoryBarsCard spend={spend} categoriesById={projection.categoriesById} currency={currency} />
+            <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={currency} />
           ) : (
             <LoadingCard title="Spent by category" chart />
           )}

@@ -1,8 +1,9 @@
 'use client';
 
 import {
-  BARS_PERIODS,
+  SPEND_PERIODS,
   amountsBetween,
+  barAt,
   categoryBarChart,
   categoryBuckets,
   foldSlices,
@@ -11,13 +12,14 @@ import {
   periodHead,
   shareLabel,
   totalOf,
-  type BarsPeriod,
   type CategoryBar,
   type CategoryLedger,
   type CategorySlice,
   type FinanceCategory,
+  type SpendPeriod,
 } from '@repo/core';
-import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type Ref } from 'react';
+import { flushSync } from 'react-dom';
 import { Icon } from '@/components/icon';
 import { useSize } from '@/components/ledger/chart-parts';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
@@ -25,6 +27,19 @@ import { categoryLook } from '@/lib/home-charts';
 import { PeriodPicker } from './period-picker';
 
 const LIST_MOST = 6;
+const ROW_HEIGHT = 34;
+/** A press that moves this far sideways is a drag over the bars. */
+const DRAG_PX = 6;
+/** How far the plot must move under a picked bar before that counts as a scroll. */
+const SCROLLED_PX = 8;
+
+/** `held` bars stay until they are let go; one the mouse only points at leaves with it. */
+type Pick = { index: number; held: boolean };
+
+export type CategoryBarsHandle = {
+  /** Every category of `period`, nothing picked, scrolled into view: the hero's Other. */
+  showAll: (period: SpendPeriod) => void;
+};
 
 /** The bar's outline: square at the base, its top corners rounded. */
 function outline(bar: CategoryBar, base: number): string {
@@ -34,24 +49,35 @@ function outline(bar: CategoryBar, base: number): string {
 
 /**
  * Spent by category (#172, SX7-31 and SX7-40 to SX7-56): stacked bars over the card's own period, nothing
- * picked at first. A click or Enter on a bar picks it and lists its breakdown; the x, a second click or
- * Esc goes back to the whole period. The arrow keys walk the bars. A new period drops the pick.
+ * picked at first. The mouse over a bar lists its breakdown until it leaves; a click, Enter, the arrow keys
+ * or a drag pick one that stays. The x, a second click, Esc, a scroll, a press elsewhere, the mouse leaving
+ * the card and focus leaving it go back to the whole period. A new period drops the pick.
  */
 export function CategoryBarsCard({
   spend,
   categoriesById,
   currency,
+  ref,
 }: {
   spend: CategoryLedger;
   categoriesById: Readonly<Record<string, FinanceCategory>>;
   currency: string;
+  ref?: Ref<CategoryBarsHandle>;
 }) {
-  const [period, setPeriod] = useState<BarsPeriod>('7d');
-  const [pick, setPick] = useState<number | null>(null);
+  const [period, setPeriod] = useState<SpendPeriod>('7d');
+  const [chosen, setChosen] = useState<Pick | null>(null);
   const [opened, setOpened] = useState(false);
   const [focus, setFocus] = useState<number | null>(null);
   const [plotRef, size] = useSize<HTMLDivElement>();
   const bars = useRef<(HTMLButtonElement | null)[]>([]);
+  const card = useRef<HTMLElement>(null);
+  const hits = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  const press = useRef<{ x: number; dragging: boolean } | null>(null);
+  const dragged = useRef(false);
+  // The bar the mouse last pointed at, so a resting mouse never takes back what the keys picked.
+  const pointed = useRef<number | null>(null);
+  const pick = chosen?.index ?? null;
   const wide = size.width > 420;
   const buckets = useMemo(() => categoryBuckets(spend, period), [spend, period]);
   const chart = useMemo(
@@ -59,24 +85,82 @@ export function CategoryBarsCard({
     [buckets, pick, currency, size.width, wide],
   );
   const picked = pick === null ? null : (buckets[pick] ?? null);
-  const amounts = useMemo(() => {
-    if (picked) return picked.amounts;
+  const whole = useMemo(() => {
     const { start, end } = periodDays(spend, period);
     return amountsBetween(spend, start, end);
-  }, [picked, spend, period]);
+  }, [spend, period]);
+  const amounts = picked ? picked.amounts : whole;
   const total = totalOf(amounts);
   const head = picked ? picked.head : periodHead(spend, period);
   const money = (minor: number) => formatMoney(minor, currency);
 
-  const choose = (index: number | null) => {
-    setPick((current) => (index === current ? null : index));
-    setOpened(false);
-  };
-  const changePeriod = (next: BarsPeriod) => {
+  const clear = () => setChosen(null);
+  const toggle = (index: number) => setChosen((current) => (current?.held && current.index === index ? null : { index, held: true }));
+  const show = (next: SpendPeriod, all: boolean) => {
     setPeriod(next);
-    setPick(null);
+    clear();
     setFocus(null);
-    setOpened(false);
+    setOpened(all);
+  };
+  useImperativeHandle(ref, () => ({
+    showAll: (next) => {
+      flushSync(() => show(next, true));
+      card.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+      title.current?.focus({ preventScroll: true });
+    },
+  }));
+
+  const anyPick = chosen !== null;
+  useEffect(() => {
+    if (!anyPick) return;
+    const plotTop = () => hits.current?.getBoundingClientRect().top ?? 0;
+    const top = plotTop();
+    const onScroll = () => {
+      if (Math.abs(plotTop() - top) >= SCROLLED_PX) clear();
+    };
+    const onPress = (event: globalThis.PointerEvent) => {
+      if (!card.current?.contains(event.target as Node)) clear();
+    };
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') clear();
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    document.addEventListener('pointerdown', onPress, true);
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('blur', clear);
+    return () => {
+      document.removeEventListener('scroll', onScroll, true);
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('blur', clear);
+    };
+  }, [anyPick]);
+
+  const barUnder = (event: PointerEvent<HTMLElement>): number | null => {
+    if (!chart) return null;
+    const index = barAt(chart, event.clientX - event.currentTarget.getBoundingClientRect().left);
+    return index !== null && buckets[index]?.future ? null : index;
+  };
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    const under = barUnder(event);
+    if (press.current && event.buttons) {
+      if (!press.current.dragging && Math.abs(event.clientX - press.current.x) < DRAG_PX) return;
+      press.current.dragging = true;
+      dragged.current = true;
+      if (under !== null) setChosen((current) => (current?.held && current.index === under ? current : { index: under, held: true }));
+      return;
+    }
+    // A browser also sends a move when the page shifts under a still mouse; that is not pointing.
+    if (event.pointerType !== 'mouse' || (!event.movementX && !event.movementY)) return;
+    if (under === pointed.current) return;
+    pointed.current = under;
+    setChosen((current) => (current?.held ? current : under === null ? null : { index: under, held: false }));
+  };
+  const letGo = () => {
+    press.current = null;
   };
   const walk = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = buckets.length - 1;
@@ -93,25 +177,39 @@ export function CategoryBarsCard({
     if (event.key === 'Escape' && pick !== null) {
       event.preventDefault();
       event.stopPropagation();
-      choose(null);
+      clear();
       return;
     }
     if (to === null) return;
     event.preventDefault();
     setFocus(to);
-    setPick(to);
-    setOpened(false);
-    bars.current[to]?.focus();
+    setChosen({ index: to, held: true });
+    bars.current[to]?.focus({ preventScroll: true });
   };
   const tabStop = focus ?? pick ?? buckets.findIndex((bucket) => bucket.current);
 
+  // A picked bar never lists more rows than its period, so the card keeps its size.
+  const rowsMost = opened && whole.length > LIST_MOST ? whole.length + 1 : Math.min(whole.length, LIST_MOST);
+  const folds = amounts.length > LIST_MOST;
   const rows: CategorySlice[] = opened ? amounts.map((amount) => ({ kind: 'category', ...amount })) : foldSlices(amounts, LIST_MOST);
 
   return (
-    <section aria-label="Spent by category" className="card bars-card" data-card="bars" data-period={period}>
+    <section
+      ref={card}
+      aria-label="Spent by category"
+      className="card bars-card"
+      data-card="bars"
+      data-period={period}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse' && !press.current) clear();
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) clear();
+      }}
+    >
       <div className="card-head">
-        <h2 className="caps">Spent by category</h2>
-        <PeriodPicker label="Spent by category period" value={period} options={BARS_PERIODS} onChange={changePeriod} tone="sand" />
+        <h2 ref={title} tabIndex={-1} className="caps">Spent by category</h2>
+        <PeriodPicker label="Spent by category period" value={period} options={SPEND_PERIODS} onChange={(next) => show(next, false)} tone="sand" />
       </div>
       <div className="bars-body">
         <div ref={plotRef} className="bars-plot">
@@ -178,7 +276,25 @@ export function CategoryBarsCard({
                   </g>
                 )}
               </svg>
-              <div className="bars-hits" role="group" aria-label="Bars">
+              <div
+                ref={hits}
+                className="bars-hits"
+                role="group"
+                aria-label="Bars"
+                onPointerDown={(event) => {
+                  dragged.current = false;
+                  if (event.button === 0) press.current = { x: event.clientX, dragging: false };
+                }}
+                onPointerMove={onPointerMove}
+                onPointerUp={letGo}
+                onPointerCancel={letGo}
+                onPointerLeave={(event) => {
+                  letGo();
+                  if (event.pointerType !== 'mouse') return;
+                  pointed.current = null;
+                  setChosen((current) => (current?.held ? current : null));
+                }}
+              >
                 {chart.bars.map((bar, index) => {
                   const bucket = buckets[index]!;
                   return (
@@ -191,10 +307,14 @@ export function CategoryBarsCard({
                       className="bars-hit"
                       style={{ left: bar.slotX, width: bar.slotWidth, height: chart.base + 4 }}
                       tabIndex={index === tabStop ? 0 : -1}
-                      aria-pressed={pick === index}
+                      aria-pressed={chosen?.held === true && pick === index}
                       aria-label={`${bucket.head}, ${bucket.future ? 'still to come' : money(bucket.totalMinor)}`}
                       disabled={bucket.future}
-                      onClick={() => choose(index)}
+                      onClick={(event) => {
+                        // The click a mouse drag ends in is the drag's, not a second click.
+                        if (event.detail > 0 && dragged.current) return;
+                        toggle(index);
+                      }}
                       onFocus={() => setFocus(index)}
                       onKeyDown={(event) => walk(event, index)}
                     />
@@ -204,12 +324,12 @@ export function CategoryBarsCard({
             </>
           )}
         </div>
-        <div className="bars-list">
+        <div className="bars-list" style={{ minHeight: 40 + Math.max(rowsMost * ROW_HEIGHT, 40) }}>
           <div className="bars-head">
             <b className="bars-head-name">{head}</b>
             <b className="num">{money(total)}</b>
-            {picked && (
-              <button type="button" className="bars-clear press" aria-label={`Back to ${periodHead(spend, period)}`} onClick={() => choose(null)}>
+            {chosen?.held && (
+              <button type="button" className="bars-clear press" aria-label={`Back to ${periodHead(spend, period)}`} onClick={clear}>
                 <Icon name="close" size={14} />
               </button>
             )}
@@ -243,7 +363,7 @@ export function CategoryBarsCard({
               })}
             </ul>
           )}
-          {opened && (
+          {opened && folds && (
             <button type="button" className="bars-less press" aria-expanded={true} onClick={() => setOpened(false)}>
               Show less
               <Glyph name="menu-up" size={18} />

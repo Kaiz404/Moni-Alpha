@@ -9,9 +9,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
 
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Press } from '@/components/ui/press';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
 import { formatMoney, currencySymbol } from '@repo/core';
 import { springs } from '@repo/design';
@@ -98,11 +101,61 @@ function BigAmount({ amountMinor, currency }: { amountMinor: number; currency: s
   );
 }
 
+/** The rings' label says all of this, so a screen reader hears it once. */
+const UNSAID = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
+
+function LegendRow({ part, currency, opens }: { part: HeroPart; currency: string; opens?: boolean }) {
+  const tokens = useThemeTokens();
+  return (
+    <>
+      <TintBubble
+        icon={part.icon}
+        color={part.color}
+        size={22}
+      />
+      <View className="min-w-0 flex-1 flex-row items-center gap-0.5">
+        <Text
+          numberOfLines={2}
+          className="min-w-0 shrink font-display-semibold text-[13px] leading-[18px] text-on-field-2"
+        >
+          {part.name}
+        </Text>
+        {opens ? (
+          <IconSymbol
+            name="chevron-right"
+            size={16}
+            color={tokens.onField2}
+          />
+        ) : null}
+      </View>
+      <Text
+        className="font-display-bold text-[15px] leading-[20px] text-on-field"
+        style={{ fontVariant: ['tabular-nums'] }}
+      >
+        {formatMoney(part.amountMinor, currency)}
+      </Text>
+    </>
+  );
+}
+
 /**
  * Home's hero on the Mint field: concentric rings for the period's top three categories and Other,
- * biggest outermost, each arc its share; then Spent, the amount and the legend high to low.
+ * biggest outermost, each arc its share; then Spent, the amount and the legend high to low. With
+ * `onOther`, the legend's Other is a button.
  */
-export function SpentHero({ parts, totalMinor, currency, period }: { parts: readonly HeroPart[]; totalMinor: number; currency: string; period: string }) {
+export function SpentHero({
+  parts,
+  totalMinor,
+  currency,
+  period,
+  onOther,
+}: {
+  parts: readonly HeroPart[];
+  totalMinor: number;
+  currency: string;
+  period: string;
+  onOther?: () => void;
+}) {
   const tokens = useThemeTokens();
   useEffect(() => {
     if (parts.length) sweptThisSession = true;
@@ -112,43 +165,47 @@ export function SpentHero({ parts, totalMinor, currency, period }: { parts: read
     ? `${formatMoney(totalMinor, currency)} spent ${period}: ${parts.map((part) => `${part.name} ${formatMoney(part.amountMinor, currency)}`).join(', ')}`
     : `Nothing spent ${period}`;
   return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={said}
-      className="min-h-[196px] flex-row items-center gap-[18px]"
-    >
-      <Svg
-        width={BOX}
-        height={BOX}
+    <View className="min-h-[196px] flex-row items-center gap-[18px]">
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={said}
       >
-        {Array.from({ length: RINGS }, (_, ring) => {
-          const radius = BOX / 2 - STROKE / 2 - 1 - ring * STEP;
-          const part = parts[ring];
-          return (
-            <G key={ring}>
-              <Circle
-                cx={BOX / 2}
-                cy={BOX / 2}
-                r={radius}
-                fill="none"
-                stroke={track}
-                strokeWidth={STROKE}
-              />
-              {part ? (
-                <RingArc
-                  radius={radius}
-                  share={totalMinor > 0 ? part.amountMinor / totalMinor : 0}
-                  color={part.mark}
-                  delay={200 + ring * 120}
+        <Svg
+          width={BOX}
+          height={BOX}
+        >
+          {Array.from({ length: RINGS }, (_, ring) => {
+            const radius = BOX / 2 - STROKE / 2 - 1 - ring * STEP;
+            const part = parts[ring];
+            return (
+              <G key={ring}>
+                <Circle
+                  cx={BOX / 2}
+                  cy={BOX / 2}
+                  r={radius}
+                  fill="none"
+                  stroke={track}
+                  strokeWidth={STROKE}
                 />
-              ) : null}
-            </G>
-          );
-        })}
-      </Svg>
+                {part ? (
+                  <RingArc
+                    radius={radius}
+                    share={totalMinor > 0 ? part.amountMinor / totalMinor : 0}
+                    color={part.mark}
+                    delay={200 + ring * 120}
+                  />
+                ) : null}
+              </G>
+            );
+          })}
+        </Svg>
+      </View>
       <View className="min-w-0 flex-1">
-        <View className="gap-1">
+        <View
+          {...UNSAID}
+          className="gap-1"
+        >
           <Text className="font-display-semibold text-[14px] leading-[18px] text-on-field-2">Spent</Text>
           <BigAmount
             amountMinor={totalMinor}
@@ -156,30 +213,36 @@ export function SpentHero({ parts, totalMinor, currency, period }: { parts: read
           />
         </View>
         <View className="mt-3 gap-0.5">
-          {parts.map((part) => (
-            <View
-              key={part.key}
-              className="min-h-7 flex-row items-center gap-2"
-            >
-              <TintBubble
-                icon={part.icon}
-                color={part.color}
-                size={22}
-              />
-              <Text
-                numberOfLines={2}
-                className="min-w-0 flex-1 font-display-semibold text-[13px] leading-[18px] text-on-field-2"
+          {parts.map((part) =>
+            part.key === 'other' && onOther ? (
+              <Press
+                key={part.key}
+                testID={tid('home', 'hero', 'other')}
+                accessibilityRole="button"
+                accessibilityLabel={`Other, ${formatMoney(part.amountMinor, currency)}, see every category`}
+                hitSlop={{ top: 2, bottom: 16 }}
+                className="min-h-7 flex-row items-center gap-2"
+                onPress={onOther}
               >
-                {part.name}
-              </Text>
-              <Text
-                className="font-display-bold text-[15px] leading-[20px] text-on-field"
-                style={{ fontVariant: ['tabular-nums'] }}
+                <LegendRow
+                  part={part}
+                  currency={currency}
+                  opens
+                />
+              </Press>
+            ) : (
+              <View
+                key={part.key}
+                {...UNSAID}
+                className="min-h-7 flex-row items-center gap-2"
               >
-                {formatMoney(part.amountMinor, currency)}
-              </Text>
-            </View>
-          ))}
+                <LegendRow
+                  part={part}
+                  currency={currency}
+                />
+              </View>
+            ),
+          )}
         </View>
       </View>
     </View>

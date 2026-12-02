@@ -73,6 +73,10 @@ export function nearestPoint(at: Float64Array, u: number): number {
  * then any direction, keeps it following the finger; a vertical swipe hands the page its scroll
  * and hides it at once. `point` (an index into `points`) moves on the UI thread; React hears only
  * when it changes, with a tick spaced by `tickGovernor`, and once more with null when the finger lets go.
+ *
+ * With `keeps`, the point outlasts the finger (Spent by category's picked bar): a touch alone reaches
+ * nothing, so a tap stays the chart's own and a scroll that starts on it changes nothing; landing on
+ * the point already picked is silent; letting go says nothing.
  */
 export function useChartScrub({
   testID,
@@ -80,12 +84,14 @@ export function useChartScrub({
   zoom: { from, to },
   frame,
   onPoint,
+  keeps,
 }: {
   testID: string;
   points: ScrubPoints;
   zoom: Pick<Zoom, 'from' | 'to'>;
   frame: Frame;
   onPoint: (id: number | null) => void;
+  keeps?: { picked: number | null };
 }): { gesture: ReturnType<typeof Gesture.Race>; point: SharedValue<number>; shown: SharedValue<number> } {
   const point = useSharedValue(points.at.length - 1);
   const shown = useSharedValue(0);
@@ -93,8 +99,12 @@ export function useChartScrub({
   const reachedU = useSharedValue(NaN);
   const latest = useRef(onPoint);
   latest.current = onPoint;
+  const kept = useRef(keeps);
+  kept.current = keeps;
+  const sticky = keeps !== undefined;
   const ticks = useRef(tickGovernor());
   const reach = (id: number, landed: boolean, kind: TickKind) => {
+    if (landed && kept.current?.picked === id) return;
     const play = landed ? ticks.current.land(Date.now()) : ticks.current.offer(Date.now(), kind);
     if (play) chartStep(play === 'light');
     latest.current(id);
@@ -130,15 +140,19 @@ export function useChartScrub({
       'worklet';
       // A scroll takes the tooltip away at once; a lift lets it fade.
       if (scrolled) shown.set(0);
-      scheduleOnRN(lift);
+      if (!sticky) scheduleOnRN(lift);
     };
     const drag = Gesture.Pan()
       .withTestId(`${testID}.drag`)
       .activeOffsetX([-6, 6])
       .failOffsetY([-SCROLL_PX, SCROLL_PX])
       .onBegin((event) => {
+        if (sticky) return;
         shown.set(1);
         move(event.x, true);
+      })
+      .onStart((event) => {
+        if (sticky) move(event.x, true);
       })
       .onUpdate((event) => move(event.x, false))
       .onFinalize((event) => {
@@ -149,7 +163,7 @@ export function useChartScrub({
       .activateAfterLongPress(HOLD_MS)
       .onStart((event) => {
         holding.set(true);
-        move(event.x, false);
+        move(event.x, sticky);
       })
       .onUpdate((event) => move(event.x, false))
       .onFinalize(() => {
@@ -158,7 +172,7 @@ export function useChartScrub({
         end(false);
       });
     return Gesture.Race(hold, drag);
-  }, [points, from, to, frame, point, shown, holding, reachedU, testID]);
+  }, [points, from, to, frame, point, shown, holding, reachedU, sticky, testID]);
 
   return { gesture, point, shown };
 }

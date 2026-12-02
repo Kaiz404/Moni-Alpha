@@ -29,3 +29,9 @@ tags:
     id: home.by-category.1y
 - assertVisible: Last 12 months
 - takeScreenshot: h1-l5-by-category-1-year
+- tapOn:
+    id: home.by-category
+- tapOn:
+    id: home.by-category.today
+- assertVisible:
+    id: home.by-category.bar.7

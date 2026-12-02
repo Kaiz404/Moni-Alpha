@@ -71,7 +71,8 @@ function stackOrder(buckets: readonly CategoryBucket[]): (string | null)[] {
 
 /**
  * Lays out the stacked bars for `buckets` in a `width` by `height` plot (plus 4 for the picked capsule).
- * Sparse labels (every fourth, ending on the current one, at 11) suit 13 weekly bars.
+ * Sparse labels (every fourth, counted from the current one, at 11) suit 13 weekly bars; Today's blocks
+ * label every other one.
  */
 export function categoryBarChart({
   buckets,
@@ -105,6 +106,8 @@ export function categoryBarChart({
   const order = stackOrder(buckets);
   const sparse = count > 12 && buckets[0]?.unit === 'week';
   const size = sparse ? 11 : 12;
+  const every = sparse ? 4 : buckets[0]?.unit === 'hours' ? 2 : 1;
+  const anchor = Math.max(0, buckets.findIndex((bucket) => bucket.current));
 
   const bars = buckets.map((bucket, index): CategoryBar => {
     const slotX = axisWidth + index * step;
@@ -153,7 +156,7 @@ export function categoryBarChart({
   const labels: BarLabel[] = [];
   buckets.forEach((bucket, index) => {
     if (index === pick) return;
-    if (sparse && (count - 1 - index) % 4 !== 0) return;
+    if ((anchor - index) % every !== 0) return;
     const text = sparse ? bucket.short : bucket.axis;
     const centre = axisWidth + index * step + step / 2;
     const half = textWidth(text, size) / 2;

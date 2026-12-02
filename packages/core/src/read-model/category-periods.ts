@@ -15,13 +15,8 @@ import { monthName, monthShort, shortDate, weekdayShort } from '../glossary';
 import { countsAsSpending } from '../ledger';
 import type { FinanceTransaction } from './types';
 
-/**
- * The periods Home reads spending over (docs/REDESIGN.md § Locked look). The rings hero offers all but
- * 30 days; the Spent by category card all but Today. One period covers the same days on both.
- */
+/** The periods Home reads spending over (docs/REDESIGN.md § Locked look). One period covers the same days on the hero and the card. */
 export type SpendPeriod = 'today' | '7d' | '30d' | 'month' | '90d' | '1y' | 'all';
-export type HeroPeriod = Exclude<SpendPeriod, '30d'>;
-export type BarsPeriod = Exclude<SpendPeriod, 'today'>;
 
 const PERIOD_LABEL: Record<SpendPeriod, string> = {
   today: 'Today',
@@ -33,13 +28,29 @@ const PERIOD_LABEL: Record<SpendPeriod, string> = {
   all: 'All time',
 };
 
-export const HERO_PERIODS: readonly { value: HeroPeriod; label: string }[] = (
-  ['today', '7d', 'month', '90d', '1y', 'all'] as const
+/** The one list both of Home's period pickers offer; each keeps its own choice. */
+export const SPEND_PERIODS: readonly { value: SpendPeriod; label: string }[] = (
+  ['today', '7d', '30d', 'month', '90d', '1y', 'all'] as const
 ).map((value) => ({ value, label: PERIOD_LABEL[value] }));
 
-export const BARS_PERIODS: readonly { value: BarsPeriod; label: string }[] = (
-  ['7d', '30d', 'month', '90d', '1y', 'all'] as const
-).map((value) => ({ value, label: PERIOD_LABEL[value] }));
+const PERIOD_SAID: Record<SpendPeriod, string> = {
+  today: 'today',
+  '7d': 'in the last 7 days',
+  '30d': 'in the last 30 days',
+  month: 'this month',
+  '90d': 'in the last 13 weeks',
+  '1y': 'in the last 12 months',
+  all: 'in all',
+};
+
+/** How a screen reader hears a period: "RM46.70 spent in the last 13 weeks". */
+export function periodSaid(period: SpendPeriod): string {
+  return PERIOD_SAID[period];
+}
+
+/** Today's bars on the card: eight blocks of three hours. */
+const BLOCK_HOURS = 3;
+const BLOCKS = 24 / BLOCK_HOURS;
 
 export function periodLabel(period: SpendPeriod): string {
   return PERIOD_LABEL[period];
@@ -51,6 +62,10 @@ export type CategoryLedger = {
   /** The first day with spending, or null when nothing was spent. */
   firstSpend: DayKey | null;
   days: ReadonlyMap<DayKey, ReadonlyMap<string | null, number>>;
+  /** Today's spending by three-hour block of the local clock, midnight first. */
+  todayBlocks: readonly ReadonlyMap<string | null, number>[];
+  /** The block of `todayBlocks` holding now. */
+  nowBlock: number;
 };
 
 export type CategoryAmount = { categoryId: string | null; amountMinor: number };
@@ -73,6 +88,9 @@ export function categoryLedger({
   const today = calendar.dayKey(now);
   const days = new Map<DayKey, Map<string | null, number>>();
   let firstSpend: DayKey | null = null;
+  const todayBlocks = Array.from({ length: BLOCKS }, () => new Map<string | null, number>());
+  const blockStarts = todayBlocks.map((_, at) => calendar.wallTime(today, at * BLOCK_HOURS * 3600).getTime());
+  const blockAt = (instant: Date) => Math.max(0, blockStarts.filter((start) => start <= instant.getTime()).length - 1);
   for (const transaction of transactions) {
     if (transaction.currency !== currency || !countsAsSpending(transaction)) continue;
     const day = calendar.dayKey(transaction.transactionDate);
@@ -81,9 +99,13 @@ export function categoryLedger({
     const byCategory = days.get(day) ?? new Map<string | null, number>();
     byCategory.set(id, (byCategory.get(id) ?? 0) + Number(transaction.amountMinor));
     days.set(day, byCategory);
+    if (day === today) {
+      const block = todayBlocks[blockAt(new Date(transaction.transactionDate))]!;
+      block.set(id, (block.get(id) ?? 0) + Number(transaction.amountMinor));
+    }
     if (firstSpend === null || day < firstSpend) firstSpend = day;
   }
-  return { today, firstSpend, days };
+  return { today, firstSpend, days, todayBlocks, nowBlock: blockAt(now) };
 }
 
 /** Monday of the week holding `day`. */
@@ -122,6 +144,10 @@ export function amountsBetween(ledger: CategoryLedger, start: DayKey, end: DayKe
     if (day < start || day > end) continue;
     for (const [id, minor] of byCategory) totals.set(id, (totals.get(id) ?? 0) + minor);
   }
+  return biggestFirst(totals);
+}
+
+function biggestFirst(totals: ReadonlyMap<string | null, number>): CategoryAmount[] {
   return [...totals]
     .filter(([, amountMinor]) => amountMinor > 0)
     .map(([categoryId, amountMinor]) => ({ categoryId, amountMinor }))
@@ -156,7 +182,7 @@ export function shareLabel(amountMinor: number, totalMinor: number): string {
   return percent < 0.5 ? '<1%' : `${Math.round(percent)}%`;
 }
 
-export type BucketUnit = 'day' | 'week' | 'month' | 'year';
+export type BucketUnit = 'hours' | 'day' | 'week' | 'month' | 'year';
 
 /** One bar of the Spent by category card. */
 export type CategoryBucket = {
@@ -165,7 +191,7 @@ export type CategoryBucket = {
   end: DayKey;
   /** Holds today. */
   current: boolean;
-  /** Starts after today: drawn as a faint stub. */
+  /** Still to come: drawn as a faint stub. */
   future: boolean;
   amounts: CategoryAmount[];
   totalMinor: number;
@@ -186,7 +212,7 @@ function span(start: DayKey, end: DayKey): string {
   return `${shortDate(start)}-${shortDate(end)}`;
 }
 
-function bucket(ledger: CategoryLedger, unit: BucketUnit, start: DayKey, end: DayKey): CategoryBucket {
+function bucket(ledger: CategoryLedger, unit: Exclude<BucketUnit, 'hours'>, start: DayKey, end: DayKey): CategoryBucket {
   const { today } = ledger;
   const current = start <= today && today <= end;
   const future = start > today;
@@ -224,6 +250,42 @@ function bucket(ledger: CategoryLedger, unit: BucketUnit, start: DayKey, end: Da
   return { unit, start, end, current, future, amounts, totalMinor: totalOf(amounts), ...labels };
 }
 
+/** "3", "am" for 3; 24 is "12", "am". */
+function clock(hour: number): [string, string] {
+  return [String(hour % 12 || 12), hour % 24 < 12 ? 'am' : 'pm'];
+}
+
+/** "6-9 pm", "9 am-12 pm". */
+function clockSpan(start: number, end: number): string {
+  const [from, fromHalf] = clock(start);
+  const [to, toHalf] = clock(end);
+  return fromHalf === toHalf ? `${from}-${to} ${toHalf}` : `${from} ${fromHalf}-${to} ${toHalf}`;
+}
+
+/** Today in three-hour blocks. A payment dated later today keeps its block, so the bars add up to the day. */
+function blocks(ledger: CategoryLedger): CategoryBucket[] {
+  const { today, nowBlock } = ledger;
+  return ledger.todayBlocks.map((totals, at) => {
+    const amounts = biggestFirst(totals);
+    const hour = at * BLOCK_HOURS;
+    const pill = clockSpan(hour, hour + BLOCK_HOURS);
+    const axis = clock(hour).join(' ');
+    return {
+      unit: 'hours',
+      start: today,
+      end: today,
+      current: at === nowBlock,
+      future: at > nowBlock && amounts.length === 0,
+      amounts,
+      totalMinor: totalOf(amounts),
+      axis,
+      short: axis,
+      pill,
+      head: `Today, ${pill}`,
+    };
+  });
+}
+
 /** Calendar weeks, Monday to Sunday, from the one holding `start` to the one holding `end`, clipped to both. */
 function weeks(ledger: CategoryLedger, start: DayKey, end: DayKey): CategoryBucket[] {
   const out: CategoryBucket[] = [];
@@ -246,12 +308,14 @@ function months(ledger: CategoryLedger, start: DayKey, end: DayKey): CategoryBuc
 }
 
 /**
- * The card's bars for a period, never more than 13: 7 days by day; 30 days and This month by calendar
+ * The card's bars for a period, never more than 13: Today by three-hour block; 7 days by day; 30 days and This month by calendar
  * week; 90 days by 13 weeks; 1 year by month; All time by month under 12 months of history, else by year.
  */
-export function categoryBuckets(ledger: CategoryLedger, period: BarsPeriod): CategoryBucket[] {
+export function categoryBuckets(ledger: CategoryLedger, period: SpendPeriod): CategoryBucket[] {
   const { start, end } = periodDays(ledger, period);
   switch (period) {
+    case 'today':
+      return blocks(ledger);
     case '7d':
       return Array.from({ length: 7 }, (_, at) => bucket(ledger, 'day', addDays(start, at), addDays(start, at)));
     case '30d':
@@ -274,8 +338,10 @@ export function categoryBuckets(ledger: CategoryLedger, period: BarsPeriod): Cat
 }
 
 /** The breakdown's head with nothing picked: "Last 7 days", "October so far", "All time". */
-export function periodHead(ledger: CategoryLedger, period: BarsPeriod): string {
+export function periodHead(ledger: CategoryLedger, period: SpendPeriod): string {
   switch (period) {
+    case 'today':
+      return 'Today';
     case '7d':
       return 'Last 7 days';
     case '30d':
