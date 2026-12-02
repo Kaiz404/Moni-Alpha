@@ -549,7 +549,6 @@ export function CategorySpendCard({
         />
       </Animated.View>
       <Breakdown
-        key={period}
         head={picked ? picked.head : periodHead(ledger, period)}
         amounts={picked ? picked.amounts : whole}
         rowsMost={rowsMost}
