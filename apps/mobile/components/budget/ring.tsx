@@ -1,5 +1,4 @@
 import type { MinorAmount } from '@repo/types';
-import { glyphOn } from '@/lib/theme/glyph-on';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -9,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -176,10 +175,10 @@ export function Ring({
           )}
         </Svg>
         <View className="absolute inset-0 items-center justify-center">
-          <IconSymbol
-            name={resolveTransactionIcon(icon, 'expense')}
+          <CategoryIcon
+            icon={resolveTransactionIcon(icon, 'expense')}
+            on={color}
             size={18}
-            color={color ? glyphOn(color) : tokens.foreground}
           />
         </View>
       </View>

@@ -1,7 +1,7 @@
 'use client';
 
 import { budgetRingSegments, monthName, spentCentre, type BudgetRingOptions, type SpendSlice } from '@repo/core';
-import { Glyph } from '@/components/ledger/glyph';
+import { CategoryGlyph } from '@/components/ledger/glyph';
 
 const SIZE = 200;
 /** The phone's month ring (`SX8-01`): stroke 16, square-ended arcs 3 apart, the track showing what is left of the budget. */
@@ -82,7 +82,7 @@ export function SpendRing({
         const [x, y] = point(arc.start + arc.sweep / 2);
         return (
           <span key={arc.key} className="ring-glyph" style={{ left: x - GLYPH / 2, top: y - GLYPH / 2 }}>
-            <Glyph name={arc.icon} size={GLYPH} />
+            <CategoryGlyph name={arc.icon} onColour={Boolean(arc.color)} size={GLYPH} />
           </span>
         );
       })}

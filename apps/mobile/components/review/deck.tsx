@@ -265,6 +265,7 @@ function walletLook(wallets: FinanceWallet[], id: string | null | undefined): Wa
         fullName: wallet.name,
         icon: wallet.icon ?? 'wallet-outline',
         color: wallet.color,
+        mdi: true,
       }
     : null;
 }

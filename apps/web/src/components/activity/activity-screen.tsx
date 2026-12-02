@@ -677,7 +677,7 @@ export function ActivityScreen() {
                       </span>
                       <span role="gridcell">{categoryCell(item)}</span>
                       <span role="gridcell" className="td-plain">
-                        <Bubble icon={ledger.projection.walletsById[item.walletId]?.icon} color={ledger.projection.walletsById[item.walletId]?.color} size={22} glyph={12} />
+                        <Bubble mdi icon={ledger.projection.walletsById[item.walletId]?.icon} color={ledger.projection.walletsById[item.walletId]?.color} size={22} glyph={12} />
                         <span className="cell-text" title={item.wallet}>
                           {item.wallet}
                         </span>
@@ -830,7 +830,7 @@ export function ActivityScreen() {
                       .filter((wallet) => wallet.currency === ledger.currency)
                       .map((wallet) => (
                         <button type="button" role="option" aria-selected={false} key={wallet.id} className="popover-row" onClick={() => editRows([...selected], { walletId: wallet.id }, `${selected.size} moved to ${ledger.walletNames[wallet.id] ?? wallet.name}`)}>
-                          <Bubble icon={wallet.icon} color={wallet.color} size={26} glyph={14} />
+                          <Bubble mdi icon={wallet.icon} color={wallet.color} size={26} glyph={14} />
                           <span className="popover-row-text">{wallet.name}</span>
                         </button>
                       ))}

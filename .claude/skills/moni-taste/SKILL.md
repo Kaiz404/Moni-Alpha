@@ -161,6 +161,9 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 **21. Cream and Capsule, sharp.**
 - Do: use Style A's cream and capsule shapes, solid category colours with an Ink glyph, and high contrast, near-black in dark mode (`tokens.md`).
 - Don't: use blue-led palettes, pale tints that wash out, or low dark-mode contrast (#96).
+- Do (2 Dec 2026, #157): draw category icons in Phosphor Duotone, through `CategoryIcon` (phone) or `Bubble` and `CategoryGlyph` (web). Interface icons and wallet types stay MDI.
+- Don't: draw a category with `IconSymbol` or `Glyph`, or put a Phosphor icon on a control.
+- Owner: "go ahead and update to the new icon set that I've mentioned before"
 - Owner: "colors are a bit too plain, too warm… On dark mode, the contrast is completely off"
 - Open (29 Nov 2026): flat solid fills on backgrounds, cards and buttons read as cheap. A visual exploration (blobs, gradients, softer "creamy" surfaces, shapes, micro-animation) comes before further redesign work; until it lands, keep the current tokens.
 - Owner: "having just solid color backgrounds, solid color like shapes or buttons or cards doesn't feel that premium"

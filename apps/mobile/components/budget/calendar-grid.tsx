@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
-import { glyphOn } from '@/lib/theme/glyph-on';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import {
   type CalendarBill,
@@ -250,16 +250,15 @@ function AmountPill({ label, over }: { label: string; over: boolean }) {
 }
 
 function BillMark({ bill }: { bill: CalendarBill }) {
-  const tokens = useThemeTokens();
   return (
     <View
       className={`h-[18px] w-[18px] items-center justify-center rounded-full ${bill.color ? '' : 'bg-sand'}`}
       style={bill.color ? { backgroundColor: bill.color } : null}
     >
-      <IconSymbol
-        name={resolveTransactionIcon(bill.icon, 'expense')}
-        size={11}
-        color={bill.color ? glyphOn(bill.color) : tokens.foreground}
+      <CategoryIcon
+        icon={resolveTransactionIcon(bill.icon, 'expense')}
+        on={bill.color}
+        size={12}
       />
     </View>
   );

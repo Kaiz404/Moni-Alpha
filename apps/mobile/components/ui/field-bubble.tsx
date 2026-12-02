@@ -27,6 +27,7 @@ export function FieldBubble({
 export function WalletBubble({ wallet }: { wallet: FinanceWallet }) {
   return (
     <TintBubble
+      mdi
       size={32}
       icon={resolveWalletIcon(wallet.icon, wallet.type)}
       color={wallet.color ?? getWalletCardStyle(wallet.cardStyleId).swatchHex}

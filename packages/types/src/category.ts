@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const categoryTypeSchema = z.enum(['income', 'expense']);
 export const categoryNameMaxLength = 20;
 
-/** The only Material Design icons available for user-created categories. */
+/** The icons a category may store, by the Material Design names the database checks. @repo/design draws each one. */
 export const categoryIconNames = [
   'home-variant',
   'silverware-fork-knife',

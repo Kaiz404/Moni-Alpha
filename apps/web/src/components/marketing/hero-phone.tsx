@@ -1,12 +1,12 @@
-import { mdiBattery, mdiChevronRight, mdiMedicalBag, mdiSignal, mdiSilverwareForkKnife, mdiWifi } from '@mdi/js';
+import { mdiBattery, mdiChevronRight, mdiSignal, mdiWifi } from '@mdi/js';
 import { Cat } from '@/components/brand';
 import { HeroBubble } from './hero-parts';
 import { MdiIcon } from './parts';
 
 const ROWS = [
-  { icon: mdiSilverwareForkKnife, tone: 'coral', name: 'Mamak Ali', meta: 'Today, Cash', amount: '−RM13.20' },
-  { icon: mdiMedicalBag, tone: 'pink', name: 'Guardian', meta: 'Yesterday', amount: '−RM15.90' },
-  { icon: mdiSilverwareForkKnife, tone: 'coral', name: 'GRAB*FOOD', meta: 'Yesterday', amount: '−RM45.90' },
+  { icon: 'silverware-fork-knife', tone: 'coral', name: 'Mamak Ali', meta: 'Today, Cash', amount: '−RM13.20' },
+  { icon: 'heart-pulse', tone: 'pink', name: 'Guardian', meta: 'Yesterday', amount: '−RM15.90' },
+  { icon: 'silverware-fork-knife', tone: 'coral', name: 'GRAB*FOOD', meta: 'Yesterday', amount: '−RM45.90' },
 ];
 
 /** The phone's Home: safe to spend today, the review pill and Recent. RM24's digits settle as the hero opens. */
@@ -62,7 +62,7 @@ export function HeroPhone() {
         <div className="hp-rows">
           {ROWS.map((row) => (
             <div key={row.name} className="hp-row">
-              <HeroBubble size={34} glyph={17} icon={row.icon} tone={row.tone} />
+              <HeroBubble size={34} glyph={17} category={row.icon} tone={row.tone} />
               <span className="hx-rt">
                 <span className="hx-rn hp-rn">{row.name}</span>
                 <span className="hx-rm hp-rm">{row.meta}</span>

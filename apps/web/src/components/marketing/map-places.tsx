@@ -1,7 +1,8 @@
 'use client';
 
-import { mdiCar, mdiCart, mdiMapMarkerOutline, mdiShopping, mdiSilverwareForkKnife } from '@mdi/js';
+import { mdiMapMarkerOutline } from '@mdi/js';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { CategoryGlyph } from '@/components/ledger/glyph';
 import { MapArt } from './map-art';
 import { useMoment } from './moment';
 import { MdiIcon } from './parts';
@@ -21,11 +22,11 @@ type Place = {
 };
 
 const PLACES: readonly Place[] = [
-  { name: 'Bangsar', meta: '6 visits for Groceries, Food', amount: 'RM293.80', pinAmount: 'RM293', icon: mdiCart, tone: 'mint', x: 401.8, y: 286.4 },
-  { name: 'Mid Valley', meta: '4 visits for Shopping, Food +2', amount: 'RM241.10', pinAmount: 'RM241', icon: mdiShopping, tone: 'peach', x: 447.3, y: 377.7 },
-  { name: 'Home, Bangsar South', meta: '3 visits for Food', amount: 'RM106.10', pinAmount: 'RM106', icon: mdiSilverwareForkKnife, tone: 'coral', x: 361.3, y: 426.2 },
-  { name: 'SS2, Petaling Jaya', meta: '2 visits for Groceries, Food', amount: 'RM74.00', pinAmount: 'RM74', icon: mdiCart, tone: 'mint', x: 44.1, y: 368.7 },
-  { name: 'TTDI', meta: '1 visit for Transport', amount: 'RM60.00', pinAmount: 'RM60', icon: mdiCar, tone: 'sky', x: 92.6, y: 216.5 },
+  { name: 'Bangsar', meta: '6 visits for Groceries, Food', amount: 'RM293.80', pinAmount: 'RM293', icon: 'cart', tone: 'mint', x: 401.8, y: 286.4 },
+  { name: 'Mid Valley', meta: '4 visits for Shopping, Food +2', amount: 'RM241.10', pinAmount: 'RM241', icon: 'shopping', tone: 'peach', x: 447.3, y: 377.7 },
+  { name: 'Home, Bangsar South', meta: '3 visits for Food', amount: 'RM106.10', pinAmount: 'RM106', icon: 'silverware-fork-knife', tone: 'coral', x: 361.3, y: 426.2 },
+  { name: 'SS2, Petaling Jaya', meta: '2 visits for Groceries, Food', amount: 'RM74.00', pinAmount: 'RM74', icon: 'cart', tone: 'mint', x: 44.1, y: 368.7 },
+  { name: 'TTDI', meta: '1 visit for Transport', amount: 'RM60.00', pinAmount: 'RM60', icon: 'car', tone: 'sky', x: 92.6, y: 216.5 },
 ];
 
 /** Places outside the top five: plain dots. */
@@ -101,7 +102,7 @@ export function MapPlaces() {
             onClick={() => point(index)}
           >
             <span className={`mp-bubble mp-${place.tone}`}>
-              <MdiIcon path={place.icon} size={15} />
+              <CategoryGlyph name={place.icon} onColour size={15} />
             </span>
             <span className="num">{place.pinAmount}</span>
           </span>
@@ -126,7 +127,7 @@ export function MapPlaces() {
                 onClick={() => point(index)}
               >
                 <span className={`mp-bubble mp-bubble-row mp-${place.tone}`}>
-                  <MdiIcon path={place.icon} size={20} />
+                  <CategoryGlyph name={place.icon} onColour size={20} />
                 </span>
                 <span className="mp-row-text">
                   <span className="mp-row-name">{place.name}</span>

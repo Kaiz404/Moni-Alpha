@@ -1,7 +1,5 @@
 import {
   mdiBank,
-  mdiCar,
-  mdiCart,
   mdiCash,
   mdiCellphone,
   mdiChartBox,
@@ -12,15 +10,9 @@ import {
   mdiCogOutline,
   mdiHandshakeOutline,
   mdiHome,
-  mdiHomeLightningBolt,
   mdiLockOutline,
-  mdiMedicalBag,
   mdiPlus,
   mdiReceiptText,
-  mdiRepeat,
-  mdiShopping,
-  mdiSilverwareForkKnife,
-  mdiSwapHorizontal,
   mdiTrayFull,
   mdiViewDashboardEditOutline,
   mdiWalletOutline,
@@ -206,21 +198,21 @@ function SpentCard() {
 
 const CAPTURES = [
   {
-    icon: mdiSilverwareForkKnife,
+    icon: 'silverware-fork-knife',
     name: 'GRAB*FOOD',
     amount: 'RM23.40',
     meta: 'Usual for you, Maybank at 12:41 pm',
     usual: true,
   },
   {
-    icon: mdiCart,
+    icon: 'cart',
     name: 'Jaya Grocer',
     amount: 'RM86.40',
     meta: 'Usual for you, Maybank at 12:50 pm',
     usual: true,
   },
   {
-    icon: mdiCar,
+    icon: 'car',
     name: 'Parking KLCC',
     amount: 'RM6.00',
     meta: 'Needs a wallet, Moni chat at 1:30 pm',
@@ -245,7 +237,7 @@ function ReviewCard() {
         {CAPTURES.map((c) => (
           <div key={c.name} className="hw-crow">
             <span className="hw-clink">
-              <HeroBubble size={34} glyph={17} icon={c.icon} tone="dashed" />
+              <HeroBubble size={34} glyph={17} category={c.icon} tone="dashed" />
               <span className="hx-rt">
                 <span className="hw-cline">
                   <span className="hx-rn hw-cname">{c.name}</span>
@@ -283,14 +275,14 @@ function ReviewCard() {
 
 const RECENT = [
   {
-    icon: mdiSilverwareForkKnife,
+    icon: 'silverware-fork-knife',
     tone: 'coral',
     name: 'Mamak Ali',
     meta: 'Today, Cash',
     amount: '−RM13.20',
   },
   {
-    icon: mdiSwapHorizontal,
+    icon: 'swap-horizontal',
     tone: 'sand',
     name: "Touch 'n Go reload",
     meta: 'Yesterday',
@@ -298,21 +290,21 @@ const RECENT = [
     auto: true,
   },
   {
-    icon: mdiMedicalBag,
+    icon: 'heart-pulse',
     tone: 'pink',
     name: 'Guardian',
     meta: "Yesterday, Touch 'n Go",
     amount: '−RM15.90',
   },
   {
-    icon: mdiSilverwareForkKnife,
+    icon: 'silverware-fork-knife',
     tone: 'coral',
     name: 'GRAB*FOOD',
     meta: 'Yesterday, Maybank',
     amount: '−RM45.90',
   },
   {
-    icon: mdiCar,
+    icon: 'car',
     tone: 'sky',
     name: 'Shell',
     meta: 'Mon 12 Oct, Maybank',
@@ -338,7 +330,7 @@ function RecentCard() {
       <CardHead title="Recent" link="See all" />
       {RECENT.map((row) => (
         <div key={row.name} className="hw-trow">
-          <HeroBubble size={42} glyph={20} icon={row.icon} tone={row.tone} />
+          <HeroBubble size={42} glyph={20} category={row.icon} tone={row.tone} />
           <span className="hx-rt">
             <span className="hx-rn">{row.name}</span>
             <span className="hx-rm">
@@ -367,7 +359,7 @@ const DUE_DOTS = [
 const DUE = [
   {
     when: 'Tomorrow',
-    icon: mdiRepeat,
+    icon: 'repeat',
     tone: 'lemon',
     name: 'Netflix',
     amount: 'RM54.90',
@@ -381,7 +373,7 @@ const DUE = [
   },
   {
     when: 'Thu 22 Oct',
-    icon: mdiRepeat,
+    icon: 'repeat',
     tone: 'lemon',
     name: 'Spotify',
     amount: 'RM16.90',
@@ -389,7 +381,7 @@ const DUE = [
   },
   {
     when: 'Sun 25 Oct',
-    icon: mdiHomeLightningBolt,
+    icon: 'lightning-bolt',
     tone: 'aqua',
     name: 'Unifi fibre',
     amount: 'RM129.00',
@@ -422,7 +414,7 @@ function NextDaysCard() {
             <span className="hw-when" data-soon={row.when === 'Tomorrow' || undefined}>
               {row.when}
             </span>
-            <HeroBubble size={26} glyph={14} icon={row.icon} tone={row.tone}>
+            <HeroBubble size={26} glyph={14} category={row.icon} tone={row.tone}>
               <span className="hw-initial">{row.initial}</span>
             </HeroBubble>
             <span className="hw-nname">
@@ -438,18 +430,18 @@ function NextDaysCard() {
 }
 
 const PINS = [
-  { left: 57, top: 9, icon: mdiCart, tone: 'mint', amount: 'RM293' },
+  { left: 57, top: 9, icon: 'cart', tone: 'mint', amount: 'RM293' },
   {
     left: 179,
     top: 38,
-    icon: mdiShopping,
+    icon: 'shopping',
     tone: 'peach',
     amount: 'RM241',
   },
   {
     left: 19,
     top: 56,
-    icon: mdiSilverwareForkKnife,
+    icon: 'silverware-fork-knife',
     tone: 'coral',
     amount: 'RM106',
   },
@@ -468,7 +460,7 @@ function PlacesCard() {
         </svg>
         {PINS.map((pin) => (
           <span key={pin.amount} className="hw-pin" style={{ left: pin.left, top: pin.top }}>
-            <HeroBubble size={26} glyph={15} icon={pin.icon} tone={pin.tone} />
+            <HeroBubble size={26} glyph={15} category={pin.icon} tone={pin.tone} />
             <span className="num">{pin.amount}</span>
           </span>
         ))}

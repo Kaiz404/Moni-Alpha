@@ -7,10 +7,12 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { iconNamesTs, mobileGlobalCss, mobileThemeTokensTs, webTokensCss } from '../src/emit.ts';
+import { categoryGlyphs, type DuotoneGlyph } from '../src/category-glyphs.ts';
+import { categoryGlyphsTs, iconNamesTs, mobileGlobalCss, mobileThemeTokensTs, webTokensCss } from '../src/emit.ts';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const MDI = join(REPO, 'apps/mobile/node_modules/@react-native-vector-icons/material-design-icons');
+const PHOSPHOR = join(REPO, 'packages/design/node_modules/@phosphor-icons/core');
 const ICON_SOURCES = [
   'apps/mobile/app',
   'apps/mobile/components',
@@ -43,10 +45,31 @@ function iconNames() {
   return iconNamesTs([...names].sort(), version);
 }
 
+/** The two paths of one duotone icon. Fails on a file that isn't exactly a 0.2 tone under a line. */
+function duotone(icon: string): DuotoneGlyph {
+  const svg = readFileSync(join(PHOSPHOR, `assets/duotone/${icon}-duotone.svg`), 'utf8');
+  const match =
+    /^<svg [^>]*viewBox="0 0 256 256"[^>]*><path d="([^"]+)" opacity="0\.2"\/><path d="([^"]+)"\/><\/svg>$/.exec(
+      svg.trim(),
+    );
+  if (!match) throw new Error(`${icon}-duotone.svg is not a tone path under a line path`);
+  return { tone: match[1]!, line: match[2]! };
+}
+
+function categoryGlyphPaths() {
+  const { version } = JSON.parse(readFileSync(join(PHOSPHOR, 'package.json'), 'utf8'));
+  return categoryGlyphsTs(
+    Object.entries(categoryGlyphs).map(([name, icon]) => [name, duotone(icon)] as const),
+    version,
+    readFileSync(join(PHOSPHOR, 'LICENSE'), 'utf8'),
+  );
+}
+
 const outputs: Record<string, string> = {
   'apps/mobile/global.css': mobileGlobalCss(),
   'apps/mobile/constants/theme-tokens.generated.ts': mobileThemeTokensTs(),
   'packages/design/tokens.css': webTokensCss(),
+  'packages/design/src/category-glyphs.generated.ts': categoryGlyphPaths(),
   'packages/design/src/icons.generated.ts': iconNames(),
 };
 

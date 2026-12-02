@@ -82,7 +82,7 @@ export function WalletForm({
         </h2>
       </div>
       <div className="wallet-preview">
-        <Bubble icon={typeIcon(draft.type)} color={colour.hex} size={52} glyph={24} />
+        <Bubble mdi icon={typeIcon(draft.type)} color={colour.hex} size={52} glyph={24} />
         <span className="row-text">
           <b data-empty={!name || undefined}>{name || 'New wallet'}</b>
           <span className="meta">

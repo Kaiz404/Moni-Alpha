@@ -17,6 +17,11 @@ export function glyphOn(hex: string) {
   return luminance(hex) < 0.2 ? LIGHT_GLYPH : DARK_GLYPH;
 }
 
+/** Whether a glyph's line is the near-black one, which takes a Paper second tone on a colour. */
+export function isDarkGlyph(line: string) {
+  return line === DARK_GLYPH;
+}
+
 /** A #RRGGBB colour at `opacity`, for fills drawn over the Mint field. */
 export function withAlpha(hex: string, opacity: number) {
   const n = parseInt(hex.slice(1, 7), 16);

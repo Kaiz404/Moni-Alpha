@@ -1,6 +1,7 @@
 import type { CurrencyCode } from '@repo/types';
 import { View } from 'react-native';
 
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
@@ -34,10 +35,9 @@ export function PlaceCard({ place, look, currency, sentence, onOpen }: PlaceCard
     >
       <View className="flex-row items-center gap-3">
         <View className="h-[42px] w-[42px] items-center justify-center rounded-full bg-card">
-          <IconSymbol
-            name={look.icon}
-            size={20}
-            color={tokens.foreground}
+          <CategoryIcon
+            icon={look.icon}
+            on={null}
           />
         </View>
         <View className="min-w-0 flex-1">

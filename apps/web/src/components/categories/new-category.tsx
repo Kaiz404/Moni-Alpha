@@ -6,7 +6,7 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from 
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useState } from 'react';
 import type { SelectAction } from '@/components/controls/select';
-import { Bubble, Glyph } from '@/components/ledger/glyph';
+import { Bubble, CategoryGlyph } from '@/components/ledger/glyph';
 import { showToast } from '@/components/shell/shell-store';
 import { categoriesSeen } from '@/lib/category-pick';
 import { applyPlan } from '@/lib/ledger/commit';
@@ -69,7 +69,7 @@ export function NewCategoryDialog({
           <RadioGroup aria-label="Icon" className="new-category-icons" value={icon} onValueChange={(next) => next && setIcon(next as CategoryIconName)}>
             {categoryIconNames.map((each) => (
               <Radio key={each} value={each} aria-label={`Icon ${each.replaceAll('-', ' ')}`} className="new-category-icon press">
-                <Glyph name={each} size={20} />
+                <CategoryGlyph name={each} onColour={false} size={20} />
               </Radio>
             ))}
           </RadioGroup>

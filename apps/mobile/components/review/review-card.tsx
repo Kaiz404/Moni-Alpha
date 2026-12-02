@@ -309,6 +309,7 @@ export const ReviewCard = memo(function ReviewCard({
           look={{
             name: typeLabel,
             icon: resolveTransactionIcon(null, direction),
+            mdi: true,
             color: null,
           }}
           accessibilityLabel={`Type ${typeLabel}. Change type`}

@@ -1,6 +1,5 @@
 import { View } from 'react-native';
 
-import { glyphOn } from '@/lib/theme/glyph-on';
 import { MoniGlyph } from '@/components/brand/mascot';
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -70,7 +69,7 @@ export function SoftBubble({
         <CategoryIcon
           icon={icon}
           size={glyph}
-          color={color ? glyphOn(color) : tokens.foreground}
+          on={color}
         />
       )}
     </View>

@@ -202,7 +202,7 @@ export function DetailPane({
                   .map((wallet) => ({
                     value: wallet.id,
                     label: wallet.name,
-                    lead: <Bubble icon={wallet.icon} color={wallet.color} size={26} glyph={14} />,
+                    lead: <Bubble mdi icon={wallet.icon} color={wallet.color} size={26} glyph={14} />,
                   }))}
                 onChange={(id) => save({ walletId: id }, `Moved to ${walletNames[id] ?? 'that wallet'}`)}
               />

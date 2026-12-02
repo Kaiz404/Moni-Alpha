@@ -333,7 +333,7 @@ function ReviewBody({
                         {category?.name ?? 'No category'}
                       </Fact>
                       {wallet && (
-                        <Fact icon={wallet.icon} color={wallet.color}>
+                        <Fact mdi icon={wallet.icon} color={wallet.color}>
                           {wallet.name}
                         </Fact>
                       )}

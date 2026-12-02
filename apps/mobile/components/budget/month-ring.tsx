@@ -1,5 +1,5 @@
 import { noCategoryIcon, type MinorAmount } from '@repo/types';
-import { glyphOn, withAlpha } from '@/lib/theme/glyph-on';
+import { withAlpha } from '@/lib/theme/glyph-on';
 import {
   createContext,
   useCallback,
@@ -27,9 +27,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 
+import { CategoryIcon } from '@/components/categories/category-icon';
 import { SplitAmount } from '@/components/budget/split-amount';
 import { arcPath, ringPoint } from '@/components/budget/ring-geometry';
-import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
+import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
@@ -256,10 +257,10 @@ function ArcBubble(
       ]}
     >
       {fits ? (
-        <IconSymbol
-          name={arc.icon}
+        <CategoryIcon
+          icon={arc.icon}
+          on={fill}
           size={15}
-          color={glyphOn(fill)}
         />
       ) : null}
     </Animated.View>

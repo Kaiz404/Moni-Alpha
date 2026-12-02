@@ -161,7 +161,7 @@ export function BreakdownSections({
             const wallet = walletLook(merchant.walletId);
             return (
               <li key={merchant.name}>
-                <Bubble icon={wallet.icon} color={wallet.color} size={28} glyph={15} label={wallet.name} />
+                <Bubble mdi icon={wallet.icon} color={wallet.color} size={28} glyph={15} label={wallet.name} />
                 <span className="share-text">
                   <b className="share-name">{merchant.name}</b>
                   <span className="share-meta">{payments(merchant.payments)}</span>

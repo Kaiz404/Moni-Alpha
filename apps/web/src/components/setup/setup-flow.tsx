@@ -487,7 +487,7 @@ function WalletRows({
         return (
           <div key={wallet.key} className="setup-wrow" data-wallet={index}>
             <span className="setup-wbubble">
-              <Bubble icon={kind.icon} color={kind.color} size={36} glyph={18} />
+              <Bubble mdi icon={kind.icon} color={kind.color} size={36} glyph={18} />
             </span>
             <label className="setup-in">
               <span className="sr-only">Wallet {index + 1} name</span>
@@ -585,7 +585,7 @@ function Preview({
       <>
         <div className="setup-pcard">
           <span className="meta setup-alert-from">
-            <Bubble icon="bank" color={WALLET_KINDS.bank.color} size={28} glyph={16} />
+            <Bubble mdi icon="bank" color={WALLET_KINDS.bank.color} size={28} glyph={16} />
             Bank alert at 12:41 pm
           </span>
           <blockquote className="setup-quote">You&apos;ve spent {money(2340)} at GRAB*FOOD.</blockquote>
@@ -640,7 +640,7 @@ function Preview({
           {inMain.length === 0 && <span className="meta">Name a wallet and it shows here.</span>}
           {inMain.map((wallet, index) => (
             <div key={`${wallet.name}-${index}`} className="setup-pwallet">
-              <Bubble icon={wallet.icon} color={wallet.color} size={32} glyph={16} />
+              <Bubble mdi icon={wallet.icon} color={wallet.color} size={32} glyph={16} />
               <span>{wallet.name}</span>
               <b className="num">{money(Number(wallet.initialBalanceMinor))}</b>
             </div>
@@ -660,7 +660,7 @@ function Preview({
         <span className="setup-phone-time">12:41</span>
         <div className="setup-notif">
           <span className="setup-notif-from">
-            <Bubble icon="bank" color={WALLET_KINDS.bank.color} size={20} glyph={12} />
+            <Bubble mdi icon="bank" color={WALLET_KINDS.bank.color} size={20} glyph={12} />
             Your bank, now
           </span>
           <span>You&apos;ve spent {money(2340)} at GRAB*FOOD.</span>

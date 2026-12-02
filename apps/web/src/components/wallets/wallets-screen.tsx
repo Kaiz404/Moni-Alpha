@@ -165,7 +165,7 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
                     return (
                       <li key={wallet.id}>
                         <Link href={`/home/wallets/${wallet.id}`} className="wallet-line press" data-wallet={wallet.id}>
-                          <Bubble icon={wallet.icon ?? typeIcon(wallet.type)} color={wallet.color} size={42} glyph={20} />
+                          <Bubble mdi icon={wallet.icon ?? typeIcon(wallet.type)} color={wallet.color} size={42} glyph={20} />
                           <span className="row-text">
                             <span className="row-title">{wallet.name}</span>
                             <span className="row-meta-text">{walletListMeta(wallet, group.main, linked.has(wallet.id))}</span>
