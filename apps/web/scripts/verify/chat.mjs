@@ -134,6 +134,8 @@ export async function verifyChat(t) {
     await rest('ai_consents', { method: 'POST', body: JSON.stringify([{ user_id: userId, use: 'all', granted: false, notice_version: '2026-11-19' }]) });
     await p.goto(`${base}/home`);
     await p.waitForFunction(() => document.documentElement.dataset.shellReady === 'true');
+    // Chat keeps a message in the box until the ledger loads, so an Enter before then sends nothing.
+    await p.locator('.home[data-loaded]').waitFor({ timeout: 30_000 });
     await p.keyboard.press('/');
     await p.locator('aside[data-pane="chat"]').waitFor();
     check('/ opens Moni chat from Home, which names itself', (await p.locator('[data-testid="chat-context"]').textContent()) === 'Looking at Home');
