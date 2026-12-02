@@ -23,7 +23,6 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | AI is off | What Moni did with an alert while Moni's AI was off for alerts: it keeps the alert and reads it once AI is on. The Capture log's action is "Turn on AI". |
 | Trying again, Couldn't reach Moni, Retry | A capture the backend could not read. Trying again: Moni keeps it and tries by itself. Couldn't reach Moni: it tried for 7 days and stopped. Retry is the control on both, and Capture sources counts them: "2 couldn't reach Moni". Never Ignored, which means not a payment. |
 | Keep it for Review, Kept for Review | The button on Say it and Scan's failed page, and its toast. Moni reads the capture once it is back, and it lands in Review. |
-| safe to spend a day | What's left ÷ days left in the month ("RM443 left for 18 days, RM24 a day"). Not shown on Budget, which says only "RM443 left for 18 days after bills and RM40 to Mei" (owner, 3 Dec 2026). |
 | even pace | The month's budget ÷ days in the month ("Even pace RM58"). "a day" may follow only "even pace". |
 | bills | Recurring bills still due this month. Debts are not bills. |
 | Make it a bill | A transaction's action that opens New bill filled from that payment (#136). |
@@ -61,7 +60,8 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | Merge | Nothing. |
 | Move money, Move RM20, move from | Nothing. Over budget is information on Budget, never an action. |
 | Plan, Insights (as the name of a tab, page or place) | Budget. Lowercase "plan" as an ordinary word is fine. |
-| daily budget, target (for pace) | even pace, or safe to spend a day. |
+| daily budget, target (for pace) | even pace. |
+| safe to spend, an amount a day for what is left | what is left: "RM443 left for 18 days" (owner, 3 Dec 2026). |
 | Ask Moni tab, Moni tab | Moni chat. |
 | Don't ask again | Don't ask about similar. |
 | Queued, Queued for review | Waiting for review. |
@@ -71,7 +71,7 @@ The words the redesigned app uses, and the words it never uses. The design canva
 ## Formatting
 
 - No space after RM, thousands commas: `RM42`, `RM1,116.20`.
-- Forward-looking numbers (left, safe to spend a day, even pace, budgets, "RM20 over") are whole ringgit, rounded down. Money that exists (balances, transactions, spent) keeps 2 decimals.
+- Forward-looking numbers (left, even pace, budgets, "RM20 over") are whole ringgit, rounded down. Money that exists (balances, transactions, spent) keeps 2 decimals.
 - Expenses use U+2212, never a hyphen or en dash: `−RM45.90`. Income `+RM4,200.00` in deep mint. Transfers have no sign, in Meta.
 - Other currencies show an unambiguous symbol (`US$120.00`, owner, 21 Nov 2026) and never sum with ringgit or convert.
 - Dates day first: `Wed 14 Oct`; September is `Sep`. Times lowercase with a space: `12:41 pm`. "Today" and "Yesterday" for the last two days. How long ago, beside an older date: "2 days ago" up to "6 days ago", then "1 week ago", "2 weeks ago", "1 month ago", "1 year ago" (`daysAgo` in `@repo/core`); none for today and yesterday.

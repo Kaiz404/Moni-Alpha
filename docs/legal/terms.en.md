@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Terms of service
@@ -37,7 +37,7 @@ Moni is not a bank or a payment service:
 
 ## No financial advice {#no-advice}
 
-Moni does not give financial, investment, tax or legal advice. Budgets, forecasts, "safe to spend" amounts and answers in Moni chat are estimates from your own records. They can be wrong or out of date. You make your own money decisions. For advice about your situation, ask a licensed professional.
+Moni does not give financial, investment, tax or legal advice. Budgets, forecasts and answers in Moni chat are estimates from your own records. They can be wrong or out of date. You make your own money decisions. For advice about your situation, ask a licensed professional.
 
 ## Moni's AI can be wrong {#ai}
 

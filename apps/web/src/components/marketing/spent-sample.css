@@ -1,0 +1,122 @@
+/* Home's rings hero as a picture. The ground it sits on sets `--ss-quiet` for the label, names and tracks. */
+
+.spent-sample {
+  --ss-quiet: var(--color-muted);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.ss-rings {
+  flex: none;
+  width: 148px;
+  height: 148px;
+}
+
+.ss-track {
+  stroke: color-mix(in srgb, currentColor 11%, transparent);
+}
+
+.ss-arc {
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
+}
+
+.ss-side {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ss-label {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ss-quiet);
+}
+
+.ss-amount {
+  margin-top: 4px;
+  display: flex;
+  align-items: flex-start;
+  font-size: 38px;
+  line-height: 35px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.ss-amount small {
+  margin: 4px 2px 0 0;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.ss-legend {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ss-row {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ss-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ss-quiet);
+}
+
+.ss-value {
+  flex: none;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.spent-sample[data-small] {
+  gap: 10px;
+}
+
+.spent-sample[data-small] .ss-rings {
+  width: 88px;
+  height: 88px;
+}
+
+.spent-sample[data-small] .ss-amount {
+  font-size: 30px;
+  line-height: 28px;
+}
+
+.spent-sample[data-small] .ss-amount small {
+  font-size: 12px;
+}
+
+.spent-sample[data-small] .ss-legend {
+  margin-top: 8px;
+}
+
+.spent-sample[data-small] .ss-row {
+  min-height: 24px;
+  gap: 5px;
+}
+
+.spent-sample[data-small] .ss-name {
+  font-size: 11px;
+  line-height: 12px;
+}
+
+.spent-sample[data-small] .ss-value {
+  font-size: 12px;
+  line-height: 16px;
+}

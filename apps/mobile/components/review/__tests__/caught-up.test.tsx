@@ -6,35 +6,22 @@ jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   useUniwind: () => ({ theme: 'light' }),
 }));
-jest.mock('@/components/budget/use-budget', () => ({
-  useBudgetData: () => ({ currency: 'MYR', now: new Date(2026, 9, 13) }),
-  useBudgetMonth: () => ({
-    currency: 'MYR',
-    left: { leftMinor: 42000, daysLeft: 18, perDayMinor: 2300 },
-  }),
-}));
-
 describe('CaughtUp', () => {
-  it('shows safe to spend a day before and after around an arrow icon, read as "to"', () => {
+  it('says the counts and no amount a day', () => {
     render(
       <CaughtUp
-        sentence="1 approved."
-        addedMinor={1200}
+        sentence="1 approved, 0 not mine. RM12.00 now counts in October."
         onCaptureLog={() => {}}
       />,
     );
-    expect(screen.getByText('RM24')).toBeTruthy();
-    expect(screen.getByText('RM23')).toBeTruthy();
-    expect(screen.queryByText(/→/)).toBeNull();
-    expect(screen.getByLabelText('RM24 to RM23')).toBeTruthy();
-    expect(screen.getByText('RM420 left for 18 days after these.')).toBeTruthy();
+    expect(screen.getByText('1 approved, 0 not mine. RM12.00 now counts in October.')).toBeTruthy();
+    expect(screen.queryByText(/safe to spend|a day/i)).toBeNull();
   });
 
   it('leads with the celebrating cat', () => {
     render(
       <CaughtUp
         sentence="1 approved."
-        addedMinor={0}
         onCaptureLog={() => {}}
       />,
     );

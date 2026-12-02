@@ -21,7 +21,6 @@ const snapshot: AnswerSnapshot = {
     budget: 180000,
     left: 44300,
     daysLeft: 18,
-    perDay: 2461,
     owed: [{ name: 'Mei', amountMinor: 4000 as MinorAmount }],
   },
   bills: [
@@ -102,7 +101,6 @@ describe('pickAnswerCard', () => {
       walletName: null,
       ahead: [{ name: 'Unifi', amount: 12900, dueDate: '2026-10-20' }],
       owed: [{ name: 'Mei', amountMinor: 4000 }],
-      perDay: 2461,
     });
     expect(pickAnswerCard('Any bills due soon?', snapshot)).toMatchObject({
       kind: 'bill_due',
@@ -129,7 +127,6 @@ describe('pickAnswerCard', () => {
       budget: 180000,
       left: 44300,
       daysLeft: 18,
-      perDay: 2461,
     });
     expect(pickAnswerCard('What can you do?', snapshot)).toBeNull();
   });

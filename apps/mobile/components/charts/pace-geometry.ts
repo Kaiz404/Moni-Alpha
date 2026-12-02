@@ -53,8 +53,6 @@ export type PaceGeometry = {
   bars: ChartBar[];
   /** Bars thin out once there are too many for the full width. */
   barWidth: number;
-  /** Daily: dashed segment for safe to spend a day, on top of today's bar. */
-  safe: { x: number; top: number; height: number } | null;
   ticks: { x: number; text: string; today: boolean }[];
   accessibilityLabel: string;
 };
@@ -107,7 +105,6 @@ export function paceGeometry({
   series,
   budget,
   currency,
-  safePerDay = null,
   width,
   endsToday = true,
   what,
@@ -116,7 +113,6 @@ export function paceGeometry({
   series: DaySeries;
   budget: number | null;
   currency: string;
-  safePerDay?: number | null;
   width: number;
   /** False for a past month: the last value is its last day, not today. */
   endsToday?: boolean;
@@ -135,7 +131,7 @@ export function paceGeometry({
     const right = width;
     const slot = Math.min(MAX_SLOT, (right - BAR_LEFT - BAR_TAIL) / Math.max(today, 1));
     const evenPace = budget === null ? null : evenPaceOf(budget, month);
-    const highest = Math.max(...series.values, evenPace ?? 0, safePerDay ?? 0, 1);
+    const highest = Math.max(...series.values, evenPace ?? 0, 1);
     const max = niceCeil(highest);
     const yOf = (minor: number) => BAR_BASE - (minor / max) * (BAR_BASE - TOP);
     const evenY = evenPace === null ? null : yOf(evenPace);
@@ -148,14 +144,6 @@ export function paceGeometry({
         overTop: evenY !== null && top < evenY ? top : null,
       };
     });
-    const last = bars[today - 1];
-    const safe =
-      last && safePerDay !== null && safePerDay > 0
-        ? (() => {
-            const height = Math.max(BAR_BASE - yOf(safePerDay), 6);
-            return { x: last.x, top: last.top - 2 - height, height };
-          })()
-        : null;
     return {
       mode,
       width,
@@ -180,7 +168,6 @@ export function paceGeometry({
       budgetY: evenY,
       bars,
       barWidth: fitBar(slot),
-      safe,
       ticks: today
         ? [
             { x: centre(0), text: `1 ${short}`, today: today === 1 },
@@ -247,7 +234,6 @@ export function paceGeometry({
     budgetY,
     bars: [],
     barWidth: BAR_WIDTH,
-    safe: null,
     ticks,
     accessibilityLabel:
       `${what ?? `Spent so far in ${name}`}, ${money(spent)}` +

@@ -46,7 +46,6 @@ export function buildAnswerSnapshot({
       budget: month.budgetMinor === null ? null : Number(month.budgetMinor),
       left: month.left ? Number(month.left.leftMinor) : null,
       daysLeft: month.daysLeft,
-      perDay: month.left && month.left.perDayMinor > 0 ? Number(month.left.perDayMinor) : null,
       owed: month.left?.debtsDue ?? [],
     },
     waiting: [...waiting],

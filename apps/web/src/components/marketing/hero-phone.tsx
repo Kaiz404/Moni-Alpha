@@ -1,7 +1,7 @@
-import { mdiBattery, mdiChevronRight, mdiSignal, mdiWifi } from '@mdi/js';
-import { Cat } from '@/components/brand';
+import { mdiBattery, mdiChevronDown, mdiChevronRight, mdiSignal, mdiWifi } from '@mdi/js';
 import { HeroBubble } from './hero-parts';
 import { MdiIcon } from './parts';
+import { SpentSample } from './spent-sample';
 
 const ROWS = [
   { icon: 'silverware-fork-knife', tone: 'coral', name: 'Mamak Ali', meta: 'Today, Cash', amount: '−RM13.20' },
@@ -9,7 +9,7 @@ const ROWS = [
   { icon: 'silverware-fork-knife', tone: 'coral', name: 'GRAB*FOOD', meta: 'Yesterday', amount: '−RM45.90' },
 ];
 
-/** The phone's Home: safe to spend today, the review pill and Recent. RM24's digits settle as the hero opens. */
+/** The phone's Home: the month by category on the Mint field, the review pill and Recent. The rings sweep as the hero opens. */
 export function HeroPhone() {
   return (
     <div className="hero-ph">
@@ -22,32 +22,19 @@ export function HeroPhone() {
         </span>
       </div>
       <div className="hp-screen">
-        <div className="hp-head">
-          <span className="hp-me">K</span>
-          <span className="hp-hello">
-            <span className="hp-date">Wednesday, 14 Oct</span>
-            <span className="hp-name">Afternoon, Kai</span>
-          </span>
-          <span className="hp-ask">
-            <Cat size={24} ground="dark" id="lp-hero-ph" />
-          </span>
-        </div>
-        <div className="hp-safe">
-          <span className="hx-cap">SAFE TO SPEND TODAY</span>
-          <span className="hp-amount num">
-            <span className="hp-digits">
-              {[...'RM24'].map((ch, i) => (
-                <span key={i} className="hp-dgm">
-                  <span className="hp-dg">{ch}</span>
-                </span>
-              ))}
+        <div className="hp-field">
+          <div className="hp-head">
+            <span className="hp-me">K</span>
+            <span className="hp-hello">
+              <span className="hp-date">Wed 14 Oct</span>
+              <span className="hp-name">Afternoon, Kai</span>
             </span>
-            <span className="hp-sub hp-per">a day</span>
-          </span>
-          <span className="hp-bar">
-            <span className="hp-fill" />
-          </span>
-          <span className="num hp-sub hp-left">RM443 left for 18 days</span>
+            <span className="hw-period">
+              This month
+              <MdiIcon path={mdiChevronDown} size={14} />
+            </span>
+          </div>
+          <SpentSample small label="Spent" />
         </div>
         <div className="hp-review">
           <span className="hp-review-text">

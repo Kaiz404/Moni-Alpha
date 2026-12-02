@@ -4,18 +4,17 @@ import { Moment, ReplayButton } from './moment';
 import { StorePill, WebButton } from './parts';
 import './hero.css';
 
-/** W2-LandingL1's hero: the promise, the two ways in, then the web Home rising with the phone settling RM24. */
+/** W2-LandingL1's hero: the promise, the two ways in, then the web Home rising with the phone drawing the month by category. */
 export function LandingHero() {
   return (
     <section id="hero" aria-labelledby="hero-h" className="lp-hero">
       <div className="hero-text">
         <h1 id="hero-h" className="hero-h1">
-          Know what’s safe <br className="hero-br" />
-          to spend, every day.
+          See where you spend.
         </h1>
         <p className="hero-lede">
-          Type it, snap it, say it, or let Moni read your bank alerts. Moni <span className="hero-wide">files each payment and </span>
-          tells you what you can spend today.
+          Type it, snap it, say it, or let Moni read your bank alerts. Moni files each payment by
+          category.
         </p>
         <div className="lp-actions hero-actions">
           <StorePill />

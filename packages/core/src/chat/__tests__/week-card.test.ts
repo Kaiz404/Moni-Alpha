@@ -56,7 +56,7 @@ describe('pickViewAnswerCard', () => {
       { id: 'food', name: 'Food & Dining', icon: null, color: null, spent: 34980, budget: 45000 },
       { id: 'transport', name: 'Transport', icon: null, color: null, spent: 13550, budget: 12000 },
     ],
-    month: { spent: 111620, budget: 180000, left: 44300, daysLeft: 18, perDay: 2461, owed: [] },
+    month: { spent: 111620, budget: 180000, left: 44300, daysLeft: 18, owed: [] },
     bills: [],
     waiting: [],
   };
@@ -89,7 +89,6 @@ describe('pickViewAnswerCard', () => {
       budget: 180000,
       left: 44300,
       daysLeft: 18,
-      perDay: 2461,
     });
     expect(pickViewAnswerCard('what can you do', snapshot, 'food')).toBeNull();
   });

@@ -36,6 +36,8 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Owner: "Any of the debts coming up we can just remove that, we don't need it anymore." "For the average day, I don't think we need that number, no need to calculate the amount compared with averages."
 - Example: Budget's safe to spend a day, phone and web, and the web Budgets table's 3-month average column went; what is left and what it is after stayed (3 Dec 2026).
 - Owner: "remove safe to spend and the 3-month average column too"
+- Example: safe to spend a day then went everywhere: New transaction at 0 ("RM443 left for 18 days, RM24 a day" became "RM443 left for 18 days"), Review's All caught up, Moni chat, the samples on sign in and the landing page, and the terms. The headline became "See where you spend" (3 Dec 2026). `copy-rules.mjs` fails on the words.
+- Owner: "yes remove those too"
 - Owner: "Remove this clutter text." "the charts dont need to have the 'Tap or Drag' text because that is already sort of implied"
 
 **2. A sheet is a title and one short line.**

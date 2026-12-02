@@ -406,9 +406,7 @@ function LedgerAnswer({ message, card }: { message: CardMessage; card: LedgerCar
           ? `Budget shows ${name} as over until ${monthEndLabel(deviceCalendar.dayKey(at))}. If ${whole(answer.budget)} is too tight, change it there.`
           : null;
       case 'budget_progress':
-        return answer.perDay !== null
-          ? `That's ${whole(answer.perDay)} a day for ${answer.daysLeft} ${answer.daysLeft === 1 ? 'day' : 'days'}.`
-          : null;
+        return null;
       case 'bill_due': {
         if (!answer.ahead?.length) return null;
         const owed = answer.owed ?? [];
@@ -416,8 +414,7 @@ function LedgerAnswer({ message, card }: { message: CardMessage; card: LedgerCar
           answer.ahead.reduce((sum, bill) => sum + bill.amount, 0) +
           owed.reduce((sum, debt) => sum + Number(debt.amountMinor), 0);
         const people = debtPhrase(owed, money);
-        const allows = answer.perDay ? ` Your ${whole(answer.perDay)} a day already allows for it.` : '';
-        return `${people ? `Bills and ${people}` : 'Bills'} come to ${formatMoney(total, money)} before ${monthEndLabel(deviceCalendar.dayKey(at))}.${allows}`;
+        return `${people ? `Bills and ${people}` : 'Bills'} come to ${formatMoney(total, money)} before ${monthEndLabel(deviceCalendar.dayKey(at))}.`;
       }
     }
   }

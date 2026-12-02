@@ -49,8 +49,6 @@ export type PaceChartProps = {
   /** Minor units for the month. */
   budget: number | null;
   currency: string;
-  /** Daily: today's dashed segment, in minor units. */
-  safePerDay?: number | null;
   /** False for a past month, whose series runs to its last day. */
   endsToday?: boolean;
   /** Leads the screen-reader sentence: "Transport spending so far in October". */
@@ -70,15 +68,14 @@ export function PaceChart({
   series,
   budget,
   currency,
-  safePerDay = null,
   endsToday = true,
   what,
   color,
 }: PaceChartProps) {
   const geometryOf = useCallback(
     (width: number) =>
-      paceGeometry({ mode, series, budget, currency, safePerDay, width, endsToday, what }),
-    [mode, series, budget, currency, safePerDay, endsToday, what],
+      paceGeometry({ mode, series, budget, currency, width, endsToday, what }),
+    [mode, series, budget, currency, endsToday, what],
   );
   return (
     <Plot
@@ -473,19 +470,6 @@ function DailyBars({
           coral={tokens.coral}
         />
       ))}
-      {g.safe ? (
-        <Rect
-          x={g.safe.x - g.barWidth / 2}
-          y={g.safe.top}
-          width={g.barWidth}
-          height={g.safe.height}
-          rx={6}
-          fill={tokens.card}
-          stroke={tokens.foreground}
-          strokeWidth={1.2}
-          strokeDasharray="2 2"
-        />
-      ) : null}
       {g.budgetY !== null ? (
         <Line
           x1={50}

@@ -1052,7 +1052,6 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
         <ScrollView contentContainerClassName="gap-section px-5 pb-8 pt-2">
           <CaughtUp
             sentence={sentence}
-            addedMinor={added}
             onCaptureLog={() => router.push('/capture-log')}
           />
           <AddedForYou />

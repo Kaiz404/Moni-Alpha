@@ -48,7 +48,12 @@ export const RULES = [
   {
     term: 'daily budget',
     pattern: /\bdaily budgets?\b/i,
-    reason: 'use even pace or safe to spend a day',
+    reason: 'use even pace',
+  },
+  {
+    term: 'safe to spend',
+    pattern: /\bsafe[ -]to[ -]spend\b/i,
+    reason: 'say what is left (owner, 3 Dec 2026)',
   },
   {
     term: 'target',

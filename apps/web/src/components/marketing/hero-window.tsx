@@ -1,5 +1,6 @@
 import {
   mdiBank,
+  mdiCalendarToday,
   mdiCash,
   mdiCellphone,
   mdiChartBox,
@@ -21,6 +22,7 @@ import { AskMoniMark, Cat, Wordmark } from '@/components/brand';
 import { Fact } from './fact';
 import { HeroBubble } from './hero-parts';
 import { MdiIcon } from './parts';
+import { SpentSample } from './spent-sample';
 
 /** The web app's Home in a browser window: W2-Home's first screen at 1440 x 900, drawn at 0.8. */
 export function HeroWindow() {
@@ -130,68 +132,27 @@ function Sidebar() {
   );
 }
 
-const PACE_LINE =
-  '62.0,222.5 79.9,213.3 97.7,198.3 115.6,183.4 133.5,175.1 151.3,158.8 169.2,148.3 187.1,139.9 204.9,135.0 222.8,116.3 240.7,107.2 258.5,102.5 276.4,95.3 294.3,93.8';
-
-const PACE_TICKS = [
-  { left: 32, label: '1 Oct' },
-  { left: 157.1, label: '8' },
-  { left: 264.3, label: 'Today', today: true },
-  { left: 407.2, label: '22' },
-  { left: 532.3, label: '29' },
-];
-
 function SpentCard() {
   return (
     <div className="hx-card hw-spent">
       <div className="hw-spent-top">
-        <span className="hx-cap">SPENT IN OCTOBER</span>
-        <span className="hw-spent-tools">
-          <span className="hx-kbd">P</span>
-          <span className="hx-kbd">D</span>
-          <span className="hw-seg">
-            <span className="hw-seg-on">Pace</span>
-            <span>Daily</span>
-          </span>
+        <span className="hw-period">
+          <MdiIcon path={mdiCalendarToday} size={18} />
+          Today&apos;s summary
+        </span>
+        <span className="hw-period">
+          This month
+          <MdiIcon path={mdiChevronDown} size={16} />
         </span>
       </div>
-      <div className="hw-chart">
-        <div className="hw-plot">
-          <svg width="604" height="232" viewBox="0 0 604 232" className="hw-plot-svg">
-            <line x1="62" y1="14" x2="598" y2="14" className="hw-grid" />
-            <line x1="62" y1="119" x2="598" y2="119" className="hw-grid hw-grid-mid" />
-            <line x1="62" y1="224" x2="598" y2="224" className="hw-grid" />
-            <path d={`M62.0,224.0 L${PACE_LINE.replaceAll(' ', ' L')} L294.3,224.0 Z`} className="hw-area" />
-            <line x1="62" y1="224" x2="598" y2="14" className="hw-even" />
-            <polyline points={PACE_LINE} className="hw-line" />
-            <circle cx="598" cy="14" r="5" className="hw-goal" />
-          </svg>
-          <span className="hw-y num hw-y-budget" style={{ top: 6 }}>
-            RM1,800
-          </span>
-          <span className="hw-y num" style={{ top: 111 }}>
-            RM900
-          </span>
-          <span className="hw-y num" style={{ top: 216 }}>
-            RM0
-          </span>
-          <span className="hw-budget">Budget</span>
-          <span className="hw-cursor" />
-          <span className="hw-cursor-dot" />
-          <span className="hw-tip">
-            <span className="hw-tip-day">Sun 11 Oct</span>
-            <span className="num hw-tip-value">RM1,001.00</span>
-          </span>
-        </div>
-        <div className="hw-ticks">
-          {PACE_TICKS.map((tick) => (
-            <span key={tick.label} className="num" data-today={tick.today || undefined} style={{ left: tick.left }}>
-              {tick.label}
-            </span>
-          ))}
-        </div>
+      <SpentSample label="Spent" />
+      <div className="hw-net">
+        <span>Net worth</span>
+        <span className="hw-net-amt num">
+          RM2,431.80
+          <MdiIcon path={mdiChevronRight} size={18} />
+        </span>
       </div>
-      <span className="num hw-spent-foot">RM443 left for 18 days, RM24 a day</span>
     </div>
   );
 }

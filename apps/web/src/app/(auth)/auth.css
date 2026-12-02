@@ -302,22 +302,6 @@
   box-shadow: var(--shadow-float);
 }
 
-.promo-track {
-  height: 8px;
-  border-radius: 9999px;
-  background: var(--color-track);
-  overflow: hidden;
-  margin: 14px 0 8px;
-}
-
-.promo-track span {
-  display: block;
-  height: 100%;
-  width: 62%;
-  border-radius: inherit;
-  background: var(--color-primary);
-}
-
 .promo-capture {
   display: flex;
   align-items: center;

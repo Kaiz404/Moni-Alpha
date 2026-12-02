@@ -31,7 +31,6 @@ describe('PaceChart', () => {
         series={{ month: october, values: spend }}
         budget={budget}
         currency="MYR"
-        safePerDay={2461}
       />
     );
     const gone = ['Spent', 'Even pace', 'Tap or drag', 'Tap a bar', 'Over even pace', 'Safe to spend a day'];
@@ -63,7 +62,6 @@ describe('PaceChart', () => {
         series={{ month: october, values: spend }}
         budget={budget}
         currency="MYR"
-        safePerDay={2461}
       />,
     );
     expect(screen.getByTestId('home.chart.even-pace')).toHaveTextContent(

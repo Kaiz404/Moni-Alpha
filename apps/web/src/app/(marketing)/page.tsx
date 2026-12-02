@@ -14,9 +14,9 @@ import { SITE_FACTS, TAGLINE, factText } from '@/lib/site-facts';
 import '@/components/marketing/landing.css';
 
 export const metadata: Metadata = {
-  title: 'Moni | Know what’s safe to spend, every day',
+  title: 'Moni | See where you spend',
   description:
-    'Type it, snap it, say it, or let Moni read your bank alerts. Moni files each payment and tells you what you can spend today. Android and the web.',
+    'Type it, snap it, say it, or let Moni read your bank alerts. Moni files each payment by category. Android and the web.',
 };
 
 /** W2-LandingFinal: the public landing page, static, the same for everyone; a signed-in visitor gets Open Moni. */

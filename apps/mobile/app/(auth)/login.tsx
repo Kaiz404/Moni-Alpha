@@ -158,7 +158,7 @@ export default function LoginScreen() {
             variant="body"
             className="text-ink-2"
           >
-            {"Know what's safe to spend."}
+            See where you spend.
           </Text>
         </View>
 

@@ -388,13 +388,6 @@ html:not([data-layout='phone']) .icon-round-key {
   stroke-dasharray: 4 4;
 }
 
-.safe {
-  stroke: var(--color-foreground);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-dasharray: 2 4;
-}
-
 .grow {
   transform-box: fill-box;
   transform-origin: bottom;

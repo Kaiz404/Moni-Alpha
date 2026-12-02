@@ -20,8 +20,8 @@ import { monthSpend } from '../read-model/report';
 import type { DebtWithBalance } from '../read-model/selections';
 import type { FinanceBudget, FinanceCategory, FinanceTransaction } from '../read-model/types';
 import { selectUpcomingBills } from './bills';
-import { daysAtOrUnderPace, evenPace, safePerDay } from './pace';
-import { debtPhrase, leftLine, leftSentence } from './words';
+import { daysAtOrUnderPace, evenPace } from './pace';
+import { leftLine, leftSentence } from './words';
 
 export type CategorySpend = {
   categoryId: string;
@@ -38,8 +38,6 @@ export type DebtDue = { name: string; amountMinor: MinorAmount };
 export type LeftThisMonth = {
   leftMinor: MinorAmount;
   daysLeft: number;
-  /** Whole money per day for the days left; 0 once nothing is left. */
-  perDayMinor: MinorAmount;
   billsMinor: MinorAmount;
   debtsDue: DebtDue[];
 };
@@ -48,12 +46,8 @@ export type LeftThisMonth = {
 export type MoneyMonthWords = {
   /** Budget tab: "RM443 left for 18 days after bills and RM40 to Mei". */
   budgetLine: string | null;
-  /** Home's spent card: names debts due only when no bills strip carries them. */
-  homeLine: string | null;
-  /** New transaction's empty amount: "RM443 left for 18 days, RM24 a day". */
+  /** New transaction's empty amount: "RM443 left for 18 days". */
   leftLine: string | null;
-  /** "RM40 to Mei", or "RM60 to 2 people". */
-  debts: string | null;
 };
 
 export type MoneyMonth = {
@@ -238,7 +232,6 @@ export function buildMoneyMonth(
         })
       : null;
 
-  const debts = debtPhrase(left?.debtsDue ?? [], currency);
   const shape = { budgetMinor, spentMinor, currency, left };
   return {
     month,
@@ -265,9 +258,7 @@ export function buildMoneyMonth(
     left,
     words: {
       budgetLine: leftSentence(shape),
-      homeLine: left ? leftLine(left, currency, billsDue.length ? null : debts) : null,
       leftLine: left ? leftLine(left, currency) : null,
-      debts,
     },
   };
 }
@@ -310,7 +301,6 @@ function leftThisMonth({
   return {
     leftMinor: leftMinor as MinorAmount,
     daysLeft,
-    perDayMinor: safePerDay(leftMinor, daysLeft),
     billsMinor: billsMinor as MinorAmount,
     debtsDue,
   };

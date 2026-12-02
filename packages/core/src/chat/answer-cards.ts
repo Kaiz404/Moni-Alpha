@@ -15,7 +15,6 @@ export type AnswerCard =
       budget: number;
       left: number;
       daysLeft: number;
-      perDay: number | null;
     }
   | {
       kind: 'bill_due';
@@ -27,9 +26,8 @@ export type AnswerCard =
       walletName?: string | null;
       /** Every bill still due this month from this one on, soonest first. */
       ahead?: BillLine[];
-      /** Money owed to people this month, which safe to spend a day also holds back. */
+      /** Money owed to people this month. */
       owed?: DebtDue[];
-      perDay?: number | null;
     }
   /** The captures waiting when the user asked; each row settles in place. */
   | { kind: 'captures'; proposalIds: string[] };
@@ -50,7 +48,6 @@ export type AnswerSnapshot = {
     budget: number | null;
     left: number | null;
     daysLeft: number;
-    perDay: number | null;
     owed: readonly DebtDue[];
   };
   /** Bills still due this month, soonest first. */
@@ -114,7 +111,6 @@ export function pickAnswerCard(question: string, snapshot: AnswerSnapshot): Answ
       .filter((other) => other.dueDate >= bill.dueDate)
       .map(({ name, amount, dueDate }) => ({ name, amount, dueDate })),
     owed: [...snapshot.month.owed],
-    perDay: snapshot.month.perDay,
   });
 
   const bill = best(asked, snapshot.bills);
@@ -140,7 +136,6 @@ export function pickAnswerCard(question: string, snapshot: AnswerSnapshot): Answ
       budget: month.budget,
       left: month.left,
       daysLeft: month.daysLeft,
-      perDay: month.perDay,
     };
 
   return null;

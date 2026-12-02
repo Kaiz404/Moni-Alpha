@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Mascot } from '@/components/brand/mascot';
-import { useBudgetData, useBudgetMonth } from '@/components/budget/use-budget';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
@@ -10,8 +9,6 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { celebrate } from '@/lib/haptics';
 import { playCue } from '@/lib/sounds';
 import { tid } from '@/lib/test-ids';
-import { reviewSafeToSpend } from '@repo/core';
-import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 function CaptureLogLink({ onPress }: { onPress: () => void }) {
   const tokens = useThemeTokens();
@@ -44,18 +41,11 @@ function CaptureLogLink({ onPress }: { onPress: () => void }) {
 
 export function CaughtUp({
   sentence,
-  addedMinor,
   onCaptureLog,
 }: {
   sentence: string;
-  /** Main-currency spending this session approved, for the safe to spend a day change. */
-  addedMinor: number;
   onCaptureLog: () => void;
 }) {
-  const tokens = useThemeTokens();
-  const data = useBudgetData();
-  const month = useBudgetMonth(data, deviceCalendar.monthKey(data.now));
-  const safe = reviewSafeToSpend(month, addedMinor);
   useEffect(() => {
     celebrate();
     playCue('chime');
@@ -86,46 +76,6 @@ export function CaughtUp({
           {sentence}
         </Text>
       </View>
-      {safe ? (
-        <View
-          testID={tid('review', 'safe-to-spend')}
-          className="gap-0.5"
-        >
-          <Text
-            variant="caps"
-            className="text-on-pastel"
-          >
-            Safe to spend a day
-          </Text>
-          <View
-            accessible
-            accessibilityLabel={safe.before ? `${safe.before} to ${safe.after}` : safe.after}
-            className="flex-row items-center gap-1.5"
-          >
-            {safe.before ? (
-              <>
-                <Text className="text-[34px] leading-[40px] font-display-bold text-on-pastel">
-                  {safe.before}
-                </Text>
-                <IconSymbol
-                  name="arrow-right"
-                  size={26}
-                  color={tokens.onPastel}
-                />
-              </>
-            ) : null}
-            <Text className="text-[34px] leading-[40px] font-display-bold text-on-pastel">
-              {safe.after}
-            </Text>
-          </View>
-          <Text
-            variant="meta"
-            className="text-on-pastel"
-          >
-            {safe.sentence}
-          </Text>
-        </View>
-      ) : null}
       <CaptureLogLink onPress={onCaptureLog} />
     </View>
   );

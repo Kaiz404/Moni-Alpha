@@ -8,7 +8,7 @@ const LEGAL = [
   { path: '/terms', title: 'Terms of service', lang: 'en', updated: 'Last updated' },
   { path: '/terms/ms', title: 'Terma Perkhidmatan', lang: 'ms', updated: 'Kemas kini terakhir' },
 ];
-const HERO = 'Know what’s safe to spend, every day.';
+const HERO = 'See where you spend.';
 
 export async function verifySite(t) {
   const { browser, base, storage, check, shot, pair, settle, widths, background } = t;
@@ -52,6 +52,8 @@ export async function verifySite(t) {
         [...document.querySelectorAll('[data-confirm]')].filter((m) => m.getClientRects().length > 0).map((m) => m.dataset.confirm),
       );
       check(`the landing page ${where} shows no [CONFIRM] placeholder while Moni is unreleased`, shownFacts.length === 0, { shownFacts, facts });
+      const safe = await p.evaluate(() => `${document.title} ${document.body.textContent}`.match(/safe to spend|RM\d+ a day/i)?.[0] ?? null);
+      check(`the landing page ${where} names no safe to spend`, safe === null, safe);
       const iphone = await p.evaluate(() => /iPhone|App Store/.test(document.body.innerText));
       check(`the landing page ${where} says nothing about the iPhone or the App Store`, !iphone);
       const landing = await fullPage(p, `site-landing-${size.width}-${theme}`);

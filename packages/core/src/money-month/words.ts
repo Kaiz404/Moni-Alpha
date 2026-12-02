@@ -3,19 +3,15 @@
  * the edges its own way, and these are the only copies:
  *
  * - Budget (`budgetLine`, `leftSentence`) names bills and debts: "RM443 left for 18 days after
- *   bills and RM40 to Mei". It never says safe to spend a day (owner, 3 Dec 2026). Over budget it
- *   keeps what was set aside: "RM20 over after bills and RM40 to Mei".
- * - Home (`homeLine`) names only debts, and only when no bills strip carries them: "RM443 left
- *   for 18 days after RM40 to Mei, RM24 a day". At RM0 a day it drops the per-day part, and over
- *   budget it says only "RM20 over". New transaction (`leftLine`) reads the same, naming nothing.
- * - Review (`reviewSafeToSpend`) says "RM420 left for 18 days after these." under the per-day
- *   change its approvals made.
+ *   bills and RM40 to Mei". Over budget it keeps what was set aside: "RM20 over after bills and RM40 to Mei".
+ * - New transaction (`leftLine`) names nothing: "RM443 left for 18 days", or "RM20 over".
+ *
+ * No line says safe to spend a day (owner, 3 Dec 2026).
  */
 import type { MinorAmount } from '@repo/types';
 
 import { formatMoney } from '../glossary';
 import type { DebtDue, LeftThisMonth, MoneyMonth } from './month';
-import { safePerDayAfter } from './pace';
 
 /** "RM40 to Mei", or "RM60 to 2 people". */
 export function debtPhrase(debtsDue: readonly DebtDue[], currency: string): string | null {
@@ -27,14 +23,11 @@ export function debtPhrase(debtsDue: readonly DebtDue[], currency: string): stri
     : `${amount} to ${debtsDue.length} people`;
 }
 
-/** "RM443 left for 18 days, RM24 a day", or "RM20 over". `after` names what else came off it. */
-export function leftLine(left: LeftThisMonth, currency: string, after?: string | null): string {
+/** "RM443 left for 18 days", or "RM20 over". */
+export function leftLine(left: LeftThisMonth, currency: string): string {
   const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
   if (left.leftMinor < 0) return `${whole(-left.leftMinor)} over`;
-  const days = `${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}${after ? ` after ${after}` : ''}`;
-  return left.perDayMinor > 0
-    ? `${whole(left.leftMinor)} left for ${days}, ${whole(left.perDayMinor)} a day`
-    : `${whole(left.leftMinor)} left for ${days}`;
+  return `${whole(left.leftMinor)} left for ${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
 }
 
 /** "after bills and RM40 to Mei", or null when nothing is set aside. */
@@ -64,27 +57,6 @@ export function leftSentence(
     return [`${whole(-left.leftMinor)} over`, after].filter(Boolean).join(' ');
   const days = left.daysLeft === 1 ? '1 day' : `${left.daysLeft} days`;
   return [`${whole(left.leftMinor)} left for ${days}`, after].filter(Boolean).join(' ');
-}
-
-/**
- * Review's safe to spend a day before and after this session's approvals (`addedMinor` of
- * spending): RM24, an arrow, RM23 over "RM420 left for 18 days after these.". `before` is null
- * when the approvals did not move it; the whole is null without a budget or anything left.
- */
-export function reviewSafeToSpend(
-  month: Pick<MoneyMonth, 'currency' | 'left'>,
-  addedMinor: number,
-): { before: string | null; after: string; sentence: string } | null {
-  const { left, currency } = month;
-  if (!left || left.leftMinor <= 0) return null;
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
-  const before = safePerDayAfter(left, -addedMinor);
-  const days = `${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
-  return {
-    before: before === left.perDayMinor ? null : whole(before),
-    after: whole(left.perDayMinor),
-    sentence: `${whole(left.leftMinor)} left for ${days}${addedMinor > 0 ? ' after these' : ''}.`,
-  };
 }
 
 export type BudgetNote = {

@@ -17,8 +17,7 @@ import {
   spendSlices,
   type MoneyLedger,
 } from '../month';
-import { evenPace, safePerDayAfter } from '../pace';
-import { reviewSafeToSpend } from '../words';
+import { evenPace } from '../pace';
 
 const MYR = 'MYR' as CurrencyCode;
 const KL = createCalendar('Asia/Kuala_Lumpur');
@@ -161,7 +160,6 @@ describe('buildMoneyMonth', () => {
     expect(month.left).toEqual({
       leftMinor: sen(443),
       daysLeft: 18,
-      perDayMinor: sen(24),
       billsMinor: sen(200.8),
       debtsDue: [{ name: 'Mei', amountMinor: sen(40) }],
     });
@@ -170,40 +168,32 @@ describe('buildMoneyMonth', () => {
     );
   });
 
-  it('gives every line the same RM443 after bills and debts due (D1), and Budget no per-day part', () => {
+  it('gives every line the same RM443 after bills and debts due (D1), and none an amount a day', () => {
     const { words } = build(october());
     expect(words).toEqual({
       budgetLine: 'RM443 left for 18 days after bills and RM40 to Mei',
-      homeLine: 'RM443 left for 18 days, RM24 a day',
-      leftLine: 'RM443 left for 18 days, RM24 a day',
-      debts: 'RM40 to Mei',
+      leftLine: 'RM443 left for 18 days',
     });
   });
 
-  it('names the debt on Home only when no bill is due to carry it', () => {
+  it('names only the debt on Budget when no bill is due', () => {
     expect(build(october({ bills: [] })).words).toEqual({
       budgetLine: 'RM643 left for 18 days after RM40 to Mei',
-      homeLine: 'RM643 left for 18 days after RM40 to Mei, RM35 a day',
-      leftLine: 'RM643 left for 18 days, RM35 a day',
-      debts: 'RM40 to Mei',
+      leftLine: 'RM643 left for 18 days',
     });
   });
 
-  it('drops the per-day part of the amount line once less than RM1 a day is left', () => {
+  it('keeps the line when only a little is left', () => {
     expect(build(october({ monthlyTotalMinor: sen(1372) })).words).toEqual({
       budgetLine: 'RM15 left for 18 days after bills and RM40 to Mei',
-      homeLine: 'RM15 left for 18 days',
       leftLine: 'RM15 left for 18 days',
-      debts: 'RM40 to Mei',
     });
   });
 
   it('keeps what was set aside on Budget over budget, and says only how far over elsewhere', () => {
     expect(build(october({ monthlyTotalMinor: sen(1336) })).words).toEqual({
       budgetLine: 'RM21 over after bills and RM40 to Mei',
-      homeLine: 'RM21 over',
       leftLine: 'RM21 over',
-      debts: 'RM40 to Mei',
     });
   });
 
@@ -256,9 +246,7 @@ describe('buildMoneyMonth', () => {
     expect(month.paceDays).toEqual({ atOrUnder: 30, counted: 30 });
     expect(month.words).toEqual({
       budgetLine: 'RM1,790 under the RM1,800 budget',
-      homeLine: null,
       leftLine: null,
-      debts: null,
     });
   });
 
@@ -333,42 +321,6 @@ describe('moneyLedger', () => {
     expect(build(ledger).words.budgetLine).toBe(
       'RM1,571 left for 18 days after bills and RM40 to Mei',
     );
-  });
-});
-
-describe('safe to spend a day', () => {
-  const { left } = build(october());
-
-  it('moves by what Review approved, in whole ringgit', () => {
-    expect(left!.perDayMinor).toBe(2400);
-    expect(safePerDayAfter(left!, 0)).toBe(2400);
-    expect(safePerDayAfter(left!, -1200)).toBe(2500);
-    expect(safePerDayAfter(left!, 8000)).toBe(2000);
-    expect(safePerDayAfter(left!, 44300)).toBe(0);
-  });
-
-  it("words Review's change around its approvals", () => {
-    const month = build(october());
-    expect(reviewSafeToSpend(month, 1200)).toEqual({
-      before: 'RM25',
-      after: 'RM24',
-      sentence: 'RM443 left for 18 days after these.',
-    });
-    expect(reviewSafeToSpend(month, 0)).toEqual({
-      before: null,
-      after: 'RM24',
-      sentence: 'RM443 left for 18 days.',
-    });
-    expect(
-      reviewSafeToSpend(
-        {
-          currency: MYR,
-          left: { leftMinor: sen(420), daysLeft: 18, perDayMinor: sen(23), billsMinor: sen(0), debtsDue: [] },
-        },
-        1200,
-      ),
-    ).toEqual({ before: 'RM24', after: 'RM23', sentence: 'RM420 left for 18 days after these.' });
-    expect(reviewSafeToSpend(build(october({ monthlyTotalMinor: sen(1336) })), 1200)).toBeNull();
   });
 });
 

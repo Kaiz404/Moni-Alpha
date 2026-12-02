@@ -43,7 +43,7 @@ describe('buildAnswerSnapshot', () => {
         { id: 'food', name: 'Food', icon: null, color: null, spent: 4200, budget: 30000 },
         { id: 'fun', name: 'Fun', icon: null, color: null, spent: 2500, budget: null },
       ],
-      month: { spent: 6700, budget: 100000, left: 87810, daysLeft: 18, perDay: 4800, owed: [] },
+      month: { spent: 6700, budget: 100000, left: 87810, daysLeft: 18, owed: [] },
       waiting: ['p2', 'p1'],
       bills: [
         {
@@ -64,7 +64,6 @@ describe('buildAnswerSnapshot', () => {
       budget: 100000,
       left: 87810,
       daysLeft: 18,
-      perDay: 4800,
     });
   });
 });

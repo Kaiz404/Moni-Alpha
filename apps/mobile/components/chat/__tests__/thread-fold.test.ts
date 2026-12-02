@@ -9,7 +9,7 @@ const talk: ChatMessage[] = [
     id: 'a1',
     role: 'assistant',
     kind: 'assistant_text',
-    content: 'You can spend RM24 a day.',
+    content: 'RM443 left for 18 days.',
     status: 'done',
     createdAt: at(9, 12),
   },

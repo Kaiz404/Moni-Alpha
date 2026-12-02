@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Terma Perkhidmatan
@@ -37,7 +37,7 @@ Moni bukan bank atau perkhidmatan pembayaran:
 
 ## Bukan nasihat kewangan {#no-advice}
 
-Moni tidak memberikan nasihat kewangan, pelaburan, cukai atau undang-undang. Belanjawan, ramalan, jumlah "safe to spend" dan jawapan dalam Moni chat ialah anggaran daripada rekod anda sendiri. Ia mungkin salah atau tidak terkini. Anda membuat keputusan kewangan anda sendiri. Untuk nasihat tentang keadaan anda, rujuk profesional yang berlesen.
+Moni tidak memberikan nasihat kewangan, pelaburan, cukai atau undang-undang. Belanjawan, ramalan dan jawapan dalam Moni chat ialah anggaran daripada rekod anda sendiri. Ia mungkin salah atau tidak terkini. Anda membuat keputusan kewangan anda sendiri. Untuk nasihat tentang keadaan anda, rujuk profesional yang berlesen.
 
 ## AI Moni boleh tersilap {#ai}
 
