@@ -26,8 +26,18 @@ const stub = {
   /** Asks Android to bind the listener when access is on and it is not bound. True when asked. */
   requestListenerRebind: undefined as (() => boolean) | undefined,
   openListenerSettings: undefined as (() => boolean) | undefined,
-  /** Notifications whose capture task Android refused to start, as the listener's JSON payloads. */
-  drainCaptureInbox: undefined as (() => string[]) | undefined,
+  /**
+   * Notifications whose capture task Android refused to start, as the listener's JSON payloads.
+   * They stay in the native inbox until `ackCaptureInbox` names them.
+   */
+  peekCaptureInbox: undefined as (() => string[]) | undefined,
+  /** Removes payloads from the native inbox once they are in the queue. */
+  ackCaptureInbox: undefined as ((payloads: string[]) => void) | undefined,
+  /**
+   * Starts the `MoniQueueRun` headless task, which lasts as long as the queue run, so React Native
+   * keeps JS timers going with Moni in the background. True when asked.
+   */
+  startQueueRunTask: undefined as (() => boolean) | undefined,
 };
 
 export type MoniAndroidAppsModule = typeof stub;

@@ -27,6 +27,7 @@ import {
 import { replanEvenings } from '@/lib/notifications/evening';
 import { proposedTransactions$, transactions$ } from '@/lib/store';
 import { ensureStoreSync, waitForSync } from '@/lib/store/headless-sync';
+import MoniAndroidApps from '@/modules/moni-android-apps';
 
 const TAG = '[Queue]';
 const NOTIF_TAG = '[NotifProc]';
@@ -206,6 +207,15 @@ function scheduleRetry(ms: number) {
   }, ms);
 }
 
+/** Keeps JS timers going while a run lasts, even once Moni goes to the background (index.js). */
+function holdTimersForRun() {
+  try {
+    MoniAndroidApps.startQueueRunTask?.();
+  } catch (e) {
+    console.error(TAG, 'Run task not started:', e);
+  }
+}
+
 /**
  * Works through the queue in this JS runtime, and resolves once it is empty or the backend is out
  * of reach. The headless task awaits it, so Android keeps the process up while a capture is read.
@@ -232,7 +242,13 @@ export function processQueue(): Promise<void> {
     }
   })();
   active = run;
+  holdTimersForRun();
   return run;
+}
+
+/** Resolves once the run in progress, if any, has ended. Starts none and asks for no extra pass. */
+export function queueRunSettled(): Promise<void> {
+  return active ?? Promise.resolve();
 }
 
 /** The Retry control: one capture, or everything that gave up. */

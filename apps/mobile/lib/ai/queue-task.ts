@@ -18,8 +18,7 @@ export function defineQueueTask(processQueue: () => Promise<void>) {
   });
 }
 
-/** Only the first launch registers: registering again would restart the task and its wait. */
+/** Every launch registers. A task already registered only takes the options again; its wait stands. */
 export async function registerQueueTask(): Promise<void> {
-  if (await TaskManager.isTaskRegisteredAsync(QUEUE_TASK)) return;
   await BackgroundTask.registerTaskAsync(QUEUE_TASK, { minimumInterval: INTERVAL_MINUTES });
 }

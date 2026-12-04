@@ -7,6 +7,8 @@ if (process.env.EXPO_PUBLIC_E2E_NOW) {
 if (Platform.OS === 'android') {
   // RNAndroidNotificationListenerHeadlessJsTaskService in modules/moni-android-apps starts it.
   const CAPTURE_TASK = 'RNAndroidNotificationListenerHeadlessJs';
+  // MoniAndroidAppsModule.kt starts it.
+  const QUEUE_RUN_TASK = 'MoniQueueRun';
   const ALL_NOTIFICATIONS_KEY = 'captured_notifications';
   const MAX_STORED = 50;
 
@@ -28,12 +30,14 @@ if (Platform.OS === 'android') {
     storage.set(key, JSON.stringify(list.slice(0, max)));
   }
 
-  // Everything loads here, when a notification arrives, so registering the task never waits on the
-  // app's modules and a throw while they load reaches the catch below instead of the registration.
-  const headlessNotificationListener = async ({ notification }) => {
+  // Logs one notification and, when it is a capture, queues it. Synchronous, so every capture of a
+  // batch is in MMKV before anything awaits. Returns the queued capture, or null. Everything loads
+  // here, when a notification arrives, so registering the task never waits on the app's modules and
+  // a throw while they load reaches the catch below instead of the registration.
+  function intake(notification) {
     if (!notification) {
       console.log('[NotifCapture] empty payload — listener fired but no data');
-      return;
+      return null;
     }
 
     try {
@@ -43,10 +47,7 @@ if (Platform.OS === 'android') {
         withoutOneTimeCode,
       } = require('./lib/notifications/notification-filter.core');
       const { randomUUID } = require('expo-crypto');
-      const {
-        isPackageLinked,
-        isLocationRecordedForPackage,
-      } = require('./lib/notifications/linked-packages-cache.core');
+      const { isPackageLinked } = require('./lib/notifications/linked-packages-cache.core');
       const { captureStatusAtIntake } = require('./lib/notifications/capture-status.core');
       const { recordHeard } = require('./lib/notifications/capture-health.core');
       const { enrichNotificationPackage } = require('./lib/notifications/notification-package.core');
@@ -58,7 +59,7 @@ if (Platform.OS === 'android') {
       // Images stay out of the log and the queue, which every capture rewrites in full.
       const { icon: _icon, iconLarge: _iconLarge, image: _image, ...text } = parsed;
       const withPackage = withoutOneTimeCode(enrichNotificationPackage(text));
-      if (isOwnNotification(withPackage.packageName)) return;
+      if (isOwnNotification(withPackage.packageName)) return null;
       const prefilterPassed = passesNotificationTransactionPrefilter(withPackage);
       const packageLinked = isPackageLinked(withPackage.packageName);
       const nowMs = Date.now();
@@ -80,7 +81,6 @@ if (Platform.OS === 'android') {
         queued: queueEligible,
       };
 
-      // Queued before anything slow, so a process Android stops early still keeps the capture.
       if (queueEligible) {
         require('./lib/ai/processing-queue').enqueue({
           id: enriched.id,
@@ -110,46 +110,68 @@ if (Platform.OS === 'android') {
               : 'repeat',
       );
 
-      if (queueEligible) {
-        try {
-          if (isLocationRecordedForPackage(enriched.packageName)) {
-            const { captureHeadlessLocationSnapshot } = require('./lib/location/location-snapshot');
-            const locationSnapshot = await captureHeadlessLocationSnapshot();
-            if (locationSnapshot) {
-              require('./lib/ai/processing-queue').attachLocation(enriched.id, locationSnapshot);
-            }
-          } else {
-            console.log('[NotifCapture] location skipped: off for', enriched.packageName);
-          }
-        } catch (e) {
-          console.error('[NotifCapture] location skipped:', e?.message ?? e);
-        }
-
-        // Read here, in the listener's own task: Android keeps the process up while it runs, and
-        // a new capture is also a moment to retry the ones still waiting.
-        await require('./lib/ai/queue-processor').processQueue();
-      }
+      return queueEligible ? { id: enriched.id, packageName: enriched.packageName } : null;
     } catch (e) {
       console.error('[NotifCapture] failed to handle notification:', e?.message ?? e);
+      return null;
     }
-  };
+  }
 
-  // What the native listener kept when Android refused to start this task (CaptureHandoff.kt).
-  async function handleKeptCaptures() {
+  // What the native listener kept when Android refused to start the task (CaptureHandoff.kt). The
+  // inbox lets a payload go only once it is queued; a payload taken twice is a repeat in the log.
+  function intakeKept() {
+    const native = require('./modules/moni-android-apps').default;
     let kept = [];
     try {
-      kept = require('./modules/moni-android-apps').default.drainCaptureInbox?.() ?? [];
+      kept = native.peekCaptureInbox?.() ?? [];
     } catch (e) {
       console.error('[NotifCapture] kept captures not read:', e?.message ?? e);
     }
-    for (const notification of kept) await headlessNotificationListener({ notification });
+    const queued = kept.map(intake).filter(Boolean);
+    if (kept.length) {
+      try {
+        native.ackCaptureInbox?.(kept);
+      } catch (e) {
+        console.error('[NotifCapture] kept captures not cleared:', e?.message ?? e);
+      }
+    }
+    return queued;
   }
 
-  AppRegistry.registerHeadlessTask(CAPTURE_TASK, () => async (task) => {
-    await headlessNotificationListener(task);
-    await handleKeptCaptures();
+  async function attachLocation({ id, packageName }) {
+    try {
+      const { isLocationRecordedForPackage } = require('./lib/notifications/linked-packages-cache.core');
+      if (!isLocationRecordedForPackage(packageName)) {
+        console.log('[NotifCapture] location skipped: off for', packageName);
+        return;
+      }
+      const { captureHeadlessLocationSnapshot } = require('./lib/location/location-snapshot');
+      const locationSnapshot = await captureHeadlessLocationSnapshot();
+      if (locationSnapshot) require('./lib/ai/processing-queue').attachLocation(id, locationSnapshot);
+    } catch (e) {
+      console.error('[NotifCapture] location skipped:', e?.message ?? e);
+    }
+  }
+
+  // Read here, in the listener's own task: Android keeps the process up while it runs, and a new
+  // capture is also a moment to retry the ones still waiting. Every capture is already queued, so
+  // a process stopped during the read loses none of them.
+  async function readCaptures(queued) {
+    if (!queued.length) return;
+    for (const capture of queued) await attachLocation(capture);
+    await require('./lib/ai/queue-processor').processQueue();
+  }
+
+  AppRegistry.registerHeadlessTask(CAPTURE_TASK, () => async ({ notification }) => {
+    const fresh = intake(notification);
+    await readCaptures([...(fresh ? [fresh] : []), ...intakeKept()]);
   });
-  void handleKeptCaptures();
+  // A queue run the app starts: it lasts as long as the run, so JS timers keep going in the
+  // background (startQueueRunTask in modules/moni-android-apps).
+  AppRegistry.registerHeadlessTask(QUEUE_RUN_TASK, () => () =>
+    require('./lib/ai/queue-processor').queueRunSettled(),
+  );
+  void readCaptures(intakeKept());
   // HyperOS can leave the listener unbound after the process dies, until something asks again.
   try {
     require('./modules/moni-android-apps').default.requestListenerRebind?.();

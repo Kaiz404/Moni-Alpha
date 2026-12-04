@@ -69,7 +69,7 @@ object CaptureHandoff {
     return result
   }
 
-  /** Starts the JS task. A start Android refuses keeps the payload for the next run to drain. */
+  /** Starts the JS task. A start Android refuses keeps the payload for the next run to take. */
   fun deliver(context: Context, payload: String) {
     try {
       val intent =
@@ -92,13 +92,30 @@ object CaptureHandoff {
     prefs(context).edit().putString(INBOX_KEY, kept.toString()).commit()
   }
 
-  /** Every payload a refused start kept, oldest first, and the inbox is empty after. */
+  /**
+   * Every payload a refused start kept, oldest first. They stay until [ack] names them, so a process
+   * stopped before JS queues them hands them over again; the capture log's repeat check drops a
+   * payload JS had already queued.
+   */
   @Synchronized
-  fun drain(context: Context): List<String> {
+  fun peek(context: Context): List<String> {
     val inbox = read(context)
-    if (inbox.length() == 0) return emptyList()
-    prefs(context).edit().remove(INBOX_KEY).commit()
     return (0 until inbox.length()).map { inbox.getString(it) }
+  }
+
+  /** Removes these payloads, once each, after JS has them in its queue. One kept since stays. */
+  @Synchronized
+  fun ack(context: Context, payloads: List<String>) {
+    val acked = payloads.toMutableList()
+    val inbox = read(context)
+    val kept = JSONArray()
+    for (i in 0 until inbox.length()) {
+      val payload = inbox.getString(i)
+      if (!acked.remove(payload)) kept.put(payload)
+    }
+    val edit = prefs(context).edit()
+    if (kept.length() == 0) edit.remove(INBOX_KEY) else edit.putString(INBOX_KEY, kept.toString())
+    edit.commit()
   }
 
   private fun read(context: Context): JSONArray =

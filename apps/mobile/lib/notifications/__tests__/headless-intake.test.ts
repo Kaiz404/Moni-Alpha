@@ -24,9 +24,17 @@ jest.mock('react-native-mmkv', () => {
     },
   };
 });
+/** CaptureHandoff's native inbox: a payload stays until JS acknowledges it. */
+const mockInbox: string[] = [];
 jest.mock('@/modules/moni-android-apps', () => ({
   __esModule: true,
-  default: { drainCaptureInbox: jest.fn(() => []), requestListenerRebind: jest.fn(() => false) },
+  default: {
+    peekCaptureInbox: jest.fn(() => [...mockInbox]),
+    ackCaptureInbox: jest.fn((payloads: string[]) => {
+      for (const payload of payloads) mockInbox.splice(mockInbox.indexOf(payload), 1);
+    }),
+    requestListenerRebind: jest.fn(() => false),
+  },
 }));
 jest.mock('expo-router/entry', () => ({}));
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
@@ -37,6 +45,7 @@ jest.mock('expo-crypto', () => {
 });
 jest.mock('@/lib/ai/queue-processor', () => ({
   processQueue: jest.fn(async () => {}),
+  queueRunSettled: jest.fn(async () => {}),
 }));
 jest.mock('@/lib/location/location-snapshot', () => ({
   captureHeadlessLocationSnapshot: jest.fn(async () => null),
@@ -60,7 +69,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const LOG_KEY = 'captured_notifications';
 const notifications = createMMKV({ id: 'moni-notifications' });
 
-let listener: (task: { notification: string }) => Promise<void>;
+type Task = (data: { notification?: string }) => Promise<void>;
+const tasks = new Map<string, Task>();
+const listener: Task = (data) => tasks.get('RNAndroidNotificationListenerHeadlessJs')!(data);
 
 const log = () => JSON.parse(notifications.getString(LOG_KEY) ?? '[]') as Entry[];
 
@@ -77,14 +88,16 @@ const payment = (time: string, text = ALERT): Payload => ({
 beforeAll(() => {
   Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' });
   jest.spyOn(console, 'log').mockImplementation(() => {});
-  jest.spyOn(AppRegistry, 'registerHeadlessTask').mockImplementation((_name, provider) => {
-    listener = provider() as typeof listener;
+  jest.spyOn(AppRegistry, 'registerHeadlessTask').mockImplementation((name, provider) => {
+    tasks.set(name, provider() as Task);
   });
   require('../../../index');
 });
 
 beforeEach(() => {
   jest.mocked(processQueue).mockClear();
+  jest.mocked(MoniAndroidApps.ackCaptureInbox!).mockClear();
+  mockInbox.length = 0;
   notifications.remove(LOG_KEY);
   pruneCompleted();
   writeLinkedPackages([MAYBANK]);
@@ -249,9 +262,7 @@ describe('the headless task', () => {
   });
 
   it('also takes what the listener kept while Android refused to start the task', async () => {
-    jest
-      .mocked(MoniAndroidApps.drainCaptureInbox!)
-      .mockReturnValueOnce([JSON.stringify(payment('900', `${ALERT} kept`))]);
+    mockInbox.push(JSON.stringify(payment('900', `${ALERT} kept`)));
 
     await deliver(payment('1000'));
 
@@ -260,6 +271,71 @@ describe('the headless task', () => {
       [ALERT, 'waiting_for_review'],
     ]);
     expect(getAll()).toHaveLength(2);
+    expect(mockInbox).toEqual([]);
+  });
+
+  it('queues every kept capture before the read starts, and clears the inbox only once they are queued', async () => {
+    const kept = [1, 2, 3].map((n) => JSON.stringify({ ...payment(String(900 + n), `${ALERT} kept ${n}`), key: `k${n}` }));
+    mockInbox.push(...kept);
+    let queuedAtAck: string[] = [];
+    jest.mocked(MoniAndroidApps.ackCaptureInbox!).mockImplementationOnce((payloads) => {
+      queuedAtAck = getAll().map((item) => (item.type === 'notification' ? item.notification.text : ''));
+      mockInbox.splice(0, payloads.length);
+    });
+    let queuedAtRead: string[] = [];
+    jest.mocked(processQueue).mockImplementationOnce(async () => {
+      queuedAtRead = getAll().map((item) => (item.type === 'notification' ? item.notification.text : ''));
+    });
+
+    await deliver(payment('1000'));
+
+    const everyCapture = [ALERT, `${ALERT} kept 1`, `${ALERT} kept 2`, `${ALERT} kept 3`];
+    expect(queuedAtAck.sort()).toEqual(everyCapture);
+    expect(jest.mocked(MoniAndroidApps.ackCaptureInbox!).mock.calls).toEqual([[kept]]);
+    expect(queuedAtRead.sort()).toEqual(everyCapture);
+    expect(processQueue).toHaveBeenCalledTimes(1);
+    expect(mockInbox).toEqual([]);
+  });
+
+  it('takes a kept capture once even when the inbox kept it after it was queued', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    mockInbox.push(JSON.stringify({ ...payment('900', `${ALERT} kept`), key: 'k-kept' }));
+    jest.mocked(MoniAndroidApps.ackCaptureInbox!).mockImplementationOnce(() => {
+      throw new Error('process stopped');
+    });
+
+    await deliver({ ...payment('1000'), key: 'k1' });
+    await deliver({ ...payment('1100'), key: 'k2' });
+
+    expect(getAll()).toHaveLength(3);
+    expect(log().map((entry) => [entry.text, entry.status])).toEqual([
+      [`${ALERT} kept`, 'ignored'],
+      [ALERT, 'waiting_for_review'],
+      [`${ALERT} kept`, 'waiting_for_review'],
+      [ALERT, 'waiting_for_review'],
+    ]);
+    expect(mockInbox).toEqual([]);
+  });
+
+  it('keeps the task running until the read of its capture ends', async () => {
+    let finishRead!: () => void;
+    jest.mocked(processQueue).mockImplementationOnce(
+      () => new Promise<void>((resolve) => (finishRead = resolve)),
+    );
+    let ended = false;
+
+    const task = deliver(payment('1000')).then(() => {
+      ended = true;
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(processQueue).toHaveBeenCalledTimes(1);
+    expect(getAll()).toHaveLength(1);
+    expect(ended).toBe(false);
+
+    finishRead();
+    await task;
+    expect(ended).toBe(true);
   });
 
   it('keeps every capture in the queue past the 50 the log holds', async () => {

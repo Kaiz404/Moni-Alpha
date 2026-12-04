@@ -57,13 +57,17 @@ jest.mock('react-native-mmkv', () => ({
 /** WorkManager runs what the task manager holds under the task's name. */
 jest.mock('expo-task-manager', () => ({
   defineTask: (name: string, task: () => Promise<unknown>) => mockTasks.set(name, task),
-  isTaskRegisteredAsync: async (name: string) => mockTasks.has(`registered:${name}`),
 }));
 jest.mock('expo-background-task', () => ({
   BackgroundTaskResult: { Success: 1, Failed: 2 },
   registerTaskAsync: async (name: string) => {
     mockTasks.set(`registered:${name}`, async () => {});
   },
+}));
+const mockStartRunTask = jest.fn(() => true);
+jest.mock('@/modules/moni-android-apps', () => ({
+  __esModule: true,
+  default: { startQueueRunTask: () => mockStartRunTask() },
 }));
 jest.mock('@/lib/ai/consent/state', () => ({
   currentAiConsent: async () => mockConsent.value,
@@ -185,6 +189,7 @@ beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   jest.spyOn(console, 'log').mockImplementation(() => {});
   mockExtract.mockReset();
+  mockStartRunTask.mockClear();
   mockStores.clear();
   mockRules = [];
   mockSync.signedIn = true;
@@ -356,6 +361,69 @@ describe('triggers that overlap', () => {
     expect(queueState(queue, 'e-wallet')).toEqual({ status: 'done', attempts: 0 });
     await first;
     expect(mockExtract).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads an alert released by turning alerts on during a run, before the run ends', async () => {
+    const { queue, processor } = launch();
+    mockConsent.value = { ...ALL_ON, uses: { ...ALL_ON.uses, alerts: false } };
+    queue.enqueue(alert({ id: 'waiting' }));
+    mockExtract.mockResolvedValueOnce({ status: 'unavailable', reason: 'consent' });
+    await processor.processQueue();
+    expect(queueState(queue, 'waiting')).toEqual({ status: 'needs_ai', attempts: 0 });
+
+    queue.enqueue(alert({ id: 'bank' }));
+    const backend = heldAnswer();
+    mockExtract.mockReturnValueOnce(backend.pending).mockResolvedValue(READ);
+    const run = processor.processQueue();
+    await settle();
+    mockConsent.value = ALL_ON;
+    const consentTurnedOn = processor.processQueue();
+
+    backend.answer(READ);
+    await run;
+    expect(queueState(queue, 'bank')).toEqual({ status: 'done', attempts: 0 });
+    expect(queueState(queue, 'waiting')).toEqual({ status: 'done', attempts: 0 });
+    await consentTurnedOn;
+    expect(mockExtract).toHaveBeenCalledTimes(3);
+  });
+
+  it('settles with the run in progress, without starting another pass', async () => {
+    const { queue, processor } = launch();
+    queue.enqueue(alert());
+    const backend = heldAnswer();
+    mockExtract.mockReturnValueOnce(backend.pending);
+    let settled = false;
+
+    await expect(processor.queueRunSettled()).resolves.toBeUndefined();
+    const run = processor.processQueue();
+    const runTask = processor.queueRunSettled().then(() => {
+      settled = true;
+    });
+    await settle();
+    expect(settled).toBe(false);
+
+    backend.answer(READ);
+    await run;
+    await runTask;
+    expect(settled).toBe(true);
+    expect(mockExtract).toHaveBeenCalledTimes(1);
+    expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
+  });
+
+  it('asks Android to keep timers going once per run, not once per call that joins it', async () => {
+    const { queue, processor } = launch();
+    queue.enqueue(alert());
+    const backend = heldAnswer();
+    mockExtract.mockReturnValueOnce(backend.pending);
+
+    const run = processor.processQueue();
+    const joined = processor.processQueue();
+    backend.answer(READ);
+    await Promise.all([run, joined]);
+    expect(mockStartRunTask).toHaveBeenCalledTimes(1);
+
+    await processor.processQueue();
+    expect(mockStartRunTask).toHaveBeenCalledTimes(2);
   });
 
   it('starts a fresh run once the last one has ended', async () => {

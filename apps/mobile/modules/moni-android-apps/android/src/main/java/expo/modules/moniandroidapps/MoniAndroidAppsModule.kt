@@ -22,6 +22,11 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.ReactContext
+import com.facebook.react.bridge.UiThreadUtil
+import com.facebook.react.jstasks.HeadlessJsTaskConfig
+import com.facebook.react.jstasks.HeadlessJsTaskContext
 import com.lesimoes.androidnotificationlistener.CaptureHandoff
 import com.lesimoes.androidnotificationlistener.RNAndroidNotificationListener
 
@@ -107,8 +112,28 @@ class MoniAndroidAppsModule : Module() {
       open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
-    Function("drainCaptureInbox") {
-      CaptureHandoff.drain(reactContext)
+    Function("peekCaptureInbox") {
+      CaptureHandoff.peek(reactContext)
+    }
+
+    Function("ackCaptureInbox") { payloads: List<String> ->
+      CaptureHandoff.ack(reactContext, payloads)
+    }
+
+    // React Native pauses JS timers once the app is in the background and no headless task runs,
+    // which would stall a queue run the user started and then left. The task index.js registers
+    // under this name lasts as long as the run, so the timers keep going until it ends.
+    Function("startQueueRunTask") {
+      val context = reactContext as? ReactContext ?: return@Function false
+      UiThreadUtil.runOnUiThread {
+        try {
+          HeadlessJsTaskContext.getInstance(context)
+            .startTask(HeadlessJsTaskConfig(QUEUE_RUN_TASK, Arguments.createMap(), QUEUE_RUN_TIMEOUT_MS, true))
+        } catch (error: Exception) {
+          Log.w(TAG, "Queue run task not started", error)
+        }
+      }
+      true
     }
   }
 
@@ -235,5 +260,9 @@ class MoniAndroidAppsModule : Module() {
   companion object {
     private const val TAG = "MoniAndroidApps"
     private const val MAX_ICON_PX = 96
+    /** The task name index.js registers for a queue run. */
+    private const val QUEUE_RUN_TASK = "MoniQueueRun"
+    /** A run past this lets the timers pause again while Moni is in the background. */
+    private const val QUEUE_RUN_TIMEOUT_MS = 10 * 60_000L
   }
 }
