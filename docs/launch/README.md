@@ -4,6 +4,8 @@ This folder holds the data-handling records Moni needs before a store launch (is
 
 | File | What it records |
 | --- | --- |
+| [`HANDOFF-2026-12-04.md`](HANDOFF-2026-12-04.md) | Where launch prep stands: decisions, the live setup (package, domain, Supabase, backend, RevenueCat, Play Console), what landed and what blocks the first upload |
+| [`play-policy-audit-2026-12.md`](play-policy-audit-2026-12.md) | Google Play policy gaps and the paywall and store listing checklists |
 | [`play-console.md`](play-console.md) | The answers for Google Play's Data safety form, the Financial features declaration and the permission declarations, each tied to a privacy policy section |
 | [`processors-and-transfers.md`](processors-and-transfers.md) | Every processor, what it receives, where, under which agreement, and the PDPA s.129 record of cross-border transfers |
 | [`breach-plan.md`](breach-plan.md) | Who does what in a data breach, the notice clocks, and the breach register |
