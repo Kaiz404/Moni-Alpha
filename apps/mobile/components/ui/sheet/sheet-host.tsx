@@ -5,6 +5,7 @@ import { RangeSheet } from '@/components/activity/range-sheet';
 import { PlaceSheet } from '@/components/capture/place-sheet';
 import { DeleteAccountSheet } from '@/components/profile/delete-account-sheet';
 import { CaptureChooserSheet } from '@/components/nav/capture-chooser';
+import { BackgroundLocationSheet } from '@/components/sheets/background-location-sheet';
 import { BalanceSheet } from '@/components/sheets/balance-sheet';
 import { CategoryPickerSheet } from '@/components/sheets/category-picker-sheet';
 import { ConfirmSheet } from '@/components/sheets/confirm-sheet';
@@ -174,6 +175,13 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
         <NotificationAccessSheet
           {...frame}
           onConfirm={() => sheet.settle(true)}
+        />
+      );
+    case 'backgroundLocation':
+      return (
+        <BackgroundLocationSheet
+          {...frame}
+          onTurnOn={() => sheet.settle(true)}
         />
       );
     case 'gridPicker':

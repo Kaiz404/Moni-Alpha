@@ -79,18 +79,18 @@ Play's rules ([background location](https://support.google.com/googleplay/androi
 
 > **Payment place tagging.** When the user links their bank or e-wallet app, Moni reads the payment alert that app posts and records the user's location at that moment, so the transaction shows where the payment was made and appears on the user's spending map. Alerts arrive while Moni is closed, so the location must be read in the background. It is off until the user taps Turn on in Moni's disclosure and then chooses "Allow all the time"; without it, transactions are still captured with no place.
 
-**In-app disclosure** (`OB5-11b`, shown before any background request, in onboarding's alerts step and on Permissions › Location):
+**In-app disclosure** (`OB5-11b`, `components/sheets/background-location-sheet.tsx`, shown before any background request by `askForBackgroundLocation`: today on Permissions › Location, and in onboarding's alerts step once onboarding ships, #164):
 
 > **Where you pay**
 > Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use.
 > [Turn on] [Not now]
 
-Back, tapping outside and Not now are not consent and leave background location off.
+Back, tapping outside and Not now are not consent and leave background location off. Moni does not show the sheet once location is allowed all the time.
 
 **Video script** (about 30 s, screen recording of the release build on a phone, no voice needed):
 
-1. 0-5 s: open a wallet's page and switch on Alerts from Maybank (the linked app).
-2. 5-11 s: the "Where you pay" disclosure appears; tap Turn on.
+1. 0-5 s: open Profile, then Permissions, and tap Location (in onboarding's alerts step once it ships: link Maybank to a wallet).
+2. 5-11 s: allow location while using the app; the "Where you pay" disclosure appears; tap Turn on.
 3. 11-17 s: Android's location settings open; choose "Allow all the time"; go back.
 4. 17-20 s: close Moni (Home, then swipe it away in recents).
 5. 20-26 s: make or post a payment alert from the linked app (a real small payment, or a test alert on a debug build); show Android's notification.

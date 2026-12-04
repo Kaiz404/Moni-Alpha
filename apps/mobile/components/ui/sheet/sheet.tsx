@@ -165,6 +165,8 @@ export type SheetProps = {
   onExited: () => void;
   title: string;
   note?: string;
+  /** A bubble above the title, as a disclosure draws it. */
+  icon?: ReactNode;
   /** Pickers carry the 44 close; confirm sheets do not. */
   closeLabel?: string;
   /** A small control at the right of the title row, such as Select all. */
@@ -199,6 +201,7 @@ export function Sheet({
   onExited,
   title,
   note,
+  icon,
   closeLabel,
   headerAction,
   size,
@@ -407,6 +410,7 @@ export function Sheet({
           <GestureDetector gesture={header}>
             <View style={{ gap, paddingBottom: gap }}>
               <View className="h-[5px] w-9 self-center rounded-full bg-hairline" />
+              {icon}
               <View className="min-h-11 flex-row items-start gap-3">
                 <View className="flex-1 gap-0.5 pt-[9px]">
                   <Text

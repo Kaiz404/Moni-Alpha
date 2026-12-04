@@ -5,6 +5,7 @@ import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
+import { askForBackgroundLocation } from '@/lib/location/background-location';
 import {
   askForNotificationAccess,
   openNotificationListenerSettings,
@@ -21,7 +22,7 @@ type PermissionAnswer = { granted: boolean; status: string; canAskAgain: boolean
 
 type Probe = {
   read: () => Promise<PermissionAnswer>;
-  ask: () => Promise<PermissionAnswer>;
+  ask: () => Promise<unknown>;
 };
 
 const PROBES: Record<Exclude<PhoneAccessId, 'notifications'>, Probe> = {
@@ -31,10 +32,7 @@ const PROBES: Record<Exclude<PhoneAccessId, 'notifications'>, Probe> = {
       const foreground = await Location.getForegroundPermissionsAsync();
       return foreground.granted ? Location.getBackgroundPermissionsAsync() : foreground;
     },
-    ask: async () => {
-      const foreground = await Location.requestForegroundPermissionsAsync();
-      return foreground.granted ? Location.requestBackgroundPermissionsAsync() : foreground;
-    },
+    ask: askForBackgroundLocation,
   },
   camera: {
     read: ImagePicker.getCameraPermissionsAsync,
