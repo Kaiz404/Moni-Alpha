@@ -9,7 +9,6 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
-  askForBatteryExemption,
   hasAutostartSetting,
   openAutostart,
   openBatterySettings,
@@ -37,9 +36,7 @@ export function KeepCaptureRunning() {
         title="Battery"
         meta="Lets Moni read notifications while the phone sleeps"
         state={BATTERY_ACCESS[exemption]}
-        onChange={() =>
-          void (exemption === 'exempt' ? openBatterySettings() : askForBatteryExemption())
-        }
+        onChange={() => void openBatterySettings()}
       />
       {hasAutostartSetting(phoneBrand()) ? (
         <Press

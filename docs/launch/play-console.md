@@ -62,9 +62,10 @@ Play asks for a declaration, a short video, or both, for these permissions in Mo
 | Permission | Why Moni needs it | Where it shows | Source |
 | --- | --- | --- | --- |
 | `ACCESS_BACKGROUND_LOCATION` | Notes where the user was when a payment alert arrives while Moni is closed; only with "Allow all the time" on Capture sources' Location row | Capture sources › Location | `apps/mobile/app.json` (`isAndroidBackgroundLocationEnabled`), `components/capture-sources/use-phone-access.ts` |
-| `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Keeps the notification listener alive so payment alerts are not missed | Capture sources › Battery | `plugins/with-notification-listener-manifest.js` |
 | `FOREGROUND_SERVICE_DATA_SYNC` (service type `dataSync`) | Runs the capture processor while an alert is read and sent for extraction | Shown as Moni's ongoing notification while it works | `plugins/with-notification-listener-manifest.js` |
 | Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Reads payment alerts from linked apps. No Play form exists for it; the in-app disclosure sheet (#59) and the review notes carry it | "Let Moni read alerts?" sheet | `components/sheets/notification-access-sheet.tsx` |
+
+Moni does not declare `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, because a budgeting app is not one of Play's accepted uses. Capture sources › Battery opens Android's battery optimization list (`ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`), where the user exempts Moni, and reads the result with no permission. The manifest also blocks `SYSTEM_ALERT_WINDOW` and the storage permissions, and removes expo-location's `LocationTaskService` (#193).
 
 For the review notes, record a video of: linking a bank app to a wallet, the disclosure sheet, Android's notification access page, an alert becoming a capture in Review, and the background location prompt.
 

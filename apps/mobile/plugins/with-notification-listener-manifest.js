@@ -6,12 +6,13 @@
  *     (SDK 34+) requirement for typed foreground services.
  *  3. Declares Android 11+ visibility of launchable apps, so a wallet can link any app on the
  *     phone (moni-android-apps). An intent query, because Play restricts QUERY_ALL_PACKAGES.
- *  4. Declares REQUEST_IGNORE_BATTERY_OPTIMIZATIONS for the exemption prompt in
- *     Capture sources.
+ *  4. Removes expo-location's LocationTaskService, which it merges even with its foreground
+ *     service off. Moni never starts location updates, and Play reviews every location service.
  */
 const { withAndroidManifest } = require('expo/config-plugins');
 
 const BG_ACTIONS_SERVICE = 'com.asterinet.react.bgactions.RNBackgroundActionsTask';
+const LOCATION_TASK_SERVICE = 'expo.modules.location.services.LocationTaskService';
 
 const LAUNCHER_INTENT = {
   action: [{ $: { 'android:name': 'android.intent.action.MAIN' } }],
@@ -82,13 +83,15 @@ module.exports = function withNotificationListenerManifest(config) {
       manifest.manifest['uses-permission'] = manifest.manifest['uses-permission'] ?? [];
       const permissions = manifest.manifest['uses-permission'];
       const FGS_DATA_SYNC = 'android.permission.FOREGROUND_SERVICE_DATA_SYNC';
-      // ── 4. The system prompt that exempts Moni from battery optimization ─────
-      // Without the exemption an OEM battery manager can stop the listener silently.
-      const BATTERY_EXEMPTION = 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS';
-      for (const name of [FGS_DATA_SYNC, BATTERY_EXEMPTION]) {
-        if (!permissions.some((p) => p.$?.['android:name'] === name)) {
-          permissions.push({ $: { 'android:name': name } });
-        }
+      if (!permissions.some((p) => p.$?.['android:name'] === FGS_DATA_SYNC)) {
+        permissions.push({ $: { 'android:name': FGS_DATA_SYNC } });
+      }
+
+      // ── 4. Drop expo-location's location foreground service ─────────────────
+      if (!application.service.some((s) => s.$?.['android:name'] === LOCATION_TASK_SERVICE)) {
+        application.service.push({
+          $: { 'android:name': LOCATION_TASK_SERVICE, 'tools:node': 'remove' },
+        });
       }
     }
 

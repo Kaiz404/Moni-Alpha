@@ -7,9 +7,9 @@ import { useBatteryExemption } from '@/components/capture-sources/use-battery-ex
 import { useCaptureHealth } from '@/components/capture-sources/use-capture-health';
 import { useLinkedApps } from '@/components/capture-sources/use-linked-apps';
 import {
-  askForBatteryExemption,
   hasAutostartSetting,
   openAutostart,
+  openBatterySettings,
   phoneBrand,
 } from '@/lib/notifications/battery';
 import {
@@ -93,7 +93,7 @@ export function useCaptureAlert(): CaptureAlertModel | null {
           openNotificationListenerSettings();
           return;
         case 'battery':
-          void askForBatteryExemption();
+          void openBatterySettings();
           return;
         case 'autostart':
           void openAutostart();

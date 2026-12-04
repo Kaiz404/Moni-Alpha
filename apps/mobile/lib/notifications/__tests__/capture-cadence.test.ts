@@ -217,7 +217,7 @@ describe('assessCaptureHealth', () => {
     });
   });
 
-  it('offers the battery prompt first when Moni is not exempt', () => {
+  it('offers the battery settings first when Moni is not exempt', () => {
     expect(assess({ battery: 'not_exempt' })).toMatchObject({ kind: 'app_quiet', fix: 'battery' });
     expect(
       assess({ battery: 'not_exempt', heardAt: new Date(2026, 10, 1).toISOString() }),
@@ -322,7 +322,7 @@ describe('captureAlertCopy', () => {
     });
   });
 
-  it('says why when the fix is the battery prompt', () => {
+  it('says why when the fix is the battery settings', () => {
     expect(
       copy({ kind: 'listener_stopped', apps: [MAYBANK], silentDays: 3, fix: 'battery' }),
     ).toEqual({

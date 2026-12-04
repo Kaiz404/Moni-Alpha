@@ -62,11 +62,6 @@ class MoniAndroidAppsModule : Module() {
       power.isIgnoringBatteryOptimizations(reactContext.packageName)
     }
 
-    AsyncFunction("requestBatteryExemptionAsync") {
-      open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri())) ||
-        open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-    }
-
     AsyncFunction("openBatterySettingsAsync") {
       open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }

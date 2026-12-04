@@ -22,11 +22,7 @@ export async function readBatteryExemption(): Promise<BatteryExemption> {
   }
 }
 
-/** The system prompt, or the battery list where a phone refuses the prompt. */
-export async function askForBatteryExemption(): Promise<void> {
-  await MoniAndroidApps.requestBatteryExemptionAsync();
-}
-
+/** Android's battery list, where the user exempts Moni. Play doesn't let a budgeting app ask directly. */
 export async function openBatterySettings(): Promise<void> {
   await MoniAndroidApps.openBatterySettingsAsync();
 }
