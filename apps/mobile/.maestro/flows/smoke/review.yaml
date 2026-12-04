@@ -1,6 +1,6 @@
 # Smoke: Home's review block opens the Review deck on a seeded capture. Nothing is decided.
 # Run: scripts/device/run-flows.sh --tag smoke
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Smoke Review deck
 tags:
   - smoke

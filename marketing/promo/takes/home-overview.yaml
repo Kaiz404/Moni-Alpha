@@ -1,6 +1,6 @@
 # promo: Home shows net worth, a wallet strip that swipes across every account, and the Wallets page with one line per wallet.
 # order: 1
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - swipe:

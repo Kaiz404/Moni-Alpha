@@ -24,7 +24,7 @@ serial=$(cat "$state/serial")
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
 adb() { "$ANDROID_HOME/platform-tools/adb" -s "$serial" "$@"; }
 maestro() { "$HOME/.maestro/bin/maestro" --device "$serial" "$@"; }
-package=com.moni.android.e2e
+package=com.monicat.android.e2e
 node_bin=$(compgen -G "${NVM_DIR:-$HOME/.nvm}/versions/node/v22.*/bin" | sort -V | tail -n 1)
 export PATH=$HOME/.local/opt/ffmpeg-static/bin:$node_bin:$PATH
 

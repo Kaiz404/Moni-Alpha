@@ -1,7 +1,7 @@
 # C1 Type it: the + chooser slides in the amount page; keypad, pickers, save.
 # Needs a main-currency wallet.
 # Run: scripts/device/run-flows.sh .maestro/flows/capture/type-it.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: C1 Type it
 tags:
   - c1

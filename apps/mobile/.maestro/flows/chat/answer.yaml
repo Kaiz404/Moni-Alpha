@@ -1,7 +1,7 @@
 # H2 answer card: a Transport question shows the thinking card, then an answer card with ledger numbers.
 # Needs Transport spending this month in the main currency.
 # Run: scripts/device/run-flows.sh .maestro/flows/chat/answer.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: H2 chat answer
 tags:
   - h2

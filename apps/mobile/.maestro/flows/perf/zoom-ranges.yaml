@@ -1,7 +1,7 @@
 # Issue #10 perf probe: change Home's chart range fast, by taps and by gliding the range chips, so
 # the line and both axes retarget mid-zoom again and again.
 # Run: scripts/device/perf.sh --sha <key> --flow .maestro/flows/perf/zoom-ranges.yaml --runs 1
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Zoom ranges fast
 tags:
   - perf

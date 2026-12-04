@@ -1,7 +1,7 @@
 # V2H-AskMoniAnswer captures card: "Show my captures" lists the waiting captures on an Ink card with Open Review.
 # The card is filled on the phone, so it needs no model reply.
 # Run: scripts/device/run-flows.sh .maestro/flows/chat/captures.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: H2 chat captures
 tags:
   - h2

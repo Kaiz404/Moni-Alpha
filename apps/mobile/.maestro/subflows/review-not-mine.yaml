@@ -1,5 +1,5 @@
 # Swipes the top Review card left across the screen, the way a user says Not mine.
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - swipe:
     start: 80%, 50%

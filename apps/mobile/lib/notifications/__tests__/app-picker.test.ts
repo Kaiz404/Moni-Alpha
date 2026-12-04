@@ -28,8 +28,8 @@ describe('the app picker rows', () => {
   it('leaves Moni out, in both of its builds', () => {
     const rows = appPickerRows(
       [
-        app('com.moni.android', 'Moni'),
-        app('com.moni.android.e2e', 'Moni E2E'),
+        app('com.monicat.android', 'Moni'),
+        app('com.monicat.android.e2e', 'Moni E2E'),
         app('com.example.anybank', 'Any Bank'),
       ],
       null,

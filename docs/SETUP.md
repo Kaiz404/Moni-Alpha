@@ -195,13 +195,13 @@ The web drive needs Playwright's Chromium once: `cd apps/web && npx playwright i
 
 ## Google Maps (spending map)
 
-The spending map (`apps/mobile/app/map.tsx`, `place/[id].tsx`) renders transaction locations on Google Maps. The e2e build (`com.moni.android.e2e`) needs its own package and SHA-1 on a restricted key, or its map stays blank.
+The spending map (`apps/mobile/app/map.tsx`, `place/[id].tsx`) renders transaction locations on Google Maps. The e2e build (`com.monicat.android.e2e`) needs its own package and SHA-1 on a restricted key, or its map stays blank.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), enable **Maps SDK for Android** and **Maps SDK for iOS**; create one API key per platform, restricted to the app's package name / bundle ID.
 2. Put `ANDROID_GOOGLE_MAPS_API_KEY` (and, when needed, `IOS_GOOGLE_MAPS_API_KEY`) in `apps/mobile/.env`. `app.config.ts` injects the keys into the native `react-native-maps` configuration during prebuild. An Android build with no key reads **Map unavailable** on the map pages instead of crashing.
 3. Rebuild the dev client (`npx expo run:android` locally). A grey/blank map means a missing or wrongly restricted key.
 
-The Android key is recoverable from an installed APK, so protect it with Google Cloud restrictions: enable only Maps SDK for Android, restrict to package `com.moni.android`, and add the SHA-1 fingerprints for every signing certificate used to build the app.
+The Android key is recoverable from an installed APK, so protect it with Google Cloud restrictions: enable only Maps SDK for Android, restrict to package `com.monicat.android`, and add the SHA-1 fingerprints for every signing certificate used to build the app.
 
 The web draws the same map with the **Maps JavaScript API** on Where you spend and a **Maps Static API** image on Home's tile, both styled from `@repo/design`'s map styles. It needs its own browser key, because the Android key is restricted to the app:
 
@@ -228,15 +228,15 @@ Native Google auth uses `@react-native-google-signin/google-signin` + `supabase.
 
 ### GCP credentials
 
-The app id became `com.moni.android` (e2e `com.moni.android.e2e`) on 4 Dec 2026; it was `com.anonymous.moni`. Each package needs its own Android OAuth client and Maps key restriction. The signing keys stay the same, so the SHA-1s are the same as before, as long as EAS credentials for the new package reuse the existing keystore (`eas credentials`). A phone that had the old app installs the new one beside it; uninstall the old one after signing in.
+The app id is `com.monicat.android` (e2e `com.monicat.android.e2e`) since 4 Dec 2026, claimed in Play Console; it was `com.anonymous.moni`, then briefly `com.moni.android`, which belongs to another Play app. Each package needs its own Android OAuth client and Maps key restriction. The signing keys stay the same, so the SHA-1s are the same as before, as long as EAS credentials for the new package reuse the existing keystore (`eas credentials`). A phone that had the old app installs the new one beside it; uninstall the old one after signing in.
 
 1. **OAuth consent screen** — External, with test users while in Testing.
 2. **Web application** OAuth client — client ID + secret go in **Supabase Dashboard → Auth → Providers → Google** (same as web app).
-3. **Android** OAuth client — package `com.moni.android`, SHA-1 from the keystore that signed the installed build:
+3. **Android** OAuth client — package `com.monicat.android`, SHA-1 from the keystore that signed the installed build:
    - Local `npx expo run:android`: `apps/mobile/android/app/debug.keystore`
    - **GitHub Actions debug builds**: generated in CI (use the debug certificate SHA-1 once the workflow has produced its first APK)
 
-4. **iOS** OAuth client (when building iOS) — bundle ID `com.moni.android`; set `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` to the reversed client ID.
+4. **iOS** OAuth client (when building iOS) — bundle ID `com.monicat.android`; set `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` to the reversed client ID.
 
 ### Supabase
 

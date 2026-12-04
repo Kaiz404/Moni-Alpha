@@ -1,6 +1,6 @@
 # A1 perf probe: open Activity, turn to the next page, and scroll the list down and back.
 # Run: scripts/device/perf.sh --sha <sha> --flow .maestro/flows/perf/scroll-activity.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: A1 scroll Activity
 tags:
   - a1

@@ -34,7 +34,7 @@ const AUTO_ADDED_CATEGORY = 'moni-auto-added';
 /** Undo takes back only the latest add. */
 const AUTO_ADDED_ACTIONS = [{ id: 'undo-auto-added', title: 'Undo' }];
 
-const OWN_PACKAGES = new Set(['com.moni.android', 'com.moni.android.e2e']);
+const OWN_PACKAGES = new Set(['com.monicat.android', 'com.monicat.android.e2e']);
 const MINUS = '−';
 
 /** Moni's own notifications are not bank alerts; the capture listener skips them. */

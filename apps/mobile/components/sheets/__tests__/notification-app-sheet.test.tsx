@@ -52,7 +52,7 @@ jest.mock('../../../modules/moni-android-apps', () => ({
 const PHONE = [
   { packageName: 'com.whatsapp', label: 'WhatsApp', iconUri: null },
   { packageName: 'com.example.anybank', label: 'Any Bank', iconUri: ICON },
-  { packageName: 'com.moni.android', label: 'Moni', iconUri: null },
+  { packageName: 'com.monicat.android', label: 'Moni', iconUri: null },
 ];
 
 let os: string;

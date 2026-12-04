@@ -4,7 +4,7 @@
 # Needs a signed-in e2e build with at least two pending captures, and the review_history migration
 # pushed (without it decisions are soft-deleted and the list stays empty).
 # Run: scripts/device/run-flows.sh .maestro/flows/review/history.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: G4 Review history
 tags:
   - g4

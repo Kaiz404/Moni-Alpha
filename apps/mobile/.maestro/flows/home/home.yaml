@@ -1,7 +1,7 @@
 # H1 Home: every V2H-Home block in order, then Wallets from Net worth.
 # Needs at least one main-currency wallet and spending.
 # Run: scripts/device/run-flows.sh .maestro/flows/home/home.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: H1 Home blocks
 tags:
   - h1

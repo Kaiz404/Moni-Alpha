@@ -13,7 +13,7 @@ function googleIosUrlScheme(): string | undefined {
 }
 
 const daily = appJson.expo as ExpoConfig;
-const e2eId = 'com.moni.android.e2e';
+const e2eId = 'com.monicat.android.e2e';
 // The e2e build installs beside the daily app, so it needs its own package and
 // scheme; a shared `moni://` would make Android ask which app opens the link.
 const base: ExpoConfig =

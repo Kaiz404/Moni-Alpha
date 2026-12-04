@@ -3,7 +3,7 @@
 # (scripts/qr-start.js) and opens its moni-e2e://sign-in link, which is what a scan does.
 # Approving signs a browser that never polls; the request lapses in 10 minutes.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/scan-to-sign-in.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Scan to sign in
 tags:
   - seed-any

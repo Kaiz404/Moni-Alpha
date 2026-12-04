@@ -47,7 +47,7 @@ Seven tracks run at the same time. Merge conflicts cost more than anything else 
 - In `apps/mobile`, run `lint:copy`, `lint:test-ids`, `lint:unreferenced`, and `lint:tokens`.
 - Write a Maestro flow for each screen under `apps/mobile/.maestro/flows/<area>/`. Run `maestro check-syntax` on it.
 - Build the e2e APK once at your final commit with `apps/mobile/scripts/device/build-apk.sh`, so it is cached.
-- Touch the phone only through `apps/mobile/scripts/device/with-device.sh`. Never touch `com.moni.android`. Respect the hold file. If the phone is asleep or refuses an install, report "device check pending operator" and move on.
+- Touch the phone only through `apps/mobile/scripts/device/with-device.sh`. Never touch `com.monicat.android`. Respect the hold file. If the phone is asleep or refuses an install, report "device check pending operator" and move on.
 - When the phone works, save a screenshot of each screen next to its board render, at the same scroll position.
 
 ## Report

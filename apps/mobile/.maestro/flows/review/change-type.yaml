@@ -2,7 +2,7 @@
 # asks for a category; Transfer swaps merchant and category for where the money moves to.
 # Needs a pending capture first in the queue. It decides nothing, so the seed stays as it was.
 # Run: scripts/device/run-flows.sh .maestro/flows/review/change-type.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: P1 change type in the Review card
 tags:
   - p1

@@ -2,7 +2,7 @@
 # label, the opt-in page that stands in front of a chat message while AI is off, and Turn on, which
 # sends the waiting message. Needs the full seed, which turns every switch on.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/ai-consent.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: AI consent
 tags:
   - ai-consent

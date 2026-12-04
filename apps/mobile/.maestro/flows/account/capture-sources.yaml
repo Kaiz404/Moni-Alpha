@@ -1,7 +1,7 @@
 # K3 Capture sources: one Notifications row with no app named, phone access and links. The
 # "Don't ask about similar" rules live on Review (review/history.yaml), never here.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/capture-sources.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: K3 capture sources
 tags:
   - k3

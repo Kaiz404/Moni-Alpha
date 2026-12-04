@@ -1,7 +1,7 @@
 # A1 See all from a nested page: an income category on Categories pushes that category's rows for
 # the month under Categories, and Back returns to Categories instead of landing on Activity.
 # Run: scripts/device/run-flows.sh .maestro/flows/activity/activity-links.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: A1 See all pushes a list
 tags:
   - a1

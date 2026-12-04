@@ -1,6 +1,6 @@
 # promo: Ask Moni a question about your money and it answers from your own ledger with a chart.
 # order: 7
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

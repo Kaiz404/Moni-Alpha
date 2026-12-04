@@ -1,7 +1,7 @@
 # H2 past days: today's thread is listed, search finds it, and a delete shows Undo.
 # It sends the parking sentence itself, so today's thread mentions parking.
 # Run: scripts/device/run-flows.sh .maestro/flows/chat/history.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: H2 chat history
 tags:
   - h2

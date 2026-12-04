@@ -2,7 +2,7 @@
 # Export data first, and the button that waits for DELETE in any letter case. Stops short of Delete my account: the flow never deletes
 # the e2e user.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/delete-account.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Delete your account
 tags:
   - seed-any

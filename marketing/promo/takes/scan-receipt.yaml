@@ -1,6 +1,6 @@
 # promo: Scan a paper receipt and Moni reads the shop, items and total into a transaction to approve.
 # order: 5
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

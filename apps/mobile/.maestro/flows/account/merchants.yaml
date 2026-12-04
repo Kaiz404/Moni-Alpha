@@ -2,7 +2,7 @@
 # Needs the merchant_aliases migration, which the dev project has.
 # Seed three or more alerts from one code (GRAB*FOOD) so it shows under To name.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/merchants.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: K3 merchant names
 tags:
   - k3

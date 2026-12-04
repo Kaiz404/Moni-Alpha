@@ -5,14 +5,14 @@ description: Drive the Moni E2E Android app on the owner's Redmi phone over Tail
 
 # Drive Moni on the phone
 
-This skill drives **Moni E2E** (`com.moni.android.e2e`), the dev and test app, which installs beside the owner's daily `com.moni.android` app (a preview build). For tests it is a release build that runs without Metro. The phone is the owner's Redmi Note 13 Pro 5G (HyperOS, Android 16) on the tailnet at `100.127.128.74`. adb, Maestro, and Gradle run in WSL. Every command below runs from the repo root of your git worktree.
+This skill drives **Moni E2E** (`com.monicat.android.e2e`), the dev and test app, which installs beside the owner's daily `com.monicat.android` app (a preview build). For tests it is a release build that runs without Metro. The phone is the owner's Redmi Note 13 Pro 5G (HyperOS, Android 16) on the tailnet at `100.127.128.74`. adb, Maestro, and Gradle run in WSL. Every command below runs from the repo root of your git worktree.
 
 This directory is a real directory in `.claude/skills/`. The pstack entries beside it (`poteto-mode`, `how`, `principle-*`, and the rest) are symlinks to `.cursor/skills/`, so read those through either path. `.cursor/skills/moni-device` is a symlink back to this directory, so Cursor loads it too. Edit this skill here.
 
 ## Rules
 
 - Touch the phone only through `apps/mobile/scripts/device/with-device.sh` or `run-flows.sh`, which takes the device lock itself. Only one lane uses the phone at a time. `install-guards.sh` puts `adb` and `maestro` guards first on PATH: outside a lane, a bare `adb shell`, `adb install` or `maestro test` exits 97 with the command to use instead. Run it once per machine; the doctor's checks don't need it.
-- Never install, clear, or drive `com.moni.android`. That is the owner's daily app with real data. `install.sh` refuses any other package. The one exception is `install.sh --preview`, which updates the daily app in place when the owner asks for it (see the `moni-issues` skill).
+- Never install, clear, or drive `com.monicat.android`. That is the owner's daily app with real data. `install.sh` refuses any other package. The one exception is `install.sh --preview`, which updates the daily app in place when the owner asks for it (see the `moni-issues` skill).
 - If `~/.local/share/moni-device/hold` exists, the owner is using the phone. The scripts exit 4. Do not delete the file. Report "device check pending operator" and move on.
 - Never run `build-apk.sh` in the main checkout `/home/kaiz404/projects/moni`, because `expo prebuild --clean` rewrites its `android/`. The script refuses with exit 3.
 - Never print `apps/mobile/.env.e2e` or the e2e password. Name the variables, not their values.
@@ -112,7 +112,7 @@ The e2e build has no AI backend. The mock client answers fixed inputs from `apps
 The `full` seed links Maybank to `com.android.shell`, so a notification that adb posts acts as a Maybank alert. Moni E2E needs notification access first. Try the command, and ask the operator to grant **Moni E2E** in Android settings if it fails (operator action O5):
 
 ```bash
-apps/mobile/scripts/device/with-device.sh -- adb shell cmd notification allow_listener com.moni.android.e2e/com.lesimoes.androidnotificationlistener.RNAndroidNotificationListener
+apps/mobile/scripts/device/with-device.sh -- adb shell cmd notification allow_listener com.monicat.android.e2e/com.lesimoes.androidnotificationlistener.RNAndroidNotificationListener
 apps/mobile/scripts/device/with-device.sh -- adb shell cmd notification post -S bigtext -t Maybank e2e-grab "MAYBANK: You've spent RM12.00 at GRAB on 14/10 12:41."
 ```
 
@@ -126,7 +126,7 @@ Each `run-flows.sh` call writes `~/.local/share/moni-runs/<key>/<timestamp>/`:
 
 The last line printed is `<passed>/<total> flows passed, report <path>`, and the exit code is Maestro's. `--out <dir>` copies every PNG to `<dir>`. Maestro's command log holds the typed e2e password, so never paste the commands JSON into a report. A failure screenshot can show what is on the phone, including its own gallery behind a system picker. Look at it before you put it in a report, and leave out any that shows personal content or a credential.
 
-A flow that fails with the launcher on screen means the app left the foreground. Search that flow's `logs/device-logcat.txt` for `FATAL EXCEPTION` before you blame the flow. `Force stopping com.moni.android.e2e` lines are Maestro's `launchApp`, and they are expected.
+A flow that fails with the launcher on screen means the app left the foreground. Search that flow's `logs/device-logcat.txt` for `FATAL EXCEPTION` before you blame the flow. `Force stopping com.monicat.android.e2e` lines are Maestro's `launchApp`, and they are expected.
 
 Proof standards:
 

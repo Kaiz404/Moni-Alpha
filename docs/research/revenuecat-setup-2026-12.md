@@ -6,7 +6,7 @@ The decisions it builds on are in [`../redesign/engagement.md`](../redesign/enga
 
 ## Done so far (4 Dec 2026)
 
-- RevenueCat project `proj2531067f`: a Test Store app and a Play app `Moni (Android)` for `com.moni.android`.
+- RevenueCat project `proj2531067f`: a Test Store app and a Play app `Moni (Android)` for `com.monicat.android`.
 - Entitlement identifier is **`moni_pro`** ("Moni Pro"), not `pro` as written below. It holds the Test Store products `monthly` and `yearly` and the Play products `moni_pro:monthly` and `moni_pro:yearly`. The Play Console subscription must use product ID `moni_pro` with base plans `monthly` and `yearly`.
 - Offering `default` (current): `$rc_monthly` and `$rc_annual`, each with its Test Store and Play product.
 - Key prefixes confirmed: `test_` (Test Store) and `goog_` (Play). Both are in the gitignored `apps/mobile/.env.e2e` and `.env` as `EXPO_PUBLIC_REVENUECAT_API_KEY`.
@@ -22,17 +22,17 @@ The decisions it builds on are in [`../redesign/engagement.md`](../redesign/enga
 
 | Variant | Package | How it is built | Debuggable | Env |
 | --- | --- | --- | --- | --- |
-| Moni E2E dev client | `com.moni.android.e2e` | EAS `development` profile (`APP_VARIANT=e2e`, `developmentClient: true`) or `build-apk.sh --dev` | Yes (dev client). **Check** with `adb shell dumpsys package com.moni.android.e2e \| grep -i debuggable` | `.env.e2e` (dev Supabase), EAS environment `development` |
-| Moni E2E test release | `com.moni.android.e2e` | `build-apk.sh` (release APK, mock AI) | No | `.env.e2e` |
-| Moni daily (preview) | `com.moni.android` | EAS `preview` profile, or `build-apk.sh --preview` re-signed with the EAS key | No | `.env`, EAS environment `preview` |
-| Production | `com.moni.android` today | EAS `production` profile (`autoIncrement`, no `environment` set, so it uses EAS `production`) | No | EAS environment `production` |
+| Moni E2E dev client | `com.monicat.android.e2e` | EAS `development` profile (`APP_VARIANT=e2e`, `developmentClient: true`) or `build-apk.sh --dev` | Yes (dev client). **Check** with `adb shell dumpsys package com.monicat.android.e2e \| grep -i debuggable` | `.env.e2e` (dev Supabase), EAS environment `development` |
+| Moni E2E test release | `com.monicat.android.e2e` | `build-apk.sh` (release APK, mock AI) | No | `.env.e2e` |
+| Moni daily (preview) | `com.monicat.android` | EAS `preview` profile, or `build-apk.sh --preview` re-signed with the EAS key | No | `.env`, EAS environment `preview` |
+| Production | `com.monicat.android` today | EAS `production` profile (`autoIncrement`, no `environment` set, so it uses EAS `production`) | No | EAS environment `production` |
 
 - **Env vars.** Expo inlines only `EXPO_PUBLIC_*` (`docs/SETUP.md` "Environment files"). `build-apk.sh` reads `.env.e2e`, then `.env`, from the worktree and then the main checkout. EAS builds read the EAS environment that the profile names.
 - **Native.** `apps/mobile/android/` is gitignored and comes from prebuild. Expo SDK 57 with React Native 0.86.0 (`apps/mobile/package.json`). `expo-dev-client` is already installed.
 
 ## 0. Decide these first
 
-1. **The package name.** Decided 4 Dec 2026: `com.moni.android` (e2e `com.moni.android.e2e`), renamed from `com.anonymous.moni` before any Play upload. It cannot change once on Play. The RevenueCat Play app, the license testers, the service account and RTDN all hang off it.
+1. **The package name.** Decided 4 Dec 2026: `com.monicat.android` (e2e `com.monicat.android.e2e`), claimed in Play Console; it replaced `com.anonymous.moni` and then `com.moni.android` (taken by another Play app) before any Play upload. It cannot change once on Play. The RevenueCat Play app, the license testers, the service account and RTDN all hang off it.
 2. **Prices.** This guide uses placeholders: RM 59.90 a year and RM 9.90 a month. #166 sets the real ones.
 3. The other open choices are listed at the end.
 
@@ -64,7 +64,7 @@ Public keys are made per app and cannot be changed. Secret keys are project-wide
 2. **Fail the build.** In `apps/mobile/app.config.ts`, throw when the key starts with `test_` and the build is not a dev client. Without the `e2e` variant the config is the daily or production app, so `APP_VARIANT !== 'e2e'` with a `test_` key is always wrong.
 3. **Refuse at runtime.** In the billing module, do not call `Purchases.configure` when `!__DEV__` and the key starts with `test_`; use the mock adapter instead.
 
-The **E2E test release** (`build-apk.sh`, release, `com.moni.android.e2e`) cannot use the Test Store key, and its package is not on Play. Give it a mock billing adapter, as the mock AI client does (`lib/ai/client/mock.ts`, chosen by `isE2eBuild()` in `lib/app-variant.ts`). Maestro flows can then seed "never subscribed", "pro" and "lapsed" states.
+The **E2E test release** (`build-apk.sh`, release, `com.monicat.android.e2e`) cannot use the Test Store key, and its package is not on Play. Give it a mock billing adapter, as the mock AI client does (`lib/ai/client/mock.ts`, chosen by `isE2eBuild()` in `lib/app-variant.ts`). Maestro flows can then seed "never subscribed", "pro" and "lapsed" states.
 
 ### 1.3 Entitlement, products and offering
 

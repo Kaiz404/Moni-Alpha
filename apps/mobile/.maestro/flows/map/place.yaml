@@ -1,7 +1,7 @@
 # M1 place page: See this place, the payments, and See these in Activity.
 # Needs located expenses this month.
 # Run: scripts/device/run-flows.sh .maestro/flows/map/place.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: M1 place
 tags:
   - m1

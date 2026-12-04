@@ -1,6 +1,6 @@
 # Smoke: a cold start reaches Home with the tab bar and the +.
 # Run: scripts/device/run-flows.sh --tag smoke
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Smoke launch
 tags:
   - smoke

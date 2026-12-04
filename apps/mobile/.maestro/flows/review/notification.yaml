@@ -4,7 +4,7 @@
 #   scripts/device/with-device.sh --lane r2 -- adb shell cmd notification post -S bigtext \
 #     -t Maybank r2-grab "MAYBANK: You've spent RM12.00 at GRAB on 14/10 12:41."
 # Run: scripts/device/run-flows.sh .maestro/flows/review/notification.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: R2 approve from the notification
 tags:
   - r2

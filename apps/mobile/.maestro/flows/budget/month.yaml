@@ -1,7 +1,7 @@
 # B1 Budget tab root (V2P-InsightsMonth): spent card with the spending ring, budgets, bills, map teaser, month chooser.
 # Needs at least one MYR wallet and some spending this month.
 # Run: scripts/device/run-flows.sh .maestro/flows/budget/month.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: B1 budget month
 tags:
   - b1

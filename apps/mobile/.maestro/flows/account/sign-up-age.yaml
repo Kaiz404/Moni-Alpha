@@ -1,7 +1,7 @@
 # Create account asks for the birth month and year, and turns away anyone under 18 without making an account.
 # Starts signed out. Ends signed in: the relaunch empties the form, then launch.yaml signs in.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/sign-up-age.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Sign-up age check
 tags:
   - seed-any

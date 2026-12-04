@@ -2,7 +2,7 @@
 # Undo on the toast brings the card back. Typing RM23.40 at GRAB*FOOD makes the seeded GRAB*FOOD
 # capture a likely duplicate, because the seed dates that capture today (within 12 hours until midnight).
 # Run: scripts/device/run-flows.sh .maestro/flows/review/same-payment.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Y2 Review Same payment
 tags:
   - y2

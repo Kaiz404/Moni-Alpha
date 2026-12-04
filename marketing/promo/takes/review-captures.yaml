@@ -1,6 +1,6 @@
 # promo: Payments Moni caught from bank alerts, receipts and chat wait in a deck; swipe right to approve, left for not mine.
 # order: 6
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/read.yaml
 - swipe:

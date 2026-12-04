@@ -1,6 +1,6 @@
 # promo: The Budget calendar heats each day by spend; tapping a day lists what you paid.
 # order: 10
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

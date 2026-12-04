@@ -1,7 +1,7 @@
 # The notification access disclosure: what Moni sees, filters, sends and stores, the privacy policy
 # link, and nothing opens until Open settings is tapped. Needs access off, so run it with its tag:
 # Run: scripts/device/run-flows.sh --tag needs-access-off .maestro/flows/account/notification-disclosure.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Notification access disclosure
 tags:
   - seed-full

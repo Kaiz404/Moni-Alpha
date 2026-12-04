@@ -3,7 +3,7 @@
 # permissions: {} skips Maestro's default grant of every manifest permission. That grant takes about
 # 18 s a launch here, and it would undo the revoke that capture/say-denied.yaml needs. run-flows.sh
 # grants what the flows use.
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - launchApp:
     permissions: {}

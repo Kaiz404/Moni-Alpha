@@ -1,6 +1,6 @@
 # promo: The spending pace chart on Home scrubs under a finger and zooms between ranges.
 # order: 2
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - swipe:

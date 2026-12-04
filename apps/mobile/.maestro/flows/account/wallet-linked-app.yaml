@@ -2,7 +2,7 @@
 # transaction, the location switch, and the app sheet. Maybank is linked in seed-full.
 # The sheet step needs notification access; without it the row asks for access instead.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/wallet-linked-app.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Wallet linked app
 tags:
   - k2

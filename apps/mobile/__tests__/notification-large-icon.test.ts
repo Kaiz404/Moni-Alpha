@@ -10,7 +10,7 @@ const APP_ROOT = resolve(__dirname, '..');
 describe('notification large icon plugin', () => {
   it('points expo-notifications at the Moni tile drawable', () => {
     const manifest = setLargeIconMetaData({
-      manifest: { $: { package: 'com.moni.android' }, application: [{ $: { 'android:name': '.MainApplication' } }] },
+      manifest: { $: { package: 'com.monicat.android' }, application: [{ $: { 'android:name': '.MainApplication' } }] },
     });
 
     expect(manifest.manifest.application[0]['meta-data']).toEqual([

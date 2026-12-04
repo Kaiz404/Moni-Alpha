@@ -8,7 +8,7 @@ This directory holds the recipes for verifying Moni's user-facing features on th
 - The e2e APK for your commit is cached: `apps/mobile/scripts/device/build-apk.sh` prints `built <key>` or `cached <key>`.
 - `apps/mobile/.env.e2e` in the main checkout sets `E2E_EMAIL` and `E2E_PASSWORD`. `node apps/mobile/scripts/e2e/seed.mjs --query user` prints the e2e user.
 - Each run starts from `run-flows.sh`, which resets the seed and clears the app's data. A recipe names its seed, `full` or `empty`.
-- Never drive `com.moni.android`, the owner's daily app.
+- Never drive `com.monicat.android`, the owner's daily app.
 
 ## Driving conventions
 

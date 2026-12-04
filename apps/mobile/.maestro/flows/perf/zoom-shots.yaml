@@ -1,7 +1,7 @@
 # Issue #10 parity shots: Home's chart at rest on every range in Pace and Daily, and the net worth
 # chart on two ranges, to compare a chart change with the build before it.
 # Run: scripts/device/run-flows.sh --tag perf .maestro/flows/perf/zoom-shots.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Zoom parity shots
 tags:
   - perf

@@ -1,7 +1,7 @@
 # R1 lanes 3 to 6: swipe the top card right from near the edge, left, down, and a short slow drag that snaps back.
 # Needs the full seed's four pending captures. It decides the first two, which each have a wallet.
 # Run: scripts/device/run-flows.sh .maestro/flows/review/swipe.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: R1 swipe the Review deck
 tags:
   - r1

@@ -3,7 +3,7 @@
 # draft. Nothing is saved.
 # Needs Moni's AI on for chat; the e2e build's mock answers with fixed questions.
 # Run: scripts/device/run-flows.sh .maestro/flows/budget/suggest.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: B1 ask Moni to suggest a budget
 tags:
   - b1

@@ -1,6 +1,6 @@
 # promo: Type a purchase in plain words to Moni and it drafts the transaction for one-tap approval.
 # order: 3
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

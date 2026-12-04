@@ -1,6 +1,6 @@
 # promo: Track who owes you; record a repayment and Moni shows what is still owed.
 # order: 11
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

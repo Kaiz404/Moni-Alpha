@@ -1,5 +1,5 @@
 # Records "${PERSON} owes me RM50" with the note ${PERSON} lunch, from the Debts tab, and ends back there.
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 ---
 - tapOn:
     id: debts.record-debt

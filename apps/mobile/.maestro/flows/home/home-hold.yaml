@@ -1,7 +1,7 @@
 # X1 Home Recent rows share Activity's hold menu: hold a row, see the three actions, close it.
 # Needs spending in the main currency.
 # Run: scripts/device/run-flows.sh .maestro/flows/home/home-hold.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: X1 Home hold menu
 tags:
   - x1

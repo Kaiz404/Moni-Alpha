@@ -7,7 +7,7 @@ import sharp from 'sharp';
 import { maskFile, parsePinnedBounds } from './overlays.mjs';
 
 const dumpsys = `
-  * Task{a1 #12 type=standard A=10200:com.moni.android.e2e U=0 visible=true mode=fullscreen}
+  * Task{a1 #12 type=standard A=10200:com.monicat.android.e2e U=0 visible=true mode=fullscreen}
         mBounds=Rect(0, 0 - 1220, 2712)
   * Task{b3c2e1f #907 type=standard A=10354:com.whatsapp:voip U=0 visible=true mode=pinned translucent=true sz=1}
         mGlobalConfig={ winConfig={ mBounds=Rect(878, 122 - 1202, 842) mAppBounds=Rect(878, 122 - 1202, 842) }}

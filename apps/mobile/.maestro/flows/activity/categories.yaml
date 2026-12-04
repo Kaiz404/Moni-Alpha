@@ -1,7 +1,7 @@
 # A2 categories per V2A-Categories and V2A-CategoryForm: hide and show a category from Reorder (#170),
 # create Pets, then delete it from the edit page's header.
 # Run: scripts/device/run-flows.sh .maestro/flows/activity/categories.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: A2 categories
 tags:
   - a2

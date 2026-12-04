@@ -1,7 +1,7 @@
 # B1 Calendar view (SX7-111): the category-fill grid and the picked day's rows.
 # Needs at least one MYR wallet.
 # Run: scripts/device/run-flows.sh .maestro/flows/budget/calendar.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: B1 budget calendar
 tags:
   - b1

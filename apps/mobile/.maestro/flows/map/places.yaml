@@ -1,8 +1,8 @@
 # M1 map: pins, the fixed place card, range and category filters, Top places.
 # Needs location granted, and located expenses in the last 30 days.
-# The map tiles stay blank until O6 adds com.moni.android.e2e to the Maps key.
+# The map tiles stay blank until O6 adds com.monicat.android.e2e to the Maps key.
 # Run: scripts/device/run-flows.sh .maestro/flows/map/places.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: M1 places
 tags:
   - m1

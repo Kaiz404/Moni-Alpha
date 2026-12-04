@@ -5,7 +5,7 @@ description: File and work through Moni's issue list, which is GitHub Issues on 
 
 # Moni issues
 
-The owner uses the daily **Moni** app (`com.moni.android`, a preview build) every day and reports what goes wrong. Each report becomes a GitHub issue on `Kaiz404/Moni-Alpha`. Later the owner sits down and asks an agent to churn through them.
+The owner uses the daily **Moni** app (`com.monicat.android`, a preview build) every day and reports what goes wrong. Each report becomes a GitHub issue on `Kaiz404/Moni-Alpha`. Later the owner sits down and asks an agent to churn through them.
 
 This directory is a real directory in `.claude/skills/`, and `.cursor/skills/moni-issues` links to it. Edit it here.
 
@@ -106,4 +106,4 @@ apps/mobile/scripts/device/build-apk.sh --preview          # prints: built <key>
 apps/mobile/scripts/device/with-device.sh -- apps/mobile/scripts/device/install.sh --preview <key>
 ```
 
-`install.sh --preview` installs over the daily app and keeps its data. If it fails, report the error. Never uninstall or clear `com.moni.android`.
+`install.sh --preview` installs over the daily app and keeps its data. If it fails, report the error. Never uninstall or clear `com.monicat.android`.

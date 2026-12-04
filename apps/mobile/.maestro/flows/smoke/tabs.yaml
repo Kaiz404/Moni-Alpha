@@ -1,6 +1,6 @@
 # Smoke: each tab root opens from the bar, and Home comes back.
 # Run: scripts/device/run-flows.sh --tag smoke
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Smoke tab roots
 tags:
   - smoke

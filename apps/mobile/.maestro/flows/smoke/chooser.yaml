@@ -1,6 +1,6 @@
 # Smoke: the + opens the chooser with its four rows, and the close button dismisses it.
 # Run: scripts/device/run-flows.sh --tag smoke
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: Smoke + chooser
 tags:
   - smoke

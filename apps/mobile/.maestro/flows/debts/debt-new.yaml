@@ -1,7 +1,7 @@
 # D1 Record a debt: Hana owes me RM50, lent from the first MYR wallet. The seed's Hana is settled,
 # so her new debt must reach Records and the Owed to you total, with the old one still under Settled.
 # Run: scripts/device/run-flows.sh .maestro/flows/debts/debt-new.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: D1 record a debt
 tags:
   - d1

@@ -6,7 +6,7 @@
 # needs-scanner: the picker shows no filenames and displays the phone's real gallery, so default runs
 # skip this flow and no screenshot is taken while the picker is up.
 # Run: scripts/device/run-flows.sh --tag needs-ai --tag needs-scanner .maestro/flows/capture/scan-failed.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: C2 Scan a receipt failed
 tags:
   - c2

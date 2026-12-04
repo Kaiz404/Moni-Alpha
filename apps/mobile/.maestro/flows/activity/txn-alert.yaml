@@ -1,6 +1,6 @@
 # X4 a notification row shows only the date and time under its name, and its amount edit has no hint line.
 # Run: scripts/device/run-flows.sh .maestro/flows/activity/txn-alert.yaml
-appId: com.moni.android.e2e
+appId: com.monicat.android.e2e
 name: X4 transaction bank alert
 tags:
   - x4
