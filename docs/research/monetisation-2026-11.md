@@ -225,3 +225,11 @@ The data says hard paywalls earn about 8x more per install and keep payers just 
 - Whether a Play-billed app may honour a Stripe web subscription is not stated in Google's text found here.
 - Reverse-trial lift is SaaS evidence, not mobile.
 - Several competitor prices (Wallet, PocketGuard, Toshl, Money Manager, Money Lover, Bluecoins) come from third parties or older listings.
+
+## Testing on Google Play before charging (2 Dec 2026)
+
+- Personal accounts made after 13 Nov 2023 need 12 testers opted in for 14 days running before applying for production. Google names no daily use rule, but asks about engagement and feedback ([Play](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)).
+- Ordinary testers pay real money ([Play](https://support.google.com/googleplay/android-developer/answer/9845334?hl=en)). License testers don't, but a monthly trial lasts 3 minutes and renewals 5, at most 6 times ([Android](https://developer.android.com/google/play/billing/test)), so they suit payment checks, not daily use.
+- [RevenueCat grants](https://www.revenuecat.com/docs/dashboard-and-metrics/customer-profile) give a tester free access until a date without a purchase.
+- Reviewers need a reusable login that reaches everything ([Play](https://support.google.com/googleplay/android-developer/answer/15748846?hl=en)). Don't hide the paywall from reviewers or get a free build approved and then switch it on remotely ([Play](https://support.google.com/googleplay/android-developer/answer/9888077?hl=en); the second part is our reading).
+- Evidence on what indie developers do is a handful of examples: free in beta, then a founder perk ([Keto Mentor](https://github.com/n0rbear/keto-mentor/pull/123), [Notary Guide](https://notaryguide.app/beta/)).

@@ -31,6 +31,19 @@ Research behind it: [`../research/competitor-reviews-2026-10.md`](../research/co
 
 ## Onboarding
 
+**Settled with the owner (#156, 2 to 4 Dec 2026): the guided real app, canvas Round 5 (OB5-01 to OB5-19).** Earlier rounds (OB-*, OB2-*, OB3-*, OB4-*) are not approved. The eight older steps below are replaced.
+
+- Welcome, then sign up with Google or email, then birth month (18+).
+- The real Home with H1 labels: each empty spot says what it is for ("Your bank", "What you buy shows here"), and the next thing to tap glows. A Lemon guide bar above the tab bar names the step with a step ring; Moni sits on it and doesn't speak. No example data anywhere.
+- Steps: make a wallet (the real form trimmed to name, balance now, colour; type and currency prefilled and shown), add what you bought last (the real + sheet, Say it or Scan, Check and approve), alerts from the wallet's own page and the Android switch, then one stop each at Activity, Budget, Debts and Ask Moni with Next. Seven steps.
+- No wow screen and no example month: those belong in marketing. The entry landing on Home is the moment.
+- Live capture locks after one success; a failure can be retried. One AI line: "Moni uses AI providers that don't keep your data." The tap is the yes.
+- Bank alerts are set up before the paywall. Length is fine: it invests the user.
+- Then the paywall as a sheet over their Home, then Home without the guide. The reminder time is asked on the first evening.
+- Testing: no paywall when the Play closed test starts (personal account, so 12 testers for 14 days); it comes in an update during the test, before applying for production, with testers granted free access. See [`../research/monetisation-2026-11.md`](../research/monetisation-2026-11.md).
+
+Older draft:
+
 Hybrid: purpose-built scenes for one-time choices, the real app for the first summary. Feature videos are for marketing only.
 
 1. Welcome: Moni and "See where you spend", with one interactive moment (eyes follow the finger, tap to hop).

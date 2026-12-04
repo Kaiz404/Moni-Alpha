@@ -187,3 +187,14 @@ Keep it under the anti-verbose rule: no feature list longer than three lines, no
 - Cal AI's generic "with vs without a plan" chart. Moni can show the user's own first day instead, which is stronger.
 - Speak's comparison table. Moni has one tier.
 - Story-bar chrome from Opal. It adds a second progress system next to Moni's own.
+
+## Round 2 of the study (2 Dec 2026): real app, or its own world?
+
+Asked after the owner rejected a half-Home on every onboarding screen. Mobbin offers iOS and web only, and flow previews are samples, so "not seen" does not mean absent.
+
+- **Guided real app** suits apps that are usable when empty: [Things](https://mobbin.com/flows/37eb30d1-caa8-4795-ae8b-0ea1a7e790eb) seeds a project and teaches in it. No sampled flow of this kind showed a hard paywall. Moni's Home is empty until the first capture.
+- **Its own world** works when it uses one material from the product and carries something into the app: [Arc Search](https://mobbin.com/flows/4260d248-66f7-4b8a-952e-81446a19bbd6) keeps its gradient, [Polarsteps](https://mobbin.com/flows/2f9b45bb-b98c-4716-972c-c8a4ef481d77) its globe, [Tiimo](https://mobbin.com/flows/817f5bfd-1701-4756-bcbc-dcdfc3597723) its serif. [Splitwise](https://mobbin.com/flows/bd8e8a85-eb7a-4cb5-84fc-c532e572ba20) drops to a blank screen.
+- **Live capture:** [Wispr Flow](https://mobbin.com/flows/8e8615c6-73d9-4b05-933e-275401ccb16a) gives a [messy line to read](https://mobbin.com/screens/c6df8e4f-19a9-40ec-a413-da13d00d2cbd) and [corrects it](https://mobbin.com/screens/68f2b3f1-ec64-43f1-8537-0296914895a3). [Numo](https://mobbin.com/screens/95582ff5-a3fc-456b-9064-a3f31a5255eb) lets the record button fill the page. [GoPay](https://mobbin.com/screens/27455fba-aa39-488f-9aff-809389ffb3cb) frames the receipt; [Brex](https://mobbin.com/screens/590f0b25-00c8-47b4-8a81-51bcdf73d3e1) fills the fields over the photo.
+- **System permission:** [Jomo](https://mobbin.com/screens/258cca88-43f0-4ab1-b51b-39a102c9c76c) and [CapWords](https://mobbin.com/screens/d2dc083b-16a1-4d65-8d90-10afd30d23ac) draw the exact switch to turn on.
+- **First account:** [YNAB](https://mobbin.com/flows/a9c4828b-79cb-4a69-b245-048928d3995e), [Copilot](https://mobbin.com/flows/31126e3d-0b09-42fe-be68-866a6c2c6fd9) and [Monarch](https://mobbin.com/flows/f7a79714-c7b6-4e5c-9d95-114b673dca96) ask for a name and balance on one short page, then offer another account. No multi-select was seen. BudgetBakers Wallet, Spendee, Money Lover, TravelSpend and Goodbudget are not on Mobbin.
+- **Gap in Moni:** the main currency falls back to MYR and a wallet's currency is fixed after creation, so onboarding must show it.
