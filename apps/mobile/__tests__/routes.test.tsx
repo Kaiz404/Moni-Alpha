@@ -137,15 +137,6 @@ jest.mock('expo-speech-recognition', () => ({
   },
   useSpeechRecognitionEvent: () => {},
 }));
-jest.mock('react-native-background-actions', () => ({
-  __esModule: true,
-  default: {
-    start: async () => {},
-    stop: async () => {},
-    isRunning: () => false,
-    updateNotification: async () => {},
-  },
-}));
 // The scanner is a full-screen native activity: while it is open the page below just waits.
 jest.mock('moni-document-scanner', () => ({ scanDocument: () => new Promise(() => {}) }));
 jest.mock('expo-crypto', () => ({

@@ -9,7 +9,10 @@ Moni turns natural language, receipt photos, and (on Android) bank notifications
 ```
 Input (chat text / receipt photo / notification / + chooser scan or voice)
   → MMKV processing queue                 apps/mobile/lib/ai/processing-queue.ts
-  → background processor (Android FG svc) apps/mobile/lib/ai/background-processor.ts
+  → queue processor (inline, no service)  apps/mobile/lib/ai/queue-processor.ts
+      run by: the notification listener's task right after it queues an alert,
+              the evening reply, the app (open, foreground, back online, Say it/Scan/chat),
+              Retry, the in-process backoff timer, and a 15-min WorkManager task (lib/ai/queue-task.ts)
   → run-extraction                        apps/mobile/lib/ai/run-extraction.ts
   → AiClient                              @repo/ai (createAiClient; the phone's adapters in apps/mobile/lib/ai/client/)
   → Go backend                            apps/backend (Gin, stateless)
@@ -44,9 +47,13 @@ A capture is never lost because the backend is down. `unavailable`, a non-2xx re
 | --- | --- |
 | Backoff, shared by the queue | 30s, doubling to a 1h cap. One failed request ends the run, because an outage is shared. Any answer from the backend resets it. |
 | Immediate retries | App open, app foreground, connectivity returning, the next capture, Retry |
+| Retries with Moni closed | The backoff timer while the process lives, and the periodic task: `expo-background-task` (WorkManager) every 15 minutes or more, only with a network |
+| One run at a time | A trigger during a run joins it, and the run reads the queue once more before it ends |
 | Order | Fewest failed attempts, then oldest, so an item that always fails can't block a fresh one |
 | Give up | 7 days after capture, and only after a failed try: the capture becomes `gave_up` and waits for Retry |
 | Size | 200 live items and 20 finished ones. Finished items go first, then what gave up, and an unread capture last |
+
+No foreground service runs the queue. Play allows `dataSync` only for work the user starts (#194), and an alert arrives on its own. The notification listener's headless task reads the alert itself: it awaits the queue, and its service holds a wake lock for up to a minute (`RNAndroidNotificationListenerHeadlessJsTaskService.kt`), so an alert lands in seconds with Moni closed. The periodic task is `expo-background-task`, Expo's successor to background fetch: it schedules through WorkManager with a 15-minute floor, waits for a network, and runs only while Moni is in the background, since the app's own triggers cover the foreground.
 
 The queue lives in MMKV, so it survives a kill. An item killed mid-request returns to pending on the next start. A retry is idempotent because a queue item's id is the id of the row it writes: `runExtraction` returns the existing proposal or transaction without calling the backend. A paired alert is found the same way, inside the row that holds it. Signing out clears the queue, so a waiting capture can't land in the next account.
 

@@ -125,13 +125,9 @@ if (Platform.OS === 'android') {
           console.error('[NotifCapture] location skipped:', e?.message ?? e);
         }
 
-        const { startBackgroundProcessor } = require('./lib/ai/background-processor');
-        // Kick off processing immediately from headless context so notification
-        // extraction runs even when the app UI is not open. A new capture is also
-        // a moment to retry the ones still waiting.
-        await startBackgroundProcessor().catch((e) => {
-          console.error('[NotifCapture] processor start failed:', e?.message ?? e);
-        });
+        // Read here, in the listener's own task: Android keeps the process up while it runs, and
+        // a new capture is also a moment to retry the ones still waiting.
+        await require('./lib/ai/queue-processor').processQueue();
       }
     } catch (e) {
       console.error('[NotifCapture] failed to handle notification:', e?.message ?? e);
@@ -159,6 +155,16 @@ if (Platform.OS === 'android') {
     require('./modules/moni-android-apps').default.requestListenerRebind?.();
   } catch (e) {
     console.error('[NotifCapture] listener rebind not asked:', e?.message ?? e);
+  }
+
+  try {
+    const { defineQueueTask, registerQueueTask } = require('./lib/ai/queue-task');
+    defineQueueTask(() => require('./lib/ai/queue-processor').processQueue());
+    registerQueueTask().catch((e) => {
+      console.error('[Queue] periodic task not registered:', e?.message ?? e);
+    });
+  } catch (e) {
+    console.error('[Queue] periodic task not registered:', e?.message ?? e);
   }
 
   // Not mine and Approve on Moni's review notification, with the app in the background

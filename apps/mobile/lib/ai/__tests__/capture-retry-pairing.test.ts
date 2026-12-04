@@ -2,7 +2,7 @@ import { createMMKV } from 'react-native-mmkv';
 
 import type { ExtractResult } from '@repo/types';
 import { getAiClient } from '@/lib/ai/client';
-import { startBackgroundProcessor } from '@/lib/ai/background-processor';
+import { processQueue } from '@/lib/ai/queue-processor';
 import {
   enqueue,
   getAll,
@@ -31,7 +31,6 @@ import {
   wallet,
 } from './pairing-fixture';
 
-const mockService = { running: false };
 let mockNextId = 0;
 
 const ALL_ON = {
@@ -58,21 +57,6 @@ jest.mock('react-native-mmkv', () => {
     },
   };
 });
-/** Like react-native-background-actions 4: its wrapper stops the service once the task resolves. */
-jest.mock('react-native-background-actions', () => {
-  const service = {
-    isRunning: () => mockService.running,
-    start: async (task: (data: unknown) => Promise<void>, options: { parameters: unknown }) => {
-      mockService.running = true;
-      void task(options.parameters).then(() => service.stop());
-    },
-    stop: async () => {
-      mockService.running = false;
-    },
-  };
-  return { __esModule: true, default: service };
-});
-jest.mock('expo-linking', () => ({ resolveScheme: () => 'moni' }));
 jest.mock('@/lib/ai/consent/state', () => ({
   currentAiConsent: async () => mockConsent.value,
 }));
@@ -170,11 +154,10 @@ function backendDownFor(...texts: string[]) {
   return extract;
 }
 
-/** The processor waits 500ms before it starts, and 200ms between items. */
 const drain = () => jest.advanceTimersByTimeAsync(1_000);
 
 async function run() {
-  await startBackgroundProcessor();
+  await processQueue();
   await drain();
 }
 
@@ -185,7 +168,6 @@ beforeEach(() => {
   jest.useFakeTimers({ now: T0 + 2 * MINUTE });
   jest.spyOn(console, 'log').mockImplementation(() => {});
   jest.clearAllMocks();
-  mockService.running = false;
   notifications.remove(LOG_KEY);
   notifications.remove('capture_health');
   pruneCompleted();
@@ -222,7 +204,7 @@ describe('an alert the backend could not read, with another alert for the same p
 
     mockModel();
     await jest.advanceTimersByTimeAsync(waitMs);
-    if (kick) await startBackgroundProcessor();
+    if (kick) await processQueue();
     await drain();
 
     expect(ledgerRows()).toEqual([]);

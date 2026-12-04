@@ -33,7 +33,7 @@ const mockExtract = jest.fn<Promise<ExtractResult>, [unknown]>();
 const mockStores = new Map<string, Map<string, string>>();
 const mockTables: Record<string, Observable<Record<string, Record<string, unknown>>>> = {};
 let mockRules: Record<string, unknown>[] = [];
-const mockService = { running: false, onStop: null as (() => void) | null };
+const mockTasks = new Map<string, () => Promise<unknown>>();
 const mockSync = { signedIn: true, saved: true };
 
 const ALL_ON = {
@@ -54,25 +54,17 @@ jest.mock('react-native-mmkv', () => ({
     };
   },
 }));
-/** Like react-native-background-actions 4: its wrapper stops the service once the task resolves. */
-jest.mock('react-native-background-actions', () => {
-  const service = {
-    isRunning: () => mockService.running,
-    start: async (task: (data: unknown) => Promise<void>, options: { parameters: unknown }) => {
-      mockService.running = true;
-      void task(options.parameters).then(() => service.stop());
-    },
-    stop: async () => {
-      const onStop = mockService.onStop;
-      mockService.onStop = null;
-      onStop?.();
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      mockService.running = false;
-    },
-  };
-  return { __esModule: true, default: service };
-});
-jest.mock('expo-linking', () => ({ resolveScheme: () => 'moni' }));
+/** WorkManager runs what the task manager holds under the task's name. */
+jest.mock('expo-task-manager', () => ({
+  defineTask: (name: string, task: () => Promise<unknown>) => mockTasks.set(name, task),
+  isTaskRegisteredAsync: async (name: string) => mockTasks.has(`registered:${name}`),
+}));
+jest.mock('expo-background-task', () => ({
+  BackgroundTaskResult: { Success: 1, Failed: 2 },
+  registerTaskAsync: async (name: string) => {
+    mockTasks.set(`registered:${name}`, async () => {});
+  },
+}));
 jest.mock('@/lib/ai/consent/state', () => ({
   currentAiConsent: async () => mockConsent.value,
 }));
@@ -118,16 +110,15 @@ jest.mock('@/lib/store/headless-sync', () => ({
 }));
 
 type Queue = typeof import('../processing-queue');
-type Processor = typeof import('../background-processor');
+type Processor = typeof import('../queue-processor');
 
 /** What a process knows when it starts: only MMKV and the store survive, as after a kill. */
 function launch(): { queue: Queue; processor: Processor } {
   jest.resetModules();
-  mockService.running = false;
-  mockService.onStop = null;
+  mockTasks.clear();
   return {
     queue: require('../processing-queue'),
-    processor: require('../background-processor'),
+    processor: require('../queue-processor'),
   };
 }
 
@@ -178,8 +169,17 @@ const queueState = (queue: Queue, id = ID) => {
 const liveRows = (table: string) =>
   Object.values(mockTables[table]!.peek() ?? {}).filter((row) => row && !row.deleted);
 
-/** The processor waits 500ms before it starts, and 200ms between items. */
+/** Lets a run started without awaiting it reach the end of the queue. */
 const settle = () => jest.advanceTimersByTimeAsync(1_000);
+
+/** A backend call that answers when the test says. */
+function heldAnswer() {
+  let answer: (result: ExtractResult) => void = () => {};
+  const pending = new Promise<ExtractResult>((resolve) => {
+    answer = resolve;
+  });
+  return { pending, answer };
+}
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
@@ -207,7 +207,7 @@ describe('a capture while the backend is down', () => {
     queue.enqueue(item);
     mockExtract.mockResolvedValueOnce(UNAVAILABLE).mockResolvedValue(READ);
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(mockExtract).toHaveBeenCalledTimes(1);
     expect(queueState(queue)).toEqual({ status: 'pending', attempts: 1 });
@@ -236,7 +236,7 @@ describe('a capture while the backend is down', () => {
     queue.enqueue(alert({ id: 'c' }));
     mockExtract.mockResolvedValue(UNAVAILABLE);
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(mockExtract).toHaveBeenCalledTimes(1);
     expect(queue.getAll().map((item) => [item.id, item.status, item.attempts ?? 0])).toEqual([
@@ -261,11 +261,11 @@ describe('a capture while the backend is down', () => {
     const { queue, processor } = launch();
     queue.enqueue(alert({ id: 'first' }));
     mockExtract.mockResolvedValueOnce(UNAVAILABLE).mockResolvedValue(READ);
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
 
     queue.enqueue(alert({ id: 'second' }));
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(queueState(queue, 'second')).toEqual({ status: 'done', attempts: 0 });
     expect(queueState(queue, 'first')).toEqual({ status: 'done', attempts: 1 });
@@ -276,21 +276,6 @@ describe('a capture while the backend is down', () => {
     queue.enqueue(alert({ id: 'stuck', attempts: 3, createdAt: new Date(NOW - HOUR).toISOString() }));
     queue.enqueue(alert({ id: 'fresh' }));
     expect(queue.peekPending()?.id).toBe('fresh');
-  });
-
-  it('processes with the app in the foreground when Android refuses the service', async () => {
-    const { queue, processor } = launch();
-    const service = jest.requireMock('react-native-background-actions').default;
-    jest.spyOn(service, 'start').mockRejectedValueOnce(new Error('not allowed from background'));
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    queue.enqueue(alert());
-    mockExtract.mockResolvedValue(READ);
-
-    const started = processor.startBackgroundProcessor();
-    await settle();
-    await started;
-    expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
-    expect(processor.isBackgroundProcessorRunning()).toBe(false);
   });
 });
 
@@ -307,7 +292,7 @@ describe("an alert while Moni's AI is off for alerts", () => {
     queue.enqueue(alert({ id: 'next' }));
     mockExtract.mockResolvedValue(CONSENT_OFF);
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(mockExtract).toHaveBeenCalledTimes(2);
     expect(queueState(queue)).toEqual({ status: 'needs_ai', attempts: 0 });
@@ -315,14 +300,14 @@ describe("an alert while Moni's AI is off for alerts", () => {
     expect(logStatus()).toBe('needs_ai');
 
     await jest.advanceTimersByTimeAsync(8 * DAY);
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(mockExtract).toHaveBeenCalledTimes(2);
     expect(queueState(queue)).toEqual({ status: 'needs_ai', attempts: 0 });
 
     mockConsent.value = ALL_ON;
     mockExtract.mockResolvedValue(READ);
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
     expect(logStatus()).toBe('waiting_for_review');
@@ -330,57 +315,91 @@ describe("an alert while Moni's AI is off for alerts", () => {
   });
 });
 
-describe('captures that arrive as a run ends', () => {
-  it('processes a capture that arrives while the last run is stopping its service', async () => {
+describe('triggers that overlap', () => {
+  it('reads a capture once when the listener, app open and a retry all ask during one run', async () => {
     const { queue, processor } = launch();
-    queue.enqueue(alert({ id: 'bank' }));
-    mockExtract.mockResolvedValue(READ);
-    mockService.onStop = () => {
-      queue.enqueue(alert({ id: 'e-wallet' }));
-      void processor.startBackgroundProcessor();
-    };
+    const item = alert();
+    logged(item);
+    queue.enqueue(item);
+    const backend = heldAnswer();
+    mockExtract.mockReturnValueOnce(backend.pending).mockResolvedValue(READ);
 
-    await processor.startBackgroundProcessor();
+    const listener = processor.processQueue();
+    const appOpen = processor.processQueue();
+    const retry = processor.retryCaptures();
     await settle();
-    await settle();
-    expect(queueState(queue, 'bank')).toEqual({ status: 'done', attempts: 0 });
-    expect(queueState(queue, 'e-wallet')).toEqual({ status: 'done', attempts: 0 });
-    expect(processor.isBackgroundProcessorRunning()).toBe(false);
-    expect(mockService.running).toBe(false);
+    expect(mockExtract).toHaveBeenCalledTimes(1);
+    expect(queueState(queue)).toEqual({ status: 'processing', attempts: 0 });
+
+    backend.answer(READ);
+    await Promise.all([listener, appOpen, retry]);
+    expect(mockExtract).toHaveBeenCalledTimes(1);
+    expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
+    expect(logStatus()).toBe('waiting_for_review');
+    expect(liveRows('proposedTransactions$').map((row) => row.id)).toEqual([ID]);
   });
 
-  it('runs again for a capture whose own start was skipped as the last run ended', async () => {
+  it('reads a capture queued during a run before the run ends, and the listener waits for it', async () => {
+    const { queue, processor } = launch();
+    queue.enqueue(alert({ id: 'bank' }));
+    const backend = heldAnswer();
+    mockExtract.mockReturnValueOnce(backend.pending).mockResolvedValue(READ);
+
+    const first = processor.processQueue();
+    await settle();
+    queue.enqueue(alert({ id: 'e-wallet' }));
+    const second = processor.processQueue();
+
+    backend.answer(READ);
+    await second;
+    expect(queueState(queue, 'bank')).toEqual({ status: 'done', attempts: 0 });
+    expect(queueState(queue, 'e-wallet')).toEqual({ status: 'done', attempts: 0 });
+    await first;
+    expect(mockExtract).toHaveBeenCalledTimes(2);
+  });
+
+  it('starts a fresh run once the last one has ended', async () => {
     const { queue, processor } = launch();
     queue.enqueue(alert({ id: 'first' }));
     mockExtract.mockResolvedValue(READ);
-    mockService.onStop = () => queue.enqueue(alert({ id: 'late' }));
+    await processor.processQueue();
 
-    await processor.startBackgroundProcessor();
-    await settle();
-    await settle();
-    expect(queueState(queue, 'late')).toEqual({ status: 'done', attempts: 0 });
-    expect(processor.isBackgroundProcessorRunning()).toBe(false);
+    queue.enqueue(alert({ id: 'later' }));
+    await processor.processQueue();
+    expect(queueState(queue, 'later')).toEqual({ status: 'done', attempts: 0 });
+    expect(mockExtract).toHaveBeenCalledTimes(2);
   });
 
-  it('does not stay running for good when the service never runs its task', async () => {
+  it('keeps working after a call that threw', async () => {
     const { queue, processor } = launch();
-    const service = jest.requireMock('react-native-background-actions').default;
-    jest.spyOn(service, 'start').mockImplementationOnce(async () => {
-      mockService.running = true;
-    });
     jest.spyOn(console, 'error').mockImplementation(() => {});
     queue.enqueue(alert());
+    mockExtract.mockRejectedValueOnce(new Error('socket hang up')).mockResolvedValue(READ);
+
+    await expect(processor.processQueue()).resolves.toBeUndefined();
+    expect(queueState(queue)).toEqual({ status: 'pending', attempts: 1 });
+
+    await processor.processQueue();
+    expect(queueState(queue)).toEqual({ status: 'done', attempts: 1 });
+  });
+});
+
+describe('the periodic task', () => {
+  it('reads a capture the listener could not, with Moni closed', async () => {
+    const first = launch();
+    first.queue.enqueue(alert());
+    mockExtract.mockResolvedValueOnce(UNAVAILABLE);
+    await first.processor.processQueue();
+    expect(queueState(first.queue)).toEqual({ status: 'pending', attempts: 1 });
+
+    const woken = launch();
+    const { defineQueueTask, registerQueueTask, QUEUE_TASK } = require('../queue-task');
+    defineQueueTask(woken.processor.processQueue);
+    await registerQueueTask();
     mockExtract.mockResolvedValue(READ);
-
-    await processor.startBackgroundProcessor();
-    await settle();
-    expect(processor.isBackgroundProcessorRunning()).toBe(true);
-    expect(queueState(queue)).toEqual({ status: 'pending', attempts: 0 });
-
-    await jest.advanceTimersByTimeAsync(30_000);
-    await settle();
-    expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
-    expect(processor.isBackgroundProcessorRunning()).toBe(false);
+    await expect(mockTasks.get(QUEUE_TASK)!()).resolves.toBe(1);
+    expect(queueState(woken.queue)).toEqual({ status: 'done', attempts: 1 });
+    expect(liveRows('proposedTransactions$').map((row) => row.id)).toEqual([ID]);
   });
 });
 
@@ -392,7 +411,7 @@ describe('a chat receipt waiting on the reader', () => {
     mockExtract.mockResolvedValue(UNAVAILABLE);
     const waited = waitForProposal(ID);
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     await expect(waited).resolves.toBe('retrying');
     expect(queueState(queue)).toEqual({ status: 'pending', attempts: 1 });
@@ -406,14 +425,14 @@ describe('a capture across a kill', () => {
     logged(item);
     first.queue.enqueue(item);
     mockExtract.mockResolvedValueOnce(UNAVAILABLE);
-    await first.processor.startBackgroundProcessor();
+    await first.processor.processQueue();
     await settle();
     expect(queueState(first.queue)).toEqual({ status: 'pending', attempts: 1 });
 
     const second = launch();
     expect(queueState(second.queue)).toEqual({ status: 'pending', attempts: 1 });
     mockExtract.mockResolvedValue(READ);
-    await second.processor.startBackgroundProcessor();
+    await second.processor.processQueue();
     await settle();
     expect(queueState(second.queue)).toEqual({ status: 'done', attempts: 1 });
     expect(logStatus()).toBe('waiting_for_review');
@@ -424,13 +443,13 @@ describe('a capture across a kill', () => {
     const first = launch();
     first.queue.enqueue(alert());
     mockExtract.mockReturnValueOnce(new Promise(() => {}));
-    await first.processor.startBackgroundProcessor();
+    void first.processor.processQueue();
     await settle();
     expect(queueState(first.queue)).toEqual({ status: 'processing', attempts: 0 });
 
     const second = launch();
     mockExtract.mockResolvedValue(READ);
-    await second.processor.startBackgroundProcessor();
+    await second.processor.processQueue();
     await settle();
     expect(queueState(second.queue)).toEqual({ status: 'done', attempts: 0 });
     expect(liveRows('proposedTransactions$')).toHaveLength(1);
@@ -442,14 +461,14 @@ describe('a capture across a kill', () => {
     logged(item);
     first.queue.enqueue(item);
     mockExtract.mockResolvedValue(READ);
-    await first.processor.startBackgroundProcessor();
+    await first.processor.processQueue();
     await settle();
     expect(liveRows('proposedTransactions$')).toHaveLength(1);
     mockExtract.mockClear();
 
     first.queue.markProcessing(ID);
     const second = launch();
-    await second.processor.startBackgroundProcessor();
+    await second.processor.processQueue();
     await settle();
     expect(mockExtract).not.toHaveBeenCalled();
     expect(queueState(second.queue)).toEqual({ status: 'done', attempts: 0 });
@@ -465,7 +484,7 @@ describe('a capture across a kill', () => {
     logged(item);
     first.queue.enqueue(item);
     mockExtract.mockResolvedValue(READ);
-    await first.processor.startBackgroundProcessor();
+    await first.processor.processQueue();
     await settle();
     expect(liveRows('transactions$').map((row) => row.id)).toEqual([ID]);
     expect(logStatus()).toBe('auto_added');
@@ -475,7 +494,7 @@ describe('a capture across a kill', () => {
 
     first.queue.markProcessing(ID);
     const second = launch();
-    await second.processor.startBackgroundProcessor();
+    await second.processor.processQueue();
     await settle();
     expect(mockExtract).not.toHaveBeenCalled();
     expect(queueState(second.queue)).toEqual({ status: 'done', attempts: 0 });
@@ -494,7 +513,7 @@ describe('a capture written while Supabase is out of reach', () => {
     mockExtract.mockResolvedValue(READ);
     mockSync.saved = false;
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(liveRows('proposedTransactions$').map((row) => row.id)).toEqual([ID]);
     expect(queueState(queue)).toEqual({ status: 'pending', attempts: 1 });
@@ -517,11 +536,10 @@ describe('a capture written while Supabase is out of reach', () => {
     mockExtract.mockResolvedValue(READ);
     mockSync.signedIn = false;
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(mockExtract).not.toHaveBeenCalled();
     expect(queueState(queue)).toEqual({ status: 'pending', attempts: 0 });
-    expect(processor.isBackgroundProcessorRunning()).toBe(false);
   });
 });
 
@@ -533,10 +551,10 @@ describe('a genuine skip', () => {
     queue.enqueue(item);
     mockExtract.mockResolvedValue({ status: 'skipped', reason: 'Not a transaction' });
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     await jest.advanceTimersByTimeAsync(2 * HOUR);
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(mockExtract).toHaveBeenCalledTimes(1);
     expect(queueState(queue)).toEqual({ status: 'error', attempts: 0 });
@@ -551,7 +569,7 @@ describe('a genuine skip', () => {
     logged(item);
     queue.enqueue(item);
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(mockExtract).not.toHaveBeenCalled();
     expect(queueState(queue)).toEqual({ status: 'error', attempts: 0 });
@@ -566,7 +584,7 @@ describe('giving up', () => {
     const { queue, processor } = launch();
     queue.enqueue(eightDaysOld());
     mockExtract.mockResolvedValue(READ);
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
   });
@@ -579,7 +597,7 @@ describe('giving up', () => {
     queue.enqueue(item);
     mockExtract.mockResolvedValueOnce(UNAVAILABLE).mockResolvedValue(READ);
 
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(queueState(queue)).toEqual({ status: 'gave_up', attempts: 1 });
     expect(logStatus()).toBe('gave_up');
@@ -597,9 +615,9 @@ describe('giving up', () => {
     await jest.advanceTimersByTimeAsync(2 * HOUR);
     expect(mockExtract).toHaveBeenCalledTimes(1);
 
-    await processor.retryCaptures(ID);
+    const retried = processor.retryCaptures(ID);
     expect(logStatus()).toBe('trying_again');
-    await settle();
+    await retried;
     expect(mockExtract).toHaveBeenCalledTimes(2);
     expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
     expect(logStatus()).toBe('waiting_for_review');
@@ -659,15 +677,15 @@ describe('a capture held on the failed page', () => {
     queue.enqueue(alert({ id: 'on-screen' }));
     queue.enqueue(alert({ id: 'held', status: 'held' }));
     mockExtract.mockResolvedValue(READ);
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     queue.enqueue(alert({ id: 'held-next', status: 'held' }));
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(queueState(queue, 'held-next')).toEqual({ status: 'held', attempts: 0 });
 
     queue.releaseHeld('held-next');
-    await processor.startBackgroundProcessor();
+    await processor.processQueue();
     await settle();
     expect(queueState(queue, 'held-next')).toEqual({ status: 'done', attempts: 0 });
   });
@@ -678,7 +696,7 @@ describe('a capture held on the failed page', () => {
 
     const second = launch();
     mockExtract.mockResolvedValue(READ);
-    await second.processor.startBackgroundProcessor();
+    await second.processor.processQueue();
     await settle();
     expect(queueState(second.queue)).toEqual({ status: 'done', attempts: 0 });
     expect(liveRows('proposedTransactions$')).toHaveLength(1);

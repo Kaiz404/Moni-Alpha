@@ -66,7 +66,7 @@ Verdicts: **move**: move to the shared package as is, apart from import paths. *
 | ai/client/http-client.ts, config.ts, mock*.ts | `EXPO_PUBLIC_*`, dynamic `@/lib/supabase/client`, expo-image-manipulator (via image-payload) | — | 337 | http-client, mock | **split**. A pure `createAiClient({ baseUrl, getToken, encodeImage, fetch })` that both apps adapt. That makes two **adapters**, so the **seam** is real |
 | ai/client/image-payload.ts | expo-image-manipulator | — | 62 | — | stays (the mobile image **adapter**) |
 | ai/run-extraction.ts | store, MMKV, location (transitively) | 22 lib modules | 591 | 3 run-extraction suites | stays for notifications. Text and receipt extraction to proposal on web would reuse only the pure parts (duplicates, routine, proposal-wallet) |
-| ai/background-processor.ts, processing-queue.ts, proposal-location-cache.ts | Android FG service, MMKV | — | 599 | capture-retry | stays |
+| ai/queue-processor.ts, queue-task.ts, processing-queue.ts, proposal-location-cache.ts | expo-background-task, MMKV | — | 599 | capture-retry | stays |
 | ai/chat/analyze.ts | store via facts/projection | client, facts, snapshot | 102 | — | **split**. Building the snapshot from data is pure; reading `financeProjection$` is the adapter |
 | ai/chat/answer-cards.ts, routing.ts, fresh-replies.ts | pure | budget-month | 207 | answer-cards, routing | **move** |
 | ai/chat/answer-snapshot.ts | store | budget-month, bills, selectors | 68 | — | **split**. It repeats `useBudgetData`'s assembly (Friction 2) |

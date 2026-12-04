@@ -20,7 +20,7 @@ import { useInstalledApps } from '@/components/wallets/notification-source';
 import { labelForNotificationPackage } from '@/constants/notification-apps';
 import { useNotificationListener } from '@/hooks/use-notification-listener';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { retryCaptures } from '@/lib/ai/background-processor';
+import { retryCaptures } from '@/lib/ai/queue-processor';
 import { discardGaveUpAlerts, getAll, restoreItems } from '@/lib/ai/processing-queue';
 import {
   CAPTURE_STATUS_LABELS,
@@ -116,7 +116,7 @@ function entryAction(
         ? {
             testID: tid('capture-log', 'entry', item.id, 'retry'),
             label: 'Retry',
-            onPress: () => void retryCaptures(item.id).catch(() => {}),
+            onPress: () => void retryCaptures(item.id),
           }
         : reportAction(item, wallets);
   }

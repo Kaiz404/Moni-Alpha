@@ -45,7 +45,7 @@ Chat text / receipt photo / Android notification
 MMKV processing queue (lib/ai/processing-queue.ts)
         │
         ▼
-background-processor.ts (Android foreground service)
+queue-processor.ts (inline: listener task, app, periodic task)
         │
         ▼
 run-extraction.ts → AiClient (lib/ai/client) ──HTTP──► Go backend ──► OpenRouter

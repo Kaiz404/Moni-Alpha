@@ -2,10 +2,10 @@ import { useNetworkState } from 'expo-network';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { startBackgroundProcessor } from '@/lib/ai/background-processor';
+import { processQueue } from '@/lib/ai/queue-processor';
 
 function retry() {
-  startBackgroundProcessor().catch(() => {});
+  void processQueue();
 }
 
 /**

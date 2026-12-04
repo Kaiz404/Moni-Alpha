@@ -3,7 +3,7 @@ import { Text } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
 import CaptureLogScreen from '@/app/capture-log';
-import { retryCaptures } from '@/lib/ai/background-processor';
+import { retryCaptures } from '@/lib/ai/queue-processor';
 import { enqueue, getAll, pruneCompleted } from '@/lib/ai/processing-queue';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
 import { undoPairing } from '@/lib/proposals/pairing';
@@ -30,7 +30,7 @@ jest.mock('@/components/capture-sources/use-linked-apps', () => ({
   useLinkedApps: () => ({ wallets: mockWallets, apps: [] }),
 }));
 jest.mock('@/lib/proposals/pairing', () => ({ undoPairing: jest.fn(async () => true) }));
-jest.mock('@/lib/ai/background-processor', () => ({ retryCaptures: jest.fn(async () => {}) }));
+jest.mock('@/lib/ai/queue-processor', () => ({ retryCaptures: jest.fn(async () => {}) }));
 jest.mock('react-native-mmkv', () => {
   const stores = new Map<string, Map<string, string>>();
   return {

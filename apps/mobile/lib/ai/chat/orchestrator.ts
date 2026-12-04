@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 
-import { startBackgroundProcessor } from '@/lib/ai/background-processor';
+import { processQueue } from '@/lib/ai/queue-processor';
 import {
   AI_CONSENT_REASON,
   pickAnswerCard,
@@ -98,7 +98,7 @@ async function extractImage(imageUri: string, caption: string, turn: Turn) {
   } catch {
     // The receipt photo uploads later; the draft does not wait for it.
   }
-  startBackgroundProcessor().catch(() => {});
+  void processQueue();
 
   const result = await waitForProposal(id);
   if (result === 'ready')

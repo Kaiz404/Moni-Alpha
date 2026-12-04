@@ -8,7 +8,7 @@ import { Page, PageScroll } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { Toggle } from '@/components/ui/toggle';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { startBackgroundProcessor } from '@/lib/ai/background-processor';
+import { processQueue } from '@/lib/ai/queue-processor';
 import { turnOnFor, UNASKED, type AiConsent, type ConsentChange } from '@repo/core';
 import { changeAiConsent, useAiConsent } from '@/lib/ai/consent/state';
 import { chatTime } from '@/components/chat/chat-time';
@@ -127,7 +127,7 @@ export default function MoniAiScreen() {
 
   const change = (next: ConsentChange) => {
     changeAiConsent(next)
-      .then(() => startBackgroundProcessor())
+      .then(() => void processQueue())
       .catch(() => showToast({ text: "Couldn't save the change. Check your connection." }));
   };
 

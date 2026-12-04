@@ -37,7 +37,7 @@ New synced table checklist: migration adds `created_at`/`updated_at`/`deleted` +
 
 ## AI pipeline (lib/ai/)
 
-Input → `processing-queue.ts` (MMKV) → `background-processor.ts` (Android FG service) → `run-extraction.ts` → `lib/ai/client` (HTTP → Go backend when `EXPO_PUBLIC_AI_API_URL` set, mock otherwise) → `lib/ai/routine.ts` (history match: routine notification → ledger directly, else category-prefilled `proposed_transactions` → the Review deck `app/review.tsx`, decisions in `lib/proposals/review-actions.ts`; two captures of one payment count once through `lib/proposals/pairing.ts`). Moni chat (`app/chat.tsx`) also routes finance Q&A via `lib/ai/chat/` → `/v1/chat/analyze`.
+Input → `processing-queue.ts` (MMKV) → `queue-processor.ts` (inline, one run at a time: the listener's headless task, the app, and the periodic `queue-task.ts`; no foreground service) → `run-extraction.ts` → `lib/ai/client` (HTTP → Go backend when `EXPO_PUBLIC_AI_API_URL` set, mock otherwise) → `lib/ai/routine.ts` (history match: routine notification → ledger directly, else category-prefilled `proposed_transactions` → the Review deck `app/review.tsx`, decisions in `lib/proposals/review-actions.ts`; two captures of one payment count once through `lib/proposals/pairing.ts`). Moni chat (`app/chat.tsx`) also routes finance Q&A via `lib/ai/chat/` → `/v1/chat/analyze`.
 
 - Client results are `{ status: 'ok' | 'skipped' | 'unavailable' }` — never throw across this boundary
 - `getAiClient(use)` takes the use of Moni's AI (`alerts`, `add`, `receipts`, `chat`) and answers `unavailable: consent` without the network while it is off; put a new AI entry point behind `useAiGate` or `openWithAi` (docs/AI.md § Consent)

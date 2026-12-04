@@ -48,8 +48,8 @@ jest.mock('@/lib/capture/read-capture', () => ({
 jest.mock('@/lib/receipts/images', () => ({
   saveImageLocally: (uri: string) => mockSaveImage(uri),
 }));
-jest.mock('@/lib/ai/background-processor', () => ({
-  startBackgroundProcessor: () => mockStart(),
+jest.mock('@/lib/ai/queue-processor', () => ({
+  processQueue: () => mockStart(),
 }));
 jest.mock('@/lib/receipts/upload-queue', () => ({ keepScannedReceipt: jest.fn() }));
 jest.mock('@/lib/capture/approve-capture', () => ({

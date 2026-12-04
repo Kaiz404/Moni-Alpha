@@ -1,7 +1,7 @@
 import { AppRegistry, Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
-import { startBackgroundProcessor } from '@/lib/ai/background-processor';
+import { processQueue } from '@/lib/ai/queue-processor';
 import {
   captureHeadlessLocationSnapshot,
   type LocationSnapshot,
@@ -35,8 +35,8 @@ jest.mock('expo-crypto', () => {
   let next = 0;
   return { randomUUID: () => `00000000-0000-4000-b000-${String(++next).padStart(12, '0')}` };
 });
-jest.mock('@/lib/ai/background-processor', () => ({
-  startBackgroundProcessor: jest.fn(async () => {}),
+jest.mock('@/lib/ai/queue-processor', () => ({
+  processQueue: jest.fn(async () => {}),
 }));
 jest.mock('@/lib/location/location-snapshot', () => ({
   captureHeadlessLocationSnapshot: jest.fn(async () => null),
@@ -84,7 +84,7 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
-  jest.mocked(startBackgroundProcessor).mockClear();
+  jest.mocked(processQueue).mockClear();
   notifications.remove(LOG_KEY);
   pruneCompleted();
   writeLinkedPackages([MAYBANK]);
@@ -106,7 +106,7 @@ describe('the headless task', () => {
     expect(queue.map((item) => [item.id, item.type, item.status])).toEqual([
       [entry!.id, 'notification', 'pending'],
     ]);
-    expect(startBackgroundProcessor).toHaveBeenCalledTimes(1);
+    expect(processQueue).toHaveBeenCalledTimes(1);
   });
 
   it('reads any app the user linked, known to Moni or not', async () => {
@@ -126,7 +126,7 @@ describe('the headless task', () => {
       status: 'waiting_for_review',
     });
     expect(getAll().map((item) => item.id)).toEqual([log()[0]!.id]);
-    expect(startBackgroundProcessor).toHaveBeenCalledTimes(1);
+    expect(processQueue).toHaveBeenCalledTimes(1);
   });
 
   it('never queues a payment alert from an app the user did not link', async () => {
@@ -141,7 +141,7 @@ describe('the headless task', () => {
 
     expect(log()[0]).toMatchObject({ packageLinked: false, status: 'not_linked' });
     expect(getAll()).toEqual([]);
-    expect(startBackgroundProcessor).not.toHaveBeenCalled();
+    expect(processQueue).not.toHaveBeenCalled();
   });
 
   it('keeps no icon or image in the queue or the log, which every capture rewrites', async () => {
@@ -175,20 +175,20 @@ describe('the headless task', () => {
     expect(getAll().map((item) => [item.id, item.locationSnapshot])).toEqual([
       [log()[0]!.id, null],
     ]);
-    expect(startBackgroundProcessor).not.toHaveBeenCalled();
+    expect(processQueue).not.toHaveBeenCalled();
 
     arrive(snapshot);
     await delivered;
 
     expect(getAll()[0]!.locationSnapshot).toEqual(snapshot);
-    expect(startBackgroundProcessor).toHaveBeenCalledTimes(1);
+    expect(processQueue).toHaveBeenCalledTimes(1);
   });
 
   it('blanks a one-time code, keeps it Ignored, and never queues it', async () => {
     await deliver(payment('1000', 'Your TAC is 482910. RM12.00 payment to KEDAI ABC.'));
 
     expect(getAll()).toEqual([]);
-    expect(startBackgroundProcessor).not.toHaveBeenCalled();
+    expect(processQueue).not.toHaveBeenCalled();
     expect(log()).toHaveLength(1);
     expect(log()[0]).toMatchObject({
       status: 'ignored',

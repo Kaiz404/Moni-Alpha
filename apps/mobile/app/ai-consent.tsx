@@ -10,7 +10,7 @@ import { ListCard } from '@/components/ui/list-card';
 import { Page, PageScroll } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { startBackgroundProcessor } from '@/lib/ai/background-processor';
+import { processQueue } from '@/lib/ai/queue-processor';
 import { notNow, turnOnFor, UNASKED } from '@repo/core';
 import { changeAiConsent, useAiConsent } from '@/lib/ai/consent/state';
 import { tid } from '@/lib/test-ids';
@@ -54,7 +54,7 @@ export default function AiConsentScreen() {
       showToast({ text: "Couldn't save the change. Check your connection." });
       return;
     }
-    void startBackgroundProcessor().catch(() => {});
+    void processQueue();
     const next = params.open === '1' ? CAPTURE_PAGE[use] : undefined;
     if (next) router.replace(next);
     else router.back();

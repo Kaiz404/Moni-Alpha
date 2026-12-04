@@ -24,7 +24,7 @@ flowchart LR
     obs <-->|persist| mmkv[(MMKV legend-store)]
     obs <-->|"syncedSupabase: pagedList, createOrRevive, updateWithCurrentColor, realtime, retry"| pg
     authM[lib/auth/auth-context.tsx] -->|session in MMKV auth| sbM[lib/supabase/client.ts]
-    q[lib/ai/processing-queue.ts MMKV] --> bp[background-processor.ts] --> rx[run-extraction.ts] --> aic[lib/ai/client AiClient http or mock]
+    q[lib/ai/processing-queue.ts MMKV] --> bp[queue-processor.ts] --> rx[run-extraction.ts] --> aic[lib/ai/client AiClient http or mock]
     chat[lib/ai/chat/*] --> aic
     rx -->|proposal or txn rows| obs
     prof[lib/supabase/profile.ts] -->|"direct select/update, read-modify-write JSONB"| pg

@@ -185,10 +185,10 @@ async function addGuess(id: string, data: EveningData, guess: HabitGuess): Promi
 /** A typed reply goes the way Type it does: Moni reads it, then it lands like any capture. */
 async function addTyped(id: string, data: EveningData, text: string): Promise<void> {
   const { enqueue } = await import('@/lib/ai/processing-queue');
-  const { startBackgroundProcessor } = await import('@/lib/ai/background-processor');
+  const { processQueue } = await import('@/lib/ai/queue-processor');
   enqueue({ id: randomUUID(), type: 'text', text, createdAt: new Date().toISOString(), status: 'pending' });
   await showInPlace(id, 'Got it', `Moni is adding “${text}”.`, { ...data, guesses: [] }, []);
-  await startBackgroundProcessor();
+  await processQueue();
 }
 
 export function eveningDataOf(response: Notifications.NotificationResponse): EveningData | null {

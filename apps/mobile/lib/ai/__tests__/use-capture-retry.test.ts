@@ -6,8 +6,8 @@ import { useCaptureRetry } from '@/hooks/use-capture-retry';
 const mockStart = jest.fn(async () => {});
 let mockNetwork: { isConnected?: boolean; isInternetReachable?: boolean } = {};
 
-jest.mock('@/lib/ai/background-processor', () => ({
-  startBackgroundProcessor: () => mockStart(),
+jest.mock('@/lib/ai/queue-processor', () => ({
+  processQueue: () => mockStart(),
 }));
 jest.mock('expo-network', () => ({ useNetworkState: () => mockNetwork }));
 

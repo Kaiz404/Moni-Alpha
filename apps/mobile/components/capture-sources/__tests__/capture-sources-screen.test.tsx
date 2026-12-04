@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import CaptureSourcesScreen from '@/app/capture-sources';
-import { retryCaptures } from '@/lib/ai/background-processor';
+import { retryCaptures } from '@/lib/ai/queue-processor';
 import { enqueue, pruneCompleted, requeueGaveUp } from '@/lib/ai/processing-queue';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
 const MAYBANK = 'com.maybank2u.life';
@@ -48,7 +48,7 @@ jest.mock('react-native-mmkv', () => {
     },
   };
 });
-jest.mock('@/lib/ai/background-processor', () => ({ retryCaptures: jest.fn(async () => {}) }));
+jest.mock('@/lib/ai/queue-processor', () => ({ retryCaptures: jest.fn(async () => {}) }));
 jest.mock('@/lib/supabase/auto-add-rules', () => ({
   createAutoAddRule: jest.fn(),
   deleteAutoAddRule: jest.fn(),

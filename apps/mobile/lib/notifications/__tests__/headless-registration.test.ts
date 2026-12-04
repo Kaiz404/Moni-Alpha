@@ -6,11 +6,18 @@ jest.mock('expo-router/entry', () => {
   mockLoaded.push('router');
   return {};
 });
-jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
+jest.mock('expo-task-manager', () => ({
+  defineTask: jest.fn(),
+  isTaskRegisteredAsync: jest.fn(async () => false),
+}));
+jest.mock('expo-background-task', () => ({
+  BackgroundTaskResult: { Success: 1, Failed: 2 },
+  registerTaskAsync: jest.fn(async () => {}),
+}));
 jest.mock('expo-notifications', () => ({ registerTaskAsync: jest.fn(async () => {}) }));
-jest.mock('@/lib/ai/background-processor', () => {
+jest.mock('@/lib/ai/queue-processor', () => {
   mockLoaded.push('processor');
-  return { startBackgroundProcessor: jest.fn(async () => {}) };
+  return { processQueue: jest.fn(async () => {}) };
 });
 jest.mock('@/lib/notifications/notification-filter.core', () => {
   mockLoaded.push('filter');
@@ -32,6 +39,13 @@ beforeAll(() => {
 describe('the capture task registration', () => {
   it('registers before the router loads the app, and loads no capture module until an alert arrives', () => {
     expect(mockLoaded).toEqual(['registered RNAndroidNotificationListenerHeadlessJs', 'router']);
+  });
+
+  it('defines and registers the periodic queue task at startup, for WorkManager to wake', () => {
+    const { defineTask } = jest.requireMock('expo-task-manager');
+    expect(defineTask.mock.calls.map(([name]: [string]) => name)).toContain('moni-queue-retry');
+    const { registerTaskAsync } = jest.requireMock('expo-background-task');
+    expect(registerTaskAsync).toHaveBeenCalledWith('moni-queue-retry', { minimumInterval: 15 });
   });
 
   it('survives a capture module that throws while loading', async () => {

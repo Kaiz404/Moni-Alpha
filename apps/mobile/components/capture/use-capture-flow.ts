@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { startBackgroundProcessor } from '@/lib/ai/background-processor';
+import { processQueue } from '@/lib/ai/queue-processor';
 import { releaseHeld } from '@/lib/ai/processing-queue';
 import { useAuth } from '@/lib/auth/auth-context';
 import { approveCapture } from '@/lib/capture/approve-capture';
@@ -55,7 +55,7 @@ export function useCaptureFlow(source: CaptureSource) {
     if (!id) return;
     heldId.current = null;
     releaseHeld(id);
-    void startBackgroundProcessor().catch(() => {});
+    void processQueue();
   }, []);
 
   useEffect(() => {

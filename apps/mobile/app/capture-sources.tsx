@@ -14,7 +14,7 @@ import { Page, PageScroll } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { retryCaptures } from '@/lib/ai/background-processor';
+import { retryCaptures } from '@/lib/ai/queue-processor';
 import { tid, type TestId } from '@/lib/test-ids';
 
 function LinkRow({
@@ -103,7 +103,7 @@ export default function CaptureSourcesScreen() {
             action={{
               testID: tid('sources', 'unreached', 'retry'),
               label: 'Retry',
-              onPress: () => void retryCaptures().catch(() => {}),
+              onPress: () => void retryCaptures(),
             }}
           />
         ) : null}
