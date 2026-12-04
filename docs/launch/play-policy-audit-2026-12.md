@@ -6,7 +6,7 @@ What Moni must change to pass Play review, from reading the [Developer Program P
 
 | # | Fix | Why | Issue |
 | --- | --- | --- | --- |
-| 1 | Disclosure sheet before background location, then a separate request | [Background location](https://support.google.com/googleplay/android-developer/answer/9799150) needs an in-app disclosure, a declaration and a video [official] | #192 |
+| 1 | Done 4 Dec 2026 (phone check pending): disclosure sheet before background location, then a separate request | [Background location](https://support.google.com/googleplay/android-developer/answer/9799150) needs an in-app disclosure, a declaration and a video [official] | #192 |
 | 2 | Done 4 Dec 2026: drop `SYSTEM_ALERT_WINDOW`, the storage permissions, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` and expo-location's `LocationTaskService` | Unused or not an accepted use ([Device and network abuse](https://support.google.com/googleplay/android-developer/answer/9888379), [Doze exemptions](https://developer.android.com/training/monitoring-device-state/doze-standby#exemption-cases)) | #193 |
 | 3 | Stop starting the `dataSync` foreground service on its own | [FGS policy](https://support.google.com/googleplay/android-developer/answer/13392821): `dataSync` is for work the user starts, shown in a video | #194 |
 | 4 | Privacy policy and terms at 13+, no birth month, a subscriptions section, real site facts | [User Data](https://support.google.com/googleplay/android-developer/answer/10144311); form and policy must agree | #58, #190 |
