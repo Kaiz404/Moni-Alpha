@@ -19,7 +19,7 @@ Play's rules used here ([Data safety help](https://support.google.com/googleplay
 | Do you provide a way for users to request that their data is deleted? | Yes: in the app (Profile › Delete your account) and at `https://moni-web-plum.vercel.app/delete-account` | Deleting your account |
 | Delete account URL | `https://moni-web-plum.vercel.app/delete-account` (change it if the domain changes; the host is `WEB_URL` in `apps/mobile/constants/links.ts`) | Deleting your account |
 | Has your app undergone an independent security review? | No | — |
-| Is your app's data handling compliant with the Families policy? | Not applicable: Moni is for adults (18+), not for children | Age |
+| Is your app's data handling compliant with the Families policy? | Not applicable: Moni's target audience is 13 and over (owner, 4 Dec 2026), so no under-13 group and the Families policy does not apply | Age |
 
 ## Data safety: data types
 
@@ -32,7 +32,6 @@ Purposes use Play's names. "Optional" means the user can use Moni without it. Ev
 | Personal info › Name | Yes | No | Required | Account management, App functionality | `profiles.display_name`, the name from Google Sign-In | What we collect › Your account |
 | Personal info › Email address | Yes | No | Required | Account management | Supabase Auth email | What we collect › Your account |
 | Personal info › User IDs | Yes | No | Required | Account management, App functionality | The Supabase user ID; also on each Langfuse trace | Moni's AI; Where your data is kept |
-| Personal info › Other info | Yes | No | Required | Fraud prevention, security, and compliance | Birth month and year (`user_metadata.birth_month`) for the 18+ check | What we collect › Your account; Age |
 | Financial info › Purchase history | Yes | No | Required | App functionality | Transactions: amount, merchant, date, category | What we collect › The money records you keep |
 | Financial info › Other financial info | Yes | No | Required | App functionality | Wallets and balances, budgets, debts, bills, and the text of payment alerts from linked apps | What we collect; Notifications on your phone |
 | Financial info › User payment info | No | — | — | — | Moni never asks for card or bank account numbers | What we collect |
@@ -101,6 +100,9 @@ Upload it unlisted to YouTube and paste the link in the declaration. Keep the pr
 **If Play rejects it,** remove `ACCESS_BACKGROUND_LOCATION` and record the place when the user next opens Moni, then reapply only if the precision loss hurts.
 
 ## Store listing
+
+The full checklist (title, descriptions, graphics, no bank names or logos) is in [`play-policy-audit-2026-12.md`](play-policy-audit-2026-12.md#store-listing).
+
 
 - Privacy policy URL: `https://moni-web-plum.vercel.app/privacy` (Malay: `/privacy/ms`).
 - The description should name notification capture and Moni's AI, so a reviewer expects them.
