@@ -31,9 +31,12 @@ if (Platform.OS === 'android') {
   }
 
   // Logs one notification and, when it is a capture, queues it. Synchronous, so every capture of a
-  // batch is in MMKV before anything awaits. Returns the queued capture, or null. Everything loads
+  // batch is in MMKV before anything awaits. Returns the queued capture, null when it isn't one, or
+  // INTAKE_FAILED when logging or queueing threw, so a kept payload stays in the inbox. Everything loads
   // here, when a notification arrives, so registering the task never waits on the app's modules and
   // a throw while they load reaches the catch below instead of the registration.
+  const INTAKE_FAILED = Symbol('intake failed');
+
   function intake(notification) {
     if (!notification) {
       console.log('[NotifCapture] empty payload — listener fired but no data');
@@ -113,7 +116,7 @@ if (Platform.OS === 'android') {
       return queueEligible ? { id: enriched.id, packageName: enriched.packageName } : null;
     } catch (e) {
       console.error('[NotifCapture] failed to handle notification:', e?.message ?? e);
-      return null;
+      return INTAKE_FAILED;
     }
   }
 
@@ -127,10 +130,12 @@ if (Platform.OS === 'android') {
     } catch (e) {
       console.error('[NotifCapture] kept captures not read:', e?.message ?? e);
     }
-    const queued = kept.map(intake).filter(Boolean);
-    if (kept.length) {
+    const results = kept.map(intake);
+    const queued = results.filter((r) => r && r !== INTAKE_FAILED);
+    const taken = kept.filter((_, i) => results[i] !== INTAKE_FAILED);
+    if (taken.length) {
       try {
-        native.ackCaptureInbox?.(kept);
+        native.ackCaptureInbox?.(taken);
       } catch (e) {
         console.error('[NotifCapture] kept captures not cleared:', e?.message ?? e);
       }
@@ -164,7 +169,7 @@ if (Platform.OS === 'android') {
 
   AppRegistry.registerHeadlessTask(CAPTURE_TASK, () => async ({ notification }) => {
     const fresh = intake(notification);
-    await readCaptures([...(fresh ? [fresh] : []), ...intakeKept()]);
+    await readCaptures([...(fresh && fresh !== INTAKE_FAILED ? [fresh] : []), ...intakeKept()]);
   });
   // A queue run the app starts: it lasts as long as the run, so JS timers keep going in the
   // background (startQueueRunTask in modules/moni-android-apps).

@@ -31,7 +31,11 @@ jest.mock('@/modules/moni-android-apps', () => ({
   default: {
     peekCaptureInbox: jest.fn(() => [...mockInbox]),
     ackCaptureInbox: jest.fn((payloads: string[]) => {
-      for (const payload of payloads) mockInbox.splice(mockInbox.indexOf(payload), 1);
+      for (const payload of payloads) {
+        const at = mockInbox.indexOf(payload);
+        if (at < 0) throw new Error('acked a payload the inbox does not hold');
+        mockInbox.splice(at, 1);
+      }
     }),
     requestListenerRebind: jest.fn(() => false),
   },
@@ -315,6 +319,19 @@ describe('the headless task', () => {
       [ALERT, 'waiting_for_review'],
     ]);
     expect(mockInbox).toEqual([]);
+  });
+
+  it('leaves a kept payload in the inbox when taking it in fails, and clears the rest', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    const good = JSON.stringify({ ...payment('901', `${ALERT} kept`), key: 'k-good' });
+    const broken = '{not json';
+    mockInbox.push(broken, good);
+
+    await deliver(payment('1000'));
+
+    expect(jest.mocked(MoniAndroidApps.ackCaptureInbox!).mock.calls).toEqual([[[good]]]);
+    expect(mockInbox).toEqual([broken]);
+    expect(getAll()).toHaveLength(2);
   });
 
   it('keeps the task running until the read of its capture ends', async () => {
