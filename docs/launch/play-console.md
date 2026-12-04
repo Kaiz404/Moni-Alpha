@@ -64,9 +64,41 @@ Play asks for a declaration, a short video, or both, for these permissions in Mo
 | --- | --- | --- | --- |
 | `ACCESS_BACKGROUND_LOCATION` | Notes where the user was when a payment alert arrives while Moni is closed; only with "Allow all the time" on Capture sources' Location row | Capture sources › Location | `apps/mobile/app.json` (`isAndroidBackgroundLocationEnabled`), `components/capture-sources/use-phone-access.ts` |
 | `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | Keeps the notification listener alive so payment alerts are not missed | Capture sources › Battery | `plugins/with-notification-listener-manifest.js` |
+| `FOREGROUND_SERVICE_DATA_SYNC` (service type `dataSync`) | Runs the capture processor while an alert is read and sent for extraction | Shown as Moni's ongoing notification while it works | `plugins/with-notification-listener-manifest.js` |
 | Notification access (`BIND_NOTIFICATION_LISTENER_SERVICE`) | Reads payment alerts from linked apps. No Play form exists for it; the in-app disclosure sheet (#59) and the review notes carry it | "Let Moni read alerts?" sheet | `components/sheets/notification-access-sheet.tsx` |
 
 For the review notes, record a video of: linking a bank app to a wallet, the disclosure sheet, Android's notification access page, an alert becoming a capture in Review, and the background location prompt.
+
+## Background location
+
+Play's rules ([background location](https://support.google.com/googleplay/android-developer/answer/9799150), [prominent disclosure](https://support.google.com/googleplay/android-developer/answer/11150561), read 4 December 2026): background location only for the app's core functionality; the form describes **one** feature; an in-app disclosure before the request that says "location", what it is for, and "when the app is closed or not in use", accepted only by a tap; a video of 30 seconds or less. The app must work without it. Built in #192; canvas `OB5-11b` (the disclosure) and `OB5-11c` (Android's settings).
+
+**Why it is core.** Moni's promise is "See where you spend". The spending map and the place on each transaction come from where the user was when a payment happened. Bank and e-wallet alerts arrive while Moni is closed, so the place can only be read then; opening the app later gives the wrong place.
+
+**Declaration form, the one feature:**
+
+> **Payment place tagging.** When the user links their bank or e-wallet app, Moni reads the payment alert that app posts and records the user's location at that moment, so the transaction shows where the payment was made and appears on the user's spending map. Alerts arrive while Moni is closed, so the location must be read in the background. It is off until the user taps Turn on in Moni's disclosure and then chooses "Allow all the time"; without it, transactions are still captured with no place.
+
+**In-app disclosure** (`OB5-11b`, shown before any background request, in onboarding's alerts step and on Permissions › Location):
+
+> **Where you pay**
+> Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use.
+> [Turn on] [Not now]
+
+Back, tapping outside and Not now are not consent and leave background location off.
+
+**Video script** (about 30 s, screen recording of the release build on a phone, no voice needed):
+
+1. 0-5 s: open a wallet's page and switch on Alerts from Maybank (the linked app).
+2. 5-11 s: the "Where you pay" disclosure appears; tap Turn on.
+3. 11-17 s: Android's location settings open; choose "Allow all the time"; go back.
+4. 17-20 s: close Moni (Home, then swipe it away in recents).
+5. 20-26 s: make or post a payment alert from the linked app (a real small payment, or a test alert on a debug build); show Android's notification.
+6. 26-30 s: open Moni; the new transaction is in Recent and opens to show its place on the map.
+
+Upload it unlisted to YouTube and paste the link in the declaration. Keep the privacy policy and the Data safety form (Location, approximate and precise, collected, for app functionality, optional) in step with this text.
+
+**If Play rejects it,** remove `ACCESS_BACKGROUND_LOCATION` and record the place when the user next opens Moni, then reapply only if the precision loss hurts.
 
 ## Store listing
 
