@@ -33,7 +33,7 @@ Research behind it: [`../research/competitor-reviews-2026-10.md`](../research/co
 
 **Settled with the owner (#156, 2 to 4 Dec 2026): the guided real app, canvas Round 5 (OB5-01 to OB5-19).** Earlier rounds (OB-*, OB2-*, OB3-*, OB4-*) are not approved. The eight older steps below are replaced.
 
-- Welcome, then sign up with Google or email, then birth month (18+).
+- Welcome, then sign up with Google or email. No birth month (owner, 4 Dec 2026): Moni stays 18+ through the Play target audience and the Terms; the age rules are in [`../research/age-rules-2026-12.md`](../research/age-rules-2026-12.md).
 - The real Home with H1 labels: each empty spot says what it is for ("Your bank", "What you buy shows here"), and the next thing to tap glows. A Lemon guide bar above the tab bar names the step with a step ring; Moni sits on it and doesn't speak. No example data anywhere.
 - Steps: make a wallet (the real form trimmed to name, balance now, colour; type and currency prefilled and shown), add what you bought last (the real + sheet, Say it or Scan, Check and approve), alerts from the wallet's own page and the Android switch, then one stop each at Activity, Budget, Debts and Ask Moni with Next. Seven steps.
 - No wow screen and no example month: those belong in marketing. The entry landing on Home is the moment.
