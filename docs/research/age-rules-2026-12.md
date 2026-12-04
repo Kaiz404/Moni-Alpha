@@ -8,6 +8,8 @@ Labels: **[official]** is statute text, a regulator, or Google or Apple develope
 
 **Check before relying on it:** `expo-age-range` is not in Expo SDK 57's `bundledNativeModules.json` in this repo (checked 4 Dec 2026). Confirm the package and its Android support before planning on it; a small native module calling Play's Age Signals API is the fallback.
 
+**Owner decision, 4 Dec 2026:** Moni is for **13 and over**, not 18+. The Play target audience is 13+ (so the Families policy does not apply), Age Signals uses a minimum of 13, and the Terms say under-18s need a parent's or guardian's permission. The Malaysia and India parental-consent duties below are an accepted risk. Where this page says 18, read 13 for Moni.
+
 ## Summary
 
 - **California is not the only place with age rules, but it is the only one that needs code from Moni soon.** From 1 Jan 2027, every app developer must ask the store for an age signal "when the application is downloaded and launched". No exemption exists for adult apps or apps not aimed at children ([AB 1043, Civ. Code 1798.501(b)](https://media.reclaimthenet.org/docs/california-ab-1043-digital-age-assurance-act-2025.pdf)) [official]. On Android that means the Play Age Signals API. Google makes the signal mandatory for California users from January 2027 ([Play regional protections](https://developer.android.com/distribute/age-appropriate-experiences/regional-protections)) [official].
