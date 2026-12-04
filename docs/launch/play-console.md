@@ -16,8 +16,8 @@ Play's rules used here ([Data safety help](https://support.google.com/googleplay
 | Does your app collect or share any of the required user data types? | Yes | What we collect |
 | Is all of the user data collected by your app encrypted in transit? | Yes (HTTPS to Supabase, the AI gateway, Google and Vercel) | Security and data breaches |
 | Which account creation methods does your app support? | Username and password (email); OAuth (Sign in with Google) | What we collect › Your account |
-| Do you provide a way for users to request that their data is deleted? | Yes: in the app (Profile › Delete your account) and at `https://moni-web-plum.vercel.app/delete-account` | Deleting your account |
-| Delete account URL | `https://moni-web-plum.vercel.app/delete-account` (change it if the domain changes; the host is `WEB_URL` in `apps/mobile/constants/links.ts`) | Deleting your account |
+| Do you provide a way for users to request that their data is deleted? | Yes: in the app (Profile › Delete your account) and at `https://monicat.app/delete-account` | Deleting your account |
+| Delete account URL | `https://monicat.app/delete-account` (change it if the domain changes; the host is `WEB_URL` in `apps/mobile/constants/links.ts`) | Deleting your account |
 | Has your app undergone an independent security review? | No | — |
 | Is your app's data handling compliant with the Families policy? | Not applicable: Moni's target audience is 13 and over (owner, 4 Dec 2026), so no under-13 group and the Families policy does not apply | Age |
 
@@ -104,5 +104,5 @@ Upload it unlisted to YouTube and paste the link in the declaration. Keep the pr
 The full checklist (title, descriptions, graphics, no bank names or logos) is in [`play-policy-audit-2026-12.md`](play-policy-audit-2026-12.md#store-listing).
 
 
-- Privacy policy URL: `https://moni-web-plum.vercel.app/privacy` (Malay: `/privacy/ms`).
+- Privacy policy URL: `https://monicat.app/privacy` (Malay: `/privacy/ms`).
 - The description should name notification capture and Moni's AI, so a reviewer expects them.
