@@ -1,7 +1,7 @@
 # B1 category page (V2P-BudgetDetail): open a ring, edit its monthly budget in place, undo.
 # Needs at least one category budget in MYR.
 # Run: scripts/device/run-flows.sh .maestro/flows/budget/category.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: B1 budget category
 tags:
   - b1

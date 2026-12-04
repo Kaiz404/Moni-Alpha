@@ -2,7 +2,7 @@
 # it, the x goes back, and a new period resets the pick. What each bar holds lives in Jest
 # (components/home/__tests__/category-spend-card.test.tsx).
 # Run: scripts/device/run-flows.sh .maestro/flows/home/home-by-category.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: H1 Spent by category
 tags:
   - h1

@@ -3,7 +3,7 @@
 # Opens the form and the wallet from Home, Net worth, then Wallets.
 # Undo goes straight after the save: a Maestro tap takes about 6 s, so a flow-run build holds the toast for 15 s (EXPO_PUBLIC_E2E_TOAST_MS).
 # Run: scripts/device/run-flows.sh .maestro/flows/account/wallet-correction.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: K2 balance correction
 tags:
   - k2

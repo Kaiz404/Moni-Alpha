@@ -4,7 +4,7 @@ here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$here/env.sh"
 mobile=$(cd "$here/../.." && pwd)
 maestro_dir=$mobile/.maestro
-package=com.anonymous.moni.e2e
+package=com.moni.android.e2e
 source "$here/manual-tags.sh"
 
 usage() {

@@ -1,7 +1,7 @@
 # One flat set of presets (#170, 20261202000000_flat_categories.sql): Groceries, Coffee & Snacks and
 # Fuel list; the retired Tolls, Transit, TNG Reloads, PTPTN and Takaful must not.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/flat-categories.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: Flat categories
 tags:
   - y2

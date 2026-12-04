@@ -194,8 +194,8 @@ check('the same transaction is counted once, and a new day starts over', () => {
 });
 
 check('the capture listener skips Moni\'s own notifications', () => {
-  strictEqual(isOwnNotification('com.anonymous.moni'), true);
-  strictEqual(isOwnNotification('com.anonymous.moni.e2e'), true);
+  strictEqual(isOwnNotification('com.moni.android'), true);
+  strictEqual(isOwnNotification('com.moni.android.e2e'), true);
   strictEqual(isOwnNotification('com.maybank2u.life'), false);
 });
 

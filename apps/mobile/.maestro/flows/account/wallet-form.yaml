@@ -1,7 +1,7 @@
 # K2 wallet form: New wallet with type, starting balance and colour, then Alerts from on a bank.
 # Opens the form from Home, Net worth, then Wallets. Leaves a "K2 Cash" wallet behind.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/wallet-form.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: K2 wallet form
 tags:
   - k2

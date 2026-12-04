@@ -10,10 +10,10 @@ preview=false
 [[ ${1:-} == --preview ]] && preview=true && shift
 (($# == 1)) || usage
 key=$1
-package=com.anonymous.moni.e2e
+package=com.moni.android.e2e
 marker=/data/local/tmp/moni-e2e.sha
 # --preview installs the owner's daily app over itself. It never uninstalls or clears it, so its data stays.
-$preview && package=com.anonymous.moni marker=/data/local/tmp/moni-preview.sha
+$preview && package=com.moni.android marker=/data/local/tmp/moni-preview.sha
 apk=${MONI_APK_CACHE:-$HOME/.cache/moni-apk}/$key/app-release.apk
 if [[ ! -f $apk ]]; then
   echo "no APK at $apk, run build-apk.sh first" >&2

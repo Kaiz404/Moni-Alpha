@@ -1,7 +1,7 @@
 # H1 Home check-in: That's right, then Undo; Not now, then Undo.
 # Needs a main-currency wallet unchecked for 30 days with enough history.
 # Run: scripts/device/run-flows.sh .maestro/flows/home/home-check-in.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: H1 Home check-in
 tags:
   - h1

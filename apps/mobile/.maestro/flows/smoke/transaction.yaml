@@ -1,6 +1,6 @@
 # Smoke: a seeded transaction opens from Activity on its detail page.
 # Run: scripts/device/run-flows.sh --tag smoke
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: Smoke open a transaction
 tags:
   - smoke

@@ -1,6 +1,6 @@
 # promo: Search every transaction from the Activity tab; typing grab leaves only Grab rows.
 # order: 13
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

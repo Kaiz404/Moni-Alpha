@@ -2,7 +2,7 @@
 # then tick Don't ask about similar and approve the edited amount.
 # Needs a pending notification capture with a wallet first in the queue.
 # Run: scripts/device/run-flows.sh .maestro/flows/review/edit-in-card.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: R1 edit in the Review card
 tags:
   - r1

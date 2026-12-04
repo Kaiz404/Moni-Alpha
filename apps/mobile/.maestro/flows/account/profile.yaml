@@ -1,7 +1,7 @@
 # K1 Profile: rows in board order, main currency, appearance, the rows that open pages, sign out.
 # Needs the full seed. Signs out at the end and back in.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/profile.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: K1 Profile
 tags:
   - k1

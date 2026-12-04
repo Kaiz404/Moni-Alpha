@@ -1,7 +1,7 @@
 # K3 Capture log: day groups, filter chips, glossary statuses, and the empty state.
 # Post alerts first for the filled log; with none it checks the empty state.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/capture-log.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: K3 capture log
 tags:
   - k3

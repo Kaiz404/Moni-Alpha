@@ -59,7 +59,7 @@ case "$1" in
       "getprop ro.build.version.release") echo 16 ;;
       "getprop ro.mi.os.version.name") echo OS3.0 ;;
       "cat /data/local/tmp/moni-e2e.sha") echo "$FAKE_MARKER" ;;
-      "pm path com.anonymous.moni.e2e") echo package:/data/app/moni-e2e/base.apk ;;
+      "pm path com.moni.android.e2e") echo package:/data/app/moni-e2e/base.apk ;;
       "cat /data/local/tmp/moni-maestro-app.apk.sha" | "cat /data/local/tmp/moni-maestro-server.apk.sha") echo "$FAKE_DRIVER_MARKER" ;;
       "pm path dev.mobile.maestro" | "pm path dev.mobile.maestro.test") echo package:/data/app/maestro/base.apk ;;
     esac
@@ -219,15 +219,15 @@ out=$(toolchain_pnpm "$tmp/wsl-bin")
 
 mkdir -p "$tmp/apks/daily-key"
 touch "$tmp/apks/daily-key/app-release.apk"
-printf '#!/bin/sh\necho com.anonymous.moni\n' >"$tmp/stub-bin/aapt2"
+printf '#!/bin/sh\necho com.moni.android\n' >"$tmp/stub-bin/aapt2"
 chmod +x "$tmp/stub-bin/aapt2"
 out=$(MONI_APK_CACHE=$tmp/apks MONI_AAPT2=$tmp/stub-bin/aapt2 "$dir/install.sh" daily-key 2>&1)
-expect "install.sh exits 3 for an APK whose package is com.anonymous.moni" 3 $?
-[[ $out == *"installs only com.anonymous.moni.e2e"* ]] && pass "install.sh names the package it refused" || fail "install.sh refusal: $out"
-printf '#!/bin/sh\necho com.anonymous.moni.e2e\n' >"$tmp/stub-bin/aapt2"
+expect "install.sh exits 3 for an APK whose package is com.moni.android" 3 $?
+[[ $out == *"installs only com.moni.android.e2e"* ]] && pass "install.sh names the package it refused" || fail "install.sh refusal: $out"
+printf '#!/bin/sh\necho com.moni.android.e2e\n' >"$tmp/stub-bin/aapt2"
 out=$(MONI_APK_CACHE=$tmp/apks MONI_AAPT2=$tmp/stub-bin/aapt2 "$dir/install.sh" --preview daily-key 2>&1)
 expect "install.sh --preview exits 3 for an e2e APK" 3 $?
-[[ $out == *"installs only com.anonymous.moni,"* ]] && pass "install.sh --preview names the daily package" || fail "install.sh --preview refusal: $out"
+[[ $out == *"installs only com.moni.android,"* ]] && pass "install.sh --preview names the daily package" || fail "install.sh --preview refusal: $out"
 
 app_env() {
   env -u APP_VARIANT -u EXPO_PUBLIC_AI_API_URL bash -c 'source "$1/app-env.sh" "$2" "$2" $3 2>/dev/null; echo "${APP_VARIANT:-none} ${EXPO_PUBLIC_AI_API_URL:-mock}"' _ "$dir" "$tmp/envs" "$@"
@@ -282,8 +282,8 @@ expo_config() {
   (cd "$dir/../.." && with_env npx expo config --type public --json 2>/dev/null) |
     with_env node -e 'const c = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(c.android.package, c.scheme, c.name, c.extra.appVariant ?? "no-variant")'
 }
-expect "APP_VARIANT=e2e gives the e2e package, scheme, name, and extra.appVariant" "com.anonymous.moni.e2e moni-e2e Moni E2E e2e" "$(APP_VARIANT=e2e expo_config)"
-expect "without APP_VARIANT the config keeps the daily package and scheme, with no appVariant" "com.anonymous.moni moni Moni no-variant" "$(expo_config)"
+expect "APP_VARIANT=e2e gives the e2e package, scheme, name, and extra.appVariant" "com.moni.android.e2e moni-e2e Moni E2E e2e" "$(APP_VARIANT=e2e expo_config)"
+expect "without APP_VARIANT the config keeps the daily package and scheme, with no appVariant" "com.moni.android moni Moni no-variant" "$(expo_config)"
 
 rf=$dir/run-flows.sh
 bad_args=("--seed bogus" "--area nosuch" "--tag" "--frobnicate" "no/such/flow.yaml")
@@ -311,7 +311,7 @@ mkdir -p "$tmp/rf-bin" "$tmp/rf-apks/rf-key"
 echo fake-jar >"$tmp/maestro-client.jar"
 touch "$tmp/rf-apks/rf-key/app-release.apk"
 printf '#!/bin/sh\necho "$@" >>"$FAKE_NODE_LOG"\ncase "$1" in *seed.mjs) echo "before {}"; echo "after  {\\"wallets\\":4}"; echo "seeded" ;; esac\n' >"$tmp/rf-bin/node"
-printf '#!/bin/sh\ncase "$2" in packagename) echo com.anonymous.moni.e2e ;; permissions) echo "uses-permission: name='"'"'android.permission.CAMERA'"'"'" ;; esac\n' >"$tmp/rf-bin/aapt2"
+printf '#!/bin/sh\ncase "$2" in packagename) echo com.moni.android.e2e ;; permissions) echo "uses-permission: name='"'"'android.permission.CAMERA'"'"'" ;; esac\n' >"$tmp/rf-bin/aapt2"
 chmod +x "$tmp/rf-bin/"*
 run_flows() {
   stubbed env PATH="$tmp/rf-bin:$tmp/stub-bin:/usr/bin:/bin" MONI_APK_CACHE="$tmp/rf-apks" MONI_AAPT2="$tmp/rf-bin/aapt2" \
@@ -330,7 +330,7 @@ maestro_args=$(tr '\n' ' ' <"$tmp/rf-maestro.log")
 [[ $maestro_args == "test --device 100.64.0.9:40000 --no-reinstall-driver --include-tags smoke --exclude-tags seed-empty,needs-speech,needs-posted-alert,needs-ai,needs-scanner,perf,needs-access-off --format junit --output $tmp/runs/rf-key/"*"/report.xml"* ]] && pass "run-flows.sh runs one Maestro suite with the smoke tag and the full seed's exclusions" || fail "maestro args: $maestro_args"
 [[ $maestro_args == *"-e E2E_EMAIL=e2e+test@example.com -e E2E_PASSWORD=pw-123 $(cd "$dir/../.." && pwd)/.maestro "* ]] && pass "run-flows.sh passes the e2e credentials and the workspace" || fail "maestro env args: $maestro_args"
 expect "run-flows.sh resets the seed it was given" "$(cd "$dir/../.." && pwd)/scripts/e2e/seed.mjs --reset --profile full" "$(grep seed.mjs "$tmp/rf-node.log")"
-[[ $(grep -c "^shell pm clear com.anonymous.moni.e2e$" "$tmp/rf-adb.log") == 1 && $(grep -c "^shell pm grant com.anonymous.moni.e2e android.permission.CAMERA$" "$tmp/rf-adb.log") == 2 ]] && pass "run-flows.sh clears the app's data and grants permissions again" || fail "adb calls: $(tr '\n' ';' <"$tmp/rf-adb.log")"
+[[ $(grep -c "^shell pm clear com.moni.android.e2e$" "$tmp/rf-adb.log") == 1 && $(grep -c "^shell pm grant com.moni.android.e2e android.permission.CAMERA$" "$tmp/rf-adb.log") == 2 ]] && pass "run-flows.sh clears the app's data and grants permissions again" || fail "adb calls: $(tr '\n' ';' <"$tmp/rf-adb.log")"
 grep -q "^install " "$tmp/rf-adb.log" && fail "run-flows.sh reinstalled an APK the phone already has" || pass "run-flows.sh skips the install when the phone has the key"
 [[ -f $tmp/rf-out/smoke-home.png ]] && pass "run-flows.sh copies screenshots to --out" || fail "no screenshot in --out: $(ls "$tmp/rf-out" 2>&1)"
 run_flows --sha rf-key --seed empty --tag needs-ai --area home >/dev/null 2>&1

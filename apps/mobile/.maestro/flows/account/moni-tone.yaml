@@ -1,7 +1,7 @@
 # Moni's tone (#66): Profile's row opens the sheet, a pick shows on the row and sticks after
 # reopening, and Friendly goes back so the seed's profile stays as it was.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/moni-tone.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: Moni's tone
 tags:
   - k1

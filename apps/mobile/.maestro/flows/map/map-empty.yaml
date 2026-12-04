@@ -1,7 +1,7 @@
 # M1 empty map (XM-Empty): no places yet, or location off.
 # Needs no located expenses (the empty seed).
 # Run: scripts/device/run-flows.sh .maestro/flows/map/map-empty.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: M1 map empty
 tags:
   - m1

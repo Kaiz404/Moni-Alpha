@@ -3,7 +3,7 @@
 # Holding a card to drag it on Home has no Maestro step (a hold that then moves); its jest
 # test (components/home/__tests__/wallet-strip.test.tsx) drives it.
 # Run: scripts/device/run-flows.sh .maestro/flows/home/home-wallet-strip.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: W1 Home wallet strip
 tags:
   - w1

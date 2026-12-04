@@ -35,12 +35,12 @@ flock 7
 
 ! $dev || ! $preview || usage
 # --dev is Moni E2E as a dev client on the real AI backend, loading its code from Metro.
-# --preview is the owner's daily Moni (com.anonymous.moni): a release build from .env, signed with
+# --preview is the owner's daily Moni (com.moni.android): a release build from .env, signed with
 # the EAS key so it installs over the daily app and keeps its data.
 dev_flag=$($dev && echo --real-ai || true)
 $preview && dev_flag=--preview
-package=com.anonymous.moni.e2e
-$preview && package=com.anonymous.moni
+package=com.moni.android.e2e
+$preview && package=com.moni.android
 signing=${MONI_SIGNING:-$HOME/.config/moni/signing/signing.properties}
 if $preview && [[ ! -f $signing ]]; then
   echo "build-apk.sh --preview needs the EAS signing key at $signing, see apps/mobile/README.md" >&2

@@ -3,7 +3,7 @@
 # The seed cannot write the capture log or capture health (both live on the phone), so a real
 # quiet source needs days of history: the Home alert step runs only when the phone has one.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/capture-trust.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: Y1 capture trust
 tags:
   - y1

@@ -1,7 +1,7 @@
 # H2 draft capture: a typed spend becomes a draft card; edit the amount in place, then Approve.
 # Needs a MYR wallet; the mock or live AI client extracts the spend.
 # Run: scripts/device/run-flows.sh .maestro/flows/chat/draft.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: H2 chat draft
 tags:
   - h2

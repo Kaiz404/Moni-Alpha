@@ -1,7 +1,7 @@
 # N1 shell: the five-slot tab bar, the + chooser, and the pushed pages.
 # Debts expects the default seed.
 # Run: scripts/device/run-flows.sh .maestro/flows/nav/tabs-and-chooser.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: N1 tabs and chooser
 tags:
   - n1

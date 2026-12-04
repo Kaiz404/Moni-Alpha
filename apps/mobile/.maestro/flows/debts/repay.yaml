@@ -1,6 +1,6 @@
 # D1 repayment: Rina pays back RM20 of the RM50 this flow records.
 # Run: scripts/device/run-flows.sh .maestro/flows/debts/repay.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: D1 record a repayment
 tags:
   - d1

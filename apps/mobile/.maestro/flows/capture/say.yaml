@@ -3,9 +3,9 @@
 # The heard half needs someone (or parking.wav from the PC speaker, the
 # Appendix A experiment) to say "paid 6 ringgit parking at KLCC" while the
 # page listens. The e2e mock reads that sentence. run-flows.sh grants the mic with:
-#   adb shell pm grant com.anonymous.moni.e2e android.permission.RECORD_AUDIO
+#   adb shell pm grant com.moni.android.e2e android.permission.RECORD_AUDIO
 # Run: scripts/device/run-flows.sh .maestro/flows/capture/say.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: C2 Say it
 tags:
   - c2

@@ -1,6 +1,6 @@
 # A2 perf probe: row tap to the detail amount, then pencil tap to a focused input.
 # Run: scripts/device/perf.sh --sha <sha> --flow .maestro/flows/perf/open-detail.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: A2 open detail
 tags:
   - a2

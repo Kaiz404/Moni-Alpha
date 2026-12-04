@@ -2,7 +2,7 @@
 # three days opens the Already in Review or Already added sheet with its three ways on.
 # Needs the default seed, which holds RM23.40 at GRAB*FOOD from yesterday.
 # Run: scripts/device/run-flows.sh .maestro/flows/capture/type-duplicate.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: C1 Type it duplicate
 tags:
   - c1

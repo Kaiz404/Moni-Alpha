@@ -22,7 +22,7 @@ while (($#)); do
 done
 [[ -n $key && $runs =~ ^[1-9][0-9]*$ ]] || usage
 
-package=com.anonymous.moni.e2e
+package=com.moni.android.e2e
 apk=${MONI_APK_CACHE:-$HOME/.cache/moni-apk}/$key/app-release.apk
 adb() { command adb -s "$MONI_DEVICE_SERIAL" "$@"; }
 

@@ -1,5 +1,5 @@
 # Swipes the top Review card right across the screen, the way a user approves it.
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 ---
 - swipe:
     start: 20%, 50%

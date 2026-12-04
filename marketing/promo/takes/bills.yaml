@@ -1,6 +1,6 @@
 # promo: Add a recurring bill in a few taps and it joins the bills list with a countdown to its due date.
 # order: 9
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

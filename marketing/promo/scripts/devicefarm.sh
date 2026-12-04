@@ -21,7 +21,7 @@ mkdir -p "$state"
 export ANDROID_HOME=${ANDROID_HOME:-$HOME/Android/Sdk}
 adb_bin=$ANDROID_HOME/platform-tools/adb
 connect_bin=${DEVICEFARM_CONNECT:-$HOME/.local/bin/devicefarm-connect}
-package=com.anonymous.moni.e2e
+package=com.moni.android.e2e
 
 project_arn() {
   local arn

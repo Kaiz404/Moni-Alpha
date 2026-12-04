@@ -1,6 +1,6 @@
 # F3 sheet host. Needs at least one wallet.
 # Run: scripts/device/run-flows.sh .maestro/flows/components/sheets.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: sheets
 tags:
   - seed-full

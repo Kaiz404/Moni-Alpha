@@ -1,6 +1,6 @@
 # promo: The Budget tab breaks the month down by category; a category opens its own payments.
 # order: 8
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 ---
 - runFlow: _hold/beat.yaml
 - tapOn:

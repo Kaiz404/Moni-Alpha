@@ -2,7 +2,7 @@
 # a page under Budget, not in Activity, and back returns to the tab where it was. Rows open a
 # transaction and hold for the menu as on Activity.
 # Run: scripts/device/run-flows.sh .maestro/flows/budget/spending.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: B1 budget spending
 tags:
   - b1

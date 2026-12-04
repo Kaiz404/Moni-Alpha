@@ -49,7 +49,7 @@ The pinned clock makes seeded screens match the boards. A real touch or a notifi
 - When this was written, the phone was on AC power with Stay awake on and no lock screen. The owner turned the lock screen off for testing.
 - `adb devices` lists two entries for the phone, the serial and an mDNS `adb-…_adb-tls-connect._tcp` name. Always use the serial.
 - **Every install of a new APK needs the owner.** Measured on 1 Nov: Google Play Protect appears first (`com.android.vending`), then Xiaomi's `com.miui.permcenter.install.AdbInstallActivity`. An unanswered prompt fails with `INSTALL_FAILED_USER_RESTRICTED: Install canceled by user`. It has a short timer. Tell the owner before you start an install, and batch your fixes so each APK is worth a prompt. A build takes 3 to 8 minutes, and about 50 s after a JS-only change on a warm cache.
-- Never install, clear, or drive `com.anonymous.moni`, the owner's daily app. The test app is `com.anonymous.moni.e2e`.
+- Never install, clear, or drive `com.moni.android`, the owner's daily app. The test app is `com.moni.android.e2e`.
 - The owner can take the phone back with `touch ~/.local/share/moni-device/hold`. Never delete that file yourself.
 
 ## The design artifacts are the authority
@@ -184,7 +184,7 @@ Everything else that differs from a board is listed in `docs/REDESIGN.md`, "Wher
 ## Things only the owner can do
 
 - Answer the install prompts, and give the new port after a reboot.
-- Add `com.anonymous.moni.e2e` with its keystore SHA-1 to the Android Maps key restrictions if the e2e map renders blank (O6).
+- Add `com.moni.android.e2e` with its keystore SHA-1 to the Android Maps key restrictions if the e2e map renders blank (O6).
 - Grant **Moni E2E** notification access by hand if `adb shell cmd notification allow_listener` fails (O5). Enable Taildrop only if you need the backup install path; the Tailscale app holds received files until they are saved.
 - Say the spoken phrase for the `needs-speech` flows, if they need a live voice.
 - The Play Store declaration for `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, before any public release.

@@ -3,7 +3,7 @@
 # unavailable for any sentence that is not a fixture, so say "bought coffee for nine ringgit"
 # while the page listens. Say the parking sentence on the retry to see it succeed.
 # Run: scripts/device/run-flows.sh .maestro/flows/capture/say-unavailable.yaml
-appId: com.anonymous.moni.e2e
+appId: com.moni.android.e2e
 name: Y5 Say it unavailable
 tags:
   - y5
