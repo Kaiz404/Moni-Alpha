@@ -4,6 +4,14 @@ A step-by-step guide to the hard paywall: RevenueCat over Google Play Billing no
 
 The decisions it builds on are in [`../redesign/engagement.md`](../redesign/engagement.md) ("Money", "Onboarding") and [`monetisation-2026-11.md`](monetisation-2026-11.md) ("Testing on Google Play before charging", "Releasing on Play: free beta, then paid"). The work is tracked in issue #165, and pricing in #166.
 
+## Done so far (4 Dec 2026)
+
+- RevenueCat project `proj2531067f`: a Test Store app and a Play app `Moni (Android)` for `com.moni.android`.
+- Entitlement identifier is **`moni_pro`** ("Moni Pro"), not `pro` as written below. It holds the Test Store products `monthly` and `yearly` and the Play products `moni_pro:monthly` and `moni_pro:yearly`. The Play Console subscription must use product ID `moni_pro` with base plans `monthly` and `yearly`.
+- Offering `default` (current): `$rc_monthly` and `$rc_annual`, each with its Test Store and Play product.
+- Key prefixes confirmed: `test_` (Test Store) and `goog_` (Play). Both are in the gitignored `apps/mobile/.env.e2e` and `.env` as `EXPO_PUBLIC_REVENUECAT_API_KEY`.
+- Not done yet: Play service credentials, the Play Console subscription and trial offers, the SDK in the app, EAS environment variables.
+
 ## What Moni has today
 
 - **No billing code.** No package in the repo depends on `react-native-purchases`, and no file mentions RevenueCat apart from the two docs above.
