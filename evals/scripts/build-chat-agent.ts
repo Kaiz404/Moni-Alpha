@@ -262,7 +262,7 @@ const ITEMS: ItemDef[] = [
     ledger: 'sg',
     group: 'anomaly',
     message: 'Why is my spending so high this month?',
-    tools: ['none', 'compare_periods', 'get_month_overview', 'aggregate_transactions', 'search_transactions'],
+    tools: ['none', 'compare_periods', 'get_month_overview', 'aggregate_transactions', 'search_transactions', 'find_unusual'],
     gold: (run) => {
       const r = run('search_transactions', { filter: { period: 'this_month' }, sort: 'largest', limit: 2 });
       const big = r.rows.find((row: Result) => row.category !== 'Housing');
@@ -274,7 +274,7 @@ const ITEMS: ItemDef[] = [
     ledger: 'us',
     group: 'anomaly',
     message: 'Was I charged twice for anything recently?',
-    tools: ['search_transactions', 'aggregate_transactions', 'get_recurring_and_bills'],
+    tools: ['search_transactions', 'aggregate_transactions', 'get_recurring_and_bills', 'find_unusual'],
     gold: (run) => {
       const r = run('search_transactions', { filter: { merchant: 'Spotify', from: '2026-12-01' } });
       if (r.found !== 2) throw new Error('want two Spotify charges in December');
@@ -311,7 +311,7 @@ const ITEMS: ItemDef[] = [
     ledger: 'sg',
     group: 'anomaly',
     message: 'Which new places did I start spending at this month?',
-    tools: ['compare_periods', 'aggregate_transactions', 'search_transactions'],
+    tools: ['compare_periods', 'aggregate_transactions', 'search_transactions', 'find_unusual'],
     gold: (run, ledger) => {
       const before = new Set(rows(ledger, (tx) => day(ledger, tx) < '2026-12-01').map((tx) => tx.merchant));
       const r = run('aggregate_transactions', { filter: { period: 'this_month' }, groupBy: ['merchant'] });

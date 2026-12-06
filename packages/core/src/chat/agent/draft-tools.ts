@@ -20,8 +20,10 @@ import {
   money,
   moneyMonthOf,
   resolveRange,
+  rangeFields,
+  rowFilterFields,
   rowView,
-  selectRows,
+  selectRowsAnyCurrency,
   sumMinor,
   txFilterSchema,
   type AgentLedger,
@@ -32,12 +34,26 @@ import { defineTool } from './types';
 const MAX_DRAFT_ROWS = 200;
 const CONFIRM = 'Nothing is saved until the user confirms the card.';
 
-/** Rows named by id, or picked by a filter; spending only, all in one currency. */
+type Picked = FinanceTransaction[] | { error: string; byCurrency?: CurrencyGroup[] };
+type CurrencyGroup = { currency: string; count: number; total: string; bills: BillView[] };
+type BillView = { id: string; date: string; merchant: string; amount: string };
+
+const billView = (ledger: AgentLedger, tx: FinanceTransaction): BillView => ({
+  id: tx.id,
+  date: ledger.dayOf(tx),
+  merchant: ledger.merchantOf(tx),
+  amount: money(Number(tx.amountMinor), tx.currency),
+});
+
+/**
+ * Rows named by id, or picked by a filter; spending only, all in one currency. A filter without a
+ * currency reads every currency, so bills in another one are listed rather than silently left out.
+ */
 function pickSpending(
   ledger: AgentLedger,
   ids: readonly string[] | undefined,
   filter: TxFilter | undefined,
-): FinanceTransaction[] | { error: string } {
+): Picked {
   let rows: FinanceTransaction[];
   if (ids?.length) {
     const byId = new Map(ledger.transactions.map((tx) => [tx.id, tx]));
@@ -45,7 +61,7 @@ function pickSpending(
     if (missing.length) return { error: `no transaction ${missing.slice(0, 3).join(', ')}` };
     rows = [...new Set(ids)].map((id) => byId.get(id)!);
   } else if (filter) {
-    rows = selectRows(ledger, filter, resolveRange(filter, ledger.today), 'expense');
+    rows = selectRowsAnyCurrency(ledger, filter, resolveRange(filter, ledger.today), 'expense');
   } else {
     return { error: 'give ids or a filter' };
   }
@@ -53,8 +69,20 @@ function pickSpending(
   if (!rows.length) return { error: 'no spending matches; only expenses can be changed or split' };
   if (rows.length > MAX_DRAFT_ROWS)
     return { error: `${rows.length} rows match; narrow it to ${MAX_DRAFT_ROWS} or fewer` };
-  if (new Set(rows.map((tx) => tx.currency)).size > 1)
-    return { error: 'the rows are in more than one currency; do one currency at a time' };
+  const currencies = [...new Set(rows.map((tx) => tx.currency))];
+  if (currencies.length > 1)
+    return {
+      error: `the rows are in more than one currency (${currencies.sort().join(', ')}) and one draft takes one: call this tool again once per currency, all in the same round, each with filter.currency or that currency's ids. Ask the user first only when they may not want every currency.`,
+      byCurrency: currencies.sort().map((currency) => {
+        const these = rows.filter((tx) => tx.currency === currency);
+        return {
+          currency,
+          count: these.length,
+          total: money(sumMinor(these), currency),
+          bills: these.slice(0, 5).map((tx) => billView(ledger, tx)),
+        };
+      }),
+    };
   return rows;
 }
 
@@ -155,16 +183,21 @@ function slug(name: string): string {
 
 const personList = z.array(z.string().trim().min(1).max(120)).min(1).max(20);
 
+const billId = z
+  .string()
+  .optional()
+  .describe('The bill this share is for. Leave out when the split has one bill.');
+
 const billShareSchema = z.discriminatedUnion('method', [
   z.strictObject({
-    id: z.string(),
+    id: billId,
     method: z.literal('evenly'),
     people: personList
       .optional()
       .describe('Who shares this bill; "me" is the user. Default: everyone.'),
   }),
   z.strictObject({
-    id: z.string(),
+    id: billId,
     method: z.literal('amounts'),
     amounts: z
       .array(
@@ -178,7 +211,7 @@ const billShareSchema = z.discriminatedUnion('method', [
       .describe('Each person\'s part; together exactly the bill. "me" is the user.'),
   }),
   z.strictObject({
-    id: z.string(),
+    id: billId,
     method: z.literal('items'),
     items: z
       .array(
@@ -193,35 +226,74 @@ const billShareSchema = z.discriminatedUnion('method', [
       .describe('What each person had. Tax, service and rounding are spread by what each had.'),
   }),
   z.strictObject({
-    id: z.string(),
+    id: billId,
     method: z.literal('receipt'),
     lines: z
       .array(z.strictObject({ line: z.number().int().min(1), people: personList }))
       .max(60)
-      .describe('Who had which receipt line, by its number from get_receipt. Lines left out are shared by everyone.'),
-    people: personList
-      .optional()
-      .describe('Who shares the lines left out. Default: everyone.'),
+      .describe(
+        'Who had which receipt line, by its number from get_receipt. Lines left out are shared by everyone.',
+      ),
+    people: personList.optional().describe('Who shares the lines left out. Default: everyone.'),
   }),
 ]);
 
 export const getReceipt = defineTool({
   name: 'get_receipt',
   description:
-    "Reads a bill's receipt: every line with its number, quantity and price, plus tax, service charge and discount. Use it before splitting a bill by what each person had, then pass draft_split the line numbers with method receipt.",
+    'Reads a bill\'s receipt: every line with its number, quantity and price, plus tax, service charge and discount. Give the bill\'s id, or a filter that finds it such as {"merchant":"Jumbo","period":"yesterday"}. Use it before splitting a bill by what each person had, then pass draft_split the line numbers with method receipt.',
   label: 'Reading the receipt',
   kind: 'read',
-  input: z.strictObject({ id: z.string() }),
-  run(ctx, { id }) {
-    const tx = ctx.projection.transactionsById[id];
-    if (!tx || tx.userId !== ctx.userId) return { result: { error: 'no such transaction' } };
+  input: z.strictObject({
+    id: z.string().optional().describe('The bill id, from search_transactions.'),
+    filter: z
+      .strictObject({
+        merchant: rowFilterFields.merchant,
+        ...rangeFields,
+        currency: rowFilterFields.currency,
+      })
+      .optional()
+      .describe('Instead of id: finds the one bill with a receipt that matches.'),
+  }),
+  run(ctx, { id, filter }) {
+    const ledger = agentLedger(ctx);
+    let tx: FinanceTransaction | undefined;
+    if (id) {
+      tx = ctx.projection.transactionsById[id];
+      if (!tx || tx.userId !== ctx.userId) return { result: { error: 'no such transaction' } };
+    } else if (filter) {
+      const found = selectRowsAnyCurrency(
+        ledger,
+        filter,
+        resolveRange(filter, ledger.today),
+        'expense',
+      ).filter((row) => receiptDetails(row));
+      if (!found.length)
+        return { result: { error: 'no bill with a receipt Moni has read matches that filter' } };
+      if (found.length > 1)
+        return {
+          result: {
+            error: `${found.length} bills with a receipt match; call again with one id`,
+            bills: found.slice(0, 5).map((row) => billView(ledger, row)),
+          },
+        };
+      tx = found[0]!;
+    } else {
+      return { result: { error: 'give the bill id or a filter' } };
+    }
     const details = receiptDetails(tx);
     if (!details)
-      return { result: { error: 'this bill has no receipt Moni has read; the user can add one on its page' } };
-    const m = (minor: number | null | undefined) => (minor == null ? undefined : money(minor, tx.currency));
+      return {
+        result: {
+          error: 'this bill has no receipt Moni has read; the user can add one on its page',
+        },
+      };
+    const m = (minor: number | null | undefined) =>
+      minor == null ? undefined : money(minor, tx.currency);
     const mismatch = receiptMismatch(tx);
     return {
       result: {
+        bill: billView(ledger, tx),
         lines: details.lines.map((line, i) => ({
           line: i + 1,
           name: line.name,
@@ -240,7 +312,7 @@ export const getReceipt = defineTool({
 
 export const draftSplit = defineTool({
   name: 'draft_split',
-  description: `Drafts splitting paid expenses with other people, by bill ids or a filter such as {"period":"today"}. Every bill is split evenly among the user and people unless shares says otherwise. Returns what each person owes. ${CONFIRM}`,
+  description: `Drafts splitting paid expenses with other people, by bill ids or a filter that finds them, such as {"period":"today"} or {"merchant":"Jumbo","period":"yesterday"}, so no search is needed first. Every bill is split evenly among the user and people unless shares says otherwise. Returns what each person owes. ${CONFIRM}`,
   label: 'Working out the split',
   kind: 'draft',
   input: z.strictObject({
@@ -294,12 +366,19 @@ export const draftSplit = defineTool({
     };
 
     const byId = new Map(bills.map((bill) => [bill.id, bill]));
-    const stray = shares.find((share) => !byId.has(share.id));
+    const only = bills.length === 1 ? bills[0]!.id : null;
+    const stray = shares.find((share) => !byId.has(share.id ?? only ?? ''));
     if (stray)
-      return { result: { error: `shares names ${stray.id}, which is not one of the bills` } };
+      return {
+        result: {
+          error: stray.id
+            ? `shares names ${stray.id}, which is not one of the bills`
+            : 'the split has several bills; give each share the id of its bill',
+        },
+      };
     const sources: SplitSource[] = [];
     for (const bill of bills) {
-      const share = shares.find((s) => s.id === bill.id);
+      const share = shares.find((s) => (s.id ?? only) === bill.id);
       const totalMinor = Number(bill.amountMinor);
       if (!share || share.method === 'evenly') {
         const keys = share?.people ? keysOf(share.people) : people.map((p) => p.key);
@@ -376,12 +455,7 @@ export const draftSplit = defineTool({
     return {
       result: {
         currency,
-        bills: bills.map((bill) => ({
-          id: bill.id,
-          date: ledger.dayOf(bill),
-          merchant: ledger.merchantOf(bill),
-          amount: money(Number(bill.amountMinor), currency),
-        })),
+        bills: bills.map((bill) => billView(ledger, bill)),
         billsTotal: money(sumMinor(bills), currency),
         perPerson: people.map((p) => ({
           name: p.name,

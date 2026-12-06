@@ -3,6 +3,7 @@ package chat
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -140,19 +141,134 @@ func TestStepSendsTurnsAfterTheQuestionAndAnswers(t *testing.T) {
 	}
 }
 
-func TestStepForcesAnAnswerAtTheRoundCap(t *testing.T) {
+// atRoundCap is a question that has used every tool round: debts, then the top merchant, then
+// get_context for any rounds the cap allows past two.
+func atRoundCap() []Turn {
 	turns := append(askedDebts(),
 		Turn{Role: "assistant", Calls: []ToolCall{{ID: "c2", Name: "aggregate_transactions", Arguments: `{"groupBy":"merchant"}`}}},
 		Turn{Role: "tool", CallID: "c2", Name: "aggregate_transactions", Content: `{"top":"Grab RM88.50"}`},
 	)
+	for i := 3; i <= AgentMaxRounds; i++ {
+		id := fmt.Sprintf("c%d", i)
+		turns = append(turns,
+			Turn{Role: "assistant", Calls: []ToolCall{{ID: id, Name: "get_context", Arguments: "{}"}}},
+			Turn{Role: "tool", CallID: id, Name: "get_context", Content: `{"today":"2026-12-06"}`})
+	}
+	return turns
+}
+
+func TestStepForcesAnAnswerAtTheRoundCap(t *testing.T) {
 	svc, model := newStepService(t, turn{content: "Ali owes you RM120.00, and Grab is your top spend at RM88.50."})
-	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: turns})
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: atRoundCap()})
 
 	if res.Kind != "answer" || res.Reply != "Ali owes you RM120.00, and Grab is your top spend at RM88.50." {
 		t.Fatalf("got %+v", res)
 	}
 	if got := model.toolChoices(); !reflect.DeepEqual(got, []string{"none"}) {
 		t.Fatalf("tool choices %v, want one forced answer", got)
+	}
+}
+
+func TestStepTellsAForcedAnswerThatAFailedDraftMadeNothing(t *testing.T) {
+	turns := append(atRoundCap()[:len(atRoundCap())-2],
+		Turn{Role: "assistant", Calls: []ToolCall{{ID: "d1", Name: "draft_split", Arguments: `{"filter":{"period":"today"},"people":["Jun"]}`}}},
+		Turn{Role: "tool", CallID: "d1", Name: "draft_split", Content: `{"error":"the rows are in more than one currency (MYR, SGD)"}`},
+	)
+	svc, model := newStepService(t, turn{content: "Your bills are in two currencies, so nothing is drafted yet."})
+	res := svc.Step(t.Context(), StepRequest{Message: "split today with Jun", Snapshot: snapshot, Turns: turns})
+
+	if res.Reply != "Your bills are in two currencies, so nothing is drafted yet." {
+		t.Fatalf("got %+v", res)
+	}
+	msgs := model.messages(0)
+	if last := msgs[len(msgs)-1]; last["role"] != "user" || last["content"] != forcedAnswerNote {
+		t.Fatalf("forced answer ends with %v", last)
+	}
+}
+
+// dsml is what DeepSeek returned for a forced answer in the eval baseline (split-receipt-beers):
+// its tool call written out as text, under tool_choice "none".
+const dsml = "<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"split_bill\">\n" +
+	"<｜DSML｜ parameter name=\"transactionId\" string=\"true\">00000000-0000-4000-8400-000000000142</｜DSML｜ parameter>\n" +
+	"<｜DSML｜ parameter name=\"splitType\" string=\"true\">custom</｜DSML｜ parameter>\n</｜DSML｜ invoke>\n</｜DSML｜ calls>"
+
+func TestStepAsksAgainWithoutToolsWhenTheForcedAnswerIsNotText(t *testing.T) {
+	for name, first := range map[string]string{"empty": " ", "DSML": dsml} {
+		t.Run(name, func(t *testing.T) {
+			svc, model := newStepService(t, turn{content: first}, turn{content: "Ali owes you RM120.00."})
+			res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: atRoundCap()})
+
+			if want := (StepResult{Status: "ok", Kind: "answer", Reply: "Ali owes you RM120.00.", ModelID: llm.Model}); !reflect.DeepEqual(res, want) {
+				t.Fatalf("got %+v", res)
+			}
+			if got := model.toolChoices(); !reflect.DeepEqual(got, []string{"none", ""}) {
+				t.Fatalf("tool choices %v, want the forced answer then one without tools", got)
+			}
+			if _, sent := model.requests[1]["tools"]; sent {
+				t.Fatal("the plain retry sent the tool list")
+			}
+			msgs := model.messages(1)
+			var roles []string
+			for _, m := range msgs {
+				roles = append(roles, m["role"].(string))
+			}
+			if got := strings.Join(roles, ","); got != "system,user,user,user" || msgs[3]["content"] != forcedAnswerNote {
+				t.Fatalf("roles %s, want the question, the tool results and the note", got)
+			}
+			results := msgs[2]["content"].(string)
+			for _, want := range []string{
+				"- get_debts {}\n  result: {\"owedToYou\":[{\"name\":\"Ali\",\"amount\":\"RM120.00\"}]}\n",
+				"- aggregate_transactions {\"groupBy\":\"merchant\"}\n  result: {\"top\":\"Grab RM88.50\"}\n",
+				"You can't call tools any more.",
+			} {
+				if !strings.Contains(results, want) {
+					t.Fatalf("tool results message lacks %q:\n%s", want, results)
+				}
+			}
+		})
+	}
+}
+
+func TestStepNeverReturnsToolCallMarkup(t *testing.T) {
+	svc, _ := newStepService(t, turn{content: dsml}, turn{content: dsml})
+	res := svc.Step(t.Context(), StepRequest{Message: "split it with Ben", Snapshot: snapshot, Turns: atRoundCap()})
+	if res.Status != "unavailable" || res.Reply != "" {
+		t.Fatalf("got %+v, want unavailable", res)
+	}
+
+	svc, _ = newStepService(t, turn{content: dsml}, turn{content: "I can split that with Ben once you confirm. " + dsml})
+	res = svc.Step(t.Context(), StepRequest{Message: "split it with Ben", Snapshot: snapshot, Turns: atRoundCap()})
+	if res.Reply != "I can split that with Ben once you confirm." {
+		t.Fatalf("got %+v, want the text before the markup", res)
+	}
+}
+
+func TestStepForcesAnAnswerWhenToolCallsComeBackAsText(t *testing.T) {
+	svc, model := newStepService(t, turn{content: dsml}, turn{content: "Ali owes you RM120.00."})
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()})
+
+	if res.Kind != "answer" || res.Reply != "Ali owes you RM120.00." {
+		t.Fatalf("got %+v", res)
+	}
+	if got := model.toolChoices(); !reflect.DeepEqual(got, []string{"auto", "none"}) {
+		t.Fatalf("tool choices %v", got)
+	}
+}
+
+func TestReplyTextCutsToolCallMarkup(t *testing.T) {
+	for in, want := range map[string]struct {
+		text   string
+		markup bool
+	}{
+		dsml: {"", true},
+		"Done. <｜tool▁calls▁begin｜><｜tool▁call▁begin｜>function<｜tool▁sep｜>draft_split": {"Done.", true},
+		"Sure <tool_call>{\"name\":\"get_debts\"}</tool_call>":                         {"Sure", true},
+		"Ben owes you S$12.40 | Mei owes S$8.00.":                                      {"Ben owes you S$12.40 | Mei owes S$8.00.", false},
+	} {
+		text, markup := replyText(in)
+		if text != want.text || markup != want.markup {
+			t.Errorf("replyText(%q) = %q, %v; want %q, %v", in, text, markup, want.text, want.markup)
+		}
 	}
 }
 
@@ -210,7 +326,7 @@ func TestStepAnswersAfterTwoBadCalls(t *testing.T) {
 		t.Fatalf("tool choices %v", got)
 	}
 	if got := len(model.messages(2)); got != 2 {
-		t.Fatalf("forced answer sent %d messages, want the question without the bad attempts", got)
+		t.Fatalf("forced answer sent %d messages, want the question without the bad attempts or a note", got)
 	}
 }
 

@@ -148,14 +148,14 @@ describe('runAgentTurn', () => {
     ]);
   });
 
-  it('stops after two tool rounds without sending a third', async () => {
+  it('stops after three tool rounds without sending a fourth', async () => {
     const { requests, step } = gateway(tools(['get_context', {}]));
     expect(await runAgentTurn({ request: REQUEST, step, ctx: CTX })).toEqual({
       ok: false,
       reason: 'too many tool calls',
     });
     expect(requests.map((r) => r.turns.filter((turn) => turn.role === 'assistant').length)).toEqual(
-      [0, 1, 2],
+      [0, 1, 2, 3],
     );
   });
 

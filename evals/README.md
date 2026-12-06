@@ -41,7 +41,7 @@ Chat scores reuse the chat bench's checks (`apps/mobile/lib/ai/chat/bench/ground
 | --- | --- |
 | `tool_choice` | it used at least one of the item's acceptable tools, or no tool when `none` is acceptable |
 | `args_valid` | no tool returned an error, apart from errors the item expects (a bill already split) |
-| `steps` | it answered within 2 tool rounds and 8 calls |
+| `steps` | it answered within `AGENT_MAX_ROUNDS` (3) tool rounds and `AGENT_MAX_CALLS` (8) calls |
 | `numbers_grounded` | every amount in the reply is in the snapshot, a tool result or the user's words: the backend's check (`internal/chat/money.go`), ported to `src/agent/money.ts` |
 | `answer_correct` | the reply quotes a gold figure from every figure group and a word from every mention group |
 | `draft_correct` | the drafts are exactly the expected ones: the same bills and, for a split, the same amount per person by `planSplit`; `[]` means no draft |

@@ -27,7 +27,7 @@ type AnalyzeResult struct {
 
 // AgentMaxRounds and AgentMaxCalls cap one question: tool rounds, and tool calls across them.
 const (
-	AgentMaxRounds = 2
+	AgentMaxRounds = 3
 	AgentMaxCalls  = 8
 )
 
@@ -53,7 +53,7 @@ type StepRequest struct {
 	Snapshot json.RawMessage  `json:"snapshot" binding:"required"`
 	History  []HistoryMessage `json:"history,omitempty" binding:"max=12,dive"`
 	Tone     string           `json:"tone,omitempty" binding:"max=32"`
-	Turns    []Turn           `json:"turns" binding:"required,max=20,dive"`
+	Turns    []Turn           `json:"turns" binding:"required,max=14,dive"`
 }
 
 type StepResult struct {

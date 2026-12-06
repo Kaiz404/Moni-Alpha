@@ -253,6 +253,22 @@ export function selectRows(
   });
 }
 
+/** The rows a filter picks, newest first: in its currency, or in every currency when it names none. */
+export function selectRowsAnyCurrency(
+  ledger: AgentLedger,
+  filter: RowFilter,
+  range: DayRange,
+  defaultType: NonNullable<TxFilter['type']>,
+): FinanceTransaction[] {
+  if (filter.currency) return selectRows(ledger, filter, range, defaultType);
+  const picked = new Set(
+    [...new Set(ledger.transactions.map((tx) => tx.currency))].flatMap((currency) =>
+      selectRows(ledger, { ...filter, currency }, range, defaultType).map((tx) => tx.id),
+    ),
+  );
+  return ledger.transactions.filter((tx) => picked.has(tx.id));
+}
+
 /** The same filter in the other currencies, so the model can say "and S$78.40 in SGD". */
 export function otherCurrencies(
   ledger: AgentLedger,
@@ -307,7 +323,9 @@ export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
     ...(tx.notes ? { note: clip(tx.notes, 80) } : {}),
     ...(tx.receiptImageUrl || receiptDetails(tx) ? { receipt: true } : {}),
     ...(receiptDetails(tx) ? { receiptItems: receiptDetails(tx)!.lines.length } : {}),
-    ...(tx.splitId ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) } : {}),
+    ...(tx.splitId
+      ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) }
+      : {}),
     ...(tx.analysisExcluded || tx.debtActivityId ? { keptOutOfTotals: true } : {}),
   };
 }

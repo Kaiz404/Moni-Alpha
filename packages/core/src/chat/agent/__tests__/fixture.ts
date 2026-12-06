@@ -27,7 +27,7 @@ export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(1
 
 const pad = (value: number) => String(value).padStart(2, '0');
 
-function row(
+export function row(
   n: number,
   [month, day]: [number, number],
   amount: number,

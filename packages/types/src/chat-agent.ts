@@ -9,7 +9,7 @@ import { financeAssistantToolSnapshotSchema } from './finance-snapshot';
  * The backend keeps nothing between steps.
  */
 
-export const AGENT_MAX_ROUNDS = 2;
+export const AGENT_MAX_ROUNDS = 3;
 export const AGENT_MAX_CALLS = 8;
 
 export const agentToolCallSchema = z.object({

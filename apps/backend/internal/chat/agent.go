@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -122,8 +124,12 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 		reply = text
 	}
 	if reply == "" {
+		forced := messages
+		if len(req.Turns) > 0 {
+			forced = append(slices.Clip(messages), llm.Message{Role: "user", Content: forcedAnswerNote})
+		}
 		var err error
-		if reply, err = s.answer(ctx, messages); err != nil {
+		if reply, err = s.answer(ctx, forced); err != nil {
 			return StepResult{Status: "unavailable", Reason: "Model call failed: " + err.Error()}
 		}
 	}
@@ -145,6 +151,11 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 	}
 	return StepResult{Status: "ok", Kind: "answer", Reply: reply, ModelID: llm.Model}
 }
+
+// forcedAnswerNote ends a question that has used its tool rounds. A model at the cap tends to
+// claim the drafts it meant to make, so it is told that a failed draft made nothing.
+const forcedAnswerNote = "No more tool calls: answer USER_QUESTION now from the snapshot and the tool results you have. " +
+	"A draft_* call whose result is an error drafted nothing: never say it was drafted, say what is left for the user to do."
 
 // stepMessages orders the prompt for prompt caching: the fixed system prompt (the tools follow it
 // in the request), the history, the snapshot and question, then this question's tool turns.
@@ -199,9 +210,10 @@ func groundingSources(req StepRequest) []string {
 	return sources
 }
 
+// options for a step call; an empty toolChoice sends no tools.
 func (s *Service) options(name, toolChoice string) llm.Options {
 	opts := llm.Options{Name: name, Model: llm.Model, Temperature: 0.35, MaxTokens: 900, MaxRetryWait: 5 * time.Second}
-	if s.tools.raw != nil {
+	if s.tools.raw != nil && toolChoice != "" {
 		opts.Tools, opts.ToolChoice, opts.ParallelToolCalls = s.tools.raw, toolChoice, true
 	}
 	return opts
@@ -217,7 +229,11 @@ func (s *Service) toolTurn(ctx context.Context, messages []llm.Message, budget i
 			return nil, "", err
 		}
 		if len(out.ToolCalls) == 0 {
-			return nil, replyText(out.Content), nil
+			text, markup := replyText(out.Content)
+			if markup {
+				return nil, "", nil
+			}
+			return nil, text, nil
 		}
 		if len(out.ToolCalls) > budget {
 			return nil, "", nil
@@ -286,24 +302,71 @@ func (s *Service) checkCalls(raw []llm.ToolCall, taken map[string]bool) ([]ToolC
 	return calls, nil
 }
 
-// answer asks for the final reply with tools off. The tools stay in the request with tool_choice
-// "none", so the cached prefix holds and earlier tool calls stay valid.
+// answer asks for the final reply. The tools stay in the request with tool_choice "none", so the
+// cached prefix holds. A model that still returns nothing, or writes its tool calls out as text
+// (DeepSeek's DSML), is asked once more with no tools at all and the tool turns as plain text.
+// Tool-call markup never reaches the user: what is left once it is cut is the reply.
 func (s *Service) answer(ctx context.Context, messages []llm.Message) (string, error) {
 	out, err := s.llm.CompleteTurn(ctx, messages, s.options("agent-answer", "none"))
 	if err != nil {
 		return "", err
 	}
-	reply := replyText(out.Content)
-	if reply == "" {
-		return "", fmt.Errorf("empty reply")
+	reply, markup := replyText(out.Content)
+	if reply != "" && !markup {
+		return reply, nil
+	}
+	if out, err = s.llm.CompleteTurn(ctx, plainTurns(messages), s.options("agent-answer-plain", "")); err != nil {
+		return "", err
+	}
+	if reply, _ = replyText(out.Content); reply == "" {
+		return "", fmt.Errorf("no reply without tool calls")
 	}
 	return reply, nil
 }
 
-// replyText is the answer as the app shows it. Step calls run without JSON mode, which can't be
+// plainTurns rewrites the tool calls and their results as one user message of plain text, so the
+// model can answer with no tool schema in the request.
+func plainTurns(messages []llm.Message) []llm.Message {
+	var out []llm.Message
+	var block strings.Builder
+	flush := func() {
+		if block.Len() > 0 {
+			out = append(out, llm.Message{Role: "user", Content: "TOOL_RESULTS (you asked for these; they come from the user's ledger):\n" +
+				block.String() + "\nAnswer USER_QUESTION now from the snapshot and these results, in plain text. You can't call tools any more."})
+			block.Reset()
+		}
+	}
+	for _, m := range messages {
+		switch {
+		case m.Role == "assistant" && len(m.ToolCalls) > 0:
+			for _, c := range m.ToolCalls {
+				fmt.Fprintf(&block, "- %s %s", c.Function.Name, strings.TrimSpace(c.Function.Arguments))
+				block.WriteString("\n")
+			}
+		case m.Role == "tool":
+			fmt.Fprintf(&block, "  result: %v\n", m.Content)
+		default:
+			flush()
+			out = append(out, m)
+		}
+	}
+	flush()
+	return out
+}
+
+// toolMarkup finds where a model wrote tool calls into its text instead of calling them:
+// DeepSeek's DSML and special tokens, and the XML forms other models use.
+var toolMarkup = regexp.MustCompile(`(?i)<\s*[｜|]\s*(?:DSML|tool[▁_ ]?call)|[｜|]\s*DSML\s*[｜|]|<\s*/?\s*(?:tool_calls?|function_calls?|invoke)\b`)
+
+// replyText is the answer as the app shows it, and whether the model wrote tool-call markup,
+// which is cut along with everything after it. Step calls run without JSON mode, which can't be
 // trusted alongside tools, so a model that still wraps its answer in {"reply": ...} is unwrapped.
-func replyText(content string) string {
+func replyText(content string) (string, bool) {
 	text := strings.TrimSpace(content)
+	markup := false
+	if loc := toolMarkup.FindStringIndex(text); loc != nil {
+		text, markup = strings.TrimSpace(text[:loc[0]]), true
+	}
 	if strings.HasPrefix(text, "{") || strings.HasPrefix(text, "```") {
 		var wrapped struct {
 			Reply string `json:"reply"`
@@ -313,9 +376,9 @@ func replyText(content string) string {
 		}
 	}
 	if text == "" {
-		return ""
+		return "", markup
 	}
-	return clamp(GlossaryReply(text), 2000)
+	return clamp(GlossaryReply(text), 2000), markup
 }
 
 func quote(s string) string {

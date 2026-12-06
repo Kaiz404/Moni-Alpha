@@ -58,7 +58,7 @@ Flow for one question:
 2. The model either answers, which is one call as today and costs the same as today, or returns tool calls. Most questions should end here.
 3. The app runs the tool calls locally in parallel and sends their results to `/v1/chat/step` again.
 4. The model answers, or asks for one more round.
-5. Caps: 3 model calls, 2 tool rounds, 8 tool calls, a 20 s deadline. When a cap is hit, the last call runs with no tools and must answer.
+5. Caps: 3 tool rounds, 8 tool calls, a 30 s deadline per step. Three rounds fit find, then read, then draft; the eval suite needed it (`moni-chat-agent`, December 2026). When a cap is hit, the last call runs with `tool_choice: "none"`, and once more with no tools when that returns nothing or tool-call markup.
 
 The backend stays stateless. Each step carries the conversation so far.
 

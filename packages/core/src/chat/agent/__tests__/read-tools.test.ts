@@ -177,9 +177,40 @@ describe('search_transactions', () => {
           wallet: 'Maybank',
         },
       ],
-      nextCursor: '2',
+      nextCursor: '2.9wml1h',
       alsoInOtherCurrencies: [],
     });
+  });
+
+  it('pages with a cursor only for the search that gave it', () => {
+    const filter = { period: 'last_month', minAmount: 20 };
+    const next = call('search_transactions', { filter, limit: 2, cursor: '2.9wml1h' }).result;
+    expect(next).toMatchObject({
+      found: 4,
+      rows: [
+        { id: id(6), merchant: 'Tesco' },
+        { id: id(4), merchant: 'Netflix' },
+      ],
+      nextCursor: null,
+    });
+    const refused = {
+      error:
+        'this cursor is from another search: send the same filter and sort as the search that gave it, or leave cursor out to start again',
+    };
+    expect(
+      call('search_transactions', { filter, sort: 'largest', limit: 2, cursor: '2.9wml1h' }).result,
+    ).toEqual(refused);
+    expect(
+      call('search_transactions', { filter: { period: 'last_month' }, cursor: '2.9wml1h' }).result,
+    ).toEqual(refused);
+    expect(call('search_transactions', { filter, cursor: '2' }).result).toEqual(refused);
+    expect(
+      call('search_transactions', {
+        filter: { minAmount: 20, period: 'last_month' },
+        limit: 2,
+        cursor: '2.9wml1h',
+      }).result,
+    ).toMatchObject({ rows: [{ id: id(6) }, { id: id(4) }] });
   });
 
   it('matches notes and receipts, and shows kept-out rows only when asked', () => {
