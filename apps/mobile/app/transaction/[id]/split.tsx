@@ -783,6 +783,7 @@ function ItemsView({
       </View>
       <ItemSheet
         open={editing !== null}
+        which={`${bill.transactionId}:${editing}`}
         onDismiss={closeItem}
         item={pick}
         people={draft.people}

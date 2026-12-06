@@ -193,6 +193,19 @@ describe('Split page', () => {
     expect(screen.getByTestId('txn.split.snap')).toHaveTextContent('Snap the receipt');
   });
 
+  it("keeps the item sheet's ticks while the page behind it redraws", async () => {
+    seed(bill(DINNER, 'Kedai Laut', 12000, { receipt }));
+    render(<SplitScreen />);
+    await addPeople('Ben');
+    press('txn.split-method.items');
+    press('txn.split.item.1');
+    press('txn.split.item.face.me');
+    const meTicked = () => screen.getByTestId('txn.split.item.face.me').props.accessibilityState.checked;
+    expect(meTicked()).toBe(false);
+    act(() => financeProjection$.transactionsById[DINNER].notes.set('Dinner with Ben'));
+    expect(meTicked()).toBe(false);
+  });
+
   it('offers the camera and photos for Items on a bill with no receipt', async () => {
     seed(bill(DINNER, 'Kedai Laut', 12000));
     render(<SplitScreen />);
