@@ -194,12 +194,14 @@ func questionContent(snapshot json.RawMessage, message string) string {
 }
 
 // groundingSources are the texts a reply may take amounts from: the snapshot as the model saw
-// it, the tool results, and what the user typed ("can I afford RM300?").
+// it, the tool results, and what the user typed ("can I afford RM300?"), read as UserWords in the
+// snapshot's currencies.
 func groundingSources(req StepRequest) []string {
-	sources := []string{string(modelSnapshot(req.Snapshot)), req.Message}
+	currencies := snapshotCurrencies(req.Snapshot)
+	sources := []string{string(modelSnapshot(req.Snapshot)), UserWords(req.Message, currencies)}
 	for _, h := range req.History {
 		if h.Role == "user" {
-			sources = append(sources, h.Content)
+			sources = append(sources, UserWords(h.Content, currencies))
 		}
 	}
 	for _, t := range req.Turns {

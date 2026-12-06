@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Money in Moni chat follows docs/redesign/glossary.md: "RM1,116.20" with no space, U+2212 for a
@@ -115,6 +118,22 @@ func modelSnapshot(raw json.RawMessage) json.RawMessage {
 	return bytes.TrimSpace(out.Bytes())
 }
 
+// snapshotCurrencies are the codes the snapshot has a block for, in order.
+func snapshotCurrencies(raw json.RawMessage) []string {
+	var snapshot struct {
+		Currencies map[string]json.RawMessage `json:"currencies"`
+	}
+	if json.Unmarshal(raw, &snapshot) != nil {
+		return nil
+	}
+	codes := make([]string, 0, len(snapshot.Currencies))
+	for code := range snapshot.Currencies {
+		codes = append(codes, strings.ToUpper(code))
+	}
+	slices.Sort(codes)
+	return codes
+}
+
 func formatAmounts(node any, currency, key string) any {
 	switch v := node.(type) {
 	case map[string]any:
@@ -137,12 +156,12 @@ func formatAmounts(node any, currency, key string) any {
 
 const replyNumber = `\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?`
 
-// A ringgit amount written the model's way: "MYR 365.10", "RM 42", "RM-45.90", "-RM45.90",
+// A ringgit amount written the model's or the user's way, in any case: "MYR 365.10", "rm 42", "RM-45.90", "-RM45.90",
 // "1500 MYR", "4,500 ringgit". Groups 1 to 3 are the prefix form (sign, inner sign, number),
 // groups 4 and 5 the suffix form (sign, number).
 var ringgitAmount = regexp.MustCompile(
-	`([-–−]?)\b(?:MYR|RM) ?([-–−]?)(` + replyNumber + `)(?: ?MYR\b)?` +
-		`|([-–−]?)\b(` + replyNumber + `) ?(?:MYR|ringgit)\b`,
+	`([-–−]?)\b(?i:MYR|RM) ?([-–−]?)(` + replyNumber + `)(?: ?(?i:MYR)\b)?` +
+		`|([-–−]?)\b(` + replyNumber + `) ?(?i:MYR|ringgit)\b`,
 )
 
 // GlossaryReply rewrites the ringgit amounts a reply still writes its own way to the glossary
@@ -188,17 +207,20 @@ var (
 	signAfterDirection = regexp.MustCompile(`\b(down|short|over|by) ` + minus)
 )
 
-// An amount as the app writes it: "RM1,116.20" (sign aside) or "SGD 78.40". Group 1 is the ISO
-// code, empty for ringgit; group 2 the number.
-var appAmount = regexp.MustCompile(`(?:\bRM|\b([A-Z]{3}) )(` + replyNumber + `)\b(?:[^%]|$)`)
+// An amount as the app writes it, "RM1,116.20" (sign aside), or with an ISO code, spaced or not:
+// "SGD 78.40", "CHF78.40". Group 1 is the code, empty for ringgit; group 2 the number; group 3 a
+// percent sign, which makes it a rate ("USD 13.8%").
+var appAmount = regexp.MustCompile(`(?:\bRM|\b([A-Z]{3}) ?)(` + replyNumber + `)\b( ?%)?`)
 
-// The app's own symbols (packages/core glossary.ts currencySymbol): "S$78.40", "US$120.00", "€9.50".
-// Tool results write money this way, so the check must read it too.
-var symbolAmount = regexp.MustCompile(`(US\$|S\$|B\$|A\$|C\$|NZ\$|HK\$|€|£|¥|₹|฿|₱|₩)(` + replyNumber + `)\b(?:[^%]|$)`)
+// The symbols packages/core glossary.ts currencySymbol prints: its own (RM, US$, S$, B$) and Intl's
+// ("CA$", "CN¥", "NT$", "Rp", "€"). Tool results write money this way, so the check must read it
+// too. CHF prints as a code ("CHF78.40"), which appAmount reads. Groups as in appAmount.
+var symbolAmount = regexp.MustCompile(`(US\$|S\$|B\$|A\$|CA\$|NZ\$|HK\$|NT\$|CN¥|Rp|€|£|¥|₹|฿|₱|₩|₫)(` + replyNumber + `)\b( ?%)?`)
 
 var symbolCurrency = map[string]string{
-	"US$": "USD", "S$": "SGD", "B$": "BND", "A$": "AUD", "C$": "CAD", "NZ$": "NZD", "HK$": "HKD",
-	"€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "฿": "THB", "₱": "PHP", "₩": "KRW",
+	"US$": "USD", "S$": "SGD", "B$": "BND", "A$": "AUD", "CA$": "CAD", "NZ$": "NZD", "HK$": "HKD", "NT$": "TWD",
+	"CN¥": "CNY", "Rp": "IDR", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "฿": "THB", "₱": "PHP", "₩": "KRW",
+	"₫": "VND",
 }
 
 // Codes checked even when no source mentions them, so an invented "USD 40" is caught. Other
@@ -214,27 +236,72 @@ type moneyKey struct {
 	cents    int64
 }
 
-func amountsIn(text string) []moneyKey {
-	var out []moneyKey
-	for _, m := range appAmount.FindAllStringSubmatch(text, -1) {
-		currency := m[1]
-		if currency == "" {
-			currency = "MYR"
+// quotedAmount is one amount in a text and the words it was written as.
+type quotedAmount struct {
+	key    moneyKey
+	quoted string
+}
+
+// quotedAmounts reads every amount in text. A symbol that starts with a letter counts only at the
+// start of a word, so "CA$50" is never read as A$50.
+func quotedAmounts(text string) []quotedAmount {
+	var out []quotedAmount
+	read := func(m []int, currency string) {
+		if m[6] >= 0 {
+			return
 		}
-		out = appendAmount(out, currency, m[2])
+		value, err := strconv.ParseFloat(strings.ReplaceAll(text[m[4]:m[5]], ",", ""), 64)
+		if err != nil {
+			return
+		}
+		out = append(out, quotedAmount{moneyKey{currency, int64(math.Round(value * 100))}, text[m[0]:m[5]]})
 	}
-	for _, m := range symbolAmount.FindAllStringSubmatch(text, -1) {
-		out = appendAmount(out, symbolCurrency[m[1]], m[2])
+	for _, m := range appAmount.FindAllStringSubmatchIndex(text, -1) {
+		currency := "MYR"
+		if m[2] >= 0 {
+			currency = text[m[2]:m[3]]
+		}
+		read(m, currency)
+	}
+	for _, m := range symbolAmount.FindAllStringSubmatchIndex(text, -1) {
+		before, _ := utf8.DecodeLastRuneInString(text[:m[0]])
+		if m[0] > 0 && unicode.IsLetter(before) && unicode.IsLetter(rune(text[m[2]])) {
+			continue
+		}
+		read(m, symbolCurrency[text[m[2]:m[3]]])
 	}
 	return out
 }
 
-func appendAmount(out []moneyKey, currency, number string) []moneyKey {
-	value, err := strconv.ParseFloat(strings.ReplaceAll(number, ",", ""), 64)
-	if err != nil {
-		return out
+func amountsIn(text string) []moneyKey {
+	var out []moneyKey
+	for _, a := range quotedAmounts(text) {
+		out = append(out, a.key)
 	}
-	return append(out, moneyKey{currency, int64(math.Round(value * 100))})
+	return out
+}
+
+// bareNumber is a number with no currency on it, read once every amount is cut from the text.
+var bareNumber = regexp.MustCompile(`(?:^|[^\w.,])(` + replyNumber + `)\b( ?%)?`)
+
+// UserWords is a user's message as a grounding source. Ringgit written any way ("rm 300", "300
+// ringgit") reads as the glossary writes it, and a bare number ("can I afford 300?") stands for
+// that amount in each of the given currencies.
+func UserWords(text string, currencies []string) string {
+	text = GlossaryReply(text)
+	rest := appAmount.ReplaceAllString(symbolAmount.ReplaceAllString(text, " "), " ")
+	var b strings.Builder
+	b.WriteString(text)
+	for _, m := range bareNumber.FindAllStringSubmatch(rest, -1) {
+		value, err := strconv.ParseFloat(strings.ReplaceAll(m[1], ",", ""), 64)
+		if m[2] != "" || err != nil {
+			continue
+		}
+		for _, currency := range currencies {
+			b.WriteString("\n" + formatMoney(value, currency, cents))
+		}
+	}
+	return b.String()
 }
 
 // UngroundedAmounts lists the amounts in reply that no source states, sign aside: "down RM45.90"
@@ -249,18 +316,10 @@ func UngroundedAmounts(reply string, sources ...string) []string {
 		}
 	}
 	var missing []string
-	check := func(quoted string) {
-		k := amountsIn(quoted)
-		if len(k) == 0 || known[k[0]] || !(commonCurrencies[k[0].currency] || currencies[k[0].currency]) {
-			return
+	for _, a := range quotedAmounts(reply) {
+		if !known[a.key] && (commonCurrencies[a.key.currency] || currencies[a.key.currency]) {
+			missing = append(missing, strings.TrimSpace(a.quoted))
 		}
-		missing = append(missing, strings.TrimSpace(quoted))
-	}
-	for _, m := range appAmount.FindAllStringSubmatchIndex(reply, -1) {
-		check(reply[m[0]:m[5]])
-	}
-	for _, m := range symbolAmount.FindAllStringSubmatchIndex(reply, -1) {
-		check(reply[m[0]:m[5]])
 	}
 	return missing
 }

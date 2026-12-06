@@ -182,3 +182,52 @@ func TestUngroundedAmounts(t *testing.T) {
 		}
 	}
 }
+
+// The literals are packages/core glossary.ts formatMoney(123456, code) for each common currency.
+func TestAmountsReadEveryCoreSymbol(t *testing.T) {
+	for _, c := range []struct{ text, currency string }{
+		{"A$1,234.56", "AUD"}, {"B$1,234.56", "BND"}, {"CA$1,234.56", "CAD"}, {"CHF1,234.56", "CHF"},
+		{"CN¥1,234.56", "CNY"}, {"€1,234.56", "EUR"}, {"£1,234.56", "GBP"}, {"HK$1,234.56", "HKD"},
+		{"Rp1,234.56", "IDR"}, {"₹1,234.56", "INR"}, {"¥1,234.56", "JPY"}, {"₩1,234.56", "KRW"},
+		{"RM1,234.56", "MYR"}, {"NZ$1,234.56", "NZD"}, {"₱1,234.56", "PHP"}, {"S$1,234.56", "SGD"},
+		{"฿1,234.56", "THB"}, {"NT$1,234.56", "TWD"}, {"US$1,234.56", "USD"}, {"₫1,234.56", "VND"},
+		{"CHF 1,234.56", "CHF"}, {"SGD 1,234.56", "SGD"}, {"SGD1,234.56", "SGD"},
+	} {
+		got := amountsIn("Paid " + c.text + ".")
+		if want := []moneyKey{{c.currency, 123456}}; !slices.Equal(got, want) {
+			t.Errorf("amountsIn(%q) = %v, want %v", c.text, got, want)
+		}
+	}
+}
+
+func TestUngroundedAmountsKeepsSymbolsApart(t *testing.T) {
+	sources := []string{`{"cad":"A$50.00","twd":"S$8.00"}`}
+	for reply, want := range map[string][]string{
+		"You spent CA$50.00.": {"CA$50.00"},
+		"You spent NT$8.00.":  {"NT$8.00"},
+		"You spent A$50.00.":  nil,
+	} {
+		if got := UngroundedAmounts(reply, sources...); !slices.Equal(got, want) {
+			t.Errorf("%q: got %q, want %q", reply, got, want)
+		}
+	}
+}
+
+func TestUngroundedAmountsSkipsPercentages(t *testing.T) {
+	if got := UngroundedAmounts("Spending rose USD 13.8%, rent RM12.5% and food S$4.2 %.", `{"liquid":"RM1.00"}`); got != nil {
+		t.Fatalf("got %q, want no amounts", got)
+	}
+}
+
+func TestGlossaryReplyReadsRinggitInAnyCase(t *testing.T) {
+	for in, want := range map[string]string{
+		"can I afford rm300?":  "can I afford RM300?",
+		"Can I afford Rm 300?": "Can I afford RM300?",
+		"is 300 Ringgit ok?":   "is RM300 ok?",
+		"the form 5 is done":   "the form 5 is done",
+	} {
+		if got := GlossaryReply(in); got != want {
+			t.Errorf("GlossaryReply(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

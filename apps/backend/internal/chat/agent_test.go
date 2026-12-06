@@ -417,3 +417,34 @@ func TestTheEmbeddedToolListParses(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestStepTakesAnAmountTheUserTypedInAnyForm(t *testing.T) {
+	cases := []struct {
+		name    string
+		message string
+		history []HistoryMessage
+	}{
+		{"spaced", "Can I afford RM 300?", nil},
+		{"lower case", "can i afford rm300", nil},
+		{"ringgit", "is 300 ringgit ok?", nil},
+		{"bare number", "can I afford 300?", nil},
+		{"earlier turn", "and now?", []HistoryMessage{{Role: "user", Content: "can I afford rm 300"}, {Role: "assistant", Content: "Yes."}}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			svc, model := newStepService(t, turn{content: "RM300 fits."})
+			res := svc.Step(t.Context(), StepRequest{Message: c.message, History: c.history, Snapshot: snapshot, Turns: askedDebts()})
+			if want := (StepResult{Status: "ok", Kind: "answer", Reply: "RM300 fits.", ModelID: llm.Model}); !reflect.DeepEqual(res, want) || len(model.requests) != 1 {
+				t.Fatalf("got %+v after %d model calls", res, len(model.requests))
+			}
+		})
+	}
+}
+
+func TestStepStillRefusesAnAmountTheUserDidNotType(t *testing.T) {
+	svc, _ := newStepService(t, turn{content: "RM400 fits."}, turn{content: "RM400 fits."})
+	res := svc.Step(t.Context(), StepRequest{Message: "can I afford 300?", Snapshot: snapshot, Turns: askedDebts()})
+	if want := (StepResult{Status: "unavailable", Reason: "ungrounded"}); !reflect.DeepEqual(res, want) {
+		t.Fatalf("got %+v", res)
+	}
+}
