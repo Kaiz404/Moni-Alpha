@@ -7,6 +7,16 @@ const ANALYSIS_START =
 const ANALYSIS_TOPIC =
   /\b(afford|forecast|payday|pay day|subscriptions?|owe|owing|on track|run out|left to spend|overspen(d|t|ding)|over budget)\b|\bover\s*\?+$/i;
 
+/** Splitting a bill is always a request for Moni, never a spend to add, whatever amounts it names. */
+const SPLIT_REQUEST = /\b(split|splitting|divide|go dutch|share (?:it|this|that|these|them|the bill|the cost))\b/i;
+
+/** "Can you…" or "please…" with no amount and no word for recording is asking Moni, not adding a spend. */
+const REQUEST = /^(can you|could you|would you|please|pls|help)\b/i;
+const CAPTURE_WORD = /\b(add|log|record|track|note)\b/i;
+
+/** A number that is money, not a head count: "my 2 friends" and "3 ways" name no amount. */
+const BARE_AMOUNT = /\b\d+(?:\.\d{1,2})?\b(?!\s*(?:friends?|people|persons?|ways?|pax|of us|guys|others|months?|payments?|instal(?:l)?ments?))/i;
+
 /** "Why is Transportation RM78 over?": a question word and a question mark make a question, amount or not. */
 const PLAIN_QUESTION = /^(how|what|why|when|where|which|who)\b.*\?$/is;
 
@@ -27,6 +37,9 @@ export function classifyTextIntent(text: string, hasImage: boolean): RouteIntent
   const trimmed = text.trim();
   if (hasImage) return 'extract';
   if (!trimmed) return 'ambiguous';
+  const amount = TRANSACTION_SIGNAL.test(trimmed) || BARE_AMOUNT.test(trimmed);
+  if (SPLIT_REQUEST.test(trimmed)) return amount ? 'ambiguous' : 'analyze';
+  if (REQUEST.test(trimmed) && !amount && !CAPTURE_WORD.test(trimmed)) return 'analyze';
 
   const asks = trimmed.includes('?') || ANALYSIS_START.test(trimmed);
   const topic = ANALYSIS_TOPIC.test(trimmed);
