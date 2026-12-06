@@ -16,6 +16,7 @@ describe('filterCommands', () => {
     expect(titles('BUD')).toEqual([['Go to', ['Budget']]]);
     expect(titles('theme')).toEqual([['Actions', ['Switch to dark mode', 'Appearance']]]);
     expect(titles('background')).toEqual([['Actions', ['Appearance']]]);
+    expect(titles('appearance')).toEqual([['Actions', ['Appearance']]]);
     expect(titles('log out')).toEqual([['Actions', ['Sign out']]]);
   });
 
