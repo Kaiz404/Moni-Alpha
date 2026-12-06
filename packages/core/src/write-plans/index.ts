@@ -7,6 +7,7 @@ export * from './import';
 export * from './memory';
 export * from './merchant-names';
 export * from './review';
+export * from './splits';
 export * from './transactions';
 export * from './types';
 export * from './undo';
