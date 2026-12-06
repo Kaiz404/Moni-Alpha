@@ -655,7 +655,7 @@ export type Database = {
         Row: {
           created_at: string;
           currency: string;
-          definition: Json;
+          definition: NonNullable<Json>;
           deleted: boolean;
           id: string;
           updated_at: string;
@@ -665,7 +665,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           currency: string;
-          definition: Json;
+          definition: NonNullable<Json>;
           deleted?: boolean;
           id?: string;
           updated_at?: string;
@@ -674,7 +674,7 @@ export type Database = {
         Update: {
           created_at?: string;
           currency?: string;
-          definition?: Json;
+          definition?: NonNullable<Json>;
           deleted?: boolean;
           id?: string;
           updated_at?: string;
