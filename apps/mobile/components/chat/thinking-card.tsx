@@ -3,6 +3,8 @@ import { View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
+  FadeOut,
+  LinearTransition,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -50,24 +52,31 @@ function Coin({ index, rim }: { index: number; rim: string }) {
   );
 }
 
-/** Moni at work: an Ink bubble saying what it is doing, then three coins rising in turn; its answer replaces it in place. */
+/** Moni at work: an Ink bubble saying what it is doing (each tool's step fades in over the last), then three coins rising in turn; its answer replaces it in place. */
 export function ThinkingCard({ label }: { label: string }) {
   const tokens = useThemeTokens();
   const rim = tokens.moniCard;
   return (
     <Animated.View
       entering={FadeIn.duration(220)}
+      layout={LinearTransition.duration(200)}
       accessibilityRole="progressbar"
       accessibilityLabel={`Moni is thinking. ${label}`}
       accessibilityLiveRegion="polite"
       className="h-11 flex-row items-center gap-2.5 self-start rounded-[22px] rounded-bl-md bg-moni-card px-[18px]"
     >
-      <Text
-        variant="body"
-        style={{ color: tokens.onMoniCardBody }}
+      <Animated.View
+        key={label}
+        entering={FadeIn.duration(180)}
+        exiting={FadeOut.duration(100)}
       >
-        {label}
-      </Text>
+        <Text
+          variant="body"
+          style={{ color: tokens.onMoniCardBody }}
+        >
+          {label}
+        </Text>
+      </Animated.View>
       <View className="flex-row items-center gap-[5px] pt-1">
         {[0, 1, 2].map((index) => (
           <Coin

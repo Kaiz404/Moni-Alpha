@@ -346,6 +346,7 @@ const PARAM_VISITS: [label: string, Visit][] = [
   ['chat, nonsense day', { href: '/chat?day=nonsense', text: 'Moni' }],
   ['chat, past day', { href: '/chat?day=2026-10-01', text: 'Moni' }],
   ['chat, draft', { href: '/chat?draft=lunch', text: 'Moni' }],
+  ['chat, bills attached', { href: `/chat?bills=${id('transaction', 'sample-3')},unknown&ask=Split%20it`, text: 'Starbucks' }],
   ['transactions, no scope', { href: '/transactions', text: 'These transactions are gone' }],
   ['transactions, merchant with no month', { href: '/transactions?title=Grab&merchant=grab&type=expense&currency=MYR', text: 'These transactions are gone' }],
   ['transactions, unknown category', { href: '/transactions?title=Salary&categoryId=unknown&month=2026-10', text: 'Nothing here any more' }],

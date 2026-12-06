@@ -15,12 +15,14 @@ import { budgetPickChips, suggestTargetName } from '@repo/core';
 
 import { AnswerCard } from './answer-card';
 import { BudgetDraftCard } from './budget-draft-card';
+import { CategoryChangeCard } from './category-change-card';
 import { chatTime } from './chat-time';
 import { DraftCard } from './draft-card';
 import { NoticedCard } from './noticed-card';
 import { QuickReplyChips, ReplyChips } from './quick-reply-chips';
 import { ReportAnswerButton } from './report-answer-button';
 import { RevealText } from './reveal-text';
+import { SplitCard } from './split-card';
 import { ThinkingCard } from './thinking-card';
 
 type MessageBubbleProps = {
@@ -254,5 +256,9 @@ function ThreadItem({ message, asked, onQuickReply, onNoticed, open, onBudgetRep
     }
     case 'assistant_budget_draft':
       return <BudgetDraftCard message={message} />;
+    case 'assistant_split':
+      return <SplitCard message={message} />;
+    case 'assistant_category_change':
+      return <CategoryChangeCard message={message} />;
   }
 }

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
@@ -22,6 +22,8 @@ type ChatInputBarProps = {
   placeholder: string;
   autoFocus: boolean;
   attachedImage: string | null;
+  /** The bills a question is about, shown as chips above the field. */
+  attachments?: ReactNode;
   onRemoveImage: () => void;
   onOpenCamera: () => void;
   onSend: () => void;
@@ -44,6 +46,7 @@ export function ChatInputBar({
   placeholder,
   autoFocus,
   attachedImage,
+  attachments,
   onRemoveImage,
   onOpenCamera,
   onSend,
@@ -81,6 +84,7 @@ export function ChatInputBar({
         colors={[`${tokens.canvas}00`, tokens.canvas]}
         style={{ position: 'absolute', left: 0, right: 0, top: -16, height: 16 }}
       />
+      {attachments}
       {attachedImage ? (
         <View className="flex-row items-center gap-3 rounded-tile bg-card p-2 pr-3">
           <Image
