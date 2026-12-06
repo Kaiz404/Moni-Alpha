@@ -156,6 +156,13 @@ describe('splitting attached bills', () => {
     expect(moni()[0]).toMatchObject({ state: { phase: 'open' } });
   });
 
+  it("points at the open row's bill, so a split of it is never taken for a new spend", async () => {
+    steps.push(tools(['draft_split', { ids: [DINNER], people: ['Ben'] }]), answer('Ben owes you RM93.20.'));
+    await ask('split it with Ben', { ...from(), openRowId: DINNER });
+    expect(sent[0]!.message).toBe(`split it with Ben\n\nBills: Kedai Laut RM186.40 with receipt (id ${DINNER})`);
+    expect(moni().map((message) => message.kind)).toEqual(['split']);
+  });
+
   it('sends a follow-up with the open split, and folds the old card when Moni redrafts it', async () => {
     askMoniAbout([DINNER]);
     steps.push(tools(['draft_split', { ids: [DINNER], people: ['Ben'] }]), answer('Ben owes you RM93.20.'));

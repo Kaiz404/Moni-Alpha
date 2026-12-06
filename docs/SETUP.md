@@ -85,6 +85,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 NEXT_PUBLIC_MONI_APP_SCHEME=moni   # what the sign-in QR opens; moni-e2e for the Moni E2E app
 NEXT_PUBLIC_AI_API_URL=            # the Go AI gateway; unset, the web has no AI
+NEXT_PUBLIC_MONI_AGENT=            # off: Moni chat asks /v1/chat/analyze instead of running tools
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=   # browser Maps key (Google Maps below); unset, the maps read Map unavailable
 MONI_MAINTENANCE_UNTIL=            # an ISO time while an update runs: every page but the legal ones shows the maintenance page
 ```

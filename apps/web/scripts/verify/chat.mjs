@@ -68,15 +68,24 @@ export async function verifyChat(t) {
     await ctx.clock.setFixedTime(seed.pin);
     await ctx.addInitScript(() => localStorage.setItem('moni-theme', 'system'));
     const analyzed = [];
+    // The agent's scripted steps, in order; with none left a step answers with the stub reply.
+    const steps = [];
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type' };
     await ctx.route('**/v1/chat/analyze', async (route) => {
       analyzed.push(route.request().postDataJSON());
       if (realGateway) return route.continue();
-      return route.fulfill({
-        json: { status: 'ok', reply: STUB_REPLY, modelId: 'stub' },
-        headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, content-type' },
-      });
+      return route.fulfill({ json: { status: 'ok', reply: STUB_REPLY, modelId: 'stub' }, headers });
     });
-    return { ctx, analyzed };
+    await ctx.route('**/v1/chat/step', async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+      const body = route.request().postDataJSON();
+      if (body.turns.length === 0) analyzed.push(body);
+      const next = steps.shift();
+      if (realGateway && !next) return route.continue();
+      if (next?.delay) await new Promise((resolve) => setTimeout(resolve, next.delay));
+      return route.fulfill({ json: next?.json ?? { status: 'ok', kind: 'answer', reply: STUB_REPLY, modelId: 'stub' }, headers });
+    });
+    return { ctx, analyzed, steps };
   };
   const ready = async (page) => {
     await page.waitForFunction(() => document.documentElement.dataset.shellReady === 'true');
@@ -318,6 +327,82 @@ export async function verifyChat(t) {
       history,
     );
     await ctx.close();
+
+    // ---------- the split card: a draft from the agent, a follow-up, Record and Undo (B2, B3, B5) ----------
+    {
+      const bill = seed.transactions
+        .filter((row) => spends(row) && inMonth(row) && !row.split_id)
+        .sort((a, b) => minorOf(b.amount) - minorOf(a.amount))[0];
+      const toolStep = (args) => ({ json: { status: 'ok', kind: 'tools', calls: [{ id: 'c1', name: 'draft_split', arguments: JSON.stringify(args) }], modelId: 'stub' } });
+      const answerStep = (reply, delay = 0) => ({ delay, json: { status: 'ok', kind: 'answer', reply, modelId: 'stub' } });
+      const total = minorOf(bill.amount);
+      for (const theme of ['light', 'dark']) {
+        for (const size of widths.filter((each) => each.width === 1440 || each.width === 390)) {
+          const { ctx: sctx, steps, analyzed: asked } = await pinned({ viewport: { width: size.width, height: size.height }, colorScheme: theme });
+          const s = await sctx.newPage();
+          await s.goto(`${base}/activity/${bill.id}?pane=chat`);
+          await ready(s);
+          steps.push(toolStep({ ids: [bill.id], people: ['Ben', 'Mei'] }), answerStep('Ben and Mei owe you their thirds.', 1500));
+          await say(s, 'split it with Ben and Mei');
+          const where = `the split card at ${size.width} ${theme}`;
+          const step = await s.locator('.chat-step').first().textContent({ timeout: 1400 }).catch(() => null);
+          check(`${where}: while Moni works, the tool's line shows`, step === 'Working out the split', step);
+          const card = s.locator('[data-testid="split-card"]');
+          await card.waitFor({ timeout: 10_000 });
+          const rows = await card.locator('.split-person').evaluateAll((items) =>
+            items.map((item) => ({ name: item.querySelector('.split-name')?.textContent, amount: item.querySelector('[data-changed], .split-amount-value > span')?.textContent, side: item.querySelector('.split-amount .meta')?.textContent })),
+          );
+          const sum = rows.reduce((acc, row) => acc + minorOf((row.amount ?? '').replace(/[^0-9.]/g, '')), 0);
+          check(
+            `${where}: Me, Ben and Mei, your share then owes you, adding up to the bill`,
+            JSON.stringify(rows.map((row) => [row.name, row.side])) === JSON.stringify([['Me', 'your share'], ['Ben', 'owes you'], ['Mei', 'owes you']]) && sum === total,
+            { rows, total },
+          );
+          check(`${where}: the composer offers to change it`, (await box(s).getAttribute('placeholder')) === 'Change anything');
+          await settle(s);
+          await shot(s, `chat-split-${size.width}-${theme}`);
+          if (size.width !== 1440 || theme !== 'light') {
+            await sctx.close();
+            continue;
+          }
+
+          const mine = Math.round(total / 4);
+          steps.push(
+            toolStep({
+              ids: [bill.id],
+              people: ['Ben', 'Mei'],
+              shares: [{ id: bill.id, method: 'amounts', amounts: [{ person: 'me', amount: mine / 100 }, { person: 'Ben', amount: (total - 2 * mine) / 100 }, { person: 'Mei', amount: mine / 100 }] }],
+            }),
+            answerStep('Ben takes half now.'),
+          );
+          await say(s, 'Ben had half of it');
+          await s.locator('[data-testid="split-replaced"]').waitFor({ timeout: 10_000 });
+          const struck = await s.locator('[data-testid="split-card"] .split-was').count();
+          check('a follow-up folds the old card and the new one strikes the amounts that changed', struck === 3 && (await s.locator('[data-testid="split-card"]').count()) === 1, struck);
+          check('the follow-up went with the bill and the split so far', /Bills: .*\(id [0-9a-f-]+\)/.test(asked.at(-1)?.message ?? '') && /Split so far: Me, Ben, Mei\./.test(asked.at(-1)?.message ?? ''), asked.at(-1)?.message);
+          await settle(s);
+          await shot(s, 'chat-split-changed-1440-light');
+
+          const splitOf = async () => (await rest(`transactions?select=split_id&id=eq.${bill.id}`))[0]?.split_id ?? null;
+          await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Record' }).click();
+          const recorded = await s.locator('.split-recorded').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+          if (recorded) {
+            const line = await s.locator('.split-card + .chat-bubble').textContent();
+            const saved = await until(async () => ({ ok: (await splitOf()) !== null }));
+            check('Record says Recorded, where your share counts and who is in Debts, and the bill is split over REST', /now counts your RM[\d,.]+\. Ben and Mei are in Debts\.$/.test(line ?? '') && saved.ok, line);
+            await settle(s);
+            await shot(s, 'chat-split-recorded-1440-light');
+            await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Undo' }).click();
+            const back = await until(async () => ({ ok: (await splitOf()) === null }));
+            check("the card's Undo takes the split back over REST and reopens the card", back.ok && (await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Record' }).isVisible()));
+          } else {
+            const toast = await s.locator('.toast').last().textContent().catch(() => '');
+            check('Record without the splits migration on the dev project says so and keeps the card open', /server update/.test(toast ?? ''), toast);
+          }
+          await sctx.close();
+        }
+      }
+    }
 
     // ---------- the 700 crossing keeps the thread and the half-typed message ----------
     {

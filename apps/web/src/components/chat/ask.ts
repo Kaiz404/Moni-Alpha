@@ -164,7 +164,9 @@ export async function ask(text: string, from: AskFrom): Promise<void> {
     append({ role: 'moni', kind: 'draft', intro: draftIntro(draft), draft, state: { phase: 'open' } });
     return;
   }
-  if (!bills.length && !openSplitCard(getShell().chat) && resolveRoute(question, false) === 'extract') {
+  // Words about bills in view (chips, ticks, the open row) or a split being changed are never a new spend.
+  const aboutBills = bills.length > 0 || from.ticked.length > 0 || from.openRowId !== null || openSplitCard(getShell().chat) !== null;
+  if (!aboutBills && resolveRoute(question, false) === 'extract') {
     append({ role: 'moni', kind: 'add', text: question });
     return;
   }
