@@ -32,7 +32,11 @@ function holdable(transaction: FinanceTransaction) {
   );
 }
 
-export function useTransactionHold(screen: Screen): {
+export function useTransactionHold(
+  screen: Screen,
+  /** Adds Select first, which starts the screen's select mode with this row ticked (Activity, C1). */
+  onSelect?: (transaction: FinanceTransaction) => void,
+): {
   holdFor: (
     transaction: FinanceTransaction,
     row: TransactionRowData,
@@ -118,7 +122,8 @@ export function useTransactionHold(screen: Screen): {
     if (!held) return;
     const { transaction, row } = held;
     setHeld(null);
-    if (action === 'delete') void remove(transaction, row);
+    if (action === 'select') onSelect?.(transaction);
+    else if (action === 'delete') void remove(transaction, row);
     else if (action === 'editCategory') void editCategory(transaction);
     else if (action === 'makeBill')
       router.push({ pathname: '/bill/new', params: { from: transaction.id } });
@@ -135,9 +140,11 @@ export function useTransactionHold(screen: Screen): {
       deviceCalendar,
       category?.name ?? null,
     );
-    return bill?.kind === 'offer'
-      ? ['editCategory', 'changeWallet', 'makeBill', 'delete']
-      : ['editCategory', 'changeWallet', 'delete'];
+    const actions: HoldAction[] =
+      bill?.kind === 'offer'
+        ? ['editCategory', 'changeWallet', 'makeBill', 'delete']
+        : ['editCategory', 'changeWallet', 'delete'];
+    return onSelect && transaction.type === 'expense' ? ['select', ...actions] : actions;
   };
 
   return {

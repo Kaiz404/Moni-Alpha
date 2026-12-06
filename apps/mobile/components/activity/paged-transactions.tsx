@@ -145,6 +145,7 @@ export function PagedTransactions({
   onPage,
   onOpen,
   holdFor,
+  selectedFor,
 }: {
   screen: Screen;
   transactions: readonly FinanceTransaction[];
@@ -158,6 +159,8 @@ export function PagedTransactions({
     transaction: FinanceTransaction,
     row: TransactionRowData,
   ) => ((anchor: HoldAnchor) => void) | undefined;
+  /** In select mode: each row's tick, or null for a row that can't be picked. Rows then toggle on tap. */
+  selectedFor?: (transaction: FinanceTransaction) => boolean | null;
 }) {
   const current = useMemo(() => pageOf(transactions, page), [transactions, page]);
   const totals = useMemo(() => {
@@ -190,6 +193,7 @@ export function PagedTransactions({
                       now={now}
                       onPress={() => onOpen(transaction)}
                       onHold={holdFor?.(transaction, row)}
+                      selected={selectedFor?.(transaction)}
                     />
                   </ListItemMotion>
                 );

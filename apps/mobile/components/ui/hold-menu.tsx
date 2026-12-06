@@ -155,13 +155,14 @@ export function useHold(
   };
 }
 
-export type HoldAction = 'editCategory' | 'changeWallet' | 'makeBill' | 'delete';
+export type HoldAction = 'select' | 'editCategory' | 'changeWallet' | 'makeBill' | 'delete';
 
 const ITEMS: {
   action: HoldAction;
   label: string;
   icon: IconSymbolName;
 }[] = [
+  { action: 'select', label: 'Select', icon: 'checkbox-marked-outline' },
   {
     action: 'editCategory',
     label: 'Edit category',
