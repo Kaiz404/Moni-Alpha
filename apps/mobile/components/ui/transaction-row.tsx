@@ -130,7 +130,7 @@ export function TransactionRowBody({
   selected?: boolean | null;
 }) {
   return (
-    <View className={`min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3 ${selected === null ? 'opacity-40' : ''}`}>
+    <View className={selected === null ? 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3 opacity-40' : 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3'}>
       {selected === undefined ? null : <Tick on={selected === true} />}
       <RowBubble row={row} />
       <View className="min-w-0 flex-1">
