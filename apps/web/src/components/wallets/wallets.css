@@ -205,6 +205,12 @@ html[data-layout='phone'] .wallet-line-balance {
   position: relative;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .wallet-hero {
+    transition: background-color 240ms ease;
+  }
+}
+
 .wallet-hero .meta {
   color: var(--color-on-category);
   opacity: 0.72;

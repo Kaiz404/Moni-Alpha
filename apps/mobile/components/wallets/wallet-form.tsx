@@ -1,3 +1,4 @@
+import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -25,6 +26,7 @@ import {
   PickerField,
 } from '@/components/ui/picker-field';
 import { Text } from '@/components/ui/text';
+import { WalletCard } from '@/components/wallets/wallet-card';
 import { WalletColourSwatches } from '@/components/wallets/wallet-colour-swatches';
 import { WalletFinishPicker } from '@/components/wallets/wallet-finish-picker';
 import { WalletIcon } from '@/components/wallets/wallet-icon';
@@ -39,6 +41,7 @@ import {
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { isMigrated } from '@/lib/store';
+import { walletBalanceMinor$ } from '@/lib/finance/selectors';
 import { createWallet, updateWallet } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { parseBalanceInput } from '@repo/core';
@@ -48,7 +51,7 @@ import {
   useWalletNamesLinkedTo,
   type WalletAlertLink,
 } from '@/lib/wallets/wallet-link';
-import { type FinanceWallet, currencySymbol } from '@repo/core';
+import { type FinanceWallet, currencySymbol, formatMoney } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, type WalletFinish } from '@repo/design';
 
 export type WalletFormValues = {
@@ -96,6 +99,33 @@ function typeOption(type: WalletKind) {
   return (
     WALLET_TYPE_OPTIONS.find((option) => option.value === type) ??
     WALLET_TYPE_OPTIONS[0]
+  );
+}
+
+/**
+ * CU-Wallets W1: Edit wallet shows the wallet's Home card in the unsaved name, colour and finish,
+ * so a pick shows before Save changes.
+ */
+function CardPreview({ wallet, values }: { wallet: FinanceWallet; values: WalletFormValues }) {
+  const balanceMinor = useValue(walletBalanceMinor$(wallet.id));
+  const name = values.name.trim() || wallet.name;
+  return (
+    <View
+      testID={tid('wallet', 'form', 'preview')}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      pointerEvents="none"
+      className="mb-1 h-[148px] items-center justify-center rounded-card bg-sand"
+    >
+      <WalletCard
+        testID={tid('wallet', 'form', 'preview', 'card')}
+        wallet={{ ...wallet, name, type: values.type, cardStyleId: values.cardStyleId, finish: values.finish }}
+        name={name}
+        balance={formatMoney(balanceMinor, wallet.currency)}
+        onPress={() => {}}
+        moving
+      />
+    </View>
   );
 }
 
@@ -242,6 +272,12 @@ export function WalletForm({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {mode.kind === 'edit' ? (
+            <CardPreview
+              wallet={mode.wallet}
+              values={values}
+            />
+          ) : null}
           <View className="flex-row items-center gap-3 pb-1">
             <View
               className="h-[52px] w-[52px] items-center justify-center rounded-full"

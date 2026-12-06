@@ -109,9 +109,10 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const typeLabel = WALLET_TYPES.find((option) => option.value === wallet.type)?.label ?? 'Wallet';
   const alertsFrom = wallet.notificationAppLabel ?? (wallet.notificationPackage ? 'your bank app' : null);
   const deleteCount = transactions.filter((transaction) => transaction.walletId === wallet.id).length;
-  /** The wallet's own colour, as its Home card wears it: the page's band (#177 decision 5). */
-  const tint = `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`;
-  const finish = walletFinish(wallet.finish);
+  /** The wallet's own colour, as its Home card wears it: the page's band (#177 decision 5). While
+   * Edit wallet is open the band wears the unsaved colour and finish, so a pick shows before Save. */
+  const tint = `var(--color-${walletTint(editing ? draft.colourId : wallet.cardStyleId, editing ? draft.type : wallet.type)})`;
+  const finish = editing ? draft.finish : walletFinish(wallet.finish);
 
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
