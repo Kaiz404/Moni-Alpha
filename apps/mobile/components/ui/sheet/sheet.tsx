@@ -427,42 +427,42 @@ export function Sheet({
               <View className="h-[5px] w-9 self-center rounded-full bg-hairline" />
               {icon}
               {controls ?? (
-              <View className="min-h-11 flex-row items-start gap-3">
-                <View className="flex-1 gap-0.5 pt-[9px]">
-                  <Text
-                    variant="sectionTitle"
-                    accessibilityRole="header"
-                    className="text-foreground"
-                  >
-                    {title}
-                  </Text>
-                  {note ? (
+                <View className="min-h-11 flex-row items-start gap-3">
+                  <View className="flex-1 gap-0.5 pt-[9px]">
                     <Text
-                      variant="meta"
-                      className="text-muted"
+                      variant="sectionTitle"
+                      accessibilityRole="header"
+                      className="text-foreground"
                     >
-                      {note}
+                      {title}
                     </Text>
+                    {note ? (
+                      <Text
+                        variant="meta"
+                        className="text-muted"
+                      >
+                        {note}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {headerAction ? <View className="pt-1">{headerAction}</View> : null}
+                  {closeLabel ? (
+                    <Press
+                      testID={tid('sheet', 'close')}
+                      accessibilityLabel={closeLabel}
+                      radius={{ rest: 22, pressed: 16 }}
+                      pressedClassName="bg-sand"
+                      className="h-11 w-11 items-center justify-center"
+                      onPress={onDismiss}
+                    >
+                      <IconSymbol
+                        name="close"
+                        size={22}
+                        color={tokens.foreground}
+                      />
+                    </Press>
                   ) : null}
                 </View>
-                {headerAction ? <View className="pt-1">{headerAction}</View> : null}
-                {closeLabel ? (
-                  <Press
-                    testID={tid('sheet', 'close')}
-                    accessibilityLabel={closeLabel}
-                    radius={{ rest: 22, pressed: 16 }}
-                    pressedClassName="bg-sand"
-                    className="h-11 w-11 items-center justify-center"
-                    onPress={onDismiss}
-                  >
-                    <IconSymbol
-                      name="close"
-                      size={22}
-                      color={tokens.foreground}
-                    />
-                  </Press>
-                ) : null}
-              </View>
               )}
             </View>
           </GestureDetector>
