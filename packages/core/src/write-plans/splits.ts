@@ -3,7 +3,7 @@ import { ME, minorToDecimal, type MinorAmount, type SplitDefinition, type SplitP
 import { debtsOfSplit } from '../read-model/splits';
 import type { FinanceDebt, FinanceTransaction } from '../read-model/types';
 import { isSplitRefusal, planSplit } from '../split/plan';
-import { activitiesOfDebt, planDebt, planDebtActivityAmount, planDebtDelete, planDebtEdit } from './debts';
+import { activitiesOfDebt, planDebt, planDebtActivityAmount, planDebtDelete, planDebtFields } from './debts';
 import {
   planned,
   refused,
@@ -206,7 +206,7 @@ export function planSplitEdit(
       continue;
     }
     kept.add(debt.id);
-    if (debt.counterpartyName !== person.name.trim()) plans.push(planDebtEdit(debt, { counterpartyName: person.name }, ctx));
+    if (debt.counterpartyName !== person.name.trim()) plans.push(planDebtFields(debt, { counterpartyName: person.name }, ctx));
     const principal = activitiesOfDebt(view, debt.id).find((activity) => activity.kind === 'principal');
     if (!principal) plans.push(refused(`${debt.counterpartyName}'s debt has no amount`));
     else if (principal.amountMinor !== total) plans.push(planDebtActivityAmount(debt, principal.id, total as MinorAmount, view, ctx));

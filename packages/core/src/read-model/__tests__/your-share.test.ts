@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { createCalendar } from '../../calendar';
 import { spendOf } from '../../ledger';
+import { categoryBreakdown } from '../category-breakdown';
+import { biggestPayment } from '../category-figures';
+import { topMerchants } from '../merchants';
 import { projectFinance } from '../projection';
 import { monthSpend, totalMinor } from '../report';
 import { budgetProgress, categoryExpensesByCurrency, walletBalance } from '../selections';
@@ -37,9 +40,9 @@ const projection = projectFinance({
     maybank: { id: 'maybank', user_id: 'kai', name: 'Maybank', type: 'bank', currency: 'MYR', initial_balance: '1000.00', is_active: true, display_order: 0 },
   },
   transactions: {
-    [DINNER]: row(DINNER, '186.40', { split_id: 's1', my_share: '46.60' }),
-    coffee: row('coffee', '12.00'),
-    stray: row('stray', '50.00', { my_share: '10.00' }),
+    [DINNER]: row(DINNER, '186.40', { split_id: 's1', my_share: '46.60', merchant: 'Kedai Laut' }),
+    coffee: row('coffee', '12.00', { merchant: 'Kopi', transaction_date: '2026-12-04T09:00:00+08:00' }),
+    stray: row('stray', '50.00', { my_share: '10.00', merchant: 'Kopi' }),
   },
   categories: { food: { id: 'food', user_id: null, name: 'Food', type: 'expense', is_active: true } },
   categoryPrefs: {},
@@ -81,6 +84,22 @@ describe('your share', () => {
     });
     expect(food).toMatchObject({ categoryId: 'food', spentMinor: 10860, remainingMinor: 19140 });
     expect(totalMinor(monthSpend(transactions, '2026-12', 'MYR', KL))).toBe(10860);
+  });
+
+  it('counts your share in the merchant list, the category breakdown and the biggest payment', () => {
+    expect(topMerchants(transactions, 5).merchants).toEqual([
+      { name: 'Kopi', payments: 2, spentMinor: 6200, walletId: 'maybank' },
+      { name: 'Kedai Laut', payments: 1, spentMinor: 4660, walletId: 'maybank' },
+    ]);
+    expect(categoryBreakdown(transactions, KL, 1)).toEqual({
+      daysWithSpending: 2,
+      payments: 3,
+      perPaymentMinor: 3620,
+      merchants: [{ key: 'Kopi', spentMinor: 6200 }],
+      otherMinor: 4660,
+      wallets: [{ key: 'maybank', spentMinor: 10860 }],
+    });
+    expect(biggestPayment(transactions, KL)).toEqual({ amountMinor: 5000, day: '2026-12-05' });
   });
 
   it('never counts more than the bill, and only on an expense', () => {

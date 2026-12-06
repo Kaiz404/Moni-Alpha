@@ -1,6 +1,7 @@
 import type { MinorAmount } from '@repo/types';
 
 import type { Calendar, DayKey } from '../calendar';
+import { spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
 /**
@@ -27,15 +28,11 @@ export function biggestPayment(
   payments: readonly FinanceTransaction[],
   calendar: Calendar,
 ): { amountMinor: MinorAmount; day: DayKey } | null {
-  let best: FinanceTransaction | null = null;
+  let best: { amountMinor: MinorAmount; date: string } | null = null;
   for (const payment of payments) {
-    const amount = Number(payment.amountMinor);
-    if (
-      !best ||
-      amount > Number(best.amountMinor) ||
-      (amount === Number(best.amountMinor) && payment.transactionDate < best.transactionDate)
-    )
-      best = payment;
+    const amountMinor = spendOf(payment);
+    if (!best || amountMinor > best.amountMinor || (amountMinor === best.amountMinor && payment.transactionDate < best.date))
+      best = { amountMinor, date: payment.transactionDate };
   }
-  return best ? { amountMinor: best.amountMinor, day: calendar.dayKey(best.transactionDate) } : null;
+  return best ? { amountMinor: best.amountMinor, day: calendar.dayKey(best.date) } : null;
 }

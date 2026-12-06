@@ -2,7 +2,11 @@ import { ME, type SplitDefinition, type SplitPlan, type SplitShares, type SplitS
 
 export type SplitRefusal = { error: string };
 
-/** Shares `total` among `weights` by size. Cents a floor leaves over go to Me, or to the first person when Me has no part. */
+/**
+ * Shares `total` among `weights` by size, each part rounded down. The cents left over go to Me, or to
+ * the first person when Me has no part. Rounding down leaves cents over for a discount (a negative
+ * `total`) too, so no one loses more of it than their weight's share and no part drops below zero.
+ */
 function spread(total: number, weights: SplitShares): SplitShares {
   const keys = Object.keys(weights).filter((k) => weights[k]! > 0);
   const sum = keys.reduce((s, k) => s + weights[k]!, 0);
@@ -10,7 +14,7 @@ function spread(total: number, weights: SplitShares): SplitShares {
   if (sum === 0 || keys.length === 0) return out;
   let given = 0;
   for (const k of keys) {
-    const part = Math.trunc((total * weights[k]!) / sum);
+    const part = Math.floor((total * weights[k]!) / sum);
     out[k] = part;
     given += part;
   }
@@ -32,7 +36,7 @@ function shareSource(source: SplitSource, totalMinor: number): SplitShares | str
   if (source.method === 'amounts') {
     const sum = Object.values(source.amounts).reduce((s, v) => s + v, 0);
     if (sum !== totalMinor) return `amounts add up to ${sum}, the bill is ${totalMinor}`;
-    return Object.fromEntries(Object.entries(source.amounts).filter(([, v]) => v > 0));
+    return Object.fromEntries(Object.entries(source.amounts).filter(([, v]) => v !== 0));
   }
   const itemsSum = source.items.reduce((s, i) => s + i.amountMinor, 0);
   if (itemsSum + source.extrasMinor !== totalMinor)
@@ -68,6 +72,8 @@ export function planSplit(definition: SplitDefinition, totals: Record<string, nu
     if (stranger) return { error: `${stranger} is not in the split` };
     const shares = shareSource(source, totalMinor);
     if (typeof shares === 'string') return { error: shares };
+    const below = Object.keys(shares).find((k) => shares[k]! < 0);
+    if (below) return { error: `${definition.people.find((p) => p.key === below)!.name}'s share would be below zero` };
     perSource.push({ transactionId: source.transactionId, totalMinor, shares });
     add(all, shares);
   }

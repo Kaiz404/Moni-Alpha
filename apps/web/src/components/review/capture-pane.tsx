@@ -8,6 +8,7 @@ import {
   formatMoney,
   formatSignedMoney,
   merchantHistory,
+  receiptMatchText,
   retypeEdits,
   reviewStatus,
   similarMatches,
@@ -119,8 +120,7 @@ export function CapturePane({
     ? sameCurrency.find((each) => each.name.toLowerCase().includes(capture.walletHint!.toLowerCase()) || capture.walletHint!.toLowerCase().includes(each.name.toLowerCase()))
     : undefined;
   const needsWallet = !next.walletId;
-  const paidFrom = payment ? projection.walletsById[payment.walletId]?.name : undefined;
-  const match = paidFrom ? `Looks like your ${paidFrom} payment` : 'Looks like a payment you already have';
+  const match = payment ? receiptMatchText(payment, projection.walletsById[payment.walletId]?.name, ledger.aliases, calendar) : null;
   const filedAs = (categoryId: string | null, walletId: string | null) => {
     const filed = categoryId ? projection.categoriesById[categoryId] : undefined;
     const into = walletId ? projection.walletsById[walletId] : undefined;

@@ -10,6 +10,7 @@ import {
 } from '@repo/types';
 
 import { placeLocation, type Place } from '../read-model/places';
+import type { FinanceTransaction } from '../read-model/types';
 import { planSplitEdit, planSplitUndo } from './splits';
 import {
   combine,
@@ -131,6 +132,13 @@ function evenSplitFollows(id: string, amountMinor: MinorAmount, view: LedgerView
   return plan.kind === 'writes' ? plan : null;
 }
 
+/** A bill in a split stays an expense in the split's currency, which every share and debt is in. */
+function splitBreaks(row: FinanceTransaction, edit: UpdateTransaction, view: LedgerView): boolean {
+  if (edit.type !== undefined && edit.type !== row.type) return true;
+  const wallet = edit.walletId === undefined ? undefined : view.walletsById[edit.walletId];
+  return !!wallet && wallet.currency !== row.currency;
+}
+
 /** Debt-linked rows change only through their debt activity, which keeps the mirror and the debt in step. */
 export function planTransactionEdit(
   id: string,
@@ -138,12 +146,14 @@ export function planTransactionEdit(
   view: LedgerView,
   ctx: PlanContext,
 ): Planned<{ id: string }> {
-  if (view.transactionsById[id]?.debtActivityId) {
+  const row = view.transactionsById[id];
+  if (row?.debtActivityId) {
     return refused('Debt-linked transactions must be changed from the debt activity.');
   }
   const parsed = updateTransactionSchema.safeParse(data);
   if (!parsed.success) return refused(parsed.error.errors[0]?.message ?? 'Invalid update');
   const p = parsed.data;
+  if (row?.splitId && splitBreaks(row, p, view)) return refused('Change the split first');
   const patch: StoredPatch<'transactions'> = { updated_at: ctx.now };
   if (p.walletId !== undefined) patch.wallet_id = p.walletId;
   if (p.amountMinor !== undefined) patch.amount = minorToDecimal(p.amountMinor);
@@ -203,8 +213,8 @@ export function planAddPlace(
 
 /**
  * Deletes rows. A deleted bill leaves its split in the same write: the split is re-planned without it,
- * or undone when it was the split's only bill. Refused when that can't be written, such as someone
- * having paid back a part only the deleted bill held.
+ * or undone when it was the split's only bill or the bills left can't be re-planned (a split by
+ * amounts that no longer adds up). Refused when the undo is, because someone paid some back.
  */
 export function planTransactionsDelete(ids: readonly string[], view: LedgerView, ctx: PlanContext): Planned<null> {
   const gone = new Set(ids);
@@ -213,7 +223,8 @@ export function planTransactionsDelete(ids: readonly string[], view: LedgerView,
     const split = view.splitsById[splitId];
     if (!split) return planned({}, null);
     const sources = split.definition.sources.filter((source) => !gone.has(source.transactionId));
-    return sources.length ? planSplitEdit(splitId, { ...split.definition, sources }, view, ctx) : planSplitUndo(splitId, view, ctx);
+    const replanned = sources.length ? planSplitEdit(splitId, { ...split.definition, sources }, view, ctx) : null;
+    return replanned?.kind === 'writes' ? replanned : planSplitUndo(splitId, view, ctx);
   });
   const own = planned({ softDelete: ids.map((id) => ({ table: 'transactions' as const, id, at: ctx.now })) }, null);
   const all = combine<unknown>([...splits, own]);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { projectFinance, type RawTable } from '../../read-model/projection';
 import { splitForTransaction } from '../../read-model/splits';
-import { planDebtActivity } from '../debts';
+import { planDebtActivity, planDebtEdit } from '../debts';
 import { applyToTables, type MemoryTables } from '../memory';
 import { planSplitEdit, planSplitRecord, planSplitUndo } from '../splits';
 import { planTransactionEdit, planTransactionsDelete } from '../transactions';
@@ -366,6 +366,100 @@ describe('a bill in a split changes', () => {
     const aina = Object.values(view.debtsById).find((debt) => debt.counterpartyName === 'Aina')!;
     const repaid = viewOf(applyToTables(tables, writesOf(planDebtActivity(aina, { kind: 'repayment', amountMinor: 5000 as MinorAmount }, view, context()))));
     expect(planTransactionsDelete([DINNER, LUNCH], repaid, context())).toEqual({
+      kind: 'error',
+      message: 'Aina has paid some back. Remove their payment first.',
+    });
+  });
+});
+
+describe('a split debt renamed on its own', () => {
+  const debtOf = (view: LedgerView, name: string) => Object.values(view.debtsById).find((debt) => debt.counterpartyName === name)!;
+  const activitiesOf = (view: LedgerView, debtId: string) =>
+    Object.values(view.debtActivitiesById)
+      .filter((activity) => activity.debtId === debtId)
+      .map((activity) => [activity.kind, activity.amountMinor])
+      .sort();
+
+  it('renames the person in the split, so editing the split and deleting a bill keep the debt and its repayment', () => {
+    const { tables: start } = recorded();
+    const aina = debtOf(viewOf(start), 'Aina');
+    const repaid = applyToTables(start, writesOf(planDebtActivity(aina, { kind: 'repayment', amountMinor: 1000 as MinorAmount }, viewOf(start), context())));
+    const renamed = applyToTables(repaid, writesOf(planDebtEdit(aina, { counterpartyName: ' Aina Lee ' }, viewOf(repaid), context())));
+    const split = viewOf(renamed).splitsById['id-1']!;
+    expect(split.definition.people).toEqual([
+      { key: 'me', name: 'Me' },
+      { key: 'aina', name: 'Aina Lee' },
+      { key: 'ben', name: 'Ben' },
+      { key: 'chen', name: 'Chen' },
+    ]);
+    expect(debtOf(viewOf(renamed), 'Aina Lee').id).toBe(aina.id);
+
+    const lunch = { transactionId: LUNCH, method: 'amounts' as const, amounts: { me: 1500, aina: 1500 } };
+    const edited = applyToTables(
+      renamed,
+      writesOf(planSplitEdit('id-1', { ...split.definition, sources: [split.definition.sources[0]!, lunch] }, viewOf(renamed), context())),
+    );
+    expect(debtOf(viewOf(edited), 'Aina Lee').id).toBe(aina.id);
+    expect(activitiesOf(viewOf(edited), aina.id)).toEqual([
+      ['principal', 6160],
+      ['repayment', 1000],
+    ]);
+
+    const deleted = viewOf(applyToTables(edited, writesOf(planTransactionsDelete([LUNCH], viewOf(edited), context()))));
+    expect(Object.values(deleted.debtsById).map((debt) => [debt.counterpartyName, debt.id === aina.id]).sort()).toEqual([
+      ['Aina Lee', true],
+      ['Ben', false],
+      ['Chen', false],
+    ]);
+    expect(activitiesOf(deleted, aina.id)).toEqual([
+      ['principal', 4660],
+      ['repayment', 1000],
+    ]);
+  });
+
+  it('leaves the split alone for a debt outside one, or for a new note', () => {
+    const { tables } = recorded();
+    const aina = debtOf(viewOf(tables), 'Aina');
+    expect(writesOf(planDebtEdit(aina, { note: 'dinner' }, viewOf(tables), context())).patch.map(({ table }) => table)).toEqual(['debts']);
+  });
+});
+
+describe('a bill in a split keeps what the split needs', () => {
+  const CIMB = '00000000-0000-4000-8000-0000000000c1';
+  const DBS = '00000000-0000-4000-8000-0000000000d1';
+  const withWallets = (tables: MemoryTables): MemoryTables => ({
+    ...tables,
+    wallets: {
+      ...tables.wallets,
+      [CIMB]: { id: CIMB, user_id: 'kai', name: 'CIMB', type: 'bank', currency: 'MYR', initial_balance: '0.00', is_active: true, deleted: false },
+      [DBS]: { id: DBS, user_id: 'kai', name: 'DBS', type: 'bank', currency: 'SGD', initial_balance: '0.00', is_active: true, deleted: false },
+    },
+  });
+
+  it('refuses a wallet in another currency and a new type, and takes a wallet in the same one', () => {
+    const view = viewOf(withWallets(recorded().tables));
+    const change = { kind: 'error', message: 'Change the split first' };
+    expect(planTransactionEdit(DINNER, { walletId: DBS }, view, context())).toEqual(change);
+    expect(planTransactionEdit(DINNER, { type: 'income' }, view, context())).toEqual(change);
+    expect(writesOf(planTransactionEdit(DINNER, { walletId: CIMB }, view, context())).patch).toEqual([
+      { table: 'transactions', id: DINNER, patch: { updated_at: NOW, wallet_id: CIMB, currency: 'MYR' } },
+    ]);
+    expect(writesOf(planTransactionEdit('salary', { walletId: DBS }, view, context())).patch).toEqual([
+      { table: 'transactions', id: 'salary', patch: { updated_at: NOW, wallet_id: DBS, currency: 'SGD' } },
+    ]);
+  });
+
+  it('undoes the split when the bills left no longer add up, unless someone paid some back', () => {
+    const { tables } = recorded();
+    const broken = applyToTables(tables, writesOf(planTransactionEdit(LUNCH, { amountMinor: 3500 as MinorAmount }, viewOf(tables), context())));
+    const after = viewOf(applyToTables(broken, writesOf(planTransactionsDelete([DINNER], viewOf(broken), context()))));
+    expect(after.transactionsById[DINNER]).toBeUndefined();
+    expect([after.splitsById, after.debtsById]).toEqual([{}, {}]);
+    expect([after.transactionsById[LUNCH]!.splitId, after.transactionsById[LUNCH]!.myShareMinor]).toEqual([null, null]);
+
+    const aina = Object.values(viewOf(broken).debtsById).find((debt) => debt.counterpartyName === 'Aina')!;
+    const repaid = applyToTables(broken, writesOf(planDebtActivity(aina, { kind: 'repayment', amountMinor: 1000 as MinorAmount }, viewOf(broken), context())));
+    expect(planTransactionsDelete([DINNER], viewOf(repaid), context())).toEqual({
       kind: 'error',
       message: 'Aina has paid some back. Remove their payment first.',
     });
