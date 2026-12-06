@@ -21,6 +21,7 @@ import { groupPlaces } from '../../read-model/places';
 import {
   checkTransfer,
   planAddPlace,
+  planReceiptDetails,
   planTransaction,
   planTransactionEdit,
   planTransactionsDelete,
@@ -848,5 +849,48 @@ describe('planWalletCreate', () => {
       },
       result: 'new-1',
     });
+  });
+});
+
+describe('planReceiptDetails', () => {
+  const receipt = {
+    totalMinor: minor(18640),
+    lines: [{ name: 'Set lunch', quantity: 4, amountMinor: minor(16800) }],
+    subtotalMinor: null,
+    taxMinor: null,
+    serviceChargeMinor: minor(1840),
+    discountMinor: null,
+    linesMatchTotal: true,
+  };
+  const alert = { text: 'RM180.00 spent at NASI KANDAR', amountMinor: 18000, currency: 'MYR' };
+  const ledger = view({
+    transactionsById: {
+      lunch: transaction('lunch', 'maybank', { amountMinor: minor(18000), merchant: 'Nasi Kandar', metadata: { source: 'notification', alert } }),
+      move: transaction('move', 'maybank', { type: 'transfer', transferToWalletId: 'cash' }),
+    },
+  });
+
+  it('adds the lines to the metadata and changes nothing the alert said', () => {
+    expect(planReceiptDetails('lunch', receipt, ledger, context())).toEqual({
+      kind: 'writes',
+      writes: {
+        insert: [],
+        patch: [{ table: 'transactions', id: 'lunch', patch: { metadata: { source: 'notification', alert, receipt }, updated_at: NOW } }],
+        softDelete: [],
+      },
+      result: { id: 'lunch' },
+    });
+  });
+
+  it('refuses a transfer, a missing row and a receipt that does not parse', () => {
+    expect([
+      planReceiptDetails('move', receipt, ledger, context()),
+      planReceiptDetails('gone', receipt, ledger, context()),
+      planReceiptDetails('lunch', { ...receipt, lines: [{ name: '', quantity: null, amountMinor: minor(100) }] }, ledger, context()),
+    ]).toEqual([
+      { kind: 'error', message: 'A transfer has no receipt to split.' },
+      { kind: 'error', message: 'Transaction not found' },
+      { kind: 'error', message: 'String must contain at least 1 character(s)' },
+    ]);
   });
 });

@@ -138,6 +138,11 @@ type ExtractResult =
         reasoning;
         occurredAt; // YYYY-MM-DD or null; text and receipts only
         itemCount?; // whole number 1-200; receipts only, absent when the reader has no count
+        receipt?: { // receipts only, absent when the reader found no priced line and no extra
+          lines: { name; quantity?; amount }[]; // every priced line, at most 60; amount is the line total
+          subtotal?; tax?; serviceCharge?; discount?; // positive, in the receipt's currency, rounded to cents
+          linesMatchTotal; // false when lines + tax + service charge - discount is far from amount
+        };
       };
     }
   | { status: 'skipped'; reason: string } // input isn't a transaction
@@ -201,6 +206,8 @@ Stateless and two steps, both on one route. Without `answers` the model asks 1 t
 Text and image requests also carry optional `clientNow` (device local time, RFC 3339 with offset) and `timezone` (IANA). Without them the backend sends no `TODAY` line and returns `occurredAt: null`, so older clients keep working.
 
 A receipt's `merchant` is the Shop or note line, the shop's everyday name and up to 4 items: `Mr DIY: hair treatment, glue gun, hook, glue stick`, or `... and 3 more` past four. The model returns the clean name and an `items` array; the backend joins them (`receiptNote` in `service.go`) and puts the full item list in `description`. Older app builds show the line with no change. The receipt prompt also names one category from a fixed list that matches the stored category catalogue (`Food & Dining`, `Shopping`, `Healthcare`, ...), so the client's name match finds it.
+
+`receipt` is additive too (#208): the model returns every priced line with its line total, the printed subtotal, the tax and the service charge or tip added on top (null when the total already contains them), and the discount. The backend keeps lines with a name and a positive price, caps them at 60 and rounds every amount to cents (`receipt.go`). When lines + tax + service charge - discount sits more than max(0.10, 1%) from the total it keeps the lines and sets `linesMatchTotal: false`. The client turns it into minor units (`receiptFromExtraction` in `@repo/core`) and the phone's camera capture saves it on the transaction as `metadata.receipt` (`receiptDetailsSchema` in `@repo/types`, with the receipt's own `totalMinor`). A receipt read for a transaction already in the ledger uses the same endpoint and keeps only the lines (`receiptFromResult`, `planReceiptDetails`); the transaction's amount stays what was paid, and `itemsFromReceipt` makes the split's extras absorb any gap. The prompt asks for numbers in the receipt's own format, so "Rp 48.000" reads as 48000.
 
 `itemCount` is additive: the backend leaves the key out unless the model returned a whole number from 1 to 200, so a missing or garbage `item_count` never fails a receipt, and older app builds ignore the key.
 

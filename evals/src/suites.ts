@@ -35,6 +35,8 @@ export type ExtractionExpected = {
   walletId?: string;
   toWalletId?: string;
   itemCount?: number;
+  /** Receipts only: every priced line, as printed. */
+  lines?: { name: string; quantity: number | null; amount: number }[];
 };
 
 export type ChatFact = { currency: string; path: string; value: number | string | boolean | null };

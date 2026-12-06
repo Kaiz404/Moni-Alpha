@@ -2,7 +2,7 @@ import type { CurrencyCode, ExtractedTransaction, MinorAmount } from '@repo/type
 import { describe, expect, it } from 'vitest';
 
 import type { FinanceTransaction, FinanceWallet } from '../../read-model/types';
-import { draftFromExtraction, type ReadContext } from '../read';
+import { draftFromExtraction, receiptFromResult, type ReadContext } from '../read';
 
 const capturedAt = new Date(2026, 9, 14, 14, 5);
 
@@ -125,6 +125,50 @@ describe('the receipt item count', () => {
   });
 });
 
+describe('the receipt lines', () => {
+  const read = (receipt: string) => {
+    const result = draftFromExtraction(
+      JSON.parse(`{"status":"ok","extraction":{"amount":20.13,"type":"expense","merchant":"Kopitiam","reasoning":"Read a total.","receipt":${receipt}}}`),
+      context,
+      capturedAt,
+    );
+    if (result.status !== 'ok') throw new Error(`read ${result.status}`);
+    return result.draft.receipt;
+  };
+
+  it('carries every line and extra in minor units', () => {
+    expect(
+      read(
+        '{"lines":[{"name":"Kaya Toast Set","quantity":1,"amount":5.8},{"name":"Laksa","amount":7.5},{"name":"Teh Peng","quantity":2,"amount":4.4},{"name":"Kopi C","amount":1.8}],"subtotal":19.5,"tax":1.93,"serviceCharge":1.95,"discount":3.25,"linesMatchTotal":true}',
+      ),
+    ).toEqual({
+      totalMinor: 2013,
+      lines: [
+        { name: 'Kaya Toast Set', quantity: 1, amountMinor: 580 },
+        { name: 'Laksa', quantity: null, amountMinor: 750 },
+        { name: 'Teh Peng', quantity: 2, amountMinor: 440 },
+        { name: 'Kopi C', quantity: null, amountMinor: 180 },
+      ],
+      subtotalMinor: 1950,
+      taxMinor: 193,
+      serviceChargeMinor: 195,
+      discountMinor: 325,
+      linesMatchTotal: true,
+    });
+  });
+
+  it.each([
+    ['an older backend that leaves it out', 'null'],
+    ['lines that are not an array', '{"lines":"see receipt","linesMatchTotal":true}'],
+    ['a price with more than two decimals', '{"lines":[{"name":"Laksa","amount":7.505}],"linesMatchTotal":false}'],
+    ['a line with no price', '{"lines":[{"name":"Laksa"}],"linesMatchTotal":false}'],
+    ['no match flag', '{"lines":[{"name":"Laksa","amount":7.5}]}'],
+  ])('keeps no lines from %s and still reads the receipt', (_name, receipt) => {
+    expect(read(receipt)).toBeNull();
+  });
+});
+
+
 describe('draft from extraction', () => {
   it('fills the wallet and category from the last visits to the shop', () => {
     expect(
@@ -145,6 +189,7 @@ describe('draft from extraction', () => {
         evidence:
           "You didn't say a wallet. Cash paid your last 2 Kopitiam visits.",
         itemCount: null,
+        receipt: null,
       },
     });
   });
@@ -180,5 +225,30 @@ describe('draft from extraction', () => {
         capturedAt,
       ),
     ).toEqual({ status: 'unavailable', reason: 'offline' });
+  });
+});
+
+describe('a receipt read for a transaction already added', () => {
+  const result = (receipt: unknown) => ({ status: 'ok' as const, extraction: { ...heard, amount: 186.4, receipt } as ExtractedTransaction });
+
+  it('keeps only the lines, with the total the receipt prints', () => {
+    expect(receiptFromResult(result({ lines: [{ name: 'Set lunch', quantity: 4, amount: 168 }], serviceCharge: 18.4, linesMatchTotal: true }))).toEqual({
+      totalMinor: 18640,
+      lines: [{ name: 'Set lunch', quantity: 4, amountMinor: 16800 }],
+      subtotalMinor: null,
+      taxMinor: null,
+      serviceChargeMinor: 1840,
+      discountMinor: null,
+      linesMatchTotal: true,
+    });
+  });
+
+  it('has nothing to attach without lines or a read', () => {
+    expect([
+      receiptFromResult(result({ lines: [], tax: 1.2, linesMatchTotal: false })),
+      receiptFromResult(result(undefined)),
+      receiptFromResult({ status: 'skipped', reason: 'not a receipt' }),
+      receiptFromResult({ status: 'unavailable', reason: 'timeout' }),
+    ]).toEqual([null, null, null, null]);
   });
 });

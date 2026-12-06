@@ -25,6 +25,34 @@ export const transactionAlertSchema = z.object({
 });
 export type TransactionAlert = z.infer<typeof transactionAlertSchema>;
 
+/** One priced line of a scanned receipt, kept so the bill can be split by item. */
+export const receiptLineSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  /** The printed quantity; null when the receipt prints none. */
+  quantity: z.number().positive().nullable(),
+  /** The line's total price as printed. */
+  amountMinor: positiveMinorAmountSchema,
+});
+
+/**
+ * What a scanned receipt printed, stored on its transaction as `metadata.receipt` (#208). Amounts are
+ * in the transaction's currency. `linesMatchTotal` is false when lines + tax + service charge -
+ * discount is far from the receipt's total, so a split from these lines needs checking. The
+ * transaction's own amount stays what was paid; `totalMinor` is what the receipt says, and may differ.
+ */
+export const receiptDetailsSchema = z.object({
+  lines: z.array(receiptLineSchema).max(60),
+  /** The total the receipt prints. */
+  totalMinor: positiveMinorAmountSchema,
+  subtotalMinor: positiveMinorAmountSchema.nullable(),
+  taxMinor: positiveMinorAmountSchema.nullable(),
+  serviceChargeMinor: positiveMinorAmountSchema.nullable(),
+  discountMinor: positiveMinorAmountSchema.nullable(),
+  linesMatchTotal: z.boolean(),
+});
+export type ReceiptLine = z.infer<typeof receiptLineSchema>;
+export type ReceiptDetails = z.infer<typeof receiptDetailsSchema>;
+
 // Transaction metadata schema
 export const transactionMetadataSchema = z
   .object({
@@ -35,6 +63,7 @@ export const transactionMetadataSchema = z
     /** A wallet balance fix; always paired with analysisExcluded. */
     kind: z.literal('balance_correction').optional(),
     alert: transactionAlertSchema.optional(),
+    receipt: receiptDetailsSchema.optional(),
   })
   .passthrough(); // Allow additional properties for future use
 

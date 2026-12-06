@@ -66,6 +66,27 @@ export const extractNotificationRequestSchema = z.object({
   lockedWalletId: z.string().nullable().optional(),
 });
 
+/** One priced line of a receipt, in the receipt's currency. */
+export const extractedReceiptLineSchema = z.object({
+  name: z.string().min(1),
+  /** The printed quantity; absent when the receipt prints none. */
+  quantity: z.number().positive().optional(),
+  /** The line's total price as printed, never the unit price. */
+  amount: z.number().positive(),
+});
+
+/** A receipt's lines and what it adds or takes off, in the receipt's currency, rounded to cents. */
+export const extractedReceiptSchema = z.object({
+  lines: z.array(extractedReceiptLineSchema),
+  subtotal: z.number().positive().optional(),
+  tax: z.number().positive().optional(),
+  serviceCharge: z.number().positive().optional(),
+  /** How much came off the bill, as a positive number. */
+  discount: z.number().positive().optional(),
+  /** False when lines + tax + service charge - discount is far from the total: a line was misread or missed. */
+  linesMatchTotal: z.boolean(),
+});
+
 export const extractedTransactionSchema = z.object({
   amount: z.number(),
   type: z.enum(['income', 'expense', 'transfer']),
@@ -87,6 +108,8 @@ export const extractedTransactionSchema = z.object({
   occurredAt: z.string().nullable().optional(),
   /** How many items a receipt lists; receipts only. Absent when the reader has no count. */
   itemCount: z.number().int().optional(),
+  /** Receipts only. Absent when the reader found no priced line and no extra. */
+  receipt: extractedReceiptSchema.optional(),
 });
 
 /** Every extract endpoint answers HTTP 200 with one of these. */
@@ -111,5 +134,6 @@ export type ExtractImageRequest = z.infer<typeof extractImageRequestSchema>;
 export type ExtractImageWireRequest = z.infer<typeof extractImageWireRequestSchema>;
 export type RawNotification = z.infer<typeof rawNotificationSchema>;
 export type ExtractNotificationRequest = z.infer<typeof extractNotificationRequestSchema>;
+export type ExtractedReceipt = z.infer<typeof extractedReceiptSchema>;
 export type ExtractedTransaction = z.infer<typeof extractedTransactionSchema>;
 export type ExtractResult = z.infer<typeof extractResultSchema>;

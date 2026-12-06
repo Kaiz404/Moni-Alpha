@@ -108,6 +108,7 @@ const DRAFT: ReadResult = {
     transactionDate: new Date().toISOString(),
     evidence: 'You said it.',
     itemCount: null,
+    receipt: null,
     place: { kind: 'auto' },
   },
 };

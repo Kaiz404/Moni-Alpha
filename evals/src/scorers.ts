@@ -11,6 +11,14 @@ type Extraction = {
   transferToWalletId: string | null;
   occurredAt: string | null;
   itemCount?: number;
+  receipt?: Receipt;
+};
+type Receipt = {
+  lines: { name: string; quantity?: number; amount: number }[];
+  tax?: number;
+  serviceCharge?: number;
+  discount?: number;
+  linesMatchTotal: boolean;
 };
 export type ExtractResponse = { status: string; extraction?: Extraction; reason?: string };
 export type ChatResponse = { status: string; reply?: string; reason?: string };
@@ -39,6 +47,22 @@ export function sameMerchant(got: string | null | undefined, want: string): bool
   if (joinedA.includes(joinedB) || joinedB.includes(joinedA)) return true;
   const shared = a.filter((t) => b.includes(t)).length;
   return shared / Math.min(a.length, b.length) >= 0.5;
+}
+
+const cents = (amount: number) => Math.round(amount * 100);
+
+/** Same lines when the line prices, sorted, match the labels to the cent. Names are not scored. */
+export function sameLines(got: Receipt | undefined, want: { amount: number }[]): boolean {
+  const a = (got?.lines ?? []).map((l) => cents(l.amount)).sort((x, y) => x - y);
+  const b = want.map((l) => cents(l.amount)).sort((x, y) => x - y);
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/** The lines plus tax and service charge, less the discount, land on the total within cash rounding, as the backend checks. */
+export function linesAddUp(got: Receipt | undefined, total: number): boolean {
+  if (!got || got.lines.length === 0) return false;
+  const sum = got.lines.reduce((s, l) => s + cents(l.amount), 0) + cents(got.tax ?? 0) + cents(got.serviceCharge ?? 0) - cents(got.discount ?? 0);
+  return Math.abs(sum - cents(total)) <= Math.max(10, cents(total) / 100);
 }
 
 const score = (name: string, ok: boolean, comment?: string): Evaluation => ({
@@ -71,6 +95,12 @@ export function scoreExtraction(output: ExtractResponse, expected: ExtractionExp
       field('to_wallet', expected.toWalletId, ex?.transferToWalletId, ex?.transferToWalletId === expected.toWalletId);
     if (expected.itemCount !== undefined)
       field('item_count', expected.itemCount, ex?.itemCount, ex?.itemCount === expected.itemCount);
+    if (expected.lines !== undefined) {
+      const got = ex?.receipt?.lines.map((l) => l.amount);
+      field('lines', expected.lines.map((l) => l.amount), got, sameLines(ex?.receipt, expected.lines));
+      if (expected.amount !== undefined)
+        field('lines_add_up', expected.amount, ex?.receipt, linesAddUp(ex?.receipt, expected.amount));
+    }
   }
   const wrong = scores.filter((s) => s.value === 0).map((s) => s.name);
   scores.push(score('exact', wrong.length === 0, wrong.length ? `wrong: ${wrong.join(', ')}` : undefined));

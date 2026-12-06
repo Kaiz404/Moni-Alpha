@@ -403,7 +403,16 @@ async function buildSynthetic() {
     add({
       id: `receipt-synthetic-${r.id}`,
       input: { image: `images/${file}`, wallets: WALLETS[r.region], clientNow: clientNow(r.date, reg.offset, 1), timezone: reg.tz },
-      expected: { status: 'ok', amount: total / 100, currency: reg.currency, type: 'expense', merchant: r.merchant, date: r.date, itemCount: r.items.length },
+      expected: {
+        status: 'ok',
+        amount: total / 100,
+        currency: reg.currency,
+        type: 'expense',
+        merchant: r.merchant,
+        date: r.date,
+        itemCount: r.items.length,
+        lines: r.items.map(([name, quantity, cents]) => ({ name, quantity, amount: (quantity * cents) / 100 })),
+      },
       metadata: { source: 'synthetic-render', licence: 'own', trainable: true, synthetic: true, region: r.region, tags: ['render', r.style, ...r.tags] },
     });
   }

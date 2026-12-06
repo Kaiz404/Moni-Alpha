@@ -192,7 +192,7 @@ func (s *Service) FromImage(ctx context.Context, req ImageRequest) Result {
 			Name:         "read-receipt",
 			Model:        s.model,
 			Temperature:  0.1,
-			MaxTokens:    1024,
+			MaxTokens:    4096,
 			MaxRetryWait: 5 * time.Second,
 		},
 		&out,
@@ -207,6 +207,7 @@ func (s *Service) FromImage(ctx context.Context, req ImageRequest) Result {
 	ex := s.finalize(out, req.Wallets, req.UserContext, 0.8, nil, currencyFromWallet, true)
 	ex.OccurredAt = occurredAt(out.OccurredAt, req.DateContext)
 	ex.ItemCount = itemCount(out.ItemCount)
+	ex.Receipt = receiptDetails(out, ex.Amount)
 	if items := receiptItems(out.Items); len(items) > 0 {
 		list := strings.Join(items, ", ")
 		ex.Description = &list
