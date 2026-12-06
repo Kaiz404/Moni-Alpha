@@ -27,6 +27,8 @@ const PAGE = 1000;
  * data access window. It never throws: it stops at `timeoutMs` or the first failed page and says why.
  */
 export async function deleteUserTraces(langfuse: Langfuse, userId: string, timeoutMs = 10_000): Promise<TraceDeletion> {
+  // An empty userId filter matches every trace in the project, so it must never reach Langfuse.
+  if (!userId.trim()) return { requested: 0, error: 'no user id' };
   const signal = AbortSignal.timeout(timeoutMs);
   const call = async (method: string, path: string, init: { query?: Record<string, string>; body?: unknown } = {}) => {
     const url = new URL(path, langfuse.baseUrl);

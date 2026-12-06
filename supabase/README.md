@@ -64,8 +64,7 @@ Bucket `receipts` — receipt images at `{userId}/{proposalId}.jpg`, policies re
 `functions/` holds the operations that need the secret key: `delete-account`, and `qr-start`, `qr-approve` and `qr-poll` for QR sign-in (contract: [docs/ARCHITECTURE.md § Auth](../docs/ARCHITECTURE.md#auth)). They read the key from the runtime's `SUPABASE_SECRET_KEYS`. `delete-account` also needs the backend's Langfuse keys to delete the user's AI traces; without them it deletes the account and logs that the traces were kept. `config.toml` turns off the gateway's JWT check for each, because they check the caller themselves. Folders starting with `_` are not functions: `_shared/` holds the code they share.
 
 ```bash
-grep -E '^LANGFUSE_(PUBLIC_KEY|SECRET_KEY|BASE_URL)=' apps/backend/.env > /tmp/langfuse.env
-npx supabase secrets set --env-file /tmp/langfuse.env && rm /tmp/langfuse.env
+(umask 077; f=$(mktemp); grep -E '^LANGFUSE_(PUBLIC_KEY|SECRET_KEY|BASE_URL)=' apps/backend/.env > "$f"; npx supabase secrets set --env-file "$f"; rm -f "$f")
 npx supabase functions deploy delete-account qr-start qr-approve qr-poll --use-api
 deno test supabase/functions/_shared/          # code rotation, expiry, single use, receipt and trace deletion
 node supabase/functions/_check/live-check.mjs  # the deployed functions on the dev project

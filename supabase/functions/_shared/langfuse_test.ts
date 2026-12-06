@@ -62,6 +62,12 @@ Deno.test("deleting a user's traces follows every page and leaves other users' t
   assertEquals(requests[0].headers.get('Authorization'), `Basic ${btoa('pk:sk')}`);
 });
 
+Deno.test('an empty user id never reaches Langfuse', async () => {
+  const { langfuse, requests } = memoryLangfuse(traces('u2', ['t9']));
+  assertEquals(await deleteUserTraces(langfuse, ' '), { requested: 0, error: 'no user id' });
+  assertEquals(requests.length, 0);
+});
+
 Deno.test('a user with no traces asks Langfuse to delete nothing', async () => {
   const { langfuse, requests } = memoryLangfuse(traces('u2', ['t9']));
   assertEquals(await deleteUserTraces(langfuse, 'u1'), { requested: 0 });
