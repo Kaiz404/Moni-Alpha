@@ -66,7 +66,7 @@ Bucket `receipts` — receipt images at `{userId}/{proposalId}.jpg`, policies re
 ```bash
 (umask 077; f=$(mktemp); grep -E '^LANGFUSE_(PUBLIC_KEY|SECRET_KEY|BASE_URL)=' apps/backend/.env > "$f"; npx supabase secrets set --env-file "$f"; rm -f "$f")
 npx supabase functions deploy delete-account langfuse-sweep qr-start qr-approve qr-poll --use-api
-deno test supabase/functions/_shared/          # code rotation, expiry, single use, receipt and trace deletion, the sweep
+deno test supabase/functions/                  # code rotation, expiry, single use, receipt and trace deletion, the sweep and its check-ins
 node supabase/functions/_check/live-check.mjs  # the deployed functions on the dev project
 ```
 
@@ -87,7 +87,15 @@ npx supabase db query --remote --read-only "select status_code, content from net
 npx supabase db query --remote --read-only "select status, return_message, start_time from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'langfuse-sweep') order by start_time desc limit 5"
 ```
 
-A run is bounded to 100 s and safe to repeat; one that stops at a Langfuse error or rate limit is caught up the next day. To prove the filter end to end, run the live check with the secret in the environment (`LANGFUSE_SWEEP_SECRET=… node supabase/functions/_check/live-check.mjs --sweep-only`): it seeds four traces over OTLP, an old and a recent production trace with a user, an old production trace with none and an old `eval` trace with a user, runs the sweep, waits up to 20 minutes for only the first to go, then deletes the rest.
+A run is bounded to 100 s and safe to repeat; one that stops at a Langfuse error or rate limit is caught up the next day.
+
+`pg_cron` records a run as succeeded once `pg_net` queues the request, and `net._http_response` keeps the function's answer for only 6 hours, so neither shows a failed sweep. Sentry does: the function checks in to the cron monitor `langfuse-sweep` (project `moni-jobs` in the `monicat` org, EU) as it starts, then `ok` on a 200 and `error` otherwise, through the HTTP check-in endpoint of the DSN in the function secret `SENTRY_CRON_DSN`. Each check-in gives up after 3 s and never fails the sweep; without the secret the function sends none. The monitor expects a run at 03:17 UTC daily, allows 180 minutes for the first check-in and 5 minutes for a run, and opens an issue on one failed, timed-out or missed run, which the alert `langfuse-sweep failed or missed` emails to the owner. A change to the `pg_cron` schedule must change the monitor's too (`sentry api --method PUT organizations/monicat/monitors/langfuse-sweep/`). Set the secret without printing it:
+
+```bash
+(umask 077; f=$(mktemp); sentry dsn list monicat/moni-jobs --json | python3 -c "import json,sys; print('SENTRY_CRON_DSN='+json.load(sys.stdin)['data'][0]['dsn'])" > "$f"; npx supabase secrets set --env-file "$f"; rm -f "$f")
+```
+
+To prove the filter end to end, run the live check with the secret in the environment (`LANGFUSE_SWEEP_SECRET=… node supabase/functions/_check/live-check.mjs --sweep-only`). This is a real sweep: it deletes production traces past the cutoff, checks in to the Sentry monitor, and adds synthetic traces to the production Langfuse project. It seeds four traces over OTLP, an old and a recent production trace with a user, an old production trace with none and an old `eval` trace with a user, runs the sweep, waits up to 20 minutes for only the first to go, then deletes all four and checks that Langfuse took the delete.
 
 The live check reads `apps/mobile/.env.e2e`, the AI gateway URL from `apps/mobile/.env` and the Langfuse keys from `apps/backend/.env`. It creates a throwaway user with rows in every table, two receipts and one AI request traced in Langfuse, deletes it through `delete-account`, and checks that nothing is left, waiting up to 20 minutes for Langfuse to drop the trace; then it runs a QR sign-in approved by the e2e user through to `verifyOtp`. It waits 61 s for a code to rotate. `--skip-rotation`, `--skip-langfuse` and `--skip-qr` skip those parts, and `FUNCTIONS_URL` points it at functions served on this machine (`deno run --allow-net --allow-env supabase/functions/delete-account/index.ts` with the function's environment set).
 
