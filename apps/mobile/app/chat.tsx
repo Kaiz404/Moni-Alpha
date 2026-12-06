@@ -235,8 +235,6 @@ export default function ChatScreen() {
     into?: string;
     /** Bills to ask about (B1, C2), comma-separated ids; they show as chips above the composer. */
     bills?: string;
-    /** Words to start the message with, next to `bills`. */
-    ask?: string;
   }>();
   const today = todayThreadDay();
   const [viewDay, setViewDay] = useState(params.day ?? today);
@@ -252,7 +250,7 @@ export default function ChatScreen() {
       ? foldedOnReopen(messages, new Set(pending.map((proposal) => proposal.id)), new Date())
       : 0;
   }
-  const [input, setInput] = useState(params.ask ?? params.draft ?? '');
+  const [input, setInput] = useState(params.draft ?? '');
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
   const [bills, setBills] = useState<string[]>(() => idsOf(params.bills));
   // Who asked: a tap stays open until Done, and a hold ends with the finger.
@@ -281,9 +279,8 @@ export default function ChatScreen() {
   useEffect(() => {
     if (!params.bills) return;
     setBills(idsOf(params.bills));
-    if (params.ask) setInput(params.ask);
     setViewDay(todayThreadDay());
-  }, [params.bills, params.ask]);
+  }, [params.bills]);
 
   useEffect(() => {
     if (params.day) setViewDay(params.day);
