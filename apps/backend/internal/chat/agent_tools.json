@@ -15,7 +15,7 @@
     "type": "function",
     "function": {
       "name": "aggregate_transactions",
-      "description": "Totals for any filter, grouped by one or two of category, merchant, wallet, day, week, month or weekday. Gives each group its total, count, average and share, already worked out. Use it for \"how much\", \"where\", \"which month\" and \"how many times\".",
+      "description": "Totals for any filter, grouped by one or two of category, merchant, wallet, day, week, month or weekday. Gives each group its total, count, average and share, already worked out. Type all gives spent, received and transferred apart. Use it for \"how much\", \"where\", \"which month\" and \"how many times\".",
       "parameters": {
         "type": "object",
         "properties": {

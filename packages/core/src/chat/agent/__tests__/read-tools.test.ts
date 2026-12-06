@@ -59,6 +59,28 @@ describe('aggregate_transactions', () => {
     });
   });
 
+  it('keeps money in and money out apart when asked for every type', () => {
+    expect(
+      call('aggregate_transactions', { filter: { period: 'last_month', type: 'all' } }).result,
+    ).toEqual({
+      currency: 'MYR',
+      range: '2026-11-01 to 2026-11-30',
+      type: 'all',
+      spent: {
+        total: 'RM230.80',
+        count: 5,
+        average: 'RM46.16',
+        alsoInOtherCurrencies: [],
+      },
+      received: {
+        total: 'RM5,000.00',
+        count: 1,
+        average: 'RM5,000.00',
+        alsoInOtherCurrencies: [],
+      },
+    });
+  });
+
   it('groups by two dimensions in time order', () => {
     const { result } = call('aggregate_transactions', {
       filter: { merchant: 'grab' },
