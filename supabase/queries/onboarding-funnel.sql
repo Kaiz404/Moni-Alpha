@@ -12,18 +12,23 @@ steps AS (
     'tour_activity', 'tour_budget', 'tour_debts', 'tour_ask_moni', 'paywall_seen', 'finished'])
     WITH ORDINALITY AS s(step, ord)
 ),
-cohort AS (
+-- A user can write their own profiles.onboarding directly, so a malformed time is skipped instead of
+-- failing the cast for everyone.
+valid AS (
   SELECT p.onboarding, p.onboarding->'signed_up'->>'platform' AS platform,
          (p.onboarding->'signed_up'->>'at')::timestamptz AS signed_up_at
-  FROM public.profiles p, params
-  WHERE (p.onboarding->'signed_up'->>'at')::timestamptz >= params.since
-    AND (p.onboarding->'signed_up'->>'at')::timestamptz < params.until
+  FROM public.profiles p
+  WHERE pg_input_is_valid(p.onboarding->'signed_up'->>'at', 'timestamptz')
+),
+cohort AS (
+  SELECT v.* FROM valid v, params
+  WHERE v.signed_up_at >= params.since AND v.signed_up_at < params.until
 ),
 reached AS (
   SELECT c.platform, s.step, s.ord, c.onboarding->s.step->>'outcome' AS outcome,
          (c.onboarding->s.step->>'at')::timestamptz - c.signed_up_at AS after_sign_up
   FROM cohort c CROSS JOIN steps s
-  WHERE c.onboarding ? s.step
+  WHERE c.onboarding ? s.step AND pg_input_is_valid(c.onboarding->s.step->>'at', 'timestamptz')
 ),
 sizes AS (
   SELECT COALESCE(platform, 'all') AS platform, count(*) AS accounts

@@ -80,12 +80,17 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    */
   const onboardingSent = new Set<OnboardingStep>();
   let onboardingQueue: Promise<unknown> = Promise.resolve();
+  // Bumped by clearStore, so a mark still queued when one account signs out never lands on the next.
+  let onboardingAccount = 0;
   function markOnboarding(step: 'signed_up' | 'wallet_made' | 'first_entry'): void {
     if (onboardingSent.has(step)) return;
     onboardingSent.add(step);
+    const account = onboardingAccount;
     onboardingQueue = onboardingQueue
-      .then(() => recordOnboardingStep(supabase, platform, step))
-      .catch(() => onboardingSent.delete(step));
+      .then(() => (account === onboardingAccount ? recordOnboardingStep(supabase, platform, step) : undefined))
+      .catch(() => {
+        if (account === onboardingAccount) onboardingSent.delete(step);
+      });
   }
   const persistOptions = { plugin: persist.plugin, retrySync: true as const };
 
@@ -322,6 +327,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       }),
     );
     persist.flags.clearAll();
+    onboardingAccount += 1;
     onboardingSent.clear();
   }
 
