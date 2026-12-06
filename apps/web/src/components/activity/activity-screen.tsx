@@ -16,7 +16,8 @@ import {
 } from '@repo/core';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@ui-sdk/react/tooltip';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Cat } from '@/components/brand';
 import { NewCategoryDialog } from '@/components/categories/new-category';
 import { Floating } from '@/components/controls/floating';
@@ -819,10 +820,11 @@ export function ActivityScreen() {
                 {selected.size} selected{selectedOut ? `, −${formatMoney(selectedOut, ledger.currency)}` : ''}
               </span>
               <span className="bulk-rule" aria-hidden="true" />
-              <button ref={bulkCategory} type="button" className="bulk-btn press" aria-haspopup="listbox" aria-expanded={bulkOpen === 'category'} onClick={() => setBulkOpen(bulkOpen === 'category' ? null : 'category')}>
-                <Glyph name="tag-outline" size={18} />
-                Category
-              </button>
+              <BulkAction
+                label="Category"
+                icon={<Glyph name="tag-outline" size={18} />}
+                render={<button ref={bulkCategory} type="button" className="bulk-btn press" aria-haspopup="listbox" aria-expanded={bulkOpen === 'category'} onClick={() => setBulkOpen(bulkOpen === 'category' ? null : 'category')} />}
+              />
               {bulkOpen === 'category' && (
                 <Floating anchor={bulkCategory} role="listbox" label="Category for selected rows" side="top" className="bulk-pop" onClose={() => setBulkOpen(null)}>
                     {categories.map((category) => (
@@ -833,10 +835,11 @@ export function ActivityScreen() {
                     ))}
                 </Floating>
               )}
-              <button ref={bulkWallet} type="button" className="bulk-btn press" aria-haspopup="listbox" aria-expanded={bulkOpen === 'wallet'} onClick={() => setBulkOpen(bulkOpen === 'wallet' ? null : 'wallet')}>
-                <Glyph name="wallet-outline" size={18} />
-                Wallet
-              </button>
+              <BulkAction
+                label="Wallet"
+                icon={<Glyph name="wallet-outline" size={18} />}
+                render={<button ref={bulkWallet} type="button" className="bulk-btn press" aria-haspopup="listbox" aria-expanded={bulkOpen === 'wallet'} onClick={() => setBulkOpen(bulkOpen === 'wallet' ? null : 'wallet')} />}
+              />
               {bulkOpen === 'wallet' && (
                 <Floating anchor={bulkWallet} role="listbox" label="Wallet for selected rows" side="top" className="bulk-pop" onClose={() => setBulkOpen(null)}>
                     {ledger.wallets
@@ -849,18 +852,21 @@ export function ActivityScreen() {
                       ))}
                 </Floating>
               )}
-              <button
-                ref={bulkSplit}
-                type="button"
-                className="bulk-btn press"
-                aria-haspopup="menu"
-                aria-expanded={bulkOpen === 'split'}
-                disabled={!bulkSplitIds.length}
-                onClick={() => setBulkOpen(bulkOpen === 'split' ? null : 'split')}
-              >
-                <Glyph name="account-multiple-outline" size={18} />
-                Split
-              </button>
+              <BulkAction
+                label="Split"
+                icon={<Glyph name="account-multiple-outline" size={18} />}
+                render={
+                  <button
+                    ref={bulkSplit}
+                    type="button"
+                    className="bulk-btn press"
+                    aria-haspopup="menu"
+                    aria-expanded={bulkOpen === 'split'}
+                    disabled={!bulkSplitIds.length}
+                    onClick={() => setBulkOpen(bulkOpen === 'split' ? null : 'split')}
+                  />
+                }
+              />
               {bulkOpen === 'split' && (
                 <SplitChoice
                   anchor={bulkSplit}
@@ -870,18 +876,15 @@ export function ActivityScreen() {
                   onClose={() => setBulkOpen(null)}
                 />
               )}
-              <a
-                className="bulk-btn press"
-                download={`moni-activity-${today}.csv`}
-                href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(selectedRows))}`}
-              >
-                <Glyph name="tray-arrow-down" size={18} />
-                Export CSV
-              </a>
+              <BulkAction
+                label="Export CSV"
+                icon={<Glyph name="tray-arrow-down" size={18} />}
+                render={<a className="bulk-btn press" download={`moni-activity-${today}.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(selectedRows))}`} />}
+              />
               <button type="button" className="bulk-btn bulk-delete press" onClick={() => removeRows([...selected], `${selected.size} deleted`)}>
                 <Icon name="delete-outline" size={18} />
                 Delete
-                <span className="kbd kbd-on-ink">Del</span>
+                <span className="kbd kbd-on-ink bulk-kbd">Del</span>
               </button>
             </div>
           </div>
@@ -951,5 +954,20 @@ export function ActivityScreen() {
         />
       )}
     </Page>
+  );
+}
+
+/** A bulk bar action: its icon and word, or only the icon with the word as a tooltip when the bar is narrow. */
+function BulkAction({ label, icon, render }: { label: string; icon: ReactNode; render: ReactElement }) {
+  return (
+    <Tooltip type="label" delay={300}>
+      <TooltipTrigger render={render}>
+        {icon}
+        <span className="bulk-label">{label}</span>
+      </TooltipTrigger>
+      <TooltipContent side="top" sideOffset={10} className="bulk-tip">
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 }

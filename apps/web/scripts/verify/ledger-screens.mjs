@@ -428,6 +428,31 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
     return !bar.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
   });
   check('X ticks the open row and J moves on, two counted, with the Ink bulk bar on the page beside the panel', /^2 selected/.test((await a.locator('.bulk-slot .bulk-count').textContent()) ?? '') && bulkUnder === false, bulkUnder);
+  const bulkFit = () =>
+    a.evaluate(() => {
+      const slot = document.querySelector('.bulk-slot').getBoundingClientRect();
+      const bar = document.querySelector('.bulk-slot [role="toolbar"]').getBoundingClientRect();
+      const count = document.querySelector('.bulk-slot .bulk-count').getBoundingClientRect();
+      const words = [...document.querySelectorAll('.bulk-slot .bulk-label')].some((label) => label.getBoundingClientRect().width > 0);
+      return { fits: bar.left >= slot.left - 0.5 && bar.right <= slot.right + 0.5 && count.left >= bar.left, slot: Math.round(slot.width), bar: Math.round(bar.width), words };
+    });
+  for (const width of [1440, 1024]) {
+    if (width !== 1440) await a.setViewportSize({ width, height: 900 });
+    await a.waitForTimeout(400);
+    const fit = await bulkFit();
+    check(`at ${width} with the side panel open the bulk bar fits the page beside it, its count whole`, fit.fits, fit);
+    if (!fit.words) {
+      await a.getByRole('toolbar', { name: 'Selected rows' }).getByRole('button', { name: 'Category' }).hover();
+      const tip = a.locator('.bulk-tip').filter({ hasText: 'Category' });
+      await tip.waitFor({ state: 'visible', timeout: 2000 }).catch(() => {});
+      check(`at ${width} the narrow bulk bar names an icon in a tooltip on hover`, await tip.isVisible());
+    }
+    await settle(a);
+    await shot(a, `activity-${width}-panel-bulk`);
+  }
+  await a.mouse.move(0, 0);
+  await a.setViewportSize({ width: 1440, height: 900 });
+  await a.waitForTimeout(300);
   await a.keyboard.press('Escape');
   check('Esc clears the ticks first', (await a.locator('.bulk-slot .bulk-count').count()) === 0);
   await a.keyboard.press('Escape');
