@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -123,8 +124,12 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 		reply = text
 	}
 	if reply == "" {
+		forced := messages
+		if len(req.Turns) > 0 {
+			forced = append(slices.Clip(messages), llm.Message{Role: "user", Content: forcedAnswerNote})
+		}
 		var err error
-		if reply, err = s.answer(ctx, messages); err != nil {
+		if reply, err = s.answer(ctx, forced); err != nil {
 			return StepResult{Status: "unavailable", Reason: "Model call failed: " + err.Error()}
 		}
 	}
@@ -146,6 +151,11 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 	}
 	return StepResult{Status: "ok", Kind: "answer", Reply: reply, ModelID: llm.Model}
 }
+
+// forcedAnswerNote ends a question that has used its tool rounds. A model at the cap tends to
+// claim the drafts it meant to make, so it is told that a failed draft made nothing.
+const forcedAnswerNote = "No more tool calls: answer USER_QUESTION now from the snapshot and the tool results you have. " +
+	"A draft_* call whose result is an error drafted nothing: never say it was drafted, say what is left for the user to do."
 
 // stepMessages orders the prompt for prompt caching: the fixed system prompt (the tools follow it
 // in the request), the history, the snapshot and question, then this question's tool turns.

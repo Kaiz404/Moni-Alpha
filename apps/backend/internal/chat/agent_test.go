@@ -169,6 +169,23 @@ func TestStepForcesAnAnswerAtTheRoundCap(t *testing.T) {
 	}
 }
 
+func TestStepTellsAForcedAnswerThatAFailedDraftMadeNothing(t *testing.T) {
+	turns := append(atRoundCap()[:len(atRoundCap())-2],
+		Turn{Role: "assistant", Calls: []ToolCall{{ID: "d1", Name: "draft_split", Arguments: `{"filter":{"period":"today"},"people":["Jun"]}`}}},
+		Turn{Role: "tool", CallID: "d1", Name: "draft_split", Content: `{"error":"the rows are in more than one currency (MYR, SGD)"}`},
+	)
+	svc, model := newStepService(t, turn{content: "Your bills are in two currencies, so nothing is drafted yet."})
+	res := svc.Step(t.Context(), StepRequest{Message: "split today with Jun", Snapshot: snapshot, Turns: turns})
+
+	if res.Reply != "Your bills are in two currencies, so nothing is drafted yet." {
+		t.Fatalf("got %+v", res)
+	}
+	msgs := model.messages(0)
+	if last := msgs[len(msgs)-1]; last["role"] != "user" || last["content"] != forcedAnswerNote {
+		t.Fatalf("forced answer ends with %v", last)
+	}
+}
+
 // dsml is what DeepSeek returned for a forced answer in the eval baseline (split-receipt-beers):
 // its tool call written out as text, under tool_choice "none".
 const dsml = "<｜DSML｜ calls>\n<｜DSML｜ invoke name=\"split_bill\">\n" +
@@ -195,8 +212,8 @@ func TestStepAsksAgainWithoutToolsWhenTheForcedAnswerIsNotText(t *testing.T) {
 			for _, m := range msgs {
 				roles = append(roles, m["role"].(string))
 			}
-			if got := strings.Join(roles, ","); got != "system,user,user" {
-				t.Fatalf("roles %s", got)
+			if got := strings.Join(roles, ","); got != "system,user,user,user" || msgs[3]["content"] != forcedAnswerNote {
+				t.Fatalf("roles %s, want the question, the tool results and the note", got)
 			}
 			results := msgs[2]["content"].(string)
 			for _, want := range []string{
@@ -309,7 +326,7 @@ func TestStepAnswersAfterTwoBadCalls(t *testing.T) {
 		t.Fatalf("tool choices %v", got)
 	}
 	if got := len(model.messages(2)); got != 2 {
-		t.Fatalf("forced answer sent %d messages, want the question without the bad attempts", got)
+		t.Fatalf("forced answer sent %d messages, want the question without the bad attempts or a note", got)
 	}
 }
 
