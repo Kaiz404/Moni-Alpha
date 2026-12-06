@@ -14,7 +14,7 @@ import { layerMoves } from '@repo/design';
 
 import { StatusBarScrim, usePageContentTop } from '@/components/ui/page';
 import { FieldMarks, FieldNoise, useFieldArt } from '@/components/home/field-art';
-import { DESIGN_WIDTH, fieldTones } from '@/components/home/field-geometry';
+import { DESIGN_WIDTH, useFieldTones } from '@/components/home/field-geometry';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useHomeLook } from '@/lib/theme/home-look';
 import { useMotionClock } from '@/lib/theme/motion-clock';
@@ -47,7 +47,7 @@ export function HomeField({ edge, running = true }: { edge: number; running?: bo
   const art = useFieldArt(background, fh);
   const moving = art.layers.filter(layerMoves);
   const clock = useMotionClock(running && moving.length > 0);
-  const tones = fieldTones(tokens);
+  const tones = useFieldTones();
   const marks = {
     tones,
     transform: [{ scale }],
@@ -127,9 +127,8 @@ export function useFieldBand(
   ),
   barStyle?: 'light' | 'dark',
 ) {
-  const tokens = useThemeTokens();
   // A pale field (Peach and Oat in light mode) takes the dark status bar.
-  const fieldBar = fieldTones(tokens).light ? 'dark' : 'light';
+  const fieldBar = useFieldTones().light ? 'dark' : 'light';
   const contentTop = usePageContentTop();
   const insets = useSafeAreaInsets();
   const [bandBottom, setBandBottom] = useState(0);

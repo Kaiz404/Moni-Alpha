@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset, type SharedValue } from 'react-native-reanimated';
-import { walletFinish, walletFinishes } from '@repo/design';
+import { walletFinishes } from '@repo/design';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
@@ -60,7 +60,7 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
   const { spans, contentWidth, snaps } = stripLayout(groups);
   const wallets = groups.flatMap((group) => group.wallets);
   const names = compactWalletNames(wallets);
-  const clock = useMotionClock(moving && wallets.some((wallet) => walletFinishes[walletFinish(wallet.finish)].moving));
+  const clock = useMotionClock(moving && wallets.some((wallet) => walletFinishes[wallet.finish].moving));
   return (
     <Animated.ScrollView
       ref={ref}

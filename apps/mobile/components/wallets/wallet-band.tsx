@@ -1,6 +1,6 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { useWindowDimensions } from 'react-native';
-import { walletFinish, walletFinishes } from '@repo/design';
+import { DEFAULT_WALLET_FINISH, walletFinishes, type WalletFinish } from '@repo/design';
 
 import { FIELD_CORNER, fieldPath } from '@/components/home/home-field';
 import { FinishArt } from '@/components/wallets/finish-art';
@@ -14,16 +14,16 @@ import { useMotionClock } from '@/lib/theme/motion-clock';
 export function WalletBand({
   edge,
   color,
-  finish: stored,
+  finish = DEFAULT_WALLET_FINISH,
   running,
 }: {
   edge: number;
   color: string;
-  finish: string | null | undefined;
+  /** Soft until the wallet has loaded. */
+  finish?: WalletFinish;
   running: boolean;
 }) {
   const { width } = useWindowDimensions();
-  const finish = walletFinish(stored);
   const clock = useMotionClock(running && walletFinishes[finish].moving);
   const path = fieldPath(width, edge);
   return (

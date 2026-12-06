@@ -1,7 +1,6 @@
 'use client';
 
 import { compactWalletNames, formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletTint, type WalletGroup } from '@repo/core';
-import { walletFinish } from '@repo/design';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
@@ -166,7 +165,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                     style={{ transform: `translateX(${x}px)`, background: `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`, '--finish-colour': `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})` } as CSSProperties}
                     {...handlers(group, wallet.id)}
                   >
-                    <FinishLayer finish={walletFinish(wallet.finish)} />
+                    <FinishLayer finish={wallet.finish} />
                     <span className="wallet-card-head">
                       <span className="wallet-card-badge">
                         <Glyph name={typeIcon(wallet.type)} size={16} />

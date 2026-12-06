@@ -3,7 +3,7 @@
 import { fieldArt, type BackgroundId, type WalletFinish } from '@repo/design';
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { FinishLayer } from '@/components/wallets/wallet-finish';
-import { useCustomise } from '@/components/use-customise';
+import { useAppearance } from '@/lib/use-appearance';
 import { usePauseWhenHidden } from '@/components/use-pause-when-hidden';
 import { FieldNoise, FieldSvg, LiveLayer, splitLayers } from './field-textures';
 import './home-field.css';
@@ -27,7 +27,7 @@ function edgePath(width: number, height: number, edge?: number): string {
  */
 function FieldPaint({ width, height, edge }: { width: number; height: number; edge?: number }) {
   const id = useId().replace(/:/g, '');
-  const { background } = useCustomise();
+  const { background } = useAppearance();
   usePauseWhenHidden();
   const art = useMemo(() => fieldArt(background, width, height), [background, width, height]);
   const { still, moving } = useMemo(() => splitLayers(art), [art]);

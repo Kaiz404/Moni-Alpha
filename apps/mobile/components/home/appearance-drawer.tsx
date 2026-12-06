@@ -13,7 +13,7 @@ import {
 } from '@repo/design';
 
 import { FieldTexture } from '@/components/home/field-art';
-import { fieldTones } from '@/components/home/field-geometry';
+import { useFieldTones } from '@/components/home/field-geometry';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
@@ -289,7 +289,7 @@ const TILE_VIEW = { x: 150, y: 50, size: 140, fh: 520 };
 function BackgroundTile({ id, selected }: { id: BackgroundId; selected: boolean }) {
   const tokens = useThemeTokens();
   const clock = useSharedValue(0);
-  const tones = fieldTones(tokens);
+  const tones = useFieldTones();
   const k = SWATCH / TILE_VIEW.size;
   const moving = backgrounds[id].moving;
   return (

@@ -4,7 +4,7 @@ import { Canvas, ColorMatrix, Image, Path } from '@shopify/react-native-skia';
 import { HomeField } from '../home-field';
 import { setHomeBackground } from '@/lib/theme/home-look';
 
-jest.mock('uniwind', () => ({ Uniwind: { updateCSSVariables: jest.fn() } }));
+jest.mock('uniwind', () => ({ Uniwind: { updateCSSVariables: jest.fn() }, useUniwind: () => ({ theme: 'light' }) }));
 jest.mock('@/hooks/use-theme-tokens', () => ({
   useThemeTokens: () => ({
     fieldTop: '#2A724E',

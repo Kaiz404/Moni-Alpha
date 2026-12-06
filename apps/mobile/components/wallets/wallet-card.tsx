@@ -2,7 +2,7 @@ import { Canvas } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
 import { View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
-import { walletFinish, walletFinishes, type WalletFinish } from '@repo/design';
+import { walletFinishes, type WalletFinish } from '@repo/design';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import type { BubbleTint } from '@/components/ui/nav-row';
@@ -57,7 +57,7 @@ export function WalletCard({
 } & Pick<PressProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const tokens = useThemeTokens();
   const tint = walletTint(wallet.cardStyleId, wallet.type);
-  const finish = walletFinish(wallet.finish);
+  const { finish } = wallet;
   const color = tokens[tint];
   return (
     <Press
