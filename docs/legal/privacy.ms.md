@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-02
+updated: 2026-12-06
 ---
 
 # Dasar Privasi
@@ -74,7 +74,7 @@ Apabila sesuatu kegunaan dihidupkan, Moni menghantar:
 - Makluman pembayaran: teks makluman itu.
 - Say it: apa yang anda taip, atau perkataan yang anda sebut.
 - Scan a receipt: foto resit itu.
-- Moni chat: mesej anda, sebarang foto yang anda hantar, dan jumlah yang dikira oleh telefon anda daripada rekod anda, seperti perbelanjaan bulan ini. Apabila Moni memerlukan lebih banyak maklumat untuk menjawab, telefon anda mencarinya dan menghantar hanya apa yang diperlukan oleh soalan itu: jumlah, atau senarai pendek transaksi yang sepadan (paling banyak 20 pada satu masa) dengan tarikh, amaun, peniaga, kategori, dompet, nota dan baris resitnya, serta nama orang yang berkongsi bil dengan anda. Ia tidak sekali-kali menghantar keseluruhan senarai transaksi anda.
+- Moni chat: mesej anda, sebarang foto yang anda hantar, dan jumlah yang dikira oleh telefon anda daripada rekod anda, seperti perbelanjaan bulan ini. Apabila Moni memerlukan lebih banyak maklumat untuk menjawab, telefon anda mencarinya dan menghantar hanya apa yang diperlukan oleh soalan itu: jumlah, atau senarai pendek transaksi yang sepadan (paling banyak 20 pada satu masa) dengan tarikh, amaun, peniaga, kategori, dompet, nota dan baris resitnya, nama orang yang berkongsi bil dengan anda, hutang anda (dengan siapa, berapa dan bila perlu dibayar) dan bil anda. Ia tidak sekali-kali menghantar keseluruhan senarai transaksi anda.
 - Bersama setiap tangkapan: nama dan jenis dompet anda serta sebarang petunjuk akaun yang anda simpan untuknya, supaya AI dapat memilih dompet yang betul.
 
 Perkataan yang anda sebut untuk Say it ditukar kepada teks dalam telefon anda jika telefon itu boleh melakukannya. Jika tidak, perkhidmatan pertuturan telefon anda yang melakukannya.

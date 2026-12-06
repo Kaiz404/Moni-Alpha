@@ -16,7 +16,7 @@ const USES: { use: AiUse; icon: ReactNode; title: string; meta?: string }[] = [
   { use: 'alerts', icon: <Mdi path={SETTINGS_ICONS.alerts} />, title: 'Payment alerts from the apps you link', meta: 'One-time codes never leave your phone.' },
   { use: 'add', icon: <Mdi path={SETTINGS_ICONS.add} />, title: 'What you say in Add', meta: 'Voice is turned into text on your phone when it can be.' },
   { use: 'receipts', icon: <Mdi path={SETTINGS_ICONS.receipts} />, title: 'Receipt photos you scan' },
-  { use: 'chat', icon: <AskMoniMark size={22} id="ai-use-chat" />, title: 'What you send in Moni chat', meta: 'With the figures Moni needs to answer.' },
+  { use: 'chat', icon: <AskMoniMark size={22} id="ai-use-chat" />, title: 'What you send in Moni chat', meta: 'With the figures and transactions it looks up, at most 20 at a time.' },
 ];
 
 function Switch({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: (next: boolean) => void }) {

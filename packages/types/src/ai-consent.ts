@@ -24,4 +24,4 @@ export type AiConsentRow = z.infer<typeof aiConsentRowSchema>;
  * The date of the notice the opt-in page shows, stored on every consent row. Change it whenever
  * the notice says something new, so the record shows which words each choice answered.
  */
-export const AI_NOTICE_VERSION = '2026-11-19';
+export const AI_NOTICE_VERSION = '2026-12-06';

@@ -7,7 +7,7 @@ import { Cat } from '@/components/brand';
 const WORDS = {
   chat: {
     title: 'Moni chat uses AI',
-    lead: "To answer, Moni sends your question and the figures it needs to OpenRouter, an AI service in the US, and the AI model it picks. They don't keep it or train on it.",
+    lead: "To answer, Moni sends your question, the figures it needs and up to 20 matching transactions to OpenRouter, an AI service in the US, and the AI model it picks. They don't keep it or train on it.",
     meta: 'Answers can be wrong. Anything Moni drafts waits for your Approve.',
   },
   add: {

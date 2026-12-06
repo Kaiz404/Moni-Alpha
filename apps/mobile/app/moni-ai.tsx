@@ -35,7 +35,7 @@ const USES: { use: AiUse; icon: IconSymbolName; title: string; meta?: string }[]
     use: 'chat',
     icon: 'message-text-outline',
     title: 'What you send in Moni chat',
-    meta: 'With the figures Moni needs to answer.',
+    meta: 'With the figures and transactions it looks up, at most 20 at a time.',
   },
 ];
 
