@@ -66,7 +66,7 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
               <span className="split-amount">
                 <span className="num split-amount-value">
                   {person.wasMinor !== null && <s className="split-was">{money(person.wasMinor)}</s>}
-                  <span data-changed={person.wasMinor !== null || undefined}>{money(person.amountMinor)}</span>
+                  <span data-changed={person.wasMinor === null ? undefined : person.amountMinor < person.wasMinor ? 'down' : 'up'}>{money(person.amountMinor)}</span>
                 </span>
                 <span className="meta">{person.key === ME ? 'your share' : 'owes you'}</span>
               </span>

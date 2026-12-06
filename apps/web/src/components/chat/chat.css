@@ -980,8 +980,11 @@ html[data-layout='phone'] .pane-resize {
 }
 
 .split-amount-value [data-changed] {
-  color: var(--color-deep-mint);
   animation: fade-in 320ms ease both;
+}
+
+.split-amount-value [data-changed='down'] {
+  color: var(--color-deep-mint);
 }
 
 .split-grid {
