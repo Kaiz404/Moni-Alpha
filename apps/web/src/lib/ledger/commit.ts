@@ -67,7 +67,8 @@ function snapshot(writes: RowWrites) {
  * or runs `undo` when putting them back is itself a plan. A plan that needs input or is refused writes
  * nothing; its message shows as an error toast, and the answer is null. A plan's own result may be null
  * too, so a saved plan's result comes wrapped, with the same Undo for a second control (Moni chat's
- * card); `onUndone` runs after either one puts the rows back.
+ * card); `onUndone` runs after either one puts the rows back. An `undo` that throws wrote nothing, so
+ * the change can still be undone.
  */
 export function commit<Result>(
   plan: Planned<Result>,
@@ -93,9 +94,9 @@ export function commit<Result>(
   let undone = false;
   const putBack = () => {
     if (undone) return;
-    undone = true;
     if (undo) undo(plan.result);
     else applyWrites(moniStore(), undoWrites(plan.writes, before, new Date().toISOString()));
+    undone = true;
     onUndone?.();
   };
   // Offline the row is safe in this tab's store and syncs on reconnect (W2-States, Connection).

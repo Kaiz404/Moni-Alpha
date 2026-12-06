@@ -12,6 +12,7 @@ import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { activityItems } from '@/lib/activity-items';
 import { parseActivityQuery } from '@/lib/activity-query';
+import { recordedSplit } from '@/lib/chat-agent';
 import { chatStarters } from '@/lib/chat-starters';
 import { lookingAt, questionBefore, reportableAnswer, type ChatMessage } from '@/lib/chat-thread';
 import { destinationOf } from '@/lib/nav';
@@ -242,7 +243,7 @@ export function ChatPane() {
   const first = chat.length === 0;
   const last = chat.at(-1);
   const placeholder =
-    last?.kind === 'split' && last.state.phase === 'open'
+    last?.kind === 'split' && last.state.phase === 'open' && !recordedSplit(last.definition, ledger.projection)
       ? 'Change anything'
       : last?.role === 'moni' && last.kind === 'text' && last.choices
         ? 'Or say it'

@@ -135,12 +135,19 @@ export function dismissToast(id: number) {
 /**
  * Runs the latest change's Undo (the toast's button, or Ctrl Z even after the toast has gone), then says
  * Undone for 2 s. A change whose toast was dismissed by its own second control (a card's Undo) is gone.
+ * An Undo the ledger refuses (someone paid back part of a split) says why and stays for another try.
  */
 export function undoToast(): boolean {
   const latest = toast?.undo ? toast : lastUndo;
   if (!latest?.undo) return false;
   lastUndo = null;
-  latest.undo();
+  try {
+    latest.undo();
+  } catch (error) {
+    lastUndo = { undo: latest.undo, undoneText: latest.undoneText };
+    showToast({ text: error instanceof Error ? error.message : "Couldn't undo. Try again.", tone: 'error' });
+    return true;
+  }
   showToast({ text: latest.undoneText ?? 'Undone.', tone: 'undone' });
   return true;
 }

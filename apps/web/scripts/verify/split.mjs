@@ -1,7 +1,8 @@
 // Split it yourself in web-verify (`--only split`): an expense's pane offers Split with its two ways (S02), Split it
 // yourself swaps the split into the same side panel (A1), Who was there adds people (A5), Evenly gives Me the cents
 // a floor leaves, Amounts and Items (no receipt: Upload the receipt, and items typed in) work, Record saves and
-// Ctrl Z takes it back. Several ticked rows split from the bulk bar with one row a bill (C4).
+// Ctrl Z takes it back. While splitting, J, K, X, C and Del wait and Esc steps back to the transaction. Several ticked
+// rows split from the bulk bar with one row a bill (C4).
 
 const money = (minor) => `RM${(minor / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -112,6 +113,38 @@ export async function verifySplit(t) {
       }
       await ctx.close();
     }
+  }
+
+  {
+    const ctx = await pinned({ viewport: { width: 1440, height: 900 } });
+    const p = await ctx.newPage();
+    await p.goto(`${base}/activity/${bill.id}`);
+    const pane = p.getByRole('complementary', { name: 'Transaction' });
+    await pane.getByRole('button', { name: 'Split', exact: true }).click({ timeout: 30_000 });
+    await p.getByRole('menuitem', { name: 'Split it yourself' }).click();
+    const view = p.getByRole('complementary', { name: 'Split' });
+    const who = p.getByRole('dialog', { name: 'Who was there?' });
+    await who.waitFor({ timeout: 3000 }).catch(() => {});
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => document.activeElement?.blur?.());
+    for (const key of ['j', 'k', 'x', 'c', 'Delete']) await p.keyboard.press(key);
+    await settle(p);
+    check(
+      "J, K, X, C and Del do nothing while splitting: the split stays, on the same bill, nothing ticked or asked",
+      (await view.isVisible().catch(() => false)) &&
+        new URL(p.url()).pathname === `/activity/${bill.id}` &&
+        !(await p.getByRole('toolbar', { name: 'Selected rows' }).isVisible().catch(() => false)) &&
+        !(await p.getByRole('alertdialog').isVisible().catch(() => false)),
+      p.url(),
+    );
+    await p.keyboard.press('Escape');
+    await pane.getByRole('button', { name: 'Split', exact: true }).waitFor({ timeout: 3000 }).catch(() => {});
+    check(
+      'Esc steps back from the split to the transaction',
+      !(await view.isVisible().catch(() => false)) && (await pane.getByRole('button', { name: 'Split', exact: true }).isVisible().catch(() => false)) && new URL(p.url()).pathname === `/activity/${bill.id}`,
+      p.url(),
+    );
+    await ctx.close();
   }
 
   const ctx = await pinned({ viewport: { width: 1440, height: 900 } });

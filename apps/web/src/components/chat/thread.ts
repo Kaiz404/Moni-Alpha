@@ -21,3 +21,13 @@ export function replace(id: string, next: DistributiveOmit<MoniMessage, 'id' | '
   }));
 }
 
+
+/** One Moni turn as several messages in the place of `id`: one card a draft. */
+export function replaceWithAll(id: string, next: readonly DistributiveOmit<MoniMessage, 'id' | 'at'>[]) {
+  const at = now();
+  setShell((shell) => ({
+    chat: shell.chat.flatMap((message) =>
+      message.id === id ? next.map((each, index) => ({ ...each, id: index === 0 ? id : newId(), at }) as ChatMessage) : [message],
+    ),
+  }));
+}
