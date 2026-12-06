@@ -7,7 +7,10 @@ const ANALYSIS_START =
 const ANALYSIS_TOPIC =
   /\b(afford|forecast|payday|pay day|subscriptions?|owe|owing|on track|run out|left to spend|overspen(d|t|ding)|over budget)\b|\bover\s*\?+$/i;
 
-/** Splitting a bill is always a request for Moni, never a spend to add, whatever amounts it names. */
+/**
+ * Splitting a bill is a request for Moni whatever amounts or dates it names. When it is really a new
+ * spend ("Dinner 86, split with Ben"), Moni hands the words to Add with `hand_to_add`.
+ */
 const SPLIT_REQUEST = /\b(split|splitting|divide|go dutch|share (?:it|this|that|these|them|the bill|the cost))\b/i;
 
 /** "Can you…" or "please…" with no amount and no word for recording is asking Moni, not adding a spend. */
@@ -38,7 +41,7 @@ export function classifyTextIntent(text: string, hasImage: boolean): RouteIntent
   if (hasImage) return 'extract';
   if (!trimmed) return 'ambiguous';
   const amount = TRANSACTION_SIGNAL.test(trimmed) || BARE_AMOUNT.test(trimmed);
-  if (SPLIT_REQUEST.test(trimmed)) return amount ? 'ambiguous' : 'analyze';
+  if (SPLIT_REQUEST.test(trimmed)) return 'analyze';
   if (REQUEST.test(trimmed) && !amount && !CAPTURE_WORD.test(trimmed)) return 'analyze';
 
   const asks = trimmed.includes('?') || ANALYSIS_START.test(trimmed);
