@@ -157,6 +157,7 @@ func TestUngroundedAmounts(t *testing.T) {
 		`{"currencies":{"MYR":{"liquid":"RM1,116.20","budgetAmount":"RM600","net":"−RM45.90"},"SGD":{"liquid":"SGD 78.40"}}}`,
 		`{"owedToYou":[{"name":"Ali","amount":"RM120.00"}],"note":"EPF 500 units"}`,
 		"Can I afford RM300?",
+		`{"total":"S$78.40","usd":"US$120.00"}`,
 	}
 	cases := []struct {
 		reply string
@@ -164,6 +165,9 @@ func TestUngroundedAmounts(t *testing.T) {
 	}{
 		{"You have RM1,116.20 and SGD 78.40.", nil},
 		{"You're down RM45.90 this month.", nil},
+		{"You spent S$78.40 and US$120.00.", nil},
+		{"You spent S$99.00 there.", []string{"S$99.00"}},
+		{"About €12.00 on coffee.", []string{"€12.00"}},
 		{"Your budget is RM600.00 and you can afford RM300.", nil},
 		{"Ali owes you RM120.", nil},
 		{"You spent RM1,116.21 and SGD 78.40.", []string{"RM1,116.21"}},

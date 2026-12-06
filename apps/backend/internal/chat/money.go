@@ -192,6 +192,15 @@ var (
 // code, empty for ringgit; group 2 the number.
 var appAmount = regexp.MustCompile(`(?:\bRM|\b([A-Z]{3}) )(` + replyNumber + `)\b(?:[^%]|$)`)
 
+// The app's own symbols (packages/core glossary.ts currencySymbol): "S$78.40", "US$120.00", "€9.50".
+// Tool results write money this way, so the check must read it too.
+var symbolAmount = regexp.MustCompile(`(US\$|S\$|B\$|A\$|C\$|NZ\$|HK\$|€|£|¥|₹|฿|₱|₩)(` + replyNumber + `)\b(?:[^%]|$)`)
+
+var symbolCurrency = map[string]string{
+	"US$": "USD", "S$": "SGD", "B$": "BND", "A$": "AUD", "C$": "CAD", "NZ$": "NZD", "HK$": "HKD",
+	"€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "฿": "THB", "₱": "PHP", "₩": "KRW",
+}
+
 // Codes checked even when no source mentions them, so an invented "USD 40" is caught. Other
 // three-letter words before a number ("EPF 500") count only when a source uses them as money.
 var commonCurrencies = map[string]bool{
@@ -212,13 +221,20 @@ func amountsIn(text string) []moneyKey {
 		if currency == "" {
 			currency = "MYR"
 		}
-		value, err := strconv.ParseFloat(strings.ReplaceAll(m[2], ",", ""), 64)
-		if err != nil {
-			continue
-		}
-		out = append(out, moneyKey{currency, int64(math.Round(value * 100))})
+		out = appendAmount(out, currency, m[2])
+	}
+	for _, m := range symbolAmount.FindAllStringSubmatch(text, -1) {
+		out = appendAmount(out, symbolCurrency[m[1]], m[2])
 	}
 	return out
+}
+
+func appendAmount(out []moneyKey, currency, number string) []moneyKey {
+	value, err := strconv.ParseFloat(strings.ReplaceAll(number, ",", ""), 64)
+	if err != nil {
+		return out
+	}
+	return append(out, moneyKey{currency, int64(math.Round(value * 100))})
 }
 
 // UngroundedAmounts lists the amounts in reply that no source states, sign aside: "down RM45.90"
@@ -233,12 +249,18 @@ func UngroundedAmounts(reply string, sources ...string) []string {
 		}
 	}
 	var missing []string
-	for _, m := range appAmount.FindAllStringSubmatchIndex(reply, -1) {
-		k := amountsIn(reply[m[0]:m[5]])
+	check := func(quoted string) {
+		k := amountsIn(quoted)
 		if len(k) == 0 || known[k[0]] || !(commonCurrencies[k[0].currency] || currencies[k[0].currency]) {
-			continue
+			return
 		}
-		missing = append(missing, strings.TrimSpace(reply[m[0]:m[5]]))
+		missing = append(missing, strings.TrimSpace(quoted))
+	}
+	for _, m := range appAmount.FindAllStringSubmatchIndex(reply, -1) {
+		check(reply[m[0]:m[5]])
+	}
+	for _, m := range symbolAmount.FindAllStringSubmatchIndex(reply, -1) {
+		check(reply[m[0]:m[5]])
 	}
 	return missing
 }
