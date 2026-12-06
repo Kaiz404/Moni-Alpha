@@ -121,6 +121,21 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 		if len(calls) > 0 {
 			return StepResult{Status: "ok", Kind: "tools", Calls: calls, ModelID: llm.Model}
 		}
+		if claimsDraft(text) && !draftMade(req.Turns) && hasTime(ctx) {
+			nudged := append(slices.Clip(messages),
+				llm.Message{Role: "assistant", Content: text},
+				llm.Message{Role: "user", Content: unmadeDraftNote})
+			calls, again, err := s.toolTurn(ctx, nudged, AgentMaxCalls-used, callIDs(req.Turns))
+			if err != nil {
+				return StepResult{Status: "unavailable", Reason: "Model call failed: " + err.Error()}
+			}
+			if len(calls) > 0 {
+				return StepResult{Status: "ok", Kind: "tools", Calls: calls, ModelID: llm.Model}
+			}
+			if again != "" {
+				text = again
+			}
+		}
 		reply = text
 	}
 	if reply == "" {
@@ -136,13 +151,13 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 
 	sources := groundingSources(req)
 	if missing := UngroundedAmounts(reply, sources...); len(missing) > 0 {
-		if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < retryTime {
+		if !hasTime(ctx) {
 			return StepResult{Status: "unavailable", Reason: "ungrounded"}
 		}
 		retry := append(messages,
 			llm.Message{Role: "assistant", Content: reply},
 			llm.Message{Role: "user", Content: "Your answer quoted " + strings.Join(missing, ", ") +
-				", which neither the snapshot nor a tool result states. Answer again, quoting only figures exactly as they are written there. If none of them gives the figure, say you can't work it out here."},
+				", which neither the snapshot, a tool result nor an earlier reply states. Answer again, quoting only figures exactly as they are written there. Drop those figures; don't say you dropped them. If the question needs a figure none of them gives, say you can't work it out here."},
 		)
 		var err error
 		if reply, err = s.answer(ctx, retry); err != nil {
@@ -155,14 +170,45 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 	return StepResult{Status: "ok", Kind: "answer", Reply: reply, ModelID: llm.Model}
 }
 
-// retryTime is the least time left on the step's deadline worth an answer retry: the up to six
-// model calls of one step share 30 seconds.
+// retryTime is the least time left on the step's deadline worth another model call: the up to
+// six model calls of one step share 30 seconds.
 const retryTime = 8 * time.Second
 
+func hasTime(ctx context.Context) bool {
+	deadline, ok := ctx.Deadline()
+	return !ok || time.Until(deadline) >= retryTime
+}
+
 // forcedAnswerNote ends a question that has used its tool rounds. A model at the cap tends to
-// claim the drafts it meant to make, so it is told that a failed draft made nothing.
+// claim the drafts it meant to make, or to give up on them ("I can't split that here"), so it is
+// told that a failed draft made nothing and to ask the user to confirm the bills it found.
 const forcedAnswerNote = "No more tool calls: answer USER_QUESTION now from the snapshot and the tool results you have. " +
-	"A draft_* call whose result is an error drafted nothing: never say it was drafted, say what is left for the user to do."
+	"A draft_* call whose result is an error drafted nothing: never say it was drafted. " +
+	"If you found the bills but did not draft, name them with their amounts and ask the user to confirm, so you draft it next; never say you can't split or change them."
+
+// unmadeDraftNote answers a reply that claims a draft when no draft_* call succeeded.
+const unmadeDraftNote = "You said you drafted or updated a split or change, but no draft_* call succeeded in this question, so nothing was drafted. " +
+	"If the user asked for one, call the draft tool now; otherwise answer again without saying you drafted anything."
+
+// draftClaim is a reply saying it drafted, redrafted or updated something: "I've drafted",
+// "Updated: ...", "the new draft". "I haven't drafted" is no claim.
+var draftClaim = regexp.MustCompile(`(?i)\bi(?:['’]?ve| have)?\s+(?:re-?)?(?:drafted|proposed|updated|redone|set up)\b|^\s*(?:done|updated|re-?drafted)\b|\b(?:new|updated|revised) (?:draft|split)\b|\bre-?drafted\b`)
+
+func claimsDraft(reply string) bool { return draftClaim.MatchString(reply) }
+
+// draftMade reports whether a draft_* call in this question's turns returned a draft, not an error.
+func draftMade(turns []Turn) bool {
+	for _, t := range turns {
+		if t.Role != "tool" || !strings.HasPrefix(t.Name, "draft_") {
+			continue
+		}
+		var result map[string]json.RawMessage
+		if json.Unmarshal([]byte(t.Content), &result) == nil && result["error"] == nil && result["truncated"] == nil {
+			return true
+		}
+	}
+	return false
+}
 
 // stepMessages orders the prompt for prompt caching: the fixed system prompt (the tools follow it
 // in the request), the history, the snapshot and question, then this question's tool turns.
@@ -201,14 +247,17 @@ func questionContent(snapshot json.RawMessage, message string) string {
 }
 
 // groundingSources are the texts a reply may take amounts from: the snapshot as the model saw
-// it, the tool results, and what the user typed ("can I afford RM300?"), read as UserWords in the
-// snapshot's currencies.
+// it, the tool results, what the user typed ("can I afford RM300?") read as UserWords in the
+// snapshot's currencies, and Moni's own earlier replies as written, which were checked when sent.
 func groundingSources(req StepRequest) []string {
 	currencies := snapshotCurrencies(req.Snapshot)
 	sources := []string{string(modelSnapshot(req.Snapshot)), UserWords(req.Message, currencies)}
 	for _, h := range req.History {
-		if h.Role == "user" {
+		switch h.Role {
+		case "user":
 			sources = append(sources, UserWords(h.Content, currencies))
+		case "assistant":
+			sources = append(sources, h.Content)
 		}
 	}
 	for _, t := range req.Turns {
@@ -367,12 +416,15 @@ func plainTurns(messages []llm.Message) []llm.Message {
 // DeepSeek's DSML and special tokens, and the XML forms other models use.
 var toolMarkup = regexp.MustCompile(`(?i)<\s*[｜|]\s*(?:DSML|tool[▁_ ]?call)|[｜|]\s*DSML\s*[｜|]|<\s*/?\s*(?:tool_calls?|function_calls?|invoke)\b`)
 
+// sendTime is the "[12:01] " stamp history turns carry, which a model sometimes copies into its reply.
+var sendTime = regexp.MustCompile(`^\s*\[\d{1,2}:\d{2}\]\s*`)
+
 // replyText is the answer as the app shows it, and whether the model wrote tool-call markup,
 // which is cut along with everything after it. Step calls run without JSON mode, which can't be
 // trusted alongside tools, so a model that still wraps its answer in {"reply": ...} is unwrapped.
 // Any other JSON left over ({"reply":""}, a tool call written as JSON) is no reply.
 func replyText(content string) (string, bool) {
-	text := strings.TrimSpace(content)
+	text := strings.TrimSpace(sendTime.ReplaceAllString(content, ""))
 	markup := false
 	if loc := toolMarkup.FindStringIndex(text); loc != nil {
 		text, markup = strings.TrimSpace(text[:loc[0]]), true

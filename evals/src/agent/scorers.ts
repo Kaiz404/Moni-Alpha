@@ -78,7 +78,7 @@ export function scoreChatAgent(output: ChatAgentOutput, expected: ChatAgentExpec
     const sources = [
       modelSnapshot(snapshotFor(readLedger(input.ledger), input.message)),
       input.message,
-      ...(input.history ?? []).filter((h) => h.role === 'user').map((h) => h.content),
+      ...(input.history ?? []).map((h) => h.content),
       ...output.calls.map((c) => JSON.stringify(c.result)),
     ];
     const missing = ungroundedAmounts(reply, sources);

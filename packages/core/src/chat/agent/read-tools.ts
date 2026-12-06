@@ -42,6 +42,8 @@ import {
   signedMoney,
   sumMinor,
   TIME_DIMENSIONS,
+  TYPE_TOTALS,
+  typeTotals,
   txFilterSchema,
   type TxFilter,
   type AgentLedger,
@@ -54,7 +56,7 @@ const toMinor = (major: number) => Math.round(major * 100);
 export const getContext = defineTool({
   name: 'get_context',
   description:
-    'Today, the time zone, the main currency, the wallets with balances and the categories with their ids. Call it first when you need an id or a date.',
+    "The wallets with their balances and ids, the categories with their ids, and the main currency. Call it only for a wallet or category id or one wallet's balance, never just for today's date: the snapshot's calendar has today and the week before it.",
   label: 'Getting your accounts',
   kind: 'read',
   input: z.strictObject({}),
@@ -101,9 +103,6 @@ export const getContext = defineTool({
     };
   },
 });
-
-/** Money out, in and moved, kept apart: one total never mixes them. */
-const TYPE_TOTALS = { spent: 'expense', received: 'income', transferred: 'transfer' } as const;
 
 const groupBySchema = z.array(z.enum(DIMENSIONS)).min(1).max(2);
 
@@ -365,19 +364,12 @@ export const searchTransactions = defineTool({
     const currency = filter.currency ?? ledger.mainCurrency;
     const rows = selectRows(ledger, filter, range, 'all').sort(SORTS[sort]);
     const page = rows.slice(offset, offset + limit);
-    const of = (type: FinanceTransaction['type']) =>
-      sumMinor(rows.filter((tx) => tx.type === type));
-    const totals = { spent: of('expense'), received: of('income'), transferred: of('transfer') };
     return {
       result: {
         currency,
         range: rangeLabel(range),
         found: rows.length,
-        totals: Object.fromEntries(
-          Object.entries(totals).flatMap(([key, minor]) =>
-            minor ? [[key, money(minor, currency)]] : [],
-          ),
-        ),
+        totals: typeTotals(rows, currency),
         rows: page.map((tx) => rowView(ledger, tx)),
         nextCursor: offset + limit < rows.length ? `${offset + limit}.${key}` : null,
         alsoInOtherCurrencies: filter.currency ? [] : otherCurrencies(ledger, filter, range, 'all'),
@@ -557,12 +549,18 @@ export const getDebts = defineTool({
     const others = [
       ...new Set(debts.filter((debt) => debt.currency !== currency).map((debt) => debt.currency)),
     ];
+    const owing = (side: DebtLine['debt']['direction']) =>
+      lines
+        .filter((line) => line.state === 'open' && line.debt.direction === side)
+        .reduce((sum, line) => sum + Number(line.balanceMinor), 0);
+    const owedToMe = owing('owed_to_me');
+    const iOwe = owing('i_owe');
     return {
       result: {
         currency,
-        owedToMe: money(Number(summary.owedToMeMinor), currency),
-        iOwe: money(Number(summary.iOweMinor), currency),
-        net: signedMoney(Number(summary.netMinor), currency),
+        owedToMe: money(owedToMe, currency),
+        iOwe: money(iOwe, currency),
+        net: signedMoney(owedToMe - iOwe, currency),
         found: lines.length,
         debts: lines.slice(0, MAX_ROWS).map((line) => debtView(ledger, line, !!name)),
         ...(others.length ? { alsoDebtsIn: others.sort() } : {}),

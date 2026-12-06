@@ -20,7 +20,7 @@ export const handToAdd = defineTool({
   run(_ctx, { text }) {
     return {
       result: { handed: true, note: 'The app opens these words in Add for the user to check. Reply in one short line.' },
-      draft: { kind: 'capture', text },
+      drafts: [{ kind: 'capture', text }],
     };
   },
 });

@@ -123,7 +123,11 @@ const forecastBasisShape = {
   balanceConfirmedDaysAgo: z.number().nullable(),
 };
 
-export const forecastLineSchema = z.object({ name: z.string(), amount: z.number(), date: z.string() });
+export const forecastLineSchema = z.object({
+  name: z.string(),
+  amount: z.number(),
+  date: z.string(),
+});
 export const bandSchema = z.object({ low: z.number(), likely: z.number(), high: z.number() });
 
 export const affordSchema = z.object({
@@ -182,10 +186,20 @@ export const financeAssistantCurrencySnapshotSchema = z.object({
   facts: financeFactsSchema.optional(),
 });
 
+/** The user's own days, each written "Sun 2026-12-06", so the model reads a weekday instead of working one out. */
+export const assistantCalendarSchema = z.object({
+  today: z.string().max(20),
+  timeZone: z.string().max(64),
+  /** The seven days before today, newest first. */
+  daysBefore: z.array(z.string().max(20)).max(7),
+});
+
 /** Every metric is scoped to exactly one currency; nothing sums across keys. */
 export const financeAssistantToolSnapshotSchema = z.object({
   schema: z.literal('finance_assistant_tool_v4'),
   generatedAt: z.string(),
+  /** Agentic Ask Moni only: `runAgentTurn` adds it from the user's calendar. */
+  calendar: assistantCalendarSchema.optional(),
   currencies: z.record(financeAssistantCurrencySnapshotSchema),
 });
 
@@ -197,14 +211,14 @@ export type SpendingStorySnapshot = z.infer<typeof spendingStorySnapshotSchema>;
 export type PendingProposalsSnapshot = z.infer<typeof pendingProposalsSnapshotSchema>;
 export type Cadence = z.infer<typeof cadenceSchema>;
 export type RecurringFact = z.infer<typeof recurringFactSchema>;
-export type ForecastBasis = Pick<
-  z.infer<typeof forecastSchema>,
-  keyof typeof forecastBasisShape
->;
+export type ForecastBasis = Pick<z.infer<typeof forecastSchema>, keyof typeof forecastBasisShape>;
 export type ForecastLine = z.infer<typeof forecastLineSchema>;
 export type Band = z.infer<typeof bandSchema>;
 export type Afford = z.infer<typeof affordSchema>;
 export type Forecast = z.infer<typeof forecastSchema>;
 export type FinanceFacts = z.infer<typeof financeFactsSchema>;
-export type FinanceAssistantCurrencySnapshot = z.infer<typeof financeAssistantCurrencySnapshotSchema>;
+export type FinanceAssistantCurrencySnapshot = z.infer<
+  typeof financeAssistantCurrencySnapshotSchema
+>;
+export type AssistantCalendar = z.infer<typeof assistantCalendarSchema>;
 export type FinanceAssistantToolSnapshot = z.infer<typeof financeAssistantToolSnapshotSchema>;

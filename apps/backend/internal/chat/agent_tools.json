@@ -3,7 +3,7 @@
     "type": "function",
     "function": {
       "name": "get_context",
-      "description": "Today, the time zone, the main currency, the wallets with balances and the categories with their ids. Call it first when you need an id or a date.",
+      "description": "The wallets with their balances and ids, the categories with their ids, and the main currency. Call it only for a wallet or category id or one wallet's balance, never just for today's date: the snapshot's calendar has today and the week before it.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -23,7 +23,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -32,6 +32,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -91,9 +93,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -207,9 +222,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -245,7 +273,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -254,6 +282,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -287,7 +317,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -296,6 +326,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -352,7 +384,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -361,6 +393,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -420,9 +454,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -487,7 +534,7 @@
         "type": "object",
         "properties": {
           "period": {
-            "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+            "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
             "anyOf": [
               {
                 "type": "string",
@@ -496,6 +543,8 @@
                   "yesterday",
                   "this_week",
                   "last_week",
+                  "this_weekend",
+                  "last_weekend",
                   "this_month",
                   "last_month",
                   "last_7d",
@@ -662,12 +711,25 @@
             "type": "object",
             "properties": {
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -676,6 +738,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -736,7 +800,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -745,6 +809,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -804,9 +870,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -853,7 +932,7 @@
     "type": "function",
     "function": {
       "name": "draft_split",
-      "description": "Drafts splitting paid expenses with other people, by bill ids or a filter that finds them, such as {\"period\":\"today\"} or {\"merchant\":\"Jumbo\",\"period\":\"yesterday\"}, so no search is needed first. Every bill is split evenly among the user and people unless shares says otherwise, with at most one share per bill. Needs the other people's names: when the user has not given them, ask before calling. Returns what each person owes. Nothing is saved until the user confirms the card.",
+      "description": "Drafts splitting paid expenses with other people, by bill ids or a filter that finds them, such as {\"period\":\"today\"} or {\"merchant\":\"Jumbo\",\"period\":\"yesterday\"}, so no search is needed first. Every bill is split evenly among the user and people unless shares says otherwise, with at most one share per bill. Bills in several currencies give one draft per currency in the same call. Needs the other people's names: when the user has not given them, ask before calling. Returns what each person owes. Nothing is saved until the user confirms the card.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -871,7 +950,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -880,6 +959,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -939,9 +1020,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -973,7 +1067,7 @@
             "additionalProperties": false
           },
           "people": {
-            "description": "The other people by name, never the user: \"me\" is the user. When the user does not name them (\"my 2 friends\"), ask for their names first; never make names up.",
+            "description": "The other people by name, never the user: \"me\" is the user. When the user does not name them (\"my 2 friends\"), ask for their names first; never make up names such as \"Friend 1\".",
             "minItems": 1,
             "maxItems": 20,
             "type": "array",
@@ -1029,7 +1123,7 @@
                       "const": "amounts"
                     },
                     "amounts": {
-                      "description": "Each person's part; together exactly the bill. \"me\" is the user.",
+                      "description": "Each person's part; together exactly the bill. \"me\" is the user; leave \"me\" out and the user pays the rest.",
                       "minItems": 1,
                       "maxItems": 21,
                       "type": "array",
@@ -1072,7 +1166,7 @@
                       "const": "items"
                     },
                     "items": {
-                      "description": "What each person had. Tax, service and rounding are spread by what each had.",
+                      "description": "What each person had, at its real price; every item, so they add up to about the bill. Tax, service and rounding are spread by what each had. For a bill with a receipt Moni has read, use method receipt instead.",
                       "minItems": 1,
                       "maxItems": 50,
                       "type": "array",
@@ -1126,7 +1220,7 @@
                       "const": "receipt"
                     },
                     "lines": {
-                      "description": "Who had which receipt line, by its number from get_receipt. Lines left out are shared by everyone.",
+                      "description": "Who had which receipt line, by its number from get_receipt. Lines left out go to people below.",
                       "maxItems": 60,
                       "type": "array",
                       "items": {
@@ -1156,7 +1250,7 @@
                       }
                     },
                     "people": {
-                      "description": "Who shares the lines left out. Default: everyone.",
+                      "description": "Who pays the lines left out; set [\"me\"] when the user says the rest is theirs. Default: everyone.",
                       "minItems": 1,
                       "maxItems": 20,
                       "type": "array",

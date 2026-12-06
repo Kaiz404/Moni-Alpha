@@ -37,6 +37,8 @@ export const PERIODS = [
   'yesterday',
   'this_week',
   'last_week',
+  'this_weekend',
+  'last_weekend',
   'this_month',
   'last_month',
   'last_7d',
@@ -49,7 +51,7 @@ export const PERIODS = [
 export const periodSchema = z
   .union([z.enum(PERIODS), monthKeySchema])
   .describe(
-    'A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.',
+    "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
   );
 
 export const rangeFields = {
@@ -72,7 +74,12 @@ export const rowFilterFields = {
     .describe('Category ids from get_context.'),
   excludeCategoryIds: z.array(z.string()).max(MAX_ROWS).optional(),
   walletIds: z.array(z.string()).max(MAX_ROWS).optional().describe('Wallet ids from get_context.'),
-  merchant: z.string().max(80).optional().describe('Part of the merchant name, any case.'),
+  merchant: z
+    .union([z.string().max(80), z.array(z.string().max(80)).min(1).max(MAX_ROWS)])
+    .optional()
+    .describe(
+      'Part of the merchant name, any case; a list matches any of them, e.g. ["Lau Pa Sat","Uniqlo"].',
+    ),
   text: z
     .string()
     .max(80)
@@ -112,6 +119,12 @@ export function periodRange(period: Period, today: DayKey): { from: DayKey; to: 
       return { from: monday, to: today };
     case 'last_week':
       return { from: addDays(monday, -7), to: addDays(monday, -1) };
+    case 'this_weekend': {
+      const saturday = addDays(monday, 5);
+      return { from: saturday, to: today >= saturday ? today : addDays(saturday, 1) };
+    }
+    case 'last_weekend':
+      return { from: addDays(monday, -2), to: addDays(monday, -1) };
     case 'this_month':
       return { from: firstDayOf(month), to: today };
     case 'last_month':
@@ -233,7 +246,11 @@ export function selectRows(
 ): FinanceTransaction[] {
   const type = filter.type ?? defaultType;
   const currency = (filter.currency ?? ledger.mainCurrency) as CurrencyCode;
-  const merchant = filter.merchant?.trim().toLowerCase();
+  const merchants = (
+    typeof filter.merchant === 'string' ? [filter.merchant] : (filter.merchant ?? [])
+  )
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
   const categories = filter.categoryIds?.length ? new Set(filter.categoryIds) : null;
   const without = new Set(filter.excludeCategoryIds ?? []);
   const min = filter.minAmount === undefined ? null : toMinor(filter.minAmount);
@@ -253,9 +270,12 @@ export function selectRows(
       (!range.to || day <= range.to) &&
       (!categories || (tx.categoryId !== null && categories.has(tx.categoryId))) &&
       !(tx.categoryId && without.has(tx.categoryId)) &&
-      (!merchant ||
-        ledger.merchantOf(tx).toLowerCase().includes(merchant) ||
-        (tx.merchant ?? '').toLowerCase().includes(merchant)) &&
+      (!merchants.length ||
+        merchants.some(
+          (merchant) =>
+            ledger.merchantOf(tx).toLowerCase().includes(merchant) ||
+            (tx.merchant ?? '').toLowerCase().includes(merchant),
+        )) &&
       (min === null || amount >= min) &&
       (max === null || amount <= max) &&
       (filter.hasReceipt === undefined || !!tx.receiptImageUrl === filter.hasReceipt)
@@ -279,21 +299,52 @@ export function selectRowsAnyCurrency(
   return ledger.transactions.filter((tx) => picked.has(tx.id));
 }
 
-/** The same filter in the other currencies, so the model can say "and S$78.40 in SGD". */
+/** Money out, in and moved, kept apart: one total never mixes them. */
+export const TYPE_TOTALS = {
+  spent: 'expense',
+  received: 'income',
+  transferred: 'transfer',
+} as const;
+
+/** Each type's total among rows of one currency, leaving out the types with none. */
+export function typeTotals(
+  rows: readonly FinanceTransaction[],
+  currency: string,
+): Partial<Record<keyof typeof TYPE_TOTALS, string>> {
+  return Object.fromEntries(
+    Object.entries(TYPE_TOTALS).flatMap(([key, type]) => {
+      const minor = sumMinor(rows.filter((tx) => tx.type === type));
+      return minor ? [[key, money(minor, currency)]] : [];
+    }),
+  );
+}
+
+export type OtherCurrency = { currency: string; count: number; total?: string } & Partial<
+  Record<keyof typeof TYPE_TOTALS, string>
+>;
+
+/**
+ * The same filter in the other currencies, so the model can say "and S$78.40 in SGD". Every type
+ * at once is totalled per type, as in the asked currency.
+ */
 export function otherCurrencies(
   ledger: AgentLedger,
   filter: RowFilter,
   range: DayRange,
   defaultType: NonNullable<TxFilter['type']>,
-): { currency: string; total: string; count: number }[] {
+): OtherCurrency[] {
   const asked = filter.currency ?? ledger.mainCurrency;
+  const everyType = (filter.type ?? defaultType) === 'all';
   const currencies = new Set(ledger.transactions.map((tx) => tx.currency));
   currencies.delete(asked);
   return [...currencies].sort().flatMap((currency) => {
     const rows = selectRows(ledger, { ...filter, currency }, range, defaultType);
-    return rows.length
-      ? [{ currency, total: money(sumMinor(rows), currency), count: rows.length }]
-      : [];
+    if (!rows.length) return [];
+    return [
+      everyType
+        ? { currency, ...typeTotals(rows, currency), count: rows.length }
+        : { currency, total: money(sumMinor(rows), currency), count: rows.length },
+    ];
   });
 }
 
@@ -320,14 +371,18 @@ export function percentChange(after: number, before: number): string | null {
   return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)}%`;
 }
 
-const ROW = Symbol('row');
-
 /**
- * Marks a transaction row, so `capRows` counts it wherever a tool puts it. The mark is hidden from
- * JSON and from spreads: a row spread into a bigger object is marked again with `asRow`.
+ * A transaction row as the model sees it. `capRows` counts rows by this shape, an object with a
+ * string id, date and amount, so a row survives spreads and copies and no tool can slip past the cap.
  */
-export function asRow<T extends object>(view: T): T {
-  return Object.defineProperty(view, ROW, { value: true });
+export type RowShape = { id: string; date: string; amount: string };
+
+function isRow(value: unknown): value is RowShape {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.id === 'string' && typeof row.date === 'string' && typeof row.amount === 'string'
+  );
 }
 
 /**
@@ -340,7 +395,7 @@ export function capRows(result: unknown): unknown {
   const walk = (value: unknown): unknown => {
     if (Array.isArray(value))
       return value.flatMap((item: unknown) => {
-        if (item && typeof item === 'object' && ROW in item) {
+        if (isRow(item)) {
           if (room === 0) {
             dropped += 1;
             return [];
@@ -361,9 +416,10 @@ export function capRows(result: unknown): unknown {
 
 /** A row as the model sees it: ids to pass to drafts, money already written out. */
 export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
-  return asRow({
+  const view = {
     id: tx.id,
     date: ledger.dayOf(tx),
+    weekday: weekdayShort(ledger.dayOf(tx)),
     type: tx.type,
     amount: formatSignedMoney(tx.type, Number(tx.amountMinor), tx.currency),
     merchant: ledger.merchantOf(tx),
@@ -376,7 +432,8 @@ export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
       ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) }
       : {}),
     ...(tx.analysisExcluded || tx.debtActivityId ? { keptOutOfTotals: true } : {}),
-  });
+  };
+  return view satisfies RowShape;
 }
 
 export type Dimension = 'category' | 'merchant' | 'wallet' | 'day' | 'week' | 'month' | 'weekday';

@@ -1,4 +1,5 @@
 import {
+  type AssistantCalendar,
   AGENT_MAX_CALLS,
   AGENT_MAX_ROUNDS,
   type AgentToolCall,
@@ -7,6 +8,8 @@ import {
   type ChatStepResult,
 } from '@repo/types';
 
+import { addDays, type Calendar } from '../../calendar';
+import { weekdayShort } from '../../glossary';
 import type { AnswerCard } from '../answer-cards';
 import { capRows } from './ledger';
 import { agentTool } from './tools';
@@ -37,6 +40,17 @@ export function toolResultContent(result: unknown): string {
     if (content.length <= TOOL_RESULT_MAX_CHARS) return content;
     keep = Math.max(0, keep - (content.length - TOOL_RESULT_MAX_CHARS));
   }
+}
+
+/** Today and the week before it in the user's zone, each with its weekday. */
+export function assistantCalendar(now: Date, calendar: Calendar): AssistantCalendar {
+  const today = calendar.dayKey(now);
+  const day = (key: string) => `${weekdayShort(key)} ${key}`;
+  return {
+    today: day(today),
+    timeZone: calendar.zone,
+    daysBefore: Array.from({ length: 7 }, (_, i) => day(addDays(today, -(i + 1)))),
+  };
 }
 
 function errorMessage(error: unknown): string {
@@ -87,10 +101,14 @@ export async function runAgentTurn({
   const toolsUsed: string[] = [];
   let rounds = 0;
   let calls = 0;
+  const asked = {
+    ...request,
+    snapshot: { ...request.snapshot, calendar: assistantCalendar(ctx.now, ctx.calendar) },
+  };
   for (;;) {
     let result: ChatStepResult;
     try {
-      result = await step({ ...request, turns: [...turns] });
+      result = await step({ ...asked, turns: [...turns] });
     } catch (error) {
       return { ok: false, reason: errorMessage(error) };
     }
@@ -123,7 +141,7 @@ export async function runAgentTurn({
       });
       if (agentTool(call.name) && !toolsUsed.includes(call.name)) toolsUsed.push(call.name);
       if (output.card) cards.push(output.card);
-      if (output.draft) drafts.push(output.draft);
+      drafts.push(...(output.drafts ?? []));
     });
   }
 }

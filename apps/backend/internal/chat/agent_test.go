@@ -489,3 +489,89 @@ func TestThePlainRetryMarksToolResultsAsData(t *testing.T) {
 		t.Fatalf("tool results message does not mark the results as data:\n%s", results)
 	}
 }
+
+func TestTheForcedAnswerNoteAsksToConfirmFoundBillsInsteadOfGivingUp(t *testing.T) {
+	for _, want := range []string{"never say it was drafted", "name them", "ask the user to confirm", "never say you can't split"} {
+		if !strings.Contains(forcedAnswerNote, want) {
+			t.Errorf("forced answer note lacks %q:\n%s", want, forcedAnswerNote)
+		}
+	}
+}
+
+func TestStepTakesAnAmountFromMonisEarlierReply(t *testing.T) {
+	svc, model := newStepService(t, turn{content: "Ben still owes you RM37.00 for Lau Pa Sat."})
+	res := svc.Step(t.Context(), StepRequest{
+		Message: "remind me what Ben owes", Snapshot: snapshot, Turns: []Turn{},
+		History: []HistoryMessage{
+			{Role: "user", Content: "[12:00] split Lau Pa Sat with Ben"},
+			{Role: "assistant", Content: "[12:00] I've drafted it: RM37.00 each, so Ben owes you RM37.00."},
+		},
+	})
+	if want := (StepResult{Status: "ok", Kind: "answer", Reply: "Ben still owes you RM37.00 for Lau Pa Sat.", ModelID: llm.Model}); !reflect.DeepEqual(res, want) || len(model.requests) != 1 {
+		t.Fatalf("got %+v after %d model calls", res, len(model.requests))
+	}
+}
+
+func TestStepAsksToDropUngroundedFiguresQuietly(t *testing.T) {
+	svc, model := newStepService(t, turn{content: "Ali owes you RM150.00."}, turn{content: "Ali owes you RM120.00."})
+	svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()})
+	msgs := model.messages(1)
+	if nudge := msgs[len(msgs)-1]["content"].(string); !strings.Contains(nudge, "Drop those figures; don't say you dropped them.") {
+		t.Fatalf("nudge %q", nudge)
+	}
+}
+
+func TestStepAsksForTheDraftCallWhenTheReplyClaimsOneItNeverMade(t *testing.T) {
+	split := call("s1", "draft_edit_transactions", `{"filter":{"merchant":"Lau Pa Sat"}}`)
+	svc, model := newStepService(t,
+		turn{content: "Updated: Lau Pa Sat is now split three ways."},
+		turn{calls: []llm.ToolCall{split}},
+	)
+	res := svc.Step(t.Context(), StepRequest{Message: "and add Wei to it", Snapshot: snapshot, Turns: []Turn{}})
+
+	want := StepResult{Status: "ok", Kind: "tools", ModelID: llm.Model, Calls: []ToolCall{
+		{ID: "s1", Name: "draft_edit_transactions", Arguments: `{"filter":{"merchant":"Lau Pa Sat"}}`},
+	}}
+	if !reflect.DeepEqual(res, want) {
+		t.Fatalf("got %+v", res)
+	}
+	msgs := model.messages(1)
+	if nudge := msgs[len(msgs)-1]["content"].(string); !strings.Contains(nudge, "call the draft tool") {
+		t.Fatalf("nudge %q", nudge)
+	}
+	if got := model.toolChoices(); !reflect.DeepEqual(got, []string{"auto", "auto"}) {
+		t.Fatalf("tool choices %v", got)
+	}
+}
+
+func TestStepTakesADraftClaimAfterADraftSucceeded(t *testing.T) {
+	turns := []Turn{
+		{Role: "assistant", Calls: []ToolCall{{ID: "s1", Name: "draft_split", Arguments: `{}`}}},
+		{Role: "tool", CallID: "s1", Name: "draft_split", Content: `{"currency":"MYR","myShare":"RM37.00"}`},
+	}
+	svc, model := newStepService(t, turn{content: "I've drafted it: your share is RM37.00."})
+	res := svc.Step(t.Context(), StepRequest{Message: "split it with Ben", Snapshot: snapshot, Turns: turns})
+	if res.Reply != "I've drafted it: your share is RM37.00." || len(model.requests) != 1 {
+		t.Fatalf("got %+v after %d model calls", res, len(model.requests))
+	}
+}
+
+func TestStepTakesAnHonestReplyWithNoDraftAsIs(t *testing.T) {
+	svc, model := newStepService(t, turn{content: "Who should I split it with? I haven't drafted anything yet."})
+	res := svc.Step(t.Context(), StepRequest{Message: "split my Ocado shop", Snapshot: snapshot, Turns: []Turn{}})
+	if res.Kind != "answer" || len(model.requests) != 1 {
+		t.Fatalf("got %+v after %d model calls", res, len(model.requests))
+	}
+}
+
+func TestReplyTextDropsALeadingSendTime(t *testing.T) {
+	for in, want := range map[string]string{
+		"[12:01] Updated, Ben owes you RM24.66.": "Updated, Ben owes you RM24.66.",
+		"[9:05]Done.":                            "Done.",
+		"Due [12:00] today.":                     "Due [12:00] today.",
+	} {
+		if text, _ := replyText(in); text != want {
+			t.Errorf("replyText(%q) = %q, want %q", in, text, want)
+		}
+	}
+}

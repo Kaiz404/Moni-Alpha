@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { chatStepRequestSchema, type ChatStepRequest, type ChatStepResult } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 
+import { createCalendar } from '../../../calendar';
 import { agentLedger, rowView } from '../ledger';
 import { runAgentTurn, TOOL_RESULT_MAX_CHARS, toolResultContent } from '../run';
 import { AGENT_TOOLS, agentToolsJson } from '../tools';
@@ -55,6 +56,37 @@ describe('runAgentTurn', () => {
       toolsUsed: [],
     });
     expect(requests.map((r) => r.turns)).toEqual([[]]);
+  });
+
+  it("sends the user's local today and the week before it, each with its weekday, on every step", async () => {
+    const { requests, step } = gateway(tools(['get_debts', {}]), answer('Done.'));
+    await runAgentTurn({ request: REQUEST, step, ctx: CTX });
+    const kl = {
+      today: 'Sun 2026-12-06',
+      timeZone: 'Asia/Kuala_Lumpur',
+      daysBefore: [
+        'Sat 2026-12-05',
+        'Fri 2026-12-04',
+        'Thu 2026-12-03',
+        'Wed 2026-12-02',
+        'Tue 2026-12-01',
+        'Mon 2026-11-30',
+        'Sun 2026-11-29',
+      ],
+    };
+    expect(requests.map((r) => r.snapshot.calendar)).toEqual([kl, kl]);
+
+    const la = gateway(answer('Done.'));
+    await runAgentTurn({
+      request: REQUEST,
+      step: la.step,
+      ctx: { ...CTX, calendar: createCalendar('America/Los_Angeles') },
+    });
+    expect(la.requests[0]!.snapshot.calendar).toMatchObject({
+      today: 'Sat 2026-12-05',
+      timeZone: 'America/Los_Angeles',
+      daysBefore: expect.arrayContaining(['Fri 2026-12-04', 'Sat 2026-11-28']),
+    });
   });
 
   it('runs one round of tools and sends their results back', async () => {
@@ -236,6 +268,29 @@ describe('rows sent to the model', () => {
     expect(content.twice[0]!.rows[0]).toEqual(JSON.parse(JSON.stringify(row)));
     expect(content.rows).toHaveLength(5);
     expect(content.groups).toHaveLength(25);
+    expect(content.rowsNotSent).toBe(5);
+  });
+
+  it('counts a row by its shape, so a row spread into a bigger object or built by hand still counts', () => {
+    const ledger = agentLedger(CTX);
+    const content = JSON.parse(
+      toolResultContent({
+        spread: Array.from({ length: 15 }, () => ({
+          ...rowView(ledger, ledger.transactions[0]!),
+          why: 'big',
+        })),
+        bills: Array.from({ length: 10 }, (_, i) => ({
+          id: `b${i}`,
+          date: '2026-12-06',
+          merchant: 'Grab',
+          amount: 'RM20.00',
+        })),
+        categories: Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, name: `c${i}` })),
+      }),
+    ) as { spread: unknown[]; bills: unknown[]; categories: unknown[]; rowsNotSent: number };
+    expect(content.spread).toHaveLength(15);
+    expect(content.bills).toHaveLength(5);
+    expect(content.categories).toHaveLength(30);
     expect(content.rowsNotSent).toBe(5);
   });
 });
