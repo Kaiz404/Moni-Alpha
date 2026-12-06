@@ -46,6 +46,11 @@ export const RULES = [
     reason: 'use even pace',
   },
   {
+    term: 'dark theme',
+    pattern: /\b(dark|light) themes?\b/i,
+    reason: 'light or dark is the mode; a theme is a field colouring',
+  },
+  {
     term: 'safe to spend',
     pattern: /\bsafe[ -]to[ -]spend\b/i,
     reason: 'say what is left (owner, 3 Dec 2026)',
