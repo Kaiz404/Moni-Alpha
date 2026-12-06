@@ -1,17 +1,20 @@
 'use client';
 
 import { WALLET_COLOURS, WALLET_TYPES, walletColour, type FinanceWallet } from '@repo/core';
+import { DEFAULT_WALLET_FINISH, walletFinish, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 import type { WalletType } from '@repo/types';
-import { useMemo } from 'react';
+import { Radio, RadioGroup } from '@ui-sdk/react/radio';
+import { useMemo, type CSSProperties } from 'react';
 import { Select } from '@/components/controls/select';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { currencyChoices, parseBalance } from '@/lib/setup';
+import { FinishLayer } from './wallet-finish';
 
 /** New wallet or Edit wallet as typed; it lives with the screen so a resize keeps it. */
-export type WalletDraft = { name: string; type: WalletType; currency: string; balance: string; colourId: string };
+export type WalletDraft = { name: string; type: WalletType; currency: string; balance: string; colourId: string; finish: WalletFinish };
 
 export function newWalletDraft(currency: string): WalletDraft {
-  return { name: '', type: 'bank', currency, balance: '', colourId: WALLET_COLOURS[1].id };
+  return { name: '', type: 'bank', currency, balance: '', colourId: WALLET_COLOURS[1].id, finish: DEFAULT_WALLET_FINISH };
 }
 
 export function editWalletDraft(wallet: FinanceWallet): WalletDraft {
@@ -22,6 +25,7 @@ export function editWalletDraft(wallet: FinanceWallet): WalletDraft {
     currency: wallet.currency,
     balance: '',
     colourId: known ? wallet.cardStyleId! : WALLET_COLOURS[0].id,
+    finish: walletFinish(wallet.finish),
   };
 }
 
@@ -41,6 +45,7 @@ export function WalletForm({
   onSave,
   onClose,
   alertsFrom,
+  finishes = false,
 }: {
   editing: boolean;
   draft: WalletDraft;
@@ -49,6 +54,8 @@ export function WalletForm({
   onClose: () => void;
   /** Edit wallet: the banking app linked to it, if any. */
   alertsFrom?: string | null;
+  /** Edit wallet offers a finish once the server keeps one. */
+  finishes?: boolean;
 }) {
   const set = (patch: Partial<WalletDraft>) => onDraft({ ...draft, ...patch });
   const choices = useMemo(() => {
@@ -151,6 +158,24 @@ export function WalletForm({
           />
         ))}
       </div>
+      {editing && finishes && (
+        <RadioGroup
+          aria-label="Finish"
+          className="wallet-finishes"
+          value={draft.finish}
+          onValueChange={(next) => next && set({ finish: next as WalletFinish })}
+          style={{ '--finish-colour': `var(--color-${colour.tint})` } as CSSProperties}
+        >
+          {walletFinishIds.map((id) => (
+            <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">
+              <span className="wallet-finish-swatch">
+                <FinishLayer finish={id} />
+              </span>
+              <span className="wallet-finish-name">{walletFinishes[id].name}</span>
+            </Radio>
+          ))}
+        </RadioGroup>
+      )}
       {editing && (
         <>
           <p className="meta wallet-note">

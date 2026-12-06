@@ -72,6 +72,7 @@ jest.mock('@shopify/react-native-skia', () => {
     };
   return {
     __esModule: true,
+    BlurMask: host('SkiaBlurMask'),
     Canvas: host('SkiaCanvas'),
     Circle: host('SkiaCircle'),
     ColorMatrix: host('SkiaColorMatrix'),
@@ -80,9 +81,13 @@ jest.mock('@shopify/react-native-skia', () => {
     Group: host('SkiaGroup'),
     Line: host('SkiaLine'),
     LinearGradient: host('SkiaLinearGradient'),
+    Mask: ({ mask, children }) => createElement('SkiaMask', null, mask, children),
+    RadialGradient: host('SkiaRadialGradient'),
     Path: host('SkiaPath'),
     Rect: host('SkiaRect'),
     RoundedRect: host('SkiaRoundedRect'),
     vec: (x, y) => ({ x, y }),
+    rect: (x, y, width, height) => ({ x, y, width, height }),
+    rrect: (r, rx, ry) => ({ rect: r, rx, ry }),
   };
 });

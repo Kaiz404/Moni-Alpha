@@ -22,6 +22,7 @@
     "@repo/data": "workspace:*",
     "@repo/design": "workspace:*",
     "@repo/types": "workspace:*",
+    "@sentry/nextjs": "11.23.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.47.10",
     "@ui-sdk/core": "0.1.0-beta.16",

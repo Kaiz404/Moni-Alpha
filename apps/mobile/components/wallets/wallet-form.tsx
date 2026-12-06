@@ -1,3 +1,4 @@
+import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -25,7 +26,9 @@ import {
   PickerField,
 } from '@/components/ui/picker-field';
 import { Text } from '@/components/ui/text';
+import { WalletCard } from '@/components/wallets/wallet-card';
 import { WalletColourSwatches } from '@/components/wallets/wallet-colour-swatches';
+import { WalletFinishPicker } from '@/components/wallets/wallet-finish-picker';
 import { WalletIcon } from '@/components/wallets/wallet-icon';
 import { WalletNotificationLinkSection } from '@/components/wallets/wallet-notification-link-section';
 import { WalletAlerts, WalletDefault } from '@/components/wallets/wallet-sections';
@@ -37,6 +40,8 @@ import {
 } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openSheet } from '@/lib/sheet/sheet-store';
+import { isMigrated } from '@/lib/store';
+import { walletBalanceMinor$ } from '@/lib/finance/selectors';
 import { createWallet, updateWallet } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { parseBalanceInput } from '@repo/core';
@@ -46,19 +51,22 @@ import {
   useWalletNamesLinkedTo,
   type WalletAlertLink,
 } from '@/lib/wallets/wallet-link';
-import { type FinanceWallet, currencySymbol } from '@repo/core';
+import { type FinanceWallet, currencySymbol, formatMoney } from '@repo/core';
+import { DEFAULT_WALLET_FINISH, type WalletFinish } from '@repo/design';
 
 export type WalletFormValues = {
   name: string;
   type: WalletKind;
   currency: string;
   cardStyleId: string;
+  /** Set on Edit wallet only; a new wallet starts Soft. */
+  finish: WalletFinish;
   link: WalletAlertLink;
 };
 
 /**
  * Edit carries the live wallet and its alert link: its Alerts and Use as default save as they
- * change, so Save changes writes only the name, type and colour.
+ * change, so Save changes writes only the name, type, colour and finish.
  */
 export type WalletFormMode =
   | { kind: 'new' }
@@ -82,6 +90,7 @@ export function newWalletValues(currency: string): WalletFormValues {
     type: 'bank',
     currency,
     cardStyleId: 'violet-dusk',
+    finish: DEFAULT_WALLET_FINISH,
     link: NO_LINK,
   };
 }
@@ -90,6 +99,33 @@ function typeOption(type: WalletKind) {
   return (
     WALLET_TYPE_OPTIONS.find((option) => option.value === type) ??
     WALLET_TYPE_OPTIONS[0]
+  );
+}
+
+/**
+ * CU-Wallets W1: Edit wallet shows the wallet's Home card in the unsaved name, colour and finish,
+ * so a pick shows before Save changes.
+ */
+function CardPreview({ wallet, values }: { wallet: FinanceWallet; values: WalletFormValues }) {
+  const balanceMinor = useValue(walletBalanceMinor$(wallet.id));
+  const name = values.name.trim() || wallet.name;
+  return (
+    <View
+      testID={tid('wallet', 'form', 'preview')}
+      importantForAccessibility="no-hide-descendants"
+      accessibilityElementsHidden
+      pointerEvents="none"
+      className="mb-1 h-[148px] items-center justify-center rounded-card bg-sand"
+    >
+      <WalletCard
+        testID={tid('wallet', 'form', 'preview', 'card')}
+        wallet={{ ...wallet, name, type: values.type, cardStyleId: values.cardStyleId, finish: values.finish }}
+        name={name}
+        balance={formatMoney(balanceMinor, wallet.currency)}
+        onPress={() => {}}
+        moving
+      />
+    </View>
   );
 }
 
@@ -114,6 +150,8 @@ export function WalletForm({
   const style = getWalletCardStyle(values.cardStyleId);
   const type = typeOption(values.type);
   const name = values.name.trim();
+  // Until the server has wallets.finish, a written finish would fail the wallet's sync.
+  const finishes = editing && isMigrated('wallet_finish');
 
   const pickType = async () => {
     const picked = await openSheet({
@@ -137,6 +175,7 @@ export function WalletForm({
     color: style.swatchHex,
     icon: getWalletTypeIcon(values.type),
     cardStyleId: style.id,
+    ...(finishes ? { finish: values.finish } : {}),
   });
 
   const save = async () => {
@@ -233,6 +272,12 @@ export function WalletForm({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          {mode.kind === 'edit' ? (
+            <CardPreview
+              wallet={mode.wallet}
+              values={values}
+            />
+          ) : null}
           <View className="flex-row items-center gap-3 pb-1">
             <View
               className="h-[52px] w-[52px] items-center justify-center rounded-full"
@@ -354,6 +399,16 @@ export function WalletForm({
               onChange={(cardStyleId) => set({ cardStyleId })}
             />
           </View>
+
+          {finishes ? (
+            <View className="px-1 pb-1">
+              <WalletFinishPicker
+                value={values.finish}
+                color={tokens[style.tint]}
+                onChange={(finish) => set({ finish })}
+              />
+            </View>
+          ) : null}
 
           {mode.kind === 'edit' ? (
             <>

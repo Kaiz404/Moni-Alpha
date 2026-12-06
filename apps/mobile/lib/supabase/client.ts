@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@repo/types/database';
 import { authMMKV } from '@/lib/mmkv/auth';
+import { setObservedUser } from '@/lib/observability/sentry';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -13,6 +14,9 @@ export const supabase = createClient<Database>(supabaseUrl, supabasePublishableK
     detectSessionInUrl: false,
   },
 });
+
+// Every runtime that loads the client, the headless capture one too, tags its reports with the user id.
+supabase.auth.onAuthStateChange((_event, session) => setObservedUser(session?.user.id ?? null));
 
 export async function getUserId(): Promise<string | null> {
   const {

@@ -8,6 +8,7 @@ export type CommandAction =
   | { kind: 'add'; mode?: Exclude<AddMode, 'choose'> }
   | { kind: 'ask' }
   | { kind: 'theme'; theme: 'light' | 'dark' }
+  | { kind: 'appearance' }
   | { kind: 'shortcuts' }
   | { kind: 'fold' }
   | { kind: 'signOut' };
@@ -52,6 +53,14 @@ export function buildCommands({ resolvedTheme }: { resolvedTheme: 'light' | 'dar
       icon: other === 'dark' ? 'weather-night' : 'white-balance-sunny',
       keywords: ['appearance', 'theme', 'mode'],
       action: { kind: 'theme', theme: other },
+    },
+    {
+      id: 'appearance',
+      group: 'Actions',
+      title: 'Appearance',
+      icon: 'palette-outline',
+      keywords: ['theme', 'colour', 'color', 'background', 'customise', 'customize', 'look'],
+      action: { kind: 'appearance' },
     },
     { id: 'fold', group: 'Actions', title: 'Fold or open the sidebar', icon: 'dock-left', keys: ['['], keywords: ['collapse', 'expand', 'rail', 'sidebar'], action: { kind: 'fold' } },
     { id: 'shortcuts', group: 'Actions', title: 'Keyboard shortcuts', icon: 'keyboard-outline', keys: ['?'], keywords: ['keys', 'help'], action: { kind: 'shortcuts' } },

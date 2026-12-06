@@ -314,6 +314,7 @@ export type Database = {
           created_at: string;
           display_name: string;
           id: string;
+          onboarding: NonNullable<Json>;
           preferences: NonNullable<Json>;
           updated_at: string;
         };
@@ -323,6 +324,7 @@ export type Database = {
           created_at?: string;
           display_name: string;
           id: string;
+          onboarding?: NonNullable<Json>;
           preferences?: NonNullable<Json>;
           updated_at?: string;
         };
@@ -331,6 +333,7 @@ export type Database = {
           created_at?: string;
           display_name?: string;
           id?: string;
+          onboarding?: NonNullable<Json>;
           preferences?: NonNullable<Json>;
           updated_at?: string;
         };
@@ -932,6 +935,7 @@ export type Database = {
           currency: string;
           deleted: boolean;
           display_order: number;
+          finish: string;
           icon: string;
           id: string;
           initial_balance: number;
@@ -954,6 +958,7 @@ export type Database = {
           currency?: string;
           deleted?: boolean;
           display_order?: number;
+          finish?: string;
           icon: string;
           id?: string;
           initial_balance?: number;
@@ -975,6 +980,7 @@ export type Database = {
           currency?: string;
           deleted?: boolean;
           display_order?: number;
+          finish?: string;
           icon?: string;
           id?: string;
           initial_balance?: number;
@@ -1025,6 +1031,10 @@ export type Database = {
     };
     Functions: {
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
+      record_onboarding_step: {
+        Args: { outcome?: string; platform: string; step: string };
+        Returns: Json;
+      };
     };
     Enums: {
       category_type: 'income' | 'expense';

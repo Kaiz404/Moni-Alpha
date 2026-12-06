@@ -83,6 +83,11 @@ export async function updateWallet(id: string, data: UpdateWallet) {
   if (data.color !== undefined) patch.color = data.color;
   if (data.icon !== undefined) patch.icon = data.icon;
   if (data.cardStyleId !== undefined) patch.card_style_id = data.cardStyleId;
+  if (data.finish !== undefined) {
+    // Before the migration, an unknown column would fail every later sync of this wallet row.
+    assertMigrated('wallet_finish');
+    patch.finish = data.finish;
+  }
   if (data.initialBalanceMinor !== undefined)
     patch.initial_balance = minorToDecimal(data.initialBalanceMinor);
   if (data.notificationPackage !== undefined) patch.notification_package = data.notificationPackage;

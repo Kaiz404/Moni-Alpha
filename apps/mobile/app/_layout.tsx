@@ -30,6 +30,7 @@ import {
   useResolvedThemeTokens,
 } from '@/hooks/use-theme-tokens';
 import { AuthProvider } from '@/lib/auth/auth-context';
+import { markAppMounted } from '@/lib/observability/capture-span';
 import { drainImageUploadQueue } from '@/lib/receipts/upload-queue';
 import { pruneIncompleteProposals } from '@/lib/supabase/proposed-transactions';
 import { pruneReviewHistoryDaily } from '@/lib/proposals/review-history';
@@ -98,6 +99,8 @@ export default function RootLayout() {
   }, [theme, tokens]);
 
   useThemeCommit(theme);
+  // Before useCaptureRetry's first run, so it counts as the app's.
+  useEffect(markAppMounted, []);
   useCaptureRetry();
 
   // Drain pending image uploads whenever the app comes to foreground

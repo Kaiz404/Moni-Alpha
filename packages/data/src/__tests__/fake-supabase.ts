@@ -16,6 +16,8 @@ export function fakeSupabase() {
     requests: 0,
     calls: [] as string[],
     userId: 'user-1' as string | null,
+    /** When the signed-in account was made; unset, the session's user carries no creation time. */
+    userCreatedAt: null as string | null,
     /** `table id` of each row an insert added, and of each an insert refused for a key clash. */
     inserted: [] as string[],
     clashes: [] as string[],
@@ -170,9 +172,19 @@ export function fakeSupabase() {
       return channel;
     },
     removeChannel: () => {},
+    /** Answers as `record_onboarding_step` does for an account onboarding never saw. */
+    rpc: async (fn: string, args: Row): Promise<{ data: Row | null; error: Result['error'] }> => {
+      server.calls.push(`rpc ${fn} ${String(args.step)}`);
+      server.requests += 1;
+      return server.offline ? { data: null, error: offline.error } : { data: {}, error: null };
+    },
     auth: {
       getSession: async () => ({
-        data: { session: server.userId ? { user: { id: server.userId } } : null },
+        data: {
+          session: server.userId
+            ? { user: { id: server.userId, ...(server.userCreatedAt ? { created_at: server.userCreatedAt } : {}) } }
+            : null,
+        },
       }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       signOut: async () => ({ error: null }),

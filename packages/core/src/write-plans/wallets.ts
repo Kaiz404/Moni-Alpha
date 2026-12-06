@@ -28,6 +28,7 @@ export function planWalletCreate(
             color: wallet.color,
             icon: wallet.icon,
             card_style_id: wallet.cardStyleId,
+            ...(wallet.finish ? { finish: wallet.finish } : {}),
             notification_package: wallet.notificationPackage ?? null,
             notification_app_label: wallet.notificationAppLabel ?? null,
             notification_account_hint: wallet.notificationAccountHint ?? null,
@@ -56,7 +57,7 @@ export function planWalletDelete(walletId: string, view: LedgerView, ctx: PlanCo
   return planned({ ...rows.writes, softDelete: [...rows.writes.softDelete, { table: 'wallets', id: walletId, at: ctx.now }] }, null);
 }
 
-export type WalletEdit = { name: string; type: CreateWallet['type']; color: string; icon: string; cardStyleId: string };
+export type WalletEdit = { name: string; type: CreateWallet['type']; color: string; icon: string; cardStyleId: string; finish?: string };
 
 /** Edit wallet's Save changes. A wallet keeps its currency, and its balance moves only by a correction. */
 export function planWalletEdit(
@@ -72,7 +73,7 @@ export function planWalletEdit(
         {
           table: 'wallets',
           id: walletId,
-          patch: { name: edit.name, type: edit.type, color: edit.color, icon: edit.icon, card_style_id: edit.cardStyleId, updated_at: ctx.now },
+          patch: { name: edit.name, type: edit.type, color: edit.color, icon: edit.icon, card_style_id: edit.cardStyleId, ...(edit.finish ? { finish: edit.finish } : {}), updated_at: ctx.now },
         },
       ],
     },

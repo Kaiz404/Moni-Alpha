@@ -9,7 +9,7 @@ import { fakeSupabase } from './fake-supabase';
 type Row = Record<string, unknown>;
 
 const { server, supabase } = fakeSupabase();
-const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => 'generated-id' });
+const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => 'generated-id', platform: 'android' });
 
 const id = (n: number) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
 const stamp = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 60_000).toISOString();

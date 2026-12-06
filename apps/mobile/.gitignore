@@ -55,3 +55,6 @@ modules/**/pnpm-lock.yaml
 credentials.json
 credentials/
 scripts/brand/out/
+
+# Written by the Sentry config plugin at prebuild, from EXPO_PUBLIC_SENTRY_DSN
+sentry.options.json

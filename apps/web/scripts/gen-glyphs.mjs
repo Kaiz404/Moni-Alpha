@@ -69,6 +69,9 @@ const names = [
     'open-in-new',
     'alert-circle',
     'store-outline',
+    // Appearance: its entry and a moving background's badge.
+    'palette-outline',
+    'play',
   ]),
 ].sort();
 const pascal = (name) => `mdi${name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase())}`;

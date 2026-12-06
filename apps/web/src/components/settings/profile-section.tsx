@@ -46,7 +46,7 @@ async function saveTone(tone: MoniTone): Promise<boolean> {
 }
 
 /**
- * Settings › Profile: who you are, the theme, Moni's tone, Report a problem, the privacy policy and terms,
+ * Settings › Profile: who you are, the theme and Appearance, Moni's tone, Report a problem, the privacy policy and terms,
  * Sign out and Delete your account.
  */
 export function ProfileSection() {
@@ -106,6 +106,13 @@ export function ProfileSection() {
             ))}
           </span>
         </div>
+        <button type="button" className="set-row" aria-haspopup="dialog" onClick={() => run({ kind: 'appearance' })}>
+          <Icon name="palette-outline" size={20} />
+          <span className="set-row-title" style={{ flex: '1 1 auto' }}>
+            Appearance
+          </span>
+          <Icon name="chevron-right" size={20} />
+        </button>
       </div>
       <div className="set-group">
         <div className="set-row" style={{ flexWrap: 'wrap', paddingTop: 12, paddingBottom: 14 }}>

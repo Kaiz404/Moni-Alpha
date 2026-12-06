@@ -72,10 +72,12 @@ export default function WalletScreen() {
   const color = tokens[walletTint(wallet?.cardStyleId ?? null, wallet?.type ?? 'other')];
   const band = useFieldBand(
     EDGE_UNDER_HERO,
-    (edge) => (
+    (edge, focused) => (
       <WalletBand
         edge={edge}
         color={color}
+        finish={wallet?.finish}
+        running={focused}
       />
     ),
     'dark',

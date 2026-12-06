@@ -12,6 +12,7 @@ export * from './glossary';
 export * from './habit';
 export * from './ledger';
 export * from './money-month';
+export * from './onboarding';
 export * from './read-model';
 export * from './receipts';
 export * from './user-photo';

@@ -4,6 +4,7 @@ import { userPhotoUrl } from '@repo/core';
 import { userPreferencesSchema } from '@repo/types';
 import { Shell } from '@/components/shell/shell';
 import { StoreSync } from '@/components/store/store-sync';
+import { fieldThemeCss } from '@/lib/customise';
 import { createClient } from '@/lib/supabase/server';
 import '../shell.css';
 
@@ -27,6 +28,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <Suspense>
+      {/* The field themes ride on the attribute THEME_SCRIPT sets before paint, so a saved theme never flashes Mint. */}
+      <style dangerouslySetInnerHTML={{ __html: fieldThemeCss() }} />
       <Shell user={{ id: userId, name, email, initial: name.charAt(0).toUpperCase(), photoUrl: userPhotoUrl(data.claims), currency, zone }}>
         <StoreSync />
         {children}

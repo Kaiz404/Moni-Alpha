@@ -2,11 +2,11 @@ import { internal, observable, syncState, when, type Observable } from '@legenda
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
 import type { AiConsent } from '@repo/core';
-import type { UserPreferences } from '@repo/types';
+import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
 import type { MoniPersist } from './persist';
-import { fetchAiConsent, fetchProfilePreferences } from './profile';
+import { fetchAiConsent, fetchProfilePreferences, recordOnboardingStep } from './profile';
 import { createRowSync } from './row-sync';
 import type { StoredRow, SyncedTable } from '@repo/core';
 
@@ -42,8 +42,16 @@ const GATED_COLUMNS = {
   capture_pairing: 'proposed_transactions.pairing',
   transaction_place_ids: 'transactions.place_id',
   proposal_receipts: 'proposed_transactions.receipt',
+  wallet_finish: 'wallets.finish',
 } as const;
 export type GatedMigration = keyof typeof GATED_MIGRATIONS | keyof typeof GATED_COLUMNS;
+
+/** The onboarding step a row reaching the server for the first time can mark. */
+const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
+  wallets: 'wallet_made',
+  transactions: 'first_entry',
+};
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const TABLE_FOUND_KEY_PREFIX = 'table-found:';
 const SYNC_CREATE_REPAIR_KEY = 'legend-sync-create-repair-v1';
@@ -58,14 +66,35 @@ export type CreateMoniStoreOptions = {
   supabase: MoniSupabase;
   persist: MoniPersist;
   uuid: () => string;
+  /** The app the onboarding record names for each step this store marks. */
+  platform: OnboardingPlatform;
 };
 
 /**
  * The synced ledger both apps hold: one Legend observable per table, pulled in pages, merged with
  * realtime, persisted by the platform's plugin, and written back with revive and retry rules.
  */
-export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOptions) {
+export function createMoniStore({ supabase, persist, uuid, platform }: CreateMoniStoreOptions) {
   const gateway = createRowGateway(supabase);
+
+  /**
+   * Steps already sent this session. The server keeps the first of each anyway; this spares a request
+   * per write. Sent in order, so signed_up lands before the steps that need it.
+   */
+  const onboardingSent = new Set<OnboardingStep>();
+  let onboardingQueue: Promise<unknown> = Promise.resolve();
+  // Bumped by clearStore, so a mark still queued when one account signs out never lands on the next.
+  let onboardingAccount = 0;
+  function markOnboarding(step: 'signed_up' | 'wallet_made' | 'first_entry'): void {
+    if (onboardingSent.has(step)) return;
+    onboardingSent.add(step);
+    const account = onboardingAccount;
+    onboardingQueue = onboardingQueue
+      .then(() => (account === onboardingAccount ? recordOnboardingStep(supabase, platform, step) : undefined))
+      .catch(() => {
+        if (account === onboardingAccount) onboardingSent.delete(step);
+      });
+  }
   const persistOptions = { plugin: persist.plugin, retrySync: true as const };
 
   /** True when Supabase has a signed-in user and the app has started observing the tables. */
@@ -85,7 +114,10 @@ export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOpti
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
     const result = await rowSync.send(table, row, 'create', () => gateway.createOrRevive(table, row));
-    return result.ok ? result.row : failWrite(params, result, 'create', input);
+    if (!result.ok) return failWrite(params, result, 'create', input);
+    const step = ONBOARDING_STEP_OF_CREATE[table];
+    if (step) markOnboarding(step);
+    return result.row;
   };
 
   const update = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
@@ -299,16 +331,21 @@ export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOpti
       }),
     );
     persist.flags.clearAll();
+    onboardingAccount += 1;
+    onboardingSent.clear();
   }
 
-  /** Ends sync the moment the session ends, wherever it ended (another tab, a revoked token). */
+  /**
+   * Ends sync the moment the session ends, wherever it ended (another tab, a revoked token), and marks
+   * signed_up for an account made in the last day; the server makes the same check.
+   */
   function watchSession(): () => void {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!data.session?.user) authReady$.set(false);
-    });
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session?.user) authReady$.set(false);
-    });
+    const seen = (user: { created_at?: string } | undefined) => {
+      if (!user) authReady$.set(false);
+      else if (user.created_at && Date.now() - Date.parse(user.created_at) < DAY_MS) markOnboarding('signed_up');
+    };
+    void supabase.auth.getSession().then(({ data }) => seen(data.session?.user));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => seen(session?.user));
     return () => data.subscription.unsubscribe();
   }
 
@@ -351,6 +388,8 @@ export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOpti
     assertMigrated,
     watchSession,
     signOutEverywhere,
+    /** Records an onboarding step on this store's platform; see `recordOnboardingStep`. */
+    recordOnboardingStep: (...mark: OnboardingMark) => recordOnboardingStep(supabase, platform, ...mark),
   };
 }
 

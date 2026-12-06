@@ -719,6 +719,13 @@ describe('planWalletDelete', () => {
 describe('planWalletEdit', () => {
   const edit = { name: 'Maybank Savings', type: 'bank' as const, color: '#8C5CF3', icon: 'bank', cardStyleId: 'violet-dusk' };
 
+  it('writes the card finish when Edit wallet sets one', () => {
+    const plan = planWalletEdit('maybank', { ...edit, finish: 'holo' }, view(), context());
+    expect(plan.kind === 'writes' && plan.writes.patch[0]!.patch).toEqual({
+      name: 'Maybank Savings', type: 'bank', color: '#8C5CF3', icon: 'bank', card_style_id: 'violet-dusk', finish: 'holo', updated_at: NOW,
+    });
+  });
+
   it('patches the name, type and colour and leaves the currency and balance alone', () => {
     expect(planWalletEdit('maybank', edit, view(), context())).toEqual({
       kind: 'writes',

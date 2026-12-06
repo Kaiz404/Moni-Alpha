@@ -2,10 +2,12 @@ export { createRowGateway, type RowGateway, type Row, type RowResult, type ListR
 export { memoryPersist, type FlagStore, type MoniPersist } from './persist';
 export {
   fetchAiConsent,
+  fetchOnboardingProgress,
   fetchProfilePreferences,
   moveDefaultWallet,
   needsSetup,
   recordAiConsent,
+  recordOnboardingStep,
   signedInUserId,
   updateProfilePreferences,
 } from './profile';

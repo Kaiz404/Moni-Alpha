@@ -44,6 +44,7 @@ import { getRecordValues } from '@/lib/store/helpers';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
+import { useCustomiseOpen } from '@/lib/theme/customise';
 import {
   amountsBetween,
   categoryLedger,
@@ -131,6 +132,11 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const contentTop = usePageContentTop();
   const byCategory = useRef<CategorySpendHandle>(null);
+  const customising = useCustomiseOpen();
+  // The drawer covers the lower page, so the field it changes comes into view.
+  useEffect(() => {
+    if (customising) scroll.current?.scrollTo({ y: 0, animated: !reduceMotion });
+  }, [customising, reduceMotion]);
   const byCategoryY = useRef(0);
   // The content starts 12 under the header row; the card lands 12 under the status bar.
   const showEveryCategory = () => {
@@ -310,6 +316,7 @@ export default function HomeScreen() {
                   }
                   onAdd={() => router.push('/wallet/new')}
                   onReorder={reorderWallets}
+                  moving={field.focused}
                 />
               ) : null}
             </View>

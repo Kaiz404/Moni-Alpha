@@ -2,8 +2,12 @@ import { consentFromRows, type AiConsent, type ConsentChange } from '@repo/core'
 import {
   AI_NOTICE_VERSION,
   aiConsentRowSchema,
+  onboardingProgressSchema,
   userPreferencesSchema,
   type AiConsentScope,
+  type OnboardingMark,
+  type OnboardingPlatform,
+  type OnboardingProgress,
   type UserPreferences,
 } from '@repo/types';
 
@@ -88,4 +92,28 @@ export async function fetchAiConsent(supabase: MoniSupabase): Promise<AiConsent>
   const { data, error } = await supabase.from('ai_consent_current').select('use, granted, created_at');
   if (error) throw error;
   return consentFromRows(aiConsentRowSchema.array().parse(data ?? []));
+}
+
+/**
+ * Records that the signed-in account reached an onboarding step on this platform. Idempotent: the
+ * server keeps the first time and platform of each step, never changes one, and ignores every step
+ * of an account that signed up before onboarding. Resolves with the record as stored.
+ */
+export async function recordOnboardingStep(
+  supabase: MoniSupabase,
+  platform: OnboardingPlatform,
+  ...[step, outcome]: OnboardingMark
+): Promise<OnboardingProgress> {
+  const { data, error } = await supabase.rpc('record_onboarding_step', { step, platform, outcome });
+  if (error) throw error;
+  return onboardingProgressSchema.parse(data ?? {});
+}
+
+/** The signed-in account's onboarding record; `onboardingResumePoint` reads where to pick up. */
+export async function fetchOnboardingProgress(supabase: MoniSupabase): Promise<OnboardingProgress> {
+  const userId = await signedInUserId(supabase);
+  if (!userId) throw new Error('User ID required');
+  const { data, error } = await supabase.from('profiles').select('onboarding').eq('id', userId).single();
+  if (error) throw error;
+  return onboardingProgressSchema.parse(data?.onboarding ?? {});
 }

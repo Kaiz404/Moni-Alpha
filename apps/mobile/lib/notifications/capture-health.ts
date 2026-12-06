@@ -11,6 +11,7 @@ import {
   recordQuietDismissed as recordQuietDismissedIn,
 } from './capture-health.core.js';
 import { canonicalNotificationPackage } from './notification-package-aliases';
+import { reportMissedTransaction } from '@/lib/observability/sentry';
 
 const notificationStorage = createMMKV({ id: 'moni-notifications' });
 
@@ -50,6 +51,7 @@ export function recordCapture(packageName: string | undefined, at: string): void
 
 export function recordMissedTransaction(packageName: string, at = new Date().toISOString()): void {
   recordMissedIn(notificationStorage, { packageName, at });
+  reportMissedTransaction(packageName);
 }
 
 export function recordSourceLinked(packageName: string, at = new Date().toISOString()): void {

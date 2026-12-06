@@ -1,13 +1,16 @@
+import { Canvas } from '@shopify/react-native-skia';
 import { View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { walletFinish, walletFinishes } from '@repo/design';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import type { BubbleTint } from '@/components/ui/nav-row';
 import { Press, type PressProps } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
+import { FinishArt } from '@/components/wallets/finish-art';
 import { resolveWalletIcon } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
+import { useMotionClock } from '@/lib/theme/motion-clock';
 import { type FinanceWallet, walletTint } from '@repo/core';
 
 /** A wallet's colour as a fill: its 42 list bubble and its Home card. */
@@ -25,21 +28,10 @@ export const WALLET_TINT_CLASS: Record<BubbleTint, string> = {
 export const WALLET_CARD_WIDTH = 148;
 export const WALLET_CARD_HEIGHT = 96;
 
-/** The card's two soft blobs in its 148 by 96 box: White at 42% top right, Black at 12% bottom right. */
-export const WALLET_BLOBS = {
-  width: WALLET_CARD_WIDTH,
-  height: WALLET_CARD_HEIGHT,
-  light: 'M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z',
-  lightColor: '#ffffff',
-  lightOpacity: 0.42,
-  dark: 'M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z',
-  darkColor: '#000000',
-  darkOpacity: 0.12,
-} as const;
-
 /**
- * XW-WalletCardStyle-Final: soft blobs in the wallet's colour (white at 42% top right, black at 12% bottom
- * right), a type badge, the name and the balance in its own currency. The card keeps one size.
+ * XW-WalletCardStyle-Final: the wallet's colour with its finish (Soft's two blobs unless the wallet
+ * has another, CU-Wallets), a type badge, the name and the balance in its own currency. The card
+ * keeps one size. A moving finish runs only while `moving` (its page has focus).
  */
 export function WalletCard({
   testID,
@@ -47,6 +39,7 @@ export function WalletCard({
   name,
   balance,
   onPress,
+  moving = false,
   ...accessibility
 }: {
   testID: TestId;
@@ -55,9 +48,12 @@ export function WalletCard({
   name: string;
   balance: string;
   onPress: () => void;
+  moving?: boolean;
 } & Pick<PressProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const tokens = useThemeTokens();
   const tint = walletTint(wallet.cardStyleId, wallet.type);
+  const finish = walletFinish(wallet.finish);
+  const clock = useMotionClock(moving && walletFinishes[finish].moving);
   return (
     <Press
       testID={testID}
@@ -67,23 +63,20 @@ export function WalletCard({
       pressedClassName="bg-transparent"
       className={`h-[96px] w-[148px] overflow-hidden rounded-[22px] ${WALLET_TINT_CLASS[tint]}`}
     >
-      <Svg
-        width={WALLET_CARD_WIDTH}
-        height={WALLET_CARD_HEIGHT}
-        viewBox={`0 0 ${WALLET_CARD_WIDTH} ${WALLET_CARD_HEIGHT}`}
-        style={{ position: 'absolute', left: 0, top: 0 }}
-      >
-        <Path
-          d={WALLET_BLOBS.light}
-          fill={WALLET_BLOBS.lightColor}
-          fillOpacity={WALLET_BLOBS.lightOpacity}
-        />
-        <Path
-          d={WALLET_BLOBS.dark}
-          fill={WALLET_BLOBS.darkColor}
-          fillOpacity={WALLET_BLOBS.darkOpacity}
-        />
-      </Svg>
+      {finish === 'plain' ? null : (
+        <Canvas
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, top: 0, width: WALLET_CARD_WIDTH, height: WALLET_CARD_HEIGHT }}
+        >
+          <FinishArt
+            finish={finish}
+            color={tokens[tint]}
+            width={WALLET_CARD_WIDTH}
+            height={WALLET_CARD_HEIGHT}
+            clock={clock}
+          />
+        </Canvas>
+      )}
       <View className="absolute left-3 right-3 top-3 flex-row items-center gap-2">
         <View className="h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-primary-foreground">
           <IconSymbol

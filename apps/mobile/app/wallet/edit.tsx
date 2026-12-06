@@ -6,6 +6,7 @@ import { Page } from '@/components/ui/page';
 import { WalletForm } from '@/components/wallets/wallet-form';
 import { DEFAULT_WALLET_CARD_STYLE_ID } from '@/constants/wallet-card-styles';
 import { WALLET_TYPE_OPTIONS } from '@/constants/wallet-form';
+import { walletFinish } from '@repo/design';
 import { useAuth } from '@/lib/auth/auth-context';
 import { transactions$, walletById$ } from '@/lib/finance/selectors';
 import { useWalletAlertLink } from '@/lib/wallets/wallet-link';
@@ -52,6 +53,7 @@ export default function EditWalletScreen() {
         currency: wallet.currency,
         cardStyleId:
           wallet.cardStyleId ?? DEFAULT_WALLET_CARD_STYLE_ID,
+        finish: walletFinish(wallet.finish),
         link,
       }}
     />

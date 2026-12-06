@@ -1,4 +1,4 @@
-/* The Mint field (tokens.md § Home field and hero), shared by Home, today's summary and a wallet: the phone layout's
+/* The field (tokens.md § Home field and hero) in the chosen theme and background, shared by Home, today's summary and a wallet: the phone layout's
    full-bleed band behind the header and every [data-on-field] element, and the landscape panel. */
 
 .page-enter:has(> .phone-field) {
@@ -54,4 +54,129 @@ html[data-layout='phone'] .panel-field {
 /* A wallet's band (#177 decision 5) is one of the bright wallet colours, so the header reads in Ink. */
 html[data-layout='phone'] .page-enter:has(> .phone-field[data-tint]) .phone-head {
   color: var(--color-on-category);
+}
+
+.tint-paint {
+  position: relative;
+}
+
+/* Moving backgrounds (canvas CU-Textures). Keyframes carry an mf- prefix so no other sheet's name collides. */
+@keyframes mf-drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(var(--dx));
+  }
+}
+
+@keyframes mf-sway {
+  from {
+    transform: rotate(calc(var(--r) * -1));
+  }
+  to {
+    transform: rotate(var(--r));
+  }
+}
+
+@keyframes mf-ripple {
+  0% {
+    transform: scale(0.1);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes mf-lava {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(var(--dx), var(--dy)) scale(1.18);
+  }
+}
+
+@keyframes mf-aurora {
+  0%,
+  100% {
+    transform: translateX(-26px) skewX(-6deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateX(34px) skewX(6deg);
+    opacity: 0.95;
+  }
+}
+
+@keyframes mf-sweep {
+  0% {
+    transform: translateX(-300px);
+  }
+  45%,
+  100% {
+    transform: translateX(var(--to));
+  }
+}
+
+@keyframes mf-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+.fx-sweep {
+  transform: translateX(-300px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .field-paint:not(.field-tile) .fx-drift {
+    animation: mf-drift var(--t) linear infinite;
+  }
+
+  .field-paint:not(.field-tile) .fx-sway {
+    animation: mf-sway var(--t) ease-in-out var(--d, 0s) infinite alternate;
+  }
+
+  .field-paint:not(.field-tile) .fx-ripple {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mf-ripple var(--t) cubic-bezier(0.2, 0.6, 0.4, 1) var(--d, 0s) infinite;
+  }
+
+  .field-paint:not(.field-tile) .fx-lava {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: mf-lava var(--t) ease-in-out var(--d, 0s) infinite;
+  }
+
+  .field-paint:not(.field-tile) .fx-aurora {
+    transform-box: view-box;
+    transform-origin: 50% 0;
+    animation: mf-aurora var(--t) ease-in-out var(--d, 0s) infinite;
+  }
+
+  .field-paint:not(.field-tile) .fx-sweep {
+    animation: mf-sweep var(--t, 7s) cubic-bezier(0.45, 0, 0.2, 1) var(--d, 0s) infinite;
+  }
+
+  .field-paint:not(.field-tile) .fx-twinkle {
+    animation: mf-twinkle var(--t) ease-in-out var(--d, 0s) infinite;
+  }
+
+  html[data-tab-hidden] .field-paint * {
+    animation-play-state: paused;
+  }
+}
+
+/* A tile shows a moving background still; the sweep waits in view so Shine reads as Shine. */
+.field-tile .fx-sweep {
+  transform: translateX(150px);
 }

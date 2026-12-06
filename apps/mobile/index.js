@@ -1,5 +1,16 @@
 import { AppRegistry, Platform } from 'react-native';
 
+// Before any task registers, so a throw in the headless capture task reaches Sentry too. Without a DSN
+// in the build it loads no SDK and the rest runs as before. Reporting never stops capture registering.
+let reportError = () => {};
+try {
+  const sentry = require('./lib/observability/sentry');
+  sentry.initSentry();
+  reportError = sentry.reportError;
+} catch (e) {
+  console.error('[Sentry] not started:', e?.message ?? e);
+}
+
 if (process.env.EXPO_PUBLIC_E2E_NOW) {
   require('./lib/e2e/pinned-clock.core').pinClock(process.env.EXPO_PUBLIC_E2E_NOW);
 }
@@ -92,7 +103,7 @@ if (Platform.OS === 'android') {
           createdAt: enriched.receivedAt,
           status: 'pending',
           locationSnapshot: null,
-        });
+        }, 'headless');
       }
 
       appendToList(notificationStorage, ALL_NOTIFICATIONS_KEY, enriched, MAX_STORED);
@@ -116,6 +127,7 @@ if (Platform.OS === 'android') {
       return queueEligible ? { id: enriched.id, packageName: enriched.packageName } : null;
     } catch (e) {
       console.error('[NotifCapture] failed to handle notification:', e?.message ?? e);
+      reportError(e, 'capture_intake');
       return INTAKE_FAILED;
     }
   }
@@ -129,6 +141,7 @@ if (Platform.OS === 'android') {
       kept = native.peekCaptureInbox?.() ?? [];
     } catch (e) {
       console.error('[NotifCapture] kept captures not read:', e?.message ?? e);
+      reportError(e, 'capture_inbox_read');
     }
     const results = kept.map(intake);
     const queued = results.filter((r) => r && r !== INTAKE_FAILED);
@@ -138,6 +151,7 @@ if (Platform.OS === 'android') {
         native.ackCaptureInbox?.(taken);
       } catch (e) {
         console.error('[NotifCapture] kept captures not cleared:', e?.message ?? e);
+        reportError(e, 'capture_inbox_ack');
       }
     }
     return queued;
@@ -155,6 +169,7 @@ if (Platform.OS === 'android') {
       if (locationSnapshot) require('./lib/ai/processing-queue').attachLocation(id, locationSnapshot);
     } catch (e) {
       console.error('[NotifCapture] location skipped:', e?.message ?? e);
+      reportError(e, 'capture_location');
     }
   }
 
@@ -164,7 +179,7 @@ if (Platform.OS === 'android') {
   async function readCaptures(queued) {
     if (!queued.length) return;
     for (const capture of queued) await attachLocation(capture);
-    await require('./lib/ai/queue-processor').processQueue();
+    await require('./lib/ai/queue-processor').processQueue('headless');
   }
 
   AppRegistry.registerHeadlessTask(CAPTURE_TASK, () => async ({ notification }) => {
@@ -182,16 +197,19 @@ if (Platform.OS === 'android') {
     require('./modules/moni-android-apps').default.requestListenerRebind?.();
   } catch (e) {
     console.error('[NotifCapture] listener rebind not asked:', e?.message ?? e);
+    reportError(e, 'listener_rebind');
   }
 
   try {
     const { defineQueueTask, registerQueueTask } = require('./lib/ai/queue-task');
-    defineQueueTask(() => require('./lib/ai/queue-processor').processQueue());
+    defineQueueTask(() => require('./lib/ai/queue-processor').processQueue('headless'));
     registerQueueTask().catch((e) => {
       console.error('[Queue] periodic task not registered:', e?.message ?? e);
+      reportError(e, 'queue_task_register');
     });
   } catch (e) {
     console.error('[Queue] periodic task not registered:', e?.message ?? e);
+    reportError(e, 'queue_task_register');
   }
 
   // Not mine and Approve on Moni's review notification, with the app in the background
@@ -205,9 +223,11 @@ if (Platform.OS === 'android') {
     );
     Notifications.registerTaskAsync(REVIEW_TASK).catch((e) => {
       console.error('[ReviewNotif] task not registered:', e?.message ?? e);
+      reportError(e, 'review_task_register');
     });
   } catch (e) {
     console.error('[ReviewNotif] task not registered:', e?.message ?? e);
+    reportError(e, 'review_task_register');
   }
 }
 

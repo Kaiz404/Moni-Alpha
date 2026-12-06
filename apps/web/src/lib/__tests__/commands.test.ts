@@ -8,13 +8,14 @@ describe('filterCommands', () => {
   it('lists every place and action when nothing is typed', () => {
     expect(titles('')).toEqual([
       ['Go to', ['Home', 'Activity', 'Budget', 'Debts', 'Wallets', 'Map', 'Review', 'Settings']],
-      ['Actions', ['Add a transaction', 'Ask Moni', 'Switch to dark theme', 'Fold or open the sidebar', 'Keyboard shortcuts', 'Sign out']],
+      ['Actions', ['Add a transaction', 'Ask Moni', 'Switch to dark theme', 'Appearance', 'Fold or open the sidebar', 'Keyboard shortcuts', 'Sign out']],
     ]);
   });
 
   it('matches titles and keywords without case', () => {
     expect(titles('BUD')).toEqual([['Go to', ['Budget']]]);
-    expect(titles('theme')).toEqual([['Actions', ['Switch to dark theme']]]);
+    expect(titles('theme')).toEqual([['Actions', ['Switch to dark theme', 'Appearance']]]);
+    expect(titles('background')).toEqual([['Actions', ['Appearance']]]);
     expect(titles('log out')).toEqual([['Actions', ['Sign out']]]);
   });
 

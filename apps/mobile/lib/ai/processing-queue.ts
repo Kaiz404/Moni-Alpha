@@ -3,6 +3,8 @@ import { createMMKV } from 'react-native-mmkv';
 import type { RawNotification } from '@repo/types';
 import type { LocationSnapshot } from '@/lib/location/location-snapshot';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
+import { captureSpan, currentRuntime, type CaptureRanIn } from '@/lib/observability/capture-span';
+import { reportCaptureSpan } from '@/lib/observability/sentry';
 
 const storage = createMMKV({ id: 'moni-processing' });
 const QUEUE_KEY = 'unified_processing_queue';
@@ -35,6 +37,8 @@ type QueueItemBase = {
   /** Failed attempts. Fewest go first, so one item that always fails cannot block the rest. */
   attempts?: number;
   locationSnapshot?: LocationSnapshot | null;
+  /** Its capture health span went when it gave up, so a Retry that later saves it sends no second one. */
+  spanSent?: boolean;
 };
 
 export type TextQueueItem = QueueItemBase & {
@@ -77,8 +81,26 @@ function setStatus(id: string, status: ProcessingQueueItem['status']) {
   writeQueue(queue);
 }
 
-function markAlert(item: ProcessingQueueItem, status: 'trying_again' | 'gave_up' | 'needs_ai') {
+function markAlert(item: ProcessingQueueItem, status: 'trying_again' | 'needs_ai') {
   if (item.type === 'notification') markCaptureStatus(item.id, status);
+}
+
+/** The caller writes the queue after, which keeps `spanSent`. */
+function markGaveUp(item: ProcessingQueueItem, ranIn: CaptureRanIn, now: number) {
+  item.status = 'gave_up';
+  if (item.type !== 'notification') return;
+  markCaptureStatus(item.id, 'gave_up');
+  if (item.spanSent) return;
+  item.spanSent = true;
+  reportCaptureSpan(
+    captureSpan({
+      receivedAt: item.notification.receivedAt,
+      packageName: item.notification.packageName,
+      outcome: 'failed:gave_up',
+      ranIn,
+      settledAt: now,
+    }),
+  );
 }
 
 const oldestFirst = (a: ProcessingQueueItem, b: ProcessingQueueItem) =>
@@ -89,7 +111,7 @@ function isFinished(item: ProcessingQueueItem) {
 }
 
 /** Finished items go first, then what already gave up, and an unread capture only as a last resort. */
-function evict(queue: ProcessingQueueItem[]): ProcessingQueueItem[] {
+function evict(queue: ProcessingQueueItem[], ranIn: CaptureRanIn): ProcessingQueueItem[] {
   const finished = queue.filter(isFinished).sort(oldestFirst);
   const live = queue.filter((item) => !isFinished(item));
   const dropped = new Set(finished.slice(0, Math.max(0, finished.length - MAX_FINISHED_ITEMS)));
@@ -99,14 +121,15 @@ function evict(queue: ProcessingQueueItem[]): ProcessingQueueItem[] {
       live.filter((item) => item.status === status).sort(oldestFirst);
     for (const item of [...byStatus('gave_up'), ...byStatus('needs_ai'), ...byStatus('pending')].slice(0, overflow)) {
       dropped.add(item);
-      markAlert(item, 'gave_up');
+      markGaveUp(item, ranIn, Date.now());
     }
   }
   return queue.filter((item) => !dropped.has(item));
 }
 
-export function enqueue(item: ProcessingQueueItem) {
-  writeQueue(evict([...readQueue(), item]));
+/** `ranIn` names where an alert pushed out of a full queue gave up. */
+export function enqueue(item: ProcessingQueueItem, ranIn: CaptureRanIn = currentRuntime()) {
+  writeQueue(evict([...readQueue(), item], ranIn));
 }
 
 /** A capture is queued before its location is known, so the location arrives after. */
@@ -189,7 +212,11 @@ export function markError(id: string) {
  * `GIVE_UP_AFTER_MS` gives up, and the answer says how long to wait before trying the queue again.
  * The wait belongs to the queue: an outage is shared, so one failed request is enough to know.
  */
-export function markRetry(id: string, now = Date.now()): { retryInMs: number } {
+export function markRetry(
+  id: string,
+  now = Date.now(),
+  ranIn: CaptureRanIn = currentRuntime(),
+): { retryInMs: number } {
   const failures = (Number(storage.getString(FAILURES_KEY)) || 0) + 1;
   storage.set(FAILURES_KEY, String(failures));
   const queue = readQueue();
@@ -200,8 +227,7 @@ export function markRetry(id: string, now = Date.now()): { retryInMs: number } {
       markAlert(item, 'trying_again');
     }
     if (item.status === 'pending' && now - Date.parse(item.createdAt) >= GIVE_UP_AFTER_MS) {
-      item.status = 'gave_up';
-      markAlert(item, 'gave_up');
+      markGaveUp(item, ranIn, now);
     }
   }
   writeQueue(queue);

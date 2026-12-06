@@ -1,4 +1,6 @@
+import { env } from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { withSentryConfig } from '@sentry/nextjs/config';
 
 // The monorepo root, stated so a git worktree nested inside the main checkout doesn't pick the outer lockfile.
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -12,4 +14,18 @@ const nextConfig = {
   turbopack: { root, rules: { '*.md': { loaders: [markdownLoader], as: '*.js' } } },
 };
 
-export default nextConfig;
+// Without a DSN the build is the plain Next.js build. Source maps upload only when SENTRY_AUTH_TOKEN is set.
+const uploadSourceMaps = Boolean(env.SENTRY_AUTH_TOKEN);
+
+export default env.NEXT_PUBLIC_SENTRY_DSN
+  ? withSentryConfig(nextConfig, {
+      org: env.SENTRY_ORG,
+      project: env.SENTRY_PROJECT,
+      authToken: env.SENTRY_AUTH_TOKEN,
+      telemetry: false,
+      silent: !env.CI,
+      widenClientFileUpload: true,
+      sourcemaps: { upload: uploadSourceMaps, delete: true },
+      release: { create: uploadSourceMaps },
+    })
+  : nextConfig;

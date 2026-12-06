@@ -10,6 +10,7 @@ import { CommandPalette } from './command-palette';
 import { Rail, Sidebar, TabBar } from './nav-bars';
 import { AccountMenu, ShortcutsDialog, Toaster } from './overlays';
 import { ChatPane } from '@/components/chat/chat-pane';
+import { AppearancePanel } from '@/components/customise/appearance-panel';
 import { useReconnectToast } from '@/components/states/connection';
 import { AddPane } from './panes';
 import { setNavFolded } from './use-layout';
@@ -71,7 +72,7 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
 
   const hrefWithPane = useCallback((href: string) => (pane === 'chat' ? `${href}?pane=chat` : href), [pane]);
 
-  const openOverlay = useCallback((next: 'palette' | 'shortcuts' | 'account') => {
+  const openOverlay = useCallback((next: 'palette' | 'shortcuts' | 'account' | 'appearance') => {
     if (document.activeElement instanceof HTMLElement) returnFocus.current = document.activeElement;
     setShell({ overlay: next });
   }, []);
@@ -123,6 +124,10 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
             undo: () => setTheme(before),
           });
         }
+        case 'appearance':
+          // Appearance recolours Home's field, so it opens over Home where the change shows.
+          if (!pathname.startsWith('/home')) router.push(hrefWithPane('/home'));
+          return openOverlay('appearance');
         case 'fold':
           setShell({ overlay: 'none' });
           if (!window.matchMedia(LAYOUT_QUERIES.sidebar).matches) return;
@@ -138,7 +143,7 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
           return;
       }
     },
-    [closeOverlay, openOverlay, overlay, pane, pref, router, setPane, setTheme],
+    [closeOverlay, hrefWithPane, openOverlay, overlay, pane, pathname, pref, router, setPane, setTheme],
   );
 
   // A session that ends without Sign out (it expired, or another tab signed out) asks to sign in again over the page.
@@ -209,6 +214,7 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
         {overlay === 'account' && <AccountMenu anchor={anchor} />}
         {overlay === 'session' && <SessionDialog />}
         <SplitRoute />
+        {overlay === 'appearance' && <AppearancePanel />}
         <Toaster />
       </div>
     </ShellContext.Provider>

@@ -62,7 +62,7 @@ const TABLES: SyncedTable[] = ['wallets', 'transactions', 'debts'];
 
 function withLegend(before: MemoryTables, writes: RowWrites): MemoryTables {
   const { supabase } = fakeSupabase();
-  const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => 'unused' });
+  const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => 'unused', platform: 'android' });
   // Legend keeps the object it is given, so the store gets its own copy of the starting rows.
   for (const table of TABLES) {
     const rows$ = store.tables[table] as unknown as Observable<MemoryTables[SyncedTable]>;

@@ -32,10 +32,13 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { useAiConsent } from '@/lib/ai/consent/state';
 import { useAuth } from '@/lib/auth/auth-context';
 import { userPhotoUrl } from '@repo/core';
+import { themes } from '@repo/design';
 import { openReport } from '@/lib/reports/open-report';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { categoriesForUser$, walletsForUser$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
+import { openCustomise } from '@/lib/theme/customise';
+import { useHomeLook } from '@/lib/theme/home-look';
 import { switchTheme } from '@/lib/theme/reveal';
 import { showToast } from '@/lib/toast/toast-store';
 
@@ -114,6 +117,7 @@ export default function ProfileScreen() {
   const aiConsent = useAiConsent();
   const aiOn = aiConsent?.kind === 'answered' && aiConsent.on;
 
+  const homeLook = useHomeLook();
   const wallets = useValue(walletsForUser$(userId));
   const categoryCount = useValue(
     () =>
@@ -222,6 +226,18 @@ export default function ProfileScreen() {
         </Section>
 
         <Section label="APP">
+          <ProfileRow
+            testID={tid('profile', 'row', 'customise')}
+            icon="palette-outline"
+            tint="mint"
+            title="Appearance"
+            value={themes[homeLook.theme].name}
+            chevron="right"
+            onPress={() => {
+              openCustomise();
+              router.dismissTo('/');
+            }}
+          />
           <SoundsRow />
           <ProfileRow
             testID={tid('profile', 'row', 'report-problem')}

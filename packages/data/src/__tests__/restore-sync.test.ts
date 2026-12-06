@@ -33,7 +33,7 @@ let nextId = 900;
 const newId = () => uuid((nextId += 1));
 
 const { server, supabase } = fakeSupabase();
-const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: newId });
+const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: newId, platform: 'android' });
 const transactions$ = store.transactions$;
 
 const WALLET = uuid(1);

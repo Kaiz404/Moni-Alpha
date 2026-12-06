@@ -7,3 +7,4 @@ export * from './map-style';
 export * from './motion';
 export * from './shape';
 export * from './type';
+export * from './themes';

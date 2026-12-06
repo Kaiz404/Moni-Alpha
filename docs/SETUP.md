@@ -62,7 +62,15 @@ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
 # Native Maps SDK keys. Do not commit real values.
 ANDROID_GOOGLE_MAPS_API_KEY=<android-maps-key>
 # IOS_GOOGLE_MAPS_API_KEY=<ios-maps-key>
+# Sentry (EU org). Empty DSN: no Sentry plugin in the build and no SDK at runtime.
+EXPO_PUBLIC_SENTRY_DSN=https://<key>@<org-id>.ingest.de.sentry.io/<project-id>
+# Release builds upload source maps and native symbols only when the token is set.
+SENTRY_AUTH_TOKEN=sntrys_...
+SENTRY_ORG=<org-slug>
+SENTRY_PROJECT=<project-slug>
 ```
+
+Sentry is read by `app.config.ts` (`lib/observability/sentry-build.js`). With `EXPO_PUBLIC_SENTRY_DSN` set, prebuild adds `@sentry/react-native/expo` with `useNativeInit`, so `MainApplication.onCreate` starts the native SDK in every process, the headless capture one included. Without `SENTRY_AUTH_TOKEN` the plugin turns the upload off, so `build-apk.sh`, `expo run:android` and EAS builds still pass. Make the organization with the EU (Frankfurt) data storage location, which cannot change later, and turn on **Prevent Storing of IP Addresses** in the project's security settings. The Moni E2E build reports nothing unless `SENTRY_ENABLE_E2E=1`. `@sentry/react-native` is pinned at 8.x, over Expo 57's 7.11 pin, and `expo.install.exclude` in `apps/mobile/package.json` keeps `expo install --check` from downgrading it.
 
 ### `apps/mobile/.env.e2e`
 
@@ -88,6 +96,10 @@ NEXT_PUBLIC_AI_API_URL=            # the Go AI gateway; unset, the web has no AI
 NEXT_PUBLIC_MONI_AGENT=            # off: Moni chat asks /v1/chat/analyze instead of running tools
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=   # browser Maps key (Google Maps below); unset, the maps read Map unavailable
 MONI_MAINTENANCE_UNTIL=            # an ISO time while an update runs: every page but the legal ones shows the maintenance page
+NEXT_PUBLIC_SENTRY_DSN=            # Sentry error reporting (Sentry below); unset, Sentry never loads
+SENTRY_ORG=                        # build only: the Sentry org and project slugs for the source map upload
+SENTRY_PROJECT=
+SENTRY_AUTH_TOKEN=                 # build only, secret; unset, the build skips the source map upload
 ```
 
 The web app holds no secret key. CI's web build reads the `EXPO_PUBLIC_SUPABASE_*` repository variables as its `NEXT_PUBLIC_*` values.
@@ -209,6 +221,12 @@ The web draws the same map with the **Maps JavaScript API** on Where you spend a
 1. Create a key, restrict its APIs to **Maps JavaScript API** and **Maps Static API**, and restrict its application to **Websites** with the web's origins: `https://moni-web-plum.vercel.app/*`, `https://moni-web-*.vercel.app/*` for previews, any custom domain, and `http://localhost:3000/*` for development.
 2. Set it as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `apps/web/.env.local` and in the Vercel project for production and preview. It ships to the browser, so the referrer restriction is its only guard.
 3. Without the key, or when Google refuses it, both maps read **Map unavailable** and the pins still show. Costs: `docs/research/maps-places-auth-costs-2026-11.md`, Web maps.
+
+## Sentry (web errors)
+
+The web reports errors to Sentry (EU region, Developer plan, #202 and #204) only when `NEXT_PUBLIC_SENTRY_DSN` is set; unset, as in local, test and e2e builds, the SDK is never downloaded and `next.config.js` is not wrapped. To turn it on, set `NEXT_PUBLIC_SENTRY_DSN` in the Vercel project for production (and preview if wanted). For readable stack traces, also set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` (an org auth token with the source map scopes) where the build runs: the build uploads the browser source maps and deletes them from the output. Without the token the build passes and uploads nothing. In the Sentry project, keep **Prevent storing of IP addresses** on as a second guard.
+
+What is sent and what is cut is in `apps/web/src/lib/sentry.ts`: no IP, cookies, headers but the user agent, query strings, request bodies, local variables, console or click breadcrumbs, or time zone; the user is the Supabase user id only; no tracing and no session replay; offline and network errors are dropped.
 
 ## Places search (backend)
 

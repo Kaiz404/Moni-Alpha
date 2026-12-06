@@ -1,15 +1,30 @@
 import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { useWindowDimensions } from 'react-native';
+import { walletFinish, walletFinishes } from '@repo/design';
 
 import { FIELD_CORNER, fieldPath } from '@/components/home/mint-field';
-import { WALLET_BLOBS } from '@/components/wallets/wallet-card';
+import { FinishArt } from '@/components/wallets/finish-art';
+import { useMotionClock } from '@/lib/theme/motion-clock';
 
 /**
- * A wallet page's top: the wallet's own colour with its card's two soft blobs, stretched over the
- * band, down to the Mint field's flat edge at `edge` with the Cream page under its corners.
+ * A wallet page's top: the wallet's own colour with its card's finish stretched over the band, down
+ * to the field's flat edge at `edge` with the Cream page under its corners. A moving finish runs only
+ * while `running` (the page has focus).
  */
-export function WalletBand({ edge, color }: { edge: number; color: string }) {
+export function WalletBand({
+  edge,
+  color,
+  finish: stored,
+  running,
+}: {
+  edge: number;
+  color: string;
+  finish: string | null | undefined;
+  running: boolean;
+}) {
   const { width } = useWindowDimensions();
+  const finish = walletFinish(stored);
+  const clock = useMotionClock(running && walletFinishes[finish].moving);
   const path = fieldPath(width, edge);
   return (
     <Canvas
@@ -21,18 +36,13 @@ export function WalletBand({ edge, color }: { edge: number; color: string }) {
         color={color}
       />
       <Group clip={path}>
-        <Group transform={[{ scaleX: width / WALLET_BLOBS.width }, { scaleY: (edge + FIELD_CORNER) / WALLET_BLOBS.height }]}>
-          <Path
-            path={WALLET_BLOBS.light}
-            color={WALLET_BLOBS.lightColor}
-            opacity={WALLET_BLOBS.lightOpacity}
-          />
-          <Path
-            path={WALLET_BLOBS.dark}
-            color={WALLET_BLOBS.darkColor}
-            opacity={WALLET_BLOBS.darkOpacity}
-          />
-        </Group>
+        <FinishArt
+          finish={finish}
+          color={color}
+          width={width}
+          height={edge + FIELD_CORNER}
+          clock={clock}
+        />
       </Group>
     </Canvas>
   );
