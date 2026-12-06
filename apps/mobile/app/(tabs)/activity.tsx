@@ -237,7 +237,7 @@ export default function ActivityScreen() {
             label="Cancel"
             onPress={() => setSelected(null)}
           />
-        ) : (
+        ) : proposals.length || canSelect ? (
           <>
             {proposals.length ? (
               <ReviewStrip
@@ -261,7 +261,7 @@ export default function ActivityScreen() {
               />
             ) : null}
           </>
-        )
+        ) : null
       }
     >
       <PageScroll
