@@ -127,6 +127,34 @@
   align-self: stretch;
 }
 
+/* Report this answer: a quiet flag under each AI answer, 44 to the pointer on touch. */
+.chat-report {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0 -4px -2px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.chat-report:hover {
+  background: var(--color-sand-light);
+  color: var(--color-ink-2);
+}
+
+@media (pointer: coarse) {
+  .chat-report {
+    width: 44px;
+    height: 44px;
+    margin: -12px 0 -12px -10px;
+    border-radius: 22px;
+  }
+}
+
 .chat-typing {
   display: inline-flex;
   align-items: center;

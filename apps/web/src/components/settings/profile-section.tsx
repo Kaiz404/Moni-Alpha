@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { DeleteAccountDialog } from '@/components/account/delete-account-form';
 import { Icon } from '@/components/icon';
+import { ReportDialog } from '@/components/report/report-dialog';
 import { showToast } from '@/components/shell/shell-store';
 import { useShellApi } from '@/components/shell/shell-context';
 import { useTheme } from '@/components/use-theme';
@@ -44,12 +45,16 @@ async function saveTone(tone: MoniTone): Promise<boolean> {
   }
 }
 
-/** Settings › Profile: who you are, the theme, Moni's tone, the privacy policy and terms, Sign out and Delete your account. */
+/**
+ * Settings › Profile: who you are, the theme, Moni's tone, Report a problem, the privacy policy and terms,
+ * Sign out and Delete your account.
+ */
 export function ProfileSection() {
   const { user, run } = useShellApi();
   const { pref, setTheme } = useTheme();
   const picked = useValue(() => moniStore().profilePreferences$.get()?.moni_tone ?? 'friendly');
   const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   const pickTone = (tone: MoniTone) => {
     if (tone === picked) return;
@@ -128,6 +133,12 @@ export function ProfileSection() {
         </div>
       </div>
       <div className="set-group">
+        <button type="button" className="set-row" aria-haspopup="dialog" onClick={() => setReporting(true)}>
+          <Icon name="message-alert-outline" size={20} />
+          <span className="set-row-title">Report a problem</span>
+        </button>
+      </div>
+      <div className="set-group">
         <Link href="/privacy" className="set-row">
           <Icon name="file-document-outline" size={20} />
           <span className="set-row-title" style={{ flex: '1 1 auto' }}>
@@ -153,6 +164,7 @@ export function ProfileSection() {
           <span className="set-row-title">Delete your account</span>
         </button>
       </div>
+      {reporting && <ReportDialog subject={{ kind: 'problem' }} onClose={() => setReporting(false)} />}
       {deleting && <DeleteAccountDialog userId={user.id} zone={user.zone} onClose={() => setDeleting(false)} />}
     </section>
   );

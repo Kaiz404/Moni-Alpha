@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { friendlyFailure, historyForApi, lookingAt, type ChatMessage } from '../chat-thread';
+import { friendlyFailure, historyForApi, lookingAt, questionBefore, reportableAnswer, type ChatMessage } from '../chat-thread';
 
 const at = (hour: number, minute: number, day = 14) => new Date(2026, 9, day, hour, minute).toISOString();
 
@@ -70,5 +70,26 @@ describe('friendlyFailure', () => {
     expect(friendlyFailure('rate limit exceeded')).toBe('Moni is busy right now. Try again in a minute.');
     expect(friendlyFailure('invalid or expired token')).toBe('Sign in again, then try once more.');
     expect(friendlyFailure('chat analysis failed')).toBe("Moni couldn't answer that. Try asking another way.");
+  });
+});
+
+describe('Report this answer', () => {
+  const thread: ChatMessage[] = [
+    { id: 'u1', at: at(9, 5), role: 'user', kind: 'text', text: 'Why is Food so high?' },
+    { id: 'm1', at: at(9, 6), role: 'moni', kind: 'card', card: { kind: 'captures', proposalIds: [] }, caption: 'Grab is most of it.', analysis: true },
+    { id: 'u2', at: at(9, 7), role: 'user', kind: 'text', text: 'Netflix?' },
+    { id: 'm2', at: at(9, 8), role: 'moni', kind: 'text', text: "Moni can't answer right now.", tone: 'error', analysis: false },
+    { id: 'm3', at: at(9, 9), role: 'moni', kind: 'text', text: 'Netflix is covered.', tone: 'done', analysis: true },
+    { id: 'm4', at: at(9, 9), role: 'moni', kind: 'add', text: 'coffee 12' },
+  ];
+
+  it('offers it only on answers from the gateway', () => {
+    expect(thread.map(reportableAnswer)).toEqual([null, 'Grab is most of it.', null, null, 'Netflix is covered.', null]);
+  });
+
+  it('sends the question each answer followed', () => {
+    expect(questionBefore(thread, 'm1')).toBe('Why is Food so high?');
+    expect(questionBefore(thread, 'm3')).toBe('Netflix?');
+    expect(questionBefore(thread.slice(1), 'm1')).toBeNull();
   });
 });

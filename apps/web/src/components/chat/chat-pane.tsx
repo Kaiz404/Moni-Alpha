@@ -2,17 +2,18 @@
 
 import { budgetPickChips, dayHeading, suggestTargetName } from '@repo/core';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Glyph } from '@/components/ledger/glyph';
 import { ResizeHandle, useRootWidth, useStoredSize } from '@/components/ledger/resize-handle';
+import { ReportDialog, type ReportSubject } from '@/components/report/report-dialog';
 import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { activityItems } from '@/lib/activity-items';
 import { parseActivityQuery } from '@/lib/activity-query';
 import { chatStarters } from '@/lib/chat-starters';
-import { lookingAt, type ChatMessage } from '@/lib/chat-thread';
+import { lookingAt, questionBefore, reportableAnswer, type ChatMessage } from '@/lib/chat-thread';
 import { destinationOf } from '@/lib/nav';
 import { PANE_SPANS } from '@/lib/sizes';
 import { useLedger } from '@/lib/ledger/use-ledger';
@@ -34,18 +35,37 @@ function Typing() {
   );
 }
 
-function MoniTurn({ id, mood = 'neutral', children }: { id: string; mood?: 'neutral' | 'thinking'; children: React.ReactNode }) {
+/** `onReport`: an AI answer, with Report this answer under it. */
+function MoniTurn({
+  id,
+  mood = 'neutral',
+  onReport,
+  children,
+}: {
+  id: string;
+  mood?: 'neutral' | 'thinking';
+  onReport?: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <div className="chat-moni">
       <Cat size={30} ground="ink" tile mood={mood} id={`turn-${id}`} />
-      <div className="chat-moni-body">{children}</div>
+      <div className="chat-moni-body">
+        {children}
+        {onReport && (
+          <button type="button" className="chat-report press" aria-label="Report this answer" title="Report this answer" aria-haspopup="dialog" onClick={onReport}>
+            <Icon name="flag-outline" size={16} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
 /** `open`: the thread's last message, so a budget question still takes its choices. */
-function Message({ message, from, open }: { message: ChatMessage; from: AskFrom; open: boolean }) {
+function Message({ message, from, open, onReport }: { message: ChatMessage; from: AskFrom; open: boolean; onReport: (message: ChatMessage) => void }) {
   const { run } = useShellApi();
+  const report = reportableAnswer(message) ? () => onReport(message) : undefined;
   if (message.role === 'user')
     return (
       <div className="chat-me">
@@ -64,7 +84,7 @@ function Message({ message, from, open }: { message: ChatMessage; from: AskFrom;
       );
     case 'text':
       return (
-        <MoniTurn id={message.id}>
+        <MoniTurn id={message.id} onReport={report}>
           <p className="chat-bubble chat-bubble-moni" data-tone={message.tone}>
             {message.text}
           </p>
@@ -72,7 +92,7 @@ function Message({ message, from, open }: { message: ChatMessage; from: AskFrom;
       );
     case 'card':
       return (
-        <MoniTurn id={message.id}>
+        <MoniTurn id={message.id} onReport={report}>
           <AnswerCardView message={message} ledger={from.ledger} />
         </MoniTurn>
       );
@@ -141,6 +161,11 @@ export function ChatPane() {
   const params = useSearchParams();
   const thread = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
+  const [reporting, setReporting] = useState<ReportSubject | null>(null);
+  const report = (message: ChatMessage) => {
+    const answer = reportableAnswer(message);
+    if (answer) setReporting({ kind: 'ai_answer', answer, question: questionBefore(chat, message.id), chatMessageId: message.id });
+  };
 
   const onActivity = destinationOf(pathname) === 'activity';
   const query = useMemo(() => (onActivity ? parseActivityQuery(new URLSearchParams(params.toString())) : null), [onActivity, params]);
@@ -225,7 +250,7 @@ export function ChatPane() {
           <>
             {today && <span className="caps chat-day">{dayHeading(today, today)}</span>}
             {chat.map((message, index) => (
-              <Message key={message.id} message={message} from={from} open={index === chat.length - 1} />
+              <Message key={message.id} message={message} from={from} open={index === chat.length - 1} onReport={report} />
             ))}
           </>
         )}
@@ -267,6 +292,7 @@ export function ChatPane() {
         </div>
         {first && <span className="meta chat-note">Moni chat uses AI and can get things wrong. Nothing is saved until you approve it.</span>}
       </form>
+      {reporting && <ReportDialog subject={reporting} onClose={() => setReporting(null)} />}
       {chatAsk && <ConsentDialog use={waitingOnBudget ? 'budget' : 'chat'} onTurnOn={() => void turnOnAndAnswer(from)} onNotNow={() => void notNowForChat()} />}
     </aside>
     <ResizeHandle label="Resize Moni chat" span={PANE_SPANS.chat} value={width} grows="left" sizes="previous" onChange={setWidth} className="pane-resize" />

@@ -85,6 +85,24 @@ export function historyForApi(messages: readonly ChatMessage[], now: Date, maxPa
   return history.slice(-maxPairs * 2);
 }
 
+/** The model's words in a reply from the gateway, the only replies a user can report; null for the rest. */
+export function reportableAnswer(message: ChatMessage): string | null {
+  if (message.role !== 'moni') return null;
+  if (message.kind === 'text') return message.analysis && message.tone === 'done' && message.text ? message.text : null;
+  if (message.kind === 'card') return message.analysis && message.caption ? message.caption : null;
+  return null;
+}
+
+/** The user's last message before the answer with `answerId`: the question it answered. */
+export function questionBefore(messages: readonly ChatMessage[], answerId: string): string | null {
+  const at = messages.findIndex((message) => message.id === answerId);
+  for (let index = at - 1; index >= 0; index--) {
+    const message = messages[index]!;
+    if (message.role === 'user') return message.text || null;
+  }
+  return null;
+}
+
 /** The thread only shows these; the gateway's reason stays in the console (the phone's `friendlyFailure`). */
 export function friendlyFailure(reason: string): string {
   if (reason === 'no AI gateway') return "Moni can't answer on this site yet. You can still add spends with Add.";
