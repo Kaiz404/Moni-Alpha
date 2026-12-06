@@ -11,7 +11,7 @@ import {
   weekday,
 } from '../calendar';
 import { formatMoney } from '../glossary';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import type { FinanceCategory, FinanceTransaction } from '../read-model/types';
 
 /** Six rows of seven, Monday first (`SX7-111`). */
@@ -91,7 +91,7 @@ export function calendarPace({
   for (const transaction of transactions) {
     if (transaction.currency !== currency || !countsAsSpending(transaction)) continue;
     const day = calendar.dayKey(transaction.transactionDate);
-    if (day >= from && day <= through) total += Number(transaction.amountMinor);
+    if (day >= from && day <= through) total += Number(spendOf(transaction));
   }
   const average = Math.floor(total / PACE_AVERAGE_DAYS);
   return average > 0 ? (average as MinorAmount) : null;
@@ -117,7 +117,7 @@ export function budgetCalendar({
     const categories = byDay.get(date) ?? new Map<string | null, number>();
     categories.set(
       transaction.categoryId,
-      (categories.get(transaction.categoryId) ?? 0) + Number(transaction.amountMinor),
+      (categories.get(transaction.categoryId) ?? 0) + Number(spendOf(transaction)),
     );
     byDay.set(date, categories);
   }

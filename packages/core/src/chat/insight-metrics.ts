@@ -13,10 +13,12 @@ import {
   countsAsIncome,
   countsAsSpending,
   type LedgerTransaction,
+  spendOf,
 } from '../ledger';
 
 export type TxForMetrics = LedgerTransaction & {
   amountMinor: MinorAmount;
+  myShareMinor: MinorAmount | null;
   currency?: string | null;
   categoryId?: string | null;
   merchant?: string | null;
@@ -40,7 +42,7 @@ function sumInRange(
   return addMinor(
     ...txs
       .filter((tx) => counts(tx) && inRange(tx.transactionDate, startMs, endMs))
-      .map((tx) => tx.amountMinor),
+      .map(spendOf),
   );
 }
 
@@ -59,7 +61,7 @@ function groupExpenseBy(
   for (const tx of txs) {
     if (!countsAsSpending(tx) || !inRange(tx.transactionDate, startMs, endMs)) continue;
     const key = keyFn(tx);
-    totals[key] = addMinor(totals[key] ?? zero, tx.amountMinor);
+    totals[key] = addMinor(totals[key] ?? zero, spendOf(tx));
   }
   return totals;
 }
@@ -91,11 +93,11 @@ function largestExpense(
   let best: TxForMetrics | null = null;
   for (const tx of txs) {
     if (!countsAsSpending(tx) || !inRange(tx.transactionDate, startMs, endMs)) continue;
-    if (!best || tx.amountMinor > best.amountMinor) best = tx;
+    if (!best || spendOf(tx) > spendOf(best)) best = tx;
   }
   if (!best) return null;
   return {
-    amount: minorToNumber(best.amountMinor),
+    amount: minorToNumber(spendOf(best)),
     merchant: best.merchant?.trim() || null,
     category: (best.categoryId && categoryMap[best.categoryId]) || null,
     date: best.transactionDate,

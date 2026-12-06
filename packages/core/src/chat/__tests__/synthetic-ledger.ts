@@ -38,6 +38,7 @@ export function tx(
   return {
     walletId: BANK,
     transferToWalletId: null,
+    myShareMinor: null,
     amountMinor: (typeof amount === 'number' ? amount : decimalToMinor(amount)) as MinorAmount,
     currency: 'MYR',
     type,

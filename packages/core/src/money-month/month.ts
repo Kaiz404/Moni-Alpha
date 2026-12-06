@@ -14,7 +14,7 @@ import {
   type MonthKey,
   monthOf,
 } from '../calendar';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import { byCategoryRank } from '../read-model/category-order';
 import { monthSpend } from '../read-model/report';
 import type { DebtWithBalance } from '../read-model/selections';
@@ -135,7 +135,7 @@ export function dailySpend(
   const daily = Array.from({ length }, () => 0);
   for (const transaction of transactions) {
     const day = calendar.dayKey(transaction.transactionDate);
-    if (monthOf(day) === month) daily[dayOfMonth(day) - 1]! += Number(transaction.amountMinor);
+    if (monthOf(day) === month) daily[dayOfMonth(day) - 1]! += Number(spendOf(transaction));
   }
   return {
     daily: daily as MinorAmount[],
@@ -183,7 +183,7 @@ export function buildMoneyMonth(
     if (!transaction.categoryId) continue;
     spentByCategory.set(
       transaction.categoryId,
-      (spentByCategory.get(transaction.categoryId) ?? 0) + Number(transaction.amountMinor),
+      (spentByCategory.get(transaction.categoryId) ?? 0) + Number(spendOf(transaction)),
     );
   }
   const budgets = ledger.budgets.filter(
@@ -336,7 +336,7 @@ export function spendMonths(
     if (transaction.currency !== currency || !countsAsSpending(transaction)) continue;
     const month = calendar.monthKey(transaction.transactionDate);
     if (month > current) continue;
-    totals.set(month, (totals.get(month) ?? 0) + Number(transaction.amountMinor));
+    totals.set(month, (totals.get(month) ?? 0) + Number(spendOf(transaction)));
   }
   return [...totals.entries()]
     .sort(([a], [b]) => b.localeCompare(a))
@@ -369,7 +369,7 @@ export function spendSlices(
   for (const transaction of monthSpend(transactions, month, currency, calendar)) {
     const id =
       transaction.categoryId && byId.has(transaction.categoryId) ? transaction.categoryId : null;
-    totals.set(id, (totals.get(id) ?? 0) + Number(transaction.amountMinor));
+    totals.set(id, (totals.get(id) ?? 0) + Number(spendOf(transaction)));
   }
   return [...totals]
     .map(([categoryId, spentMinor]) => {

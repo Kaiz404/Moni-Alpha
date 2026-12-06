@@ -1,7 +1,7 @@
 import { addMinor, subtractMinor, type CurrencyCode, type MinorAmount } from '@repo/types';
 
 import type { Calendar } from '../calendar';
-import { countsAsSpending, debtBalance, walletEffect } from '../ledger';
+import { countsAsSpending, debtBalance, walletEffect, spendOf } from '../ledger';
 import { byCategoryRank } from './category-order';
 import { hideShadowedPresets } from './category-presets';
 import { transactionWalletIds } from './projection';
@@ -261,7 +261,7 @@ export function categoryExpensesByCurrency(
       icon: category?.icon ?? null,
       color: category?.color ?? null,
       x: category?.name ?? 'Uncategorized',
-      yMinor: addMinor(previous?.yMinor ?? (0 as MinorAmount), transaction.amountMinor),
+      yMinor: addMinor(previous?.yMinor ?? (0 as MinorAmount), spendOf(transaction)),
     });
     byCurrency.set(transaction.currency, totals);
   }
@@ -353,7 +353,7 @@ export function budgetProgress({
     if (!countsAsSpending(transaction) || !transaction.categoryId) continue;
     if (calendar.monthKey(transaction.transactionDate) !== month) continue;
     const key = `${transaction.categoryId}:${transaction.currency}`;
-    spent.set(key, addMinor(spent.get(key) ?? 0, transaction.amountMinor));
+    spent.set(key, addMinor(spent.get(key) ?? 0, spendOf(transaction)));
   }
   const budgetByKey = new Map(
     budgets.map((budget) => [`${budget.categoryId}:${budget.currency}`, budget]),

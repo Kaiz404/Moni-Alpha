@@ -6,6 +6,7 @@ import {
   undoWrites,
   toFinanceDebt,
   toFinanceDebtActivity,
+  toFinanceSplit,
   toFinanceTransaction,
   toFinanceWallet,
   type LedgerView,
@@ -27,6 +28,7 @@ import {
   merchantAliases$,
   proposedTransactions$,
   recurringOverrides$,
+  splits$,
   tags$,
   transactions$,
   transactionTags$,
@@ -52,6 +54,7 @@ export function ledgerView(): LedgerView {
     transactionsById: byId(transactions$.peek() as Rows, toFinanceTransaction),
     debtsById: byId(debts$.peek() as Rows, toFinanceDebt),
     debtActivitiesById: byId(debtActivities$.peek() as Rows, toFinanceDebtActivity),
+    splitsById: byId(splits$.peek() as Rows, toFinanceSplit),
   };
 }
 
@@ -76,6 +79,7 @@ const TABLES = {
     auto_add_rules: autoAddRules$,
     merchant_aliases: merchantAliases$,
     user_category_prefs: categoryPrefs$,
+    splits: splits$,
   },
 };
 

@@ -28,6 +28,8 @@ function txn(
   const iso = date.toISOString();
   return {
     id: `t${nextId++}`,
+    splitId: null,
+    myShareMinor: null,
     userId: 'kai',
     receiptImageUrl: null,
     metadata: {},

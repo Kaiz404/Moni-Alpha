@@ -12,6 +12,8 @@ let nextId = 1;
 function spend(when: string, minor: number, categoryId: string | null, over: Partial<FinanceTransaction> = {}): FinanceTransaction {
   return {
     id: `t${nextId++}`,
+    splitId: null,
+    myShareMinor: null,
     userId: 'u',
     walletId: 'maybank',
     amountMinor: minor as MinorAmount,

@@ -1,4 +1,10 @@
-import { capturePairingSchema, decimalToMinor, proposedTransactionStatusSchema, type CurrencyCode } from '@repo/types';
+import {
+  capturePairingSchema,
+  decimalToMinor,
+  proposedTransactionStatusSchema,
+  splitDefinitionSchema,
+  type CurrencyCode,
+} from '@repo/types';
 
 import type {
   FinanceBudget,
@@ -6,6 +12,7 @@ import type {
   FinanceDebt,
   FinanceDebtActivity,
   FinanceProposal,
+  FinanceSplit,
   FinanceTransaction,
   FinanceWallet,
 } from './types';
@@ -121,6 +128,7 @@ export function toFinanceTransaction(row: RawRow): FinanceTransaction | null {
   const parsedAmount = amountMinor(row.amount);
   if (!transactionDate || parsedAmount === null) return null;
   const metadata = metadataObject(row.metadata);
+  const splitId = nullableString(row.split_id);
   return {
     id: row.id,
     userId: stringValue(row.user_id),
@@ -145,6 +153,8 @@ export function toFinanceTransaction(row: RawRow): FinanceTransaction | null {
     autoAdded: metadata.ai_suggested === true,
     balanceCorrection: metadata.kind === 'balance_correction',
     receiptImageUrl: nullableString(row.receipt_image_url),
+    splitId,
+    myShareMinor: splitId && row.my_share != null ? amountMinor(row.my_share) : null,
     metadata,
     createdAt: isoDate(row.created_at, transactionDate),
     updatedAt: isoDate(row.updated_at, isoDate(row.created_at, transactionDate)),
@@ -198,6 +208,21 @@ export function toFinanceDebt(row: RawRow): FinanceDebt | null {
     dueDate: nullableString(row.due_date),
     note: nullableString(row.note),
     status,
+    splitId: nullableString(row.split_id),
+    ...stamps(row),
+  };
+}
+
+/** A split whose definition no longer parses is left out, so no figure reads a share it can't trust. */
+export function toFinanceSplit(row: RawRow): FinanceSplit | null {
+  if (!isLiveRow(row)) return null;
+  const definition = splitDefinitionSchema.safeParse(metadataObject(row.definition));
+  if (!definition.success) return null;
+  return {
+    id: row.id,
+    userId: stringValue(row.user_id),
+    currency: normalizeCurrency(row.currency),
+    definition: definition.data,
     ...stamps(row),
   };
 }

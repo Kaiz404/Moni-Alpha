@@ -21,7 +21,7 @@ import {
   shiftMonth,
   type Calendar,
 } from '../calendar';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import { buildBudgetCoachSnapshot, type BudgetForMetrics } from './budget-coach-metrics';
 import { buildInsightMetricSnapshot, type TxForMetrics } from './insight-metrics';
 
@@ -48,7 +48,7 @@ function sumExpenseInRange(
   for (const tx of txs) {
     if (!countsAsSpending(tx)) continue;
     const t = new Date(tx.transactionDate).getTime();
-    if (t >= startMs && t <= endMs) s = addMinor(s, tx.amountMinor);
+    if (t >= startMs && t <= endMs) s = addMinor(s, spendOf(tx));
   }
   return s;
 }
@@ -62,7 +62,7 @@ function largestExpenseInRange(
   for (const tx of txs) {
     if (!countsAsSpending(tx)) continue;
     const t = new Date(tx.transactionDate).getTime();
-    if (t >= startMs && t <= endMs) largest = Math.max(largest, Number(tx.amountMinor));
+    if (t >= startMs && t <= endMs) largest = Math.max(largest, Number(spendOf(tx)));
   }
   return largest;
 }
@@ -157,7 +157,7 @@ export function buildSpendingStorySnapshot(
     const t = new Date(tx.transactionDate).getTime();
     if (t < startMs || t >= endMs) continue;
     const name = (tx.categoryId && categoryMap[tx.categoryId]) || 'Uncategorized';
-    catShares[name] = addMinor(catShares[name] ?? 0, tx.amountMinor);
+    catShares[name] = addMinor(catShares[name] ?? 0, spendOf(tx));
   }
   const shares = Object.values(catShares).map((amountMinor) => minorToNumber(amountMinor) / total);
   const hhi = shares.reduce((s, p) => s + p * p, 0);

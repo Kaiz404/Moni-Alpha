@@ -5,6 +5,7 @@ import {
   toFinanceDebt,
   toFinanceDebtActivity,
   toFinanceProposal,
+  toFinanceSplit,
   toFinanceTransaction,
   toFinanceWallet,
 } from './rows';
@@ -23,6 +24,7 @@ export type RawFinanceTables = {
   debts: RawTable;
   debtActivities: RawTable;
   proposals: RawTable;
+  splits: RawTable;
 };
 
 export function emptyProjection(): FinanceProjection {
@@ -36,6 +38,7 @@ export function emptyProjection(): FinanceProjection {
     debtActivitiesById: {},
     debtActivityIdsByDebt: {},
     proposalsById: {},
+    splitsById: {},
   };
 }
 
@@ -87,6 +90,7 @@ export function projectFinance(tables: RawFinanceTables): FinanceProjection {
   projection.debtsById = mapRows(tables.debts, toFinanceDebt);
   projection.debtActivitiesById = mapRows(tables.debtActivities, toFinanceDebtActivity);
   projection.proposalsById = mapRows(tables.proposals, toFinanceProposal);
+  projection.splitsById = mapRows(tables.splits, toFinanceSplit);
 
   for (const transaction of Object.values(projection.transactionsById)) {
     for (const walletId of transactionWalletIds(transaction)) {

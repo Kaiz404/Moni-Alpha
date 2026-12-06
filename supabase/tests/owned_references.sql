@@ -57,6 +57,14 @@ INSERT INTO public.user_category_prefs (id, user_id, category_id, position, hidd
   ('a0000000-0000-4000-8000-000000000013', auth.uid(), (SELECT id FROM system_category), 0, true),
   ('a0000000-0000-4000-8000-000000000014', auth.uid(), 'a0000000-0000-4000-8000-000000000004', 1, false);
 
+-- A split's bill and debt may upload before the split itself.
+INSERT INTO public.transactions (id, user_id, wallet_id, amount, currency, type, split_id, my_share) VALUES
+  ('a0000000-0000-4000-8000-000000000016', auth.uid(), 'a0000000-0000-4000-8000-000000000001', 40, 'MYR', 'expense', 'a0000000-0000-4000-8000-000000000015', 20);
+INSERT INTO public.debts (id, user_id, counterparty_name, direction, currency, split_id) VALUES
+  ('a0000000-0000-4000-8000-000000000017', auth.uid(), 'Mei', 'owed_to_me', 'MYR', 'a0000000-0000-4000-8000-000000000015');
+INSERT INTO public.splits (id, user_id, currency, definition) VALUES
+  ('a0000000-0000-4000-8000-000000000015', auth.uid(), 'MYR', '{"currency":"MYR","people":[],"sources":[]}');
+
 -- The sync's upsert and an edit of an own row pass.
 INSERT INTO public.transactions (id, user_id, wallet_id, amount, currency, type, category_id) VALUES
   ('a0000000-0000-4000-8000-000000000006', auth.uid(), 'a0000000-0000-4000-8000-000000000002', 11, 'MYR', 'expense', 'a0000000-0000-4000-8000-000000000004')
@@ -115,6 +123,10 @@ BEGIN
        VALUES (auth.uid(), 'b0000000-0000-4000-8000-000000000001', 1, 'MYR', 'expense', 'a0000000-0000-4000-8000-000000000006')$q$,
     $q$INSERT INTO public.transactions (user_id, wallet_id, amount, currency, type, debt_activity_id)
        VALUES (auth.uid(), 'b0000000-0000-4000-8000-000000000001', 1, 'MYR', 'expense', 'a0000000-0000-4000-8000-000000000009')$q$,
+    $q$INSERT INTO public.transactions (user_id, wallet_id, amount, currency, type, split_id, my_share)
+       VALUES (auth.uid(), 'b0000000-0000-4000-8000-000000000001', 1, 'MYR', 'expense', 'a0000000-0000-4000-8000-000000000015', 1)$q$,
+    $q$INSERT INTO public.debts (user_id, counterparty_name, direction, currency, split_id)
+       VALUES (auth.uid(), 'Mei', 'owed_to_me', 'MYR', 'a0000000-0000-4000-8000-000000000015')$q$,
     $q$INSERT INTO public.transaction_tags (user_id, transaction_id, tag_id)
        VALUES (auth.uid(), 'b0000000-0000-4000-8000-000000000006', 'a0000000-0000-4000-8000-000000000005')$q$,
     $q$INSERT INTO public.transaction_tags (user_id, transaction_id, tag_id)

@@ -13,7 +13,7 @@ import {
   shiftMonth,
 } from '../calendar';
 import { formatMoney, monthShort } from '../glossary';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import { merchantName, topMerchants, type MerchantSpend } from './merchants';
 import type { FinanceCategory, FinanceTransaction } from './types';
 
@@ -126,7 +126,7 @@ function byCategory(transactions: readonly FinanceTransaction[]): Map<string | n
   for (const transaction of transactions) {
     totals.set(
       transaction.categoryId,
-      (totals.get(transaction.categoryId) ?? 0) + Number(transaction.amountMinor),
+      (totals.get(transaction.categoryId) ?? 0) + Number(spendOf(transaction)),
     );
   }
   return totals;
@@ -219,7 +219,7 @@ export function monthMerchants(
 
 export function totalMinor(transactions: readonly FinanceTransaction[]): MinorAmount {
   return transactions.reduce(
-    (total, transaction) => total + Number(transaction.amountMinor),
+    (total, transaction) => total + Number(spendOf(transaction)),
     0,
   ) as MinorAmount;
 }

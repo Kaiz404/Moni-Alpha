@@ -14,6 +14,8 @@ export const debtSchema = z.object({
   dueDate: z.string().date().nullable(),
   note: z.string().max(1000).nullable(),
   status: debtStatusSchema,
+  /** The split this debt is one person's part of. */
+  splitId: z.string().uuid().nullable(),
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
 });

@@ -14,6 +14,7 @@ export type FactsTransaction = Pick<
   | 'walletId'
   | 'transferToWalletId'
   | 'amountMinor'
+  | 'myShareMinor'
   | 'currency'
   | 'type'
   | 'analysisExcluded'

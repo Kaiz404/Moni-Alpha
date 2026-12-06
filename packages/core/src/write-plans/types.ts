@@ -17,6 +17,7 @@ export const SYNCED_TABLES = [
   'auto_add_rules',
   'merchant_aliases',
   'user_category_prefs',
+  'splits',
 ] as const;
 
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
@@ -25,7 +26,7 @@ export type SyncedTable = (typeof SYNCED_TABLES)[number];
  * `numeric` money columns. A pull brings them as numbers; a local write keeps the exact decimal
  * string `minorToDecimal` makes, so a float never rounds a cent.
  */
-type DecimalColumn = 'amount' | 'initial_balance' | 'expected_amount';
+type DecimalColumn = 'amount' | 'initial_balance' | 'expected_amount' | 'my_share';
 
 /** A `jsonb` column. Legend's observable types recurse through the generated `Json` without end. */
 export type JsonColumn = Record<string, unknown> | unknown[] | string | number | boolean | null | undefined;
@@ -60,7 +61,7 @@ export type Planned<Result = null> =
   | { kind: 'error'; message: string };
 
 /** Migrations whose columns a plan leaves out until the server has them. */
-export type GatedColumns = 'transaction_place_ids' | 'merchant_aliases_and_wallet_location' | 'recurring_override_bills';
+export type GatedColumns = 'transaction_place_ids' | 'merchant_aliases_and_wallet_location' | 'recurring_override_bills' | 'splits';
 
 /** What a plan needs beyond the ledger: who writes, when, fresh ids, and which columns exist. */
 export type PlanContext = {
@@ -73,7 +74,7 @@ export type PlanContext = {
 /** The ledger a plan reads, as the read model projects it: live rows only. */
 export type LedgerView = Pick<
   FinanceProjection,
-  'walletsById' | 'transactionsById' | 'debtsById' | 'debtActivitiesById'
+  'walletsById' | 'transactionsById' | 'debtsById' | 'debtActivitiesById' | 'splitsById'
 >;
 
 export function planned<Result>(parts: Partial<RowWrites>, result: Result): Planned<Result> {

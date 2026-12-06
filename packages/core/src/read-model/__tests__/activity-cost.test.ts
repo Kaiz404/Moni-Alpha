@@ -14,6 +14,8 @@ const rows: FinanceTransaction[] = Array.from({ length: COUNT }, (_, index) => {
   const at = new Date(Date.UTC(2023, 0, 1) + ((index * 7919) % 1400) * 86_400_000).toISOString();
   return {
     id: `t${index}`,
+    splitId: null,
+    myShareMinor: null,
     userId: 'kai',
     receiptImageUrl: null,
     metadata: {},

@@ -27,6 +27,18 @@ export function countsAsSpending(transaction: LedgerTransaction): boolean {
   return transaction.type === 'expense' && isOwnMoney(transaction);
 }
 
+/** The fields `spendOf` reads. */
+export type SpendAmount = Pick<LedgerTransaction, 'type'> & { amountMinor: MinorAmount; myShareMinor: MinorAmount | null };
+
+/**
+ * What a row adds to spending: the user's share of a split bill, else its amount. The wallet paid the
+ * whole bill, so balances read `amountMinor` (`walletEffect`); every spending total reads this.
+ */
+export function spendOf(transaction: SpendAmount): MinorAmount {
+  const share = transaction.type === 'expense' ? transaction.myShareMinor : null;
+  return share == null ? transaction.amountMinor : (Math.min(share, transaction.amountMinor) as MinorAmount);
+}
+
 /** Money in that counts: income that is neither a balance fix nor debt cash. */
 export function countsAsIncome(transaction: LedgerTransaction): boolean {
   return transaction.type === 'income' && isOwnMoney(transaction);

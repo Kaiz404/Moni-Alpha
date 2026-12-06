@@ -11,6 +11,8 @@ const LONDON = createCalendar('Europe/London');
 function payment(id: string, when: string, minor: number): FinanceTransaction {
   return {
     id,
+    splitId: null,
+    myShareMinor: null,
     userId: 'u',
     walletId: 'maybank',
     amountMinor: minor as MinorAmount,

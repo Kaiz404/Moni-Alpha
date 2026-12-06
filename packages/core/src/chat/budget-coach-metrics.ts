@@ -8,7 +8,7 @@ import {
 } from '@repo/types';
 
 import type { Calendar } from '../calendar';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import type { TxForMetrics } from './insight-metrics';
 
 export type BudgetForMetrics = {
@@ -78,15 +78,16 @@ export function buildBudgetCoachSnapshot(
       continue;
     const target = totals[`${tx.categoryId}:${(tx.currency ?? currencyHint).toUpperCase()}`];
     if (!target) continue;
-    target.total = addMinor(target.total, tx.amountMinor);
+    const spent = spendOf(tx);
+    target.total = addMinor(target.total, spent);
     target.count += 1;
     const kind = classifyMerchantLine(tx.merchant);
     target[kind === 'dining_out' ? 'dining' : kind] = addMinor(
       target[kind === 'dining_out' ? 'dining' : kind],
-      tx.amountMinor,
+      spent,
     );
     const merchant = (tx.merchant?.trim() || 'Unknown').slice(0, 80);
-    target.merchants[merchant] = addMinor(target.merchants[merchant] ?? zero, tx.amountMinor);
+    target.merchants[merchant] = addMinor(target.merchants[merchant] ?? zero, spent);
   }
 
   const categories = sortedBudgets.map((budget) => {

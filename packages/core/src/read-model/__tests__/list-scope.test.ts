@@ -15,6 +15,8 @@ function row(
 ): FinanceTransaction {
   return {
     id,
+    splitId: null,
+    myShareMinor: null,
     userId: 'kai',
     receiptImageUrl: null,
     metadata: {},

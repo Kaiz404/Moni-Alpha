@@ -131,5 +131,6 @@ export function ledgerViewNow(): LedgerView {
     debts: table(store.debts$.peek()),
     debtActivities: table(store.debtActivities$.peek()),
     proposals: {},
+    splits: table(store.splits$.peek()),
   });
 }

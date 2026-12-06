@@ -28,6 +28,8 @@ export function spend(
 ): FinanceTransaction {
   return {
     id: `t${nextId++}`,
+    splitId: null,
+    myShareMinor: null,
     userId,
     walletId: 'maybank',
     amountMinor: sen(ringgit),
