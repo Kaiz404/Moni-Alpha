@@ -5,6 +5,7 @@ package contract
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -39,6 +40,10 @@ var shapes = map[string]shape{
 	"chat-analyze-request":                   {func() any { return &chat.AnalyzeRequest{} }, false},
 	"chat-analyze-result-ok":                 {func() any { return &chat.AnalyzeResult{} }, true},
 	"chat-analyze-result-unavailable":        {func() any { return &chat.AnalyzeResult{} }, true},
+	"chat-step-request":                      {func() any { return &chat.StepRequest{} }, false},
+	"chat-step-result-answer":                {func() any { return &chat.StepResult{} }, true},
+	"chat-step-result-tools":                 {func() any { return &chat.StepResult{} }, true},
+	"chat-step-result-unavailable":           {func() any { return &chat.StepResult{} }, true},
 	"budget-suggest-request":                 {func() any { return &budget.Request{} }, false},
 	"budget-suggest-result-questions":        {func() any { return &budget.Result{} }, true},
 	"budget-suggest-result-suggestion":       {func() any { return &budget.Result{} }, true},
@@ -103,5 +108,18 @@ func TestFixturesDecodeStrictly(t *testing.T) {
 				t.Fatalf("Go encodes\n%s\nthe fixture says\n%s", encoded, raw)
 			}
 		})
+	}
+}
+
+// The step caps are enforced on both sides: the app stops sending turns, the backend forces an answer.
+func TestStepCapsMatchTheTypeScript(t *testing.T) {
+	src, err := os.ReadFile("../../../../packages/types/src/chat-agent.ts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]int{"AGENT_MAX_ROUNDS": chat.AgentMaxRounds, "AGENT_MAX_CALLS": chat.AgentMaxCalls} {
+		if line := fmt.Sprintf("export const %s = %d;", name, want); !strings.Contains(string(src), line) {
+			t.Errorf("chat-agent.ts lacks %q", line)
+		}
 	}
 }

@@ -37,6 +37,7 @@ var traceNames = map[string]string{
 	"/v1/extract/image":        "extract-receipt",
 	"/v1/extract/notification": "extract-notification",
 	"/v1/chat/analyze":         "chat-analyze",
+	"/v1/chat/step":            "chat-step",
 	"/v1/budget/suggest":       "budget-suggest",
 }
 
@@ -60,9 +61,17 @@ func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, ll
 	ipLimit := ipLimiter.MiddlewareBy(func(c *gin.Context) string { return auth.ClientIP(c.Request) }, "Too many requests — try again shortly")
 	v1 := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limiter.Middleware(), limitBody(maxBodyBytes),
 		tracing.Middleware(traceNames, auth.UserID))
+	chatHandler := chat.NewHandler(chat.NewService(llmClient))
 	extract.NewHandler(extract.NewService(llmClient)).Register(v1)
-	chat.NewHandler(chat.NewService(llmClient)).Register(v1)
+	chatHandler.Register(v1)
 	budget.NewHandler(budget.NewService(llmClient)).Register(v1)
+	// A question costs one request of the AI limit however many steps it takes, so the step route
+	// spends it in the handler, on the first step only. Follow-up steps (at most AGENT_MAX_ROUNDS a
+	// question) draw on their own cap: 2 per question at the full AI rate, plus retries.
+	followUpLimiter := auth.NewRateLimiter(40, 16)
+	steps := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limitBody(maxBodyBytes),
+		tracing.Middleware(traceNames, auth.UserID))
+	chatHandler.RegisterStep(steps, chat.StepLimits{Question: limiter.Admit, FollowUp: followUpLimiter.Admit})
 	// Search as you type sends a call every few keystrokes, which the AI limit would throttle.
 	placesLimiter := auth.NewRateLimiter(60, 20)
 	placesV1 := r.Group("/v1", ipLimit, verifier.Middleware(), placesLimiter.Middleware(), limitBody(placesBodyBytes))

@@ -1,0 +1,5 @@
+[
+  {"type": "function", "function": {"name": "get_debts", "description": "Who owes what.", "parameters": {"type": "object", "properties": {}}}},
+  {"type": "function", "function": {"name": "aggregate_transactions", "description": "Totals by a group.", "parameters": {"type": "object", "properties": {"groupBy": {"type": "string"}}, "required": ["groupBy"]}}},
+  {"type": "function", "function": {"name": "draft_edit_transactions", "description": "Propose edits the user confirms.", "parameters": {"type": "object", "properties": {}}}}
+]

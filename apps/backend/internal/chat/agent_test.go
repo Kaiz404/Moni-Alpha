@@ -1,0 +1,303 @@
+package chat
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"reflect"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/kaiz404/moni/backend/internal/llm"
+)
+
+// turn is one scripted model response: text, or tool calls as the provider sends them.
+type turn struct {
+	content string
+	calls   []llm.ToolCall
+}
+
+type stepModel struct {
+	mu       sync.Mutex
+	turns    []turn
+	requests []map[string]any
+}
+
+func (m *stepModel) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	json.NewDecoder(r.Body).Decode(&body)
+	m.mu.Lock()
+	m.requests = append(m.requests, body)
+	next := turn{}
+	if len(m.turns) > 0 {
+		next, m.turns = m.turns[0], m.turns[1:]
+	}
+	m.mu.Unlock()
+	if next.content == "" && next.calls == nil {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(`{"error":{"message":"no scripted turn"}}`))
+		return
+	}
+	json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{
+		"message":       map[string]any{"content": next.content, "tool_calls": next.calls},
+		"finish_reason": "stop",
+	}}})
+}
+
+// toolChoices lists each request's tool_choice, "" when it sent no tools.
+func (m *stepModel) toolChoices() []string {
+	out := make([]string, len(m.requests))
+	for i, r := range m.requests {
+		out[i], _ = r["tool_choice"].(string)
+	}
+	return out
+}
+
+func (m *stepModel) messages(i int) []map[string]any {
+	raw, _ := json.Marshal(m.requests[i]["messages"])
+	var out []map[string]any
+	json.Unmarshal(raw, &out)
+	return out
+}
+
+func newStepService(t *testing.T, turns ...turn) (*Service, *stepModel) {
+	t.Helper()
+	raw, err := os.ReadFile("testdata/agent_tools.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	model := &stepModel{turns: turns}
+	srv := httptest.NewServer(model)
+	t.Cleanup(srv.Close)
+	return &Service{llm: llm.NewClient("test", srv.URL), tools: mustParseTools(raw)}, model
+}
+
+func call(id, name, args string) llm.ToolCall { return llm.NewToolCall(id, name, args) }
+
+var snapshot = json.RawMessage(`{"schema":"finance_assistant_tool_v4","currencies":{"MYR":{"rolling30":{"current":{"expenseTotal":1116.2}}}}}`)
+
+// askedDebts is a question one round in: the model asked for debts and the app answered.
+func askedDebts() []Turn {
+	return []Turn{
+		{Role: "assistant", Calls: []ToolCall{{ID: "c1", Name: "get_debts", Arguments: "{}"}}},
+		{Role: "tool", CallID: "c1", Name: "get_debts", Content: `{"owedToYou":[{"name":"Ali","amount":"RM120.00"}]}`},
+	}
+}
+
+func TestStepReturnsTheModelsToolCalls(t *testing.T) {
+	svc, model := newStepService(t, turn{calls: []llm.ToolCall{
+		call("a", "get_debts", ""),
+		call("b", "aggregate_transactions", `{"groupBy":"merchant"}`),
+	}})
+	res := svc.Step(t.Context(), StepRequest{
+		Message: "who owes me, and where do I spend most?", Snapshot: snapshot, Turns: []Turn{},
+		History: []HistoryMessage{{Role: "user", Content: "hi"}, {Role: "assistant", Content: "hello"}},
+	})
+
+	want := StepResult{Status: "ok", Kind: "tools", ModelID: llm.Model, Calls: []ToolCall{
+		{ID: "a", Name: "get_debts", Arguments: "{}"},
+		{ID: "b", Name: "aggregate_transactions", Arguments: `{"groupBy":"merchant"}`},
+	}}
+	if !reflect.DeepEqual(res, want) {
+		t.Fatalf("got %+v", res)
+	}
+	req := model.requests[0]
+	if req["tool_choice"] != "auto" || req["parallel_tool_calls"] != true || len(req["tools"].([]any)) != 3 || req["response_format"] != nil {
+		t.Fatalf("tool fields: choice %v parallel %v tools %v format %v", req["tool_choice"], req["parallel_tool_calls"], req["tools"], req["response_format"])
+	}
+	var roles []string
+	for _, m := range model.messages(0) {
+		roles = append(roles, m["role"].(string))
+	}
+	if got := strings.Join(roles, ","); got != "system,user,assistant,user" {
+		t.Fatalf("roles %s", got)
+	}
+	if last := model.messages(0)[3]["content"].(string); !strings.Contains(last, `"expenseTotal":"RM1,116.20"`) || !strings.HasSuffix(last, "who owes me, and where do I spend most?") {
+		t.Fatalf("question message %q", last)
+	}
+}
+
+func TestStepSendsTurnsAfterTheQuestionAndAnswers(t *testing.T) {
+	svc, model := newStepService(t, turn{content: "Ali owes you RM120.00."})
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()})
+
+	if want := (StepResult{Status: "ok", Kind: "answer", Reply: "Ali owes you RM120.00.", ModelID: llm.Model}); !reflect.DeepEqual(res, want) {
+		t.Fatalf("got %+v", res)
+	}
+	msgs := model.messages(0)
+	got, _ := json.Marshal(msgs[2:])
+	want := `[{"content":null,"role":"assistant","tool_calls":[{"function":{"arguments":"{}","name":"get_debts"},"id":"c1","type":"function"}]},` +
+		`{"content":"{\"owedToYou\":[{\"name\":\"Ali\",\"amount\":\"RM120.00\"}]}","role":"tool","tool_call_id":"c1"}]`
+	if string(got) != want {
+		t.Fatalf("turn messages\n%s\nwant\n%s", got, want)
+	}
+	if model.toolChoices()[0] != "auto" {
+		t.Fatalf("tool choice %v", model.toolChoices())
+	}
+}
+
+func TestStepForcesAnAnswerAtTheRoundCap(t *testing.T) {
+	turns := append(askedDebts(),
+		Turn{Role: "assistant", Calls: []ToolCall{{ID: "c2", Name: "aggregate_transactions", Arguments: `{"groupBy":"merchant"}`}}},
+		Turn{Role: "tool", CallID: "c2", Name: "aggregate_transactions", Content: `{"top":"Grab RM88.50"}`},
+	)
+	svc, model := newStepService(t, turn{content: "Ali owes you RM120.00, and Grab is your top spend at RM88.50."})
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: turns})
+
+	if res.Kind != "answer" || res.Reply != "Ali owes you RM120.00, and Grab is your top spend at RM88.50." {
+		t.Fatalf("got %+v", res)
+	}
+	if got := model.toolChoices(); !reflect.DeepEqual(got, []string{"none"}) {
+		t.Fatalf("tool choices %v, want one forced answer", got)
+	}
+}
+
+func TestStepForcesAnAnswerWhenCallsWouldPassTheCap(t *testing.T) {
+	calls := make([]ToolCall, 6)
+	turns := []Turn{{Role: "assistant", Calls: calls}}
+	for i := range calls {
+		id := string(rune('a' + i))
+		calls[i] = ToolCall{ID: id, Name: "get_debts", Arguments: "{}"}
+		turns = append(turns, Turn{Role: "tool", CallID: id, Name: "get_debts", Content: `{"owedToYou":[]}`})
+	}
+	svc, model := newStepService(t,
+		turn{calls: []llm.ToolCall{call("x", "get_debts", "{}"), call("y", "get_debts", "{}"), call("z", "get_debts", "{}")}},
+		turn{content: "Nobody owes you anything right now."},
+	)
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: turns})
+
+	if res.Kind != "answer" || res.Reply != "Nobody owes you anything right now." {
+		t.Fatalf("got %+v", res)
+	}
+	if got := model.toolChoices(); !reflect.DeepEqual(got, []string{"auto", "none"}) {
+		t.Fatalf("tool choices %v", got)
+	}
+}
+
+func TestStepFeedsABadCallBackOnce(t *testing.T) {
+	svc, model := newStepService(t,
+		turn{calls: []llm.ToolCall{call("a", "get_balance", "{}"), call("b", "get_debts", "{}")}},
+		turn{calls: []llm.ToolCall{call("c", "get_debts", "{}")}},
+	)
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: []Turn{}})
+
+	if want := []ToolCall{{ID: "c", Name: "get_debts", Arguments: "{}"}}; res.Kind != "tools" || !reflect.DeepEqual(res.Calls, want) {
+		t.Fatalf("got %+v", res)
+	}
+	msgs := model.messages(1)
+	errs := []string{msgs[len(msgs)-2]["content"].(string), msgs[len(msgs)-1]["content"].(string)}
+	if want := []string{`{"error":"There is no tool named \"get_balance\"."}`, `{"error":"Not run: fix the other calls and call again."}`}; !reflect.DeepEqual(errs, want) {
+		t.Fatalf("errors fed back %v", errs)
+	}
+}
+
+func TestStepAnswersAfterTwoBadCalls(t *testing.T) {
+	svc, model := newStepService(t,
+		turn{calls: []llm.ToolCall{call("a", "aggregate_transactions", `["merchant"]`)}},
+		turn{calls: []llm.ToolCall{call("b", "aggregate_transactions", `{"groupBy":`)}},
+		turn{content: `{"reply":"I can't work that out here."}`},
+	)
+	res := svc.Step(t.Context(), StepRequest{Message: "where do I spend most?", Snapshot: snapshot, Turns: []Turn{}})
+
+	if res.Kind != "answer" || res.Reply != "I can't work that out here." {
+		t.Fatalf("got %+v", res)
+	}
+	if got := model.toolChoices(); !reflect.DeepEqual(got, []string{"auto", "auto", "none"}) {
+		t.Fatalf("tool choices %v", got)
+	}
+	if got := len(model.messages(2)); got != 2 {
+		t.Fatalf("forced answer sent %d messages, want the question without the bad attempts", got)
+	}
+}
+
+func TestStepReplacesIdsTheAppWouldRefuse(t *testing.T) {
+	svc, _ := newStepService(t, turn{calls: []llm.ToolCall{call("c1", "get_debts", "{}"), call("", "get_debts", "{}")}})
+	res := svc.Step(t.Context(), StepRequest{Message: "and now?", Snapshot: snapshot, Turns: askedDebts()})
+
+	if len(res.Calls) != 2 || res.Calls[0].ID == "c1" || res.Calls[1].ID == "" || res.Calls[0].ID == res.Calls[1].ID {
+		t.Fatalf("ids %+v", res.Calls)
+	}
+}
+
+func TestStepRetriesAnUngroundedAnswerOnce(t *testing.T) {
+	svc, model := newStepService(t,
+		turn{content: "Ali owes you RM150.00."},
+		turn{content: "Ali owes you RM120.00."},
+	)
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()})
+
+	if res.Kind != "answer" || res.Reply != "Ali owes you RM120.00." {
+		t.Fatalf("got %+v", res)
+	}
+	msgs := model.messages(1)
+	if nudge := msgs[len(msgs)-1]["content"].(string); !strings.HasPrefix(nudge, "Your answer quoted RM150.00, which") {
+		t.Fatalf("nudge %q", nudge)
+	}
+}
+
+func TestStepRefusesAnAnswerThatStaysUngrounded(t *testing.T) {
+	svc, _ := newStepService(t,
+		turn{content: "You spent RM2,000.00 this month."},
+		turn{content: "You spent about RM2,000 this month."},
+	)
+	res := svc.Step(t.Context(), StepRequest{Message: "how much did I spend?", Snapshot: snapshot, Turns: askedDebts()})
+
+	if want := (StepResult{Status: "unavailable", Reason: "ungrounded"}); !reflect.DeepEqual(res, want) {
+		t.Fatalf("got %+v", res)
+	}
+}
+
+func TestStepWithoutToolsAnswersLikeAnalyze(t *testing.T) {
+	model := &stepModel{turns: []turn{{content: "You spent RM1,116.20 in the last 30 days."}}}
+	srv := httptest.NewServer(model)
+	t.Cleanup(srv.Close)
+	svc := &Service{llm: llm.NewClient("test", srv.URL), tools: mustParseTools([]byte(`[]`))}
+
+	res := svc.Step(t.Context(), StepRequest{Message: "how much did I spend?", Snapshot: snapshot, Turns: []Turn{}})
+	if res.Reply != "You spent RM1,116.20 in the last 30 days." {
+		t.Fatalf("got %+v", res)
+	}
+	if _, sent := model.requests[0]["tools"]; sent {
+		t.Fatal("sent tools with an empty tool list")
+	}
+}
+
+func TestStepRejectsBrokenTurns(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	cases := map[string]string{
+		"result without a call": `[{"role":"tool","callId":"c1","name":"get_debts","content":"{}"}]`,
+		"call without a result": `[{"role":"assistant","calls":[{"id":"c1","name":"get_debts","arguments":"{}"}]}]`,
+		"reused id": `[{"role":"assistant","calls":[{"id":"c1","name":"get_debts","arguments":"{}"}]},{"role":"tool","callId":"c1","name":"get_debts","content":"{}"},` +
+			`{"role":"assistant","calls":[{"id":"c1","name":"get_debts","arguments":"{}"}]},{"role":"tool","callId":"c1","name":"get_debts","content":"{}"}]`,
+		"assistant turn without calls": `[{"role":"assistant","calls":[]}]`,
+		"no turns field":               ``,
+	}
+	for name, turns := range cases {
+		t.Run(name, func(t *testing.T) {
+			svc, model := newStepService(t)
+			r := gin.New()
+			NewHandler(svc).RegisterStep(r, StepLimits{})
+			body := `{"message":"hi","snapshot":{}`
+			if turns != "" {
+				body += `,"turns":` + turns
+			}
+			req := httptest.NewRequest(http.MethodPost, "/chat/step", bytes.NewBufferString(body+"}"))
+			req.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			r.ServeHTTP(w, req)
+			if w.Code != http.StatusBadRequest || len(model.requests) != 0 {
+				t.Fatalf("got %d with %d model calls: %s", w.Code, len(model.requests), w.Body)
+			}
+		})
+	}
+}
+
+func TestTheEmbeddedToolListParses(t *testing.T) {
+	if _, err := parseTools(agentToolsJSON); err != nil {
+		t.Fatal(err)
+	}
+}

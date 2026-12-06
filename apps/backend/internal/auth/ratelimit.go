@@ -63,22 +63,37 @@ func (rl *RateLimiter) cleanupLoop() {
 
 // Middleware rejects requests over the per-user budget with 429.
 func (rl *RateLimiter) Middleware() gin.HandlerFunc {
-	return rl.MiddlewareBy(func(c *gin.Context) string {
-		if userID := UserID(c); userID != "" {
-			return userID
+	return func(c *gin.Context) {
+		if rl.Admit(c) {
+			c.Next()
 		}
-		return c.ClientIP()
-	}, "Too many AI requests — try again shortly")
+	}
+}
+
+// Admit spends one request from the caller's per-user budget. Over it, Admit writes the 429 and
+// returns false. For handlers that decide from the body whether a request counts.
+func (rl *RateLimiter) Admit(c *gin.Context) bool {
+	key := UserID(c)
+	if key == "" {
+		key = c.ClientIP()
+	}
+	return rl.admit(c, key, "Too many AI requests — try again shortly")
 }
 
 // MiddlewareBy rejects requests over the budget of key(c) with 429 and message.
 func (rl *RateLimiter) MiddlewareBy(key func(*gin.Context) string, message string) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if !rl.allow(key(c)) {
-			c.Header("Retry-After", "10")
-			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": message})
-			return
+		if rl.admit(c, key(c), message) {
+			c.Next()
 		}
-		c.Next()
 	}
+}
+
+func (rl *RateLimiter) admit(c *gin.Context, key, message string) bool {
+	if rl.allow(key) {
+		return true
+	}
+	c.Header("Retry-After", "10")
+	c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": message})
+	return false
 }

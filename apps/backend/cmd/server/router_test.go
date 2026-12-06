@@ -152,7 +152,7 @@ var wallets = []map[string]any{
 	{"id": "w-tng", "name": "Touch n Go", "type": "ewallet", "currency": "MYR"},
 }
 
-var v1Routes = []string{"/v1/extract/text", "/v1/extract/image", "/v1/extract/notification", "/v1/chat/analyze", "/v1/budget/suggest", "/v1/places/autocomplete", "/v1/places/details"}
+var v1Routes = []string{"/v1/extract/text", "/v1/extract/image", "/v1/extract/notification", "/v1/chat/analyze", "/v1/chat/step", "/v1/budget/suggest", "/v1/places/autocomplete", "/v1/places/details"}
 
 func noPlaces() *places.Handler { return places.NewHandler(nil, 0, 0, time.Now) }
 
@@ -227,7 +227,7 @@ func TestV1RoutesRejectMissingOrInvalidTokens(t *testing.T) {
 	}
 }
 
-var aiRoutes = []string{"/v1/extract/text", "/v1/extract/image", "/v1/extract/notification", "/v1/chat/analyze", "/v1/budget/suggest"}
+var aiRoutes = []string{"/v1/extract/text", "/v1/extract/image", "/v1/extract/notification", "/v1/chat/analyze", "/v1/chat/step", "/v1/budget/suggest"}
 
 func TestAIRoutesRefuseATokenThatTurnedAIOff(t *testing.T) {
 	s := newTestServer(t, nil)
@@ -279,6 +279,9 @@ func TestInvalidBodiesReturn400WithoutCallingProvider(t *testing.T) {
 		{"/v1/chat/analyze", `{"message":"` + strings.Repeat("a", 2001) + `","snapshot":{}}`},
 		{"/v1/chat/analyze", `{"message":"hi","snapshot":[1,2]}`},
 		{"/v1/chat/analyze", `{"message":"hi","snapshot":{},"history":[{"role":"system","content":"x"}]}`},
+		{"/v1/chat/step", `{"message":"hi","snapshot":{}}`},
+		{"/v1/chat/step", `{"message":"hi","snapshot":{},"turns":[{"role":"tool","callId":"c1","name":"get_debts","content":"{}"}]}`},
+		{"/v1/chat/step", `{"message":"hi","snapshot":{},"turns":[{"role":"user","content":"x"}]}`},
 		{"/v1/budget/suggest", `{}`},
 		{"/v1/budget/suggest", `{"category":null,"currency":"MYR","months":[{"month":"August","spentMinor":1}],"answers":[]}`},
 	}
@@ -574,6 +577,52 @@ func TestRateLimitIsPerUser(t *testing.T) {
 	}
 	if code, _, _ := s.call(t, http.MethodPost, "/v1/chat/analyze", bob, body); code == http.StatusTooManyRequests {
 		t.Fatal("another user was limited by alice's budget")
+	}
+}
+
+// stepFollowUp is a step one tool round into a question.
+var stepFollowUp = `{"message":"who owes me?","snapshot":{},"turns":[` +
+	`{"role":"assistant","calls":[{"id":"c1","name":"get_debts","arguments":"{}"}]},` +
+	`{"role":"tool","callId":"c1","name":"get_debts","content":"{\"owedToYou\":[]}"}]}`
+
+func TestChatStepCountsAQuestionOnceAgainstTheAILimit(t *testing.T) {
+	replies := make([]llmReply, 6)
+	for i := range replies {
+		replies[i] = ok("Nobody owes you anything.")
+	}
+	s := newTestServer(t, auth.NewRateLimiter(1, 1), replies...)
+	alice := s.token("alice")
+	first := `{"message":"who owes me?","snapshot":{},"turns":[]}`
+
+	if code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", alice, first); code != http.StatusOK || res["kind"] != "answer" {
+		t.Fatalf("first step: got %d %v", code, res)
+	}
+	for i := 0; i < 3; i++ {
+		if code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", alice, stepFollowUp); code != http.StatusOK {
+			t.Fatalf("follow-up %d: got %d %v", i+1, code, res)
+		}
+	}
+	if code, headers, _ := s.call(t, http.MethodPost, "/v1/chat/step", alice, first); code != http.StatusTooManyRequests || headers.Get("Retry-After") != "10" {
+		t.Fatalf("second question: got %d", code)
+	}
+	if code, _, _ := s.call(t, http.MethodPost, "/v1/chat/analyze", alice, `{"message":"hi","snapshot":{}}`); code != http.StatusTooManyRequests {
+		t.Fatalf("analyze after a question: got %d, want the shared limit spent", code)
+	}
+	if len(s.llm.requests) != 4 {
+		t.Fatalf("%d model calls, want 4", len(s.llm.requests))
+	}
+}
+
+func TestChatStepFollowUpsHaveTheirOwnCap(t *testing.T) {
+	s := newTestServer(t, nil)
+	alice := s.token("alice")
+	limited := false
+	for i := 0; i < 40 && !limited; i++ {
+		code, _, _ := s.call(t, http.MethodPost, "/v1/chat/step", alice, stepFollowUp)
+		limited = code == http.StatusTooManyRequests
+	}
+	if !limited {
+		t.Fatal("40 follow-up steps in a row were never limited")
 	}
 }
 

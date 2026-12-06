@@ -156,6 +156,32 @@ Chat analyze (`POST /v1/chat/analyze`):
 
 Money in replies follows the glossary (`RM365.10`, `−RM45.90`). The client sends plain numbers; before the prompt, the backend rewrites each money field in a currency block as the string the reply should quote (`RM1,116.20`, whole ringgit rounded toward zero for budgets, what's left and the forecast, other currencies as `SGD 78.40`), and the prompt says to copy them. A Go post-pass then rewrites any ringgit amount the model still writes its own way (`MYR 365.10`, `1500 MYR`, `RM 42`, `-RM45.90`), turns a leftover word `MYR` into `ringgit`, and drops a minus after "down", "short", "over" or "by" (`money.go` in `internal/chat`). The money keys are a list there; a test fails when the golden snapshot carries a number the list doesn't classify. The wire contract is unchanged, so every client gets this.
 
+Chat step (`POST /v1/chat/step`, agentic Ask Moni, design in [research/moni-chat-agentic-2026-12.md](research/moni-chat-agentic-2026-12.md)):
+
+```ts
+// Request
+{ message: string; snapshot: FinanceSnapshot; history?: ChatHistoryMessage[]; tone?: MoniTone;
+  turns: ({ role: "assistant"; calls: { id: string; name: string; arguments: string }[] }
+        | { role: "tool"; callId: string; name: string; content: string })[] }
+
+// Response
+| { status: "ok"; kind: "answer"; reply: string; modelId: string }
+| { status: "ok"; kind: "tools"; calls: { id: string; name: string; arguments: string }[]; modelId: string }
+| { status: "unavailable"; reason: string }
+```
+
+The app drives the loop and the backend keeps nothing between steps. The app sends the question with `turns: []`; the model answers, or asks for tools. The app runs the tools on its own ledger, appends the calls and one `tool` turn per result (money already written the glossary way), and sends the question again. Zod: `packages/types/src/chat-agent.ts`; Go: `apps/backend/internal/chat/agent.go`.
+
+- **Tools.** The model sees the function list in `apps/backend/internal/chat/agent_tools.json`, generated from the tool registry in `@repo/core` and embedded in the binary. A returned call must name a listed tool and carry a JSON object as arguments (empty means `{}`); a missing, oversized or reused call id is replaced. A malformed call goes back to the model once as a `tool` error message in the same request; a second one forces an answer. `parallel_tool_calls` is on, so the model can ask for several tools at once. A request whose turns are not a well-formed conversation (a result without its call, a call without a result, a reused id) is a 400.
+- **Caps.** `AGENT_MAX_ROUNDS` (2) tool rounds and `AGENT_MAX_CALLS` (8) calls per question, the same constants in TS and Go (a contract test checks). At the round cap, or when the calls asked for would pass the call cap, the step asks again with `tool_choice: "none"` and must answer.
+- **No JSON mode.** Step calls are plain text, because JSON mode with tools on the same call is not something the provider promises to honour, and `require_parameters` would refuse hosts that lack either. The prompt asks for plain prose; a reply still wrapped as `{"reply": ...}` is unwrapped. The forced answer keeps the tools in the request with `tool_choice: "none"`, so the cached prefix holds and earlier tool calls stay valid. Replies get the same glossary post-pass and 2000-character clamp as analyze.
+- **Prompt order** is fixed for prompt caching: system prompt, the tools, history, the snapshot and question, then the turns.
+- **Number check.** Every amount in the reply as the app writes money (`RM1,116.20`, `−RM45.90`, `SGD 78.40`; sign aside, `RM600` equals `RM600.00`) must appear in the snapshot as the model saw it, a tool result or the user's own words. If one does not, the model is asked once more to answer with only stated figures; a second miss returns `{ status: "unavailable", reason: "ungrounded" }`.
+- **Rate limit.** A question costs one request of the per-user AI limit: only a step with empty `turns` spends it. Follow-up steps skip it and spend their own per-user cap (40 a minute, burst 16, two follow-ups per question at the full AI rate plus retries). A client that lies about `turns` gets at most that cap on top of the AI limit.
+- One step makes at most four model calls (a tool turn, its one retry, a forced answer, a grounding retry), within a 30 s deadline; 429 waits up to 5 s.
+
+`POST /v1/chat/analyze` is unchanged for older app builds.
+
 Budget suggestion (`POST /v1/budget/suggest`, #80):
 
 ```ts
@@ -202,14 +228,15 @@ Every flow uses `deepseek/deepseek-v4.1-flash-1017` on OpenRouter since 2026-11-
 | Receipt images (live)      | `/v1/extract/image`        | No retry; 429 waits up to 5s                                                                                                                         |
 | Notifications (background) | `/v1/extract/notification` | One retry; 429 waits up to 30s. One-time codes never reach this endpoint from a current build: the phone drops them (`isOneTimeCode`, `notification-filter.core.js`). The backend skips them too (`one_time_code.go`, same rule and same `testdata/one_time_codes.json`), because a model has read them as payments. A safety footer ("Never share your TAC", "Never share your PIN") or a payee named TAC is not a code. A bare number beside a share warning counts as a code only when the alert lacks money and transaction wording, so a payment's card ending, date or hotline is no code |
 | Chat finance analysis      | `/v1/chat/analyze`         | No retry; 429 waits up to 10s; snapshot context keeps tokens bounded                                                                                 |
+| Chat step (agentic)        | `/v1/chat/step`            | One retry for a malformed tool call, one for an ungrounded amount; 429 waits up to 5s; plain text, not JSON mode (see Chat step above)                |
 | Budget suggestion          | `/v1/budget/suggest`       | No retry; 429 waits up to 10s                                                                                                                        |
 
-Every request asks for `response_format: json_object`, disables reasoning (even low effort used the whole token budget before the JSON in the benchmark), and sets `provider.require_parameters` so OpenRouter only routes to upstream hosts that honour JSON mode. It also sets `provider.zdr: true` and `provider.data_collection: "deny"`, so a prompt only reaches hosts on OpenRouter's zero-data-retention list that neither store nor train on it (checked live on 19 Nov 2026: JSON mode still served). The OpenRouter account's own privacy setting should also enforce ZDR, so a request that missed the fields can't fall through. `llm.CompleteJSON` strips fences and rejects malformed output. A reply cut off at `max_tokens` (`finish_reason: length`) is retried once with double the budget; each attempt keeps the flow's 429 wait cap. The extraction bad-JSON retry skips truncated replies, so a flow makes at most 2 calls. Budgets: chat 900 tokens, budget suggestion 600, text 768, notifications 512, receipts 1024. Receipts run at temperature 0.1.
+Every request except a chat step asks for `response_format: json_object`. Every request disables reasoning (even low effort used the whole token budget before the JSON in the benchmark) and sets `provider.require_parameters`, so OpenRouter only routes to upstream hosts that honour JSON mode, or the tool parameters of a chat step. It also sets `provider.zdr: true` and `provider.data_collection: "deny"`, so a prompt only reaches hosts on OpenRouter's zero-data-retention list that neither store nor train on it (checked live on 19 Nov 2026: JSON mode still served). The OpenRouter account's own privacy setting should also enforce ZDR, so a request that missed the fields can't fall through. `llm.CompleteJSON` strips fences and rejects malformed output. A reply cut off at `max_tokens` (`finish_reason: length`) is retried once with double the budget; each attempt keeps the flow's 429 wait cap. The extraction bad-JSON retry skips truncated replies, so a flow makes at most 2 calls. Budgets: chat 900 tokens, budget suggestion 600, text 768, notifications 512, receipts 1024. Receipts run at temperature 0.1.
 
 ### Rate limits and cost (~1000 users)
 
 - OpenRouter bills prepaid credit per token; it has no tight per-minute limits on paid models.
-- The backend rate-limits per user (20 req/min, burst 8) so one client can't drain the shared credit.
+- The backend rate-limits per user (20 req/min, burst 8) so one client can't drain the shared credit. A chat step question counts once; its follow-up steps have their own cap (40 a minute, burst 16).
 - Live flows return `unavailable` after a short 429 window; notifications wait up to 30s.
 - Cost: about $0.12 per 1000 extractions in the benchmark, roughly $115 a month at 1000 users doing 30 a day. Receipts stay cheap because the client crops, filters and downscales to a single ≤1024px JPEG on-device before sending.
 
@@ -250,8 +277,8 @@ Findings:
 
 Every extract and chat request is one [Langfuse](https://langfuse.com) trace, sent by the backend over OpenTelemetry (`apps/backend/internal/tracing`) to the JP cloud project. Without `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` nothing is sent.
 
-- **Trace:** named for the route: `extract-text`, `extract-receipt`, `extract-notification`, `chat-analyze`, `budget-suggest`. Input is the request, output the response. Metadata `status` is `ok`, `skipped` or `unavailable`; `reason` says why; `app` is a notification's package. An `unavailable` answer is level ERROR. Evaluators and saved views target these names, so keep them stable.
-- **Generation:** one per model attempt, nested in the trace: `extract-transaction`, `read-receipt`, `classify-notification`, `answer-question`, `suggest-budget-questions`, `suggest-budget`. Each carries the messages, the raw model output, model, parameters, tokens and OpenRouter's cost. A failed attempt is ERROR; a truncation or 429 is WARNING.
+- **Trace:** named for the route: `extract-text`, `extract-receipt`, `extract-notification`, `chat-analyze`, `chat-step`, `budget-suggest`. A `chat-step` trace is of type agent, with metadata `round` (tool rounds before this step) and `kind` (`answer` or `tools`). Input is the request, output the response. Metadata `status` is `ok`, `skipped` or `unavailable`; `reason` says why; `app` is a notification's package. An `unavailable` answer is level ERROR. Evaluators and saved views target these names, so keep them stable.
+- **Generation:** one per model attempt, nested in the trace: `extract-transaction`, `read-receipt`, `classify-notification`, `answer-question`, `agent-step` (tools on), `agent-answer` (tools off, forced or grounding retry), `suggest-budget-questions`, `suggest-budget`. Each carries the messages, the raw model output, model, parameters, tokens and OpenRouter's cost. A failed attempt is ERROR; a truncation or 429 is WARNING.
 - **Attributes on every span:** `userId` (the Supabase user id), `environment` (`LANGFUSE_TRACING_ENVIRONMENT`: `production`, `development`, `live-test`) and `release` (the Cloud Run revision).
 - **Receipt images** go to Langfuse media storage and appear in the trace as a media token, never as base64.
 - **Content:** `LANGFUSE_CAPTURE_CONTENT` defaults to off in `production` and on elsewhere. Off, a trace keeps names, timings, tokens, cost, status and errors, but no request, reply, image or model reason. Turn it on in production only once the privacy policy names Langfuse as a processor.

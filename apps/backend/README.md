@@ -13,11 +13,12 @@ All `/v1` routes require `Authorization: Bearer <supabase-user-jwt>`.
 | POST   | `/v1/extract/image`        | Transaction from receipt image (base64 or URL)   | `deepseek/deepseek-v4.1-flash-1017` |
 | POST   | `/v1/extract/notification` | Transaction from Android notification            | `deepseek/deepseek-v4.1-flash-1017` |
 | POST   | `/v1/chat/analyze`         | Concise finance Q&A from pre-aggregated snapshot | `deepseek/deepseek-v4.1-flash-1017` |
+| POST   | `/v1/chat/step`            | One step of agentic Ask Moni: an answer, or tool calls the app runs | `deepseek/deepseek-v4.1-flash-1017` |
 | POST   | `/v1/budget/suggest`       | Budget questions, then a suggested monthly amount | `deepseek/deepseek-v4.1-flash-1017` |
 | POST   | `/v1/places/autocomplete`  | Shop search suggestions in Malaysia              | Google Places Autocomplete (New) |
 | POST   | `/v1/places/details`       | Coordinates and address of a picked place        | Google Place Details (New), Essentials |
 
-Extraction responses are a discriminated union: `{ status: "ok", extraction }`, `{ status: "skipped", reason }`, or `{ status: "unavailable", reason }`. Chat analyze returns `{ status: "ok", reply, modelId }` or `{ status: "unavailable", reason }`. Errors use `{ error, details? }`. The wire contract is the Zod schemas in `@repo/types`; `internal/contract` decodes the golden fixtures in `packages/types/fixtures/ai/` into these structs with unknown fields refused, so a field either side lacks fails `go test`. `package.json` lists `@repo/types` so Turborepo reruns the Go tests when a fixture changes.
+Extraction responses are a discriminated union: `{ status: "ok", extraction }`, `{ status: "skipped", reason }`, or `{ status: "unavailable", reason }`. Chat analyze returns `{ status: "ok", reply, modelId }` or `{ status: "unavailable", reason }`. Chat step returns `{ status: "ok", kind: "answer", reply, modelId }`, `{ status: "ok", kind: "tools", calls, modelId }` or `{ status: "unavailable", reason }`; the loop, caps, number check and rate limit are in [docs/AI.md § Wire contract](../../docs/AI.md#wire-contract). The tool list the model sees is `internal/chat/agent_tools.json`, generated from `@repo/core` and embedded with `go:embed`; chat tests use their own `internal/chat/testdata/agent_tools.json`. Errors use `{ error, details? }`. The wire contract is the Zod schemas in `@repo/types`; `internal/contract` decodes the golden fixtures in `packages/types/fixtures/ai/` into these structs with unknown fields refused, so a field either side lacks fails `go test`. `package.json` lists `@repo/types` so Turborepo reruns the Go tests when a fixture changes.
 
 ### Places
 
@@ -28,6 +29,7 @@ Extraction responses are a discriminated union: `{ status: "ok", extraction }`, 
 - `PLACES_DAILY_CAP` (default 1000) limits each endpoint separately. The in-memory counter resets at midnight America/Los_Angeles, the same day as Google's quotas. It is global because Cloud Run runs one instance. Set the matching per-day quotas in Cloud Console as the hard cap ([docs/SETUP.md](../../docs/SETUP.md#places-search-backend)).
 - `PLACES_USER_DAILY_CAP` (default 100) limits each user's calls per endpoint on the same Pacific day, so one account cannot spend the global cap for everyone. A call refused by the allowance does not count against `PLACES_DAILY_CAP`.
 - Places routes have their own per-user rate limit (60 a minute, burst 20) and a 16 KB body limit, so search as you type does not spend the AI limit (20 a minute).
+- `/v1/chat/step` sits in its own route group without the AI limit middleware: the handler spends the AI limit (`RateLimiter.Admit`) only on a question's first step (empty `turns`), and follow-up steps spend a separate per-user cap (40 a minute, burst 16), both set in `newRouter`.
 
 ## CORS
 
@@ -78,7 +80,7 @@ go vet ./...
 
 `go test ./...` is offline: `cmd/server/router_test.go` drives every endpoint through the real router (`newRouter`) with a local JWKS (`internal/auth/authtest`) and a fake OpenRouter server, covering auth, validation, `ok`/`skipped`/`unavailable`, the retry and the per-user rate limit. `internal/places/handler_test.go` fakes Google: the request body, headers and field mask sent, the mapping, `not_found`, `unavailable`, the daily cap and the per-user allowance.
 
-`pnpm test:live` (or `MONI_LIVE_TESTS=1 go test ./cmd/server -run Live -v`) calls the real OpenRouter API with `.env`'s `OPENROUTER_API_KEY`: it checks OpenRouter still serves `llm.Model` (`internal/llm/models.go`), then extracts from text, four notifications, the `cmd/server/testdata/receipt.png` receipt, and answers a chat question. Run it after changing models, prompts or keys. With Langfuse keys in `.env`, each request is traced under the `live-test` environment.
+`pnpm test:live` (or `MONI_LIVE_TESTS=1 go test ./cmd/server -run Live -v`) calls the real OpenRouter API with `.env`'s `OPENROUTER_API_KEY`: it checks OpenRouter still serves `llm.Model` (`internal/llm/models.go`), then extracts from text, four notifications, the `cmd/server/testdata/receipt.png` receipt, and answers a chat question through `/v1/chat/analyze` and `/v1/chat/step`. Run it after changing models, prompts or keys. With Langfuse keys in `.env`, each request is traced under the `live-test` environment.
 
 `pnpm eval:serve` serves the real router on `127.0.0.1:8787` for the eval runner in `evals/` (`cmd/server/eval_server_test.go`): a local signing key stands in for Supabase, the rate limit is off, and each request joins the caller's trace through its `traceparent` header. The runner starts it itself; see `evals/README.md`.
 

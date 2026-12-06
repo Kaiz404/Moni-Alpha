@@ -192,3 +192,28 @@ func TestLiveChatAnalyze(t *testing.T) {
 		t.Fatalf("status %v reply %q reason %v", res["status"], reply, res["reason"])
 	}
 }
+
+func TestLiveChatStep(t *testing.T) {
+	s := newLiveServer(t)
+	_, res := s.post(t, "/v1/chat/step", map[string]any{
+		"message": "What did I spend the most on in the last 30 days?",
+		"snapshot": map[string]any{"currency": "MYR", "rolling30": map[string]any{
+			"totalSpend":    "RM1,240.50",
+			"topCategories": []map[string]any{{"name": "Food", "amount": "RM620.00"}, {"name": "Transport", "amount": "RM310.00"}},
+		}},
+		"turns": []any{},
+	})
+	reply, _ := res["reply"].(string)
+	switch res["kind"] {
+	case "answer":
+		if !strings.Contains(strings.ToLower(reply), "food") {
+			t.Fatalf("reply %q", reply)
+		}
+	case "tools":
+		if calls, _ := res["calls"].([]any); len(calls) == 0 {
+			t.Fatalf("tools without calls: %v", res)
+		}
+	default:
+		t.Fatalf("status %v kind %v reason %v", res["status"], res["kind"], res["reason"])
+	}
+}

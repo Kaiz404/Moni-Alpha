@@ -187,3 +187,58 @@ var (
 	// A word that already gives the direction makes the minus a double negative: "down −SGD 78.40".
 	signAfterDirection = regexp.MustCompile(`\b(down|short|over|by) ` + minus)
 )
+
+// An amount as the app writes it: "RM1,116.20" (sign aside) or "SGD 78.40". Group 1 is the ISO
+// code, empty for ringgit; group 2 the number.
+var appAmount = regexp.MustCompile(`(?:\bRM|\b([A-Z]{3}) )(` + replyNumber + `)\b(?:[^%]|$)`)
+
+// Codes checked even when no source mentions them, so an invented "USD 40" is caught. Other
+// three-letter words before a number ("EPF 500") count only when a source uses them as money.
+var commonCurrencies = map[string]bool{
+	"AUD": true, "BND": true, "CAD": true, "CHF": true, "CNY": true, "EUR": true, "GBP": true, "HKD": true, "IDR": true,
+	"INR": true, "JPY": true, "KRW": true, "MYR": true, "NZD": true, "PHP": true, "SGD": true, "THB": true, "TWD": true,
+	"USD": true, "VND": true,
+}
+
+type moneyKey struct {
+	currency string
+	cents    int64
+}
+
+func amountsIn(text string) []moneyKey {
+	var out []moneyKey
+	for _, m := range appAmount.FindAllStringSubmatch(text, -1) {
+		currency := m[1]
+		if currency == "" {
+			currency = "MYR"
+		}
+		value, err := strconv.ParseFloat(strings.ReplaceAll(m[2], ",", ""), 64)
+		if err != nil {
+			continue
+		}
+		out = append(out, moneyKey{currency, int64(math.Round(value * 100))})
+	}
+	return out
+}
+
+// UngroundedAmounts lists the amounts in reply that no source states, sign aside: "down RM45.90"
+// quotes "−RM45.90" faithfully, and "RM600" matches "RM600.00".
+func UngroundedAmounts(reply string, sources ...string) []string {
+	known := map[moneyKey]bool{}
+	currencies := map[string]bool{}
+	for _, source := range sources {
+		for _, k := range amountsIn(source) {
+			known[k] = true
+			currencies[k.currency] = true
+		}
+	}
+	var missing []string
+	for _, m := range appAmount.FindAllStringSubmatchIndex(reply, -1) {
+		k := amountsIn(reply[m[0]:m[5]])
+		if len(k) == 0 || known[k[0]] || !(commonCurrencies[k[0].currency] || currencies[k[0].currency]) {
+			continue
+		}
+		missing = append(missing, strings.TrimSpace(reply[m[0]:m[5]]))
+	}
+	return missing
+}

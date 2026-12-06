@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -148,5 +149,32 @@ func TestAnalyzeSpeaksGlossaryMoney(t *testing.T) {
 	}
 	if !strings.Contains(question, `"expenseTotal":"RM1,116.20"`) || !strings.Contains(question, `"liquid":"RM5,230.55"`) {
 		t.Fatalf("the model did not read glossary amounts:\n%s", question)
+	}
+}
+
+func TestUngroundedAmounts(t *testing.T) {
+	sources := []string{
+		`{"currencies":{"MYR":{"liquid":"RM1,116.20","budgetAmount":"RM600","net":"−RM45.90"},"SGD":{"liquid":"SGD 78.40"}}}`,
+		`{"owedToYou":[{"name":"Ali","amount":"RM120.00"}],"note":"EPF 500 units"}`,
+		"Can I afford RM300?",
+	}
+	cases := []struct {
+		reply string
+		want  []string
+	}{
+		{"You have RM1,116.20 and SGD 78.40.", nil},
+		{"You're down RM45.90 this month.", nil},
+		{"Your budget is RM600.00 and you can afford RM300.", nil},
+		{"Ali owes you RM120.", nil},
+		{"You spent RM1,116.21 and SGD 78.40.", []string{"RM1,116.21"}},
+		{"That's about USD 40 and SGD 12.", []string{"USD 40", "SGD 12"}},
+		{"Spending rose SGD 5% and your ATM 3 visits cost nothing.", nil},
+		{"No amounts here, just 12 transactions.", nil},
+		{"Ali owes RM120.00, Bea owes RM80.00.", []string{"RM80.00"}},
+	}
+	for _, c := range cases {
+		if got := UngroundedAmounts(c.reply, sources...); !slices.Equal(got, c.want) {
+			t.Errorf("%q: got %q, want %q", c.reply, got, c.want)
+		}
 	}
 }

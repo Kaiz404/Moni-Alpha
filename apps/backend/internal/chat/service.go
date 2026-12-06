@@ -11,11 +11,12 @@ import (
 )
 
 type Service struct {
-	llm *llm.Client
+	llm   *llm.Client
+	tools toolList
 }
 
 func NewService(client *llm.Client) *Service {
-	return &Service{llm: client}
+	return &Service{llm: client, tools: mustParseTools(agentToolsJSON)}
 }
 
 func (s *Service) Analyze(ctx context.Context, req AnalyzeRequest) AnalyzeResult {

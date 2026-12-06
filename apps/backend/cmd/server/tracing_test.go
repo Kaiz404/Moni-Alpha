@@ -192,3 +192,21 @@ func TestTraceparentJoinsTheCallersTraceOnlyWhenAccepted(t *testing.T) {
 		tracing.Reset()
 	}
 }
+
+func TestChatStepIsAnAgentTraceWithAGeneration(t *testing.T) {
+	exporter := recordSpans(t, false)
+	s := newTestServer(t, nil, ok("Nobody owes you anything."))
+
+	code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", s.token("user-1"), `{"message":"who owes me?","snapshot":{},"turns":[]}`)
+	if code != http.StatusOK || res["kind"] != "answer" {
+		t.Fatalf("got %d %v", code, res)
+	}
+	spans := exporter.GetSpans()
+	root, gen := attrs(spanNamed(t, spans, "chat-step")), attrs(spanNamed(t, spans, "agent-answer"))
+	if root["langfuse.observation.type"] != "agent" || root["langfuse.trace.metadata.round"] != "0" || root["langfuse.trace.metadata.kind"] != "answer" {
+		t.Errorf("root %v", root)
+	}
+	if gen["langfuse.observation.type"] != "generation" {
+		t.Errorf("model call type %q", gen["langfuse.observation.type"])
+	}
+}

@@ -1,0 +1,17 @@
+{
+  "status": "ok",
+  "kind": "tools",
+  "calls": [
+    {
+      "id": "call_debts",
+      "name": "get_debts",
+      "arguments": "{}"
+    },
+    {
+      "id": "call_grab",
+      "name": "aggregate_transactions",
+      "arguments": "{\"groupBy\":\"merchant\",\"month\":\"2026-09\",\"merchant\":\"Grab\"}"
+    }
+  ],
+  "modelId": "deepseek/deepseek-v4.1-flash-1017"
+}

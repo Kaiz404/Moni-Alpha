@@ -173,6 +173,12 @@ func Metadata(ctx context.Context, kv map[string]string) {
 	}
 }
 
+// ObservationType sets the Langfuse type of the request's span, such as "agent" for a step of
+// the Ask Moni tool loop. The model calls inside it stay generations.
+func ObservationType(ctx context.Context, kind string) {
+	trace.SpanFromContext(ctx).SetAttributes(attribute.String("langfuse.observation.type", kind))
+}
+
 // Usage is what the provider billed for one model call.
 type Usage struct {
 	InputTokens  int

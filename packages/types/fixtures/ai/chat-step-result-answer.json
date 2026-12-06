@@ -1,0 +1,6 @@
+{
+  "status": "ok",
+  "kind": "answer",
+  "reply": "Ali owes you RM120.00, due 20 Oct. You spent RM88.50 at Grab in September.",
+  "modelId": "deepseek/deepseek-v4.1-flash-1017"
+}

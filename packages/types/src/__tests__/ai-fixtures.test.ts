@@ -10,6 +10,7 @@ import {
 } from '../ai';
 import { budgetSuggestRequestSchema, budgetSuggestResultSchema } from '../budget-suggest';
 import { chatAnalyzeRequestSchema, chatAnalyzeResultSchema } from '../chat';
+import { chatStepRequestSchema, chatStepResultSchema } from '../chat-agent';
 import {
   autocompleteRequestSchema,
   autocompleteResultSchema,
@@ -38,6 +39,10 @@ const schemaOf: Record<string, ZodTypeAny> = {
   'chat-analyze-request': chatAnalyzeRequestSchema,
   'chat-analyze-result-ok': chatAnalyzeResultSchema,
   'chat-analyze-result-unavailable': chatAnalyzeResultSchema,
+  'chat-step-request': chatStepRequestSchema,
+  'chat-step-result-answer': chatStepResultSchema,
+  'chat-step-result-tools': chatStepResultSchema,
+  'chat-step-result-unavailable': chatStepResultSchema,
   'places-autocomplete-request': autocompleteRequestSchema,
   'places-autocomplete-result-ok': autocompleteResultSchema,
   'places-autocomplete-result-unavailable': autocompleteResultSchema,
