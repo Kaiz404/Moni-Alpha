@@ -180,6 +180,7 @@ export const iconNames = [
   'receipt-text',
   'receipt-text-outline',
   'receipt-text-remove-outline',
+  'record',
   'refresh',
   'reload',
   'repeat',
