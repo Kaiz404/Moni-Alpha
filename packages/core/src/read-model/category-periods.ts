@@ -109,7 +109,7 @@ export function categoryLedger({
 }
 
 /** Monday of the week holding `day`. */
-function mondayOf(day: DayKey): DayKey {
+export function mondayOf(day: DayKey): DayKey {
   return addDays(day, -((weekday(day) + 6) % 7));
 }
 

@@ -1,0 +1,324 @@
+import {
+  ME,
+  splitDefinitionSchema,
+  type SplitDefinition,
+  type SplitPerson,
+  type SplitSource,
+} from '@repo/types';
+import { z } from 'zod/v4';
+
+import { monthOf } from '../../calendar';
+import { countsAsSpending } from '../../ledger';
+import type { FinanceTransaction } from '../../read-model/types';
+import { isSplitRefusal, planSplit } from '../../split/plan';
+import { draftAfter, type CategoryAfter, type CategoryDraft } from '../draft';
+import {
+  agentLedger,
+  MAX_ROWS,
+  money,
+  moneyMonthOf,
+  resolveRange,
+  rowView,
+  selectRows,
+  sumMinor,
+  txFilterSchema,
+  type AgentLedger,
+  type TxFilter,
+} from './ledger';
+import { defineTool } from './types';
+
+const MAX_DRAFT_ROWS = 200;
+const CONFIRM = 'Nothing is saved until the user confirms the card.';
+
+/** Rows named by id, or picked by a filter; spending only, all in one currency. */
+function pickSpending(
+  ledger: AgentLedger,
+  ids: readonly string[] | undefined,
+  filter: TxFilter | undefined,
+): FinanceTransaction[] | { error: string } {
+  let rows: FinanceTransaction[];
+  if (ids?.length) {
+    const byId = new Map(ledger.transactions.map((tx) => [tx.id, tx]));
+    const missing = ids.filter((id) => !byId.has(id));
+    if (missing.length) return { error: `no transaction ${missing.slice(0, 3).join(', ')}` };
+    rows = [...new Set(ids)].map((id) => byId.get(id)!);
+  } else if (filter) {
+    rows = selectRows(ledger, filter, resolveRange(filter, ledger.today), 'expense');
+  } else {
+    return { error: 'give ids or a filter' };
+  }
+  rows = rows.filter(countsAsSpending);
+  if (!rows.length) return { error: 'no spending matches; only expenses can be changed or split' };
+  if (rows.length > MAX_DRAFT_ROWS)
+    return { error: `${rows.length} rows match; narrow it to ${MAX_DRAFT_ROWS} or fewer` };
+  if (new Set(rows.map((tx) => tx.currency)).size > 1)
+    return { error: 'the rows are in more than one currency; do one currency at a time' };
+  return rows;
+}
+
+const rowsFields = {
+  ids: z
+    .array(z.string())
+    .min(1)
+    .max(MAX_DRAFT_ROWS)
+    .optional()
+    .describe('Transaction ids from search_transactions.'),
+  filter: txFilterSchema.optional().describe('Instead of ids: every expense this filter finds.'),
+};
+
+export const draftChangeCategory = defineTool({
+  name: 'draft_change_category',
+  description: `Drafts moving expenses to another category, by ids or by a filter, with what it does to this month's budgets. ${CONFIRM}`,
+  label: 'Drafting the change',
+  kind: 'draft',
+  input: z.strictObject({
+    ...rowsFields,
+    categoryId: z.string().describe('The category to move them to, from get_context.'),
+  }),
+  run(ctx, { ids, filter, categoryId }) {
+    const ledger = agentLedger(ctx);
+    const to = ledger.categories[categoryId];
+    if (!to || !to.isActive || to.type === 'income')
+      return { result: { error: `no expense category ${categoryId}; get ids from get_context` } };
+    const picked = pickSpending(ledger, ids, filter);
+    if ('error' in picked) return { result: picked };
+    const moving = picked.filter((tx) => tx.categoryId !== to.id);
+    if (!moving.length) return { result: { error: `they are already in ${to.name}` } };
+    const currency = moving[0]!.currency;
+    const sources = new Set(moving.map((tx) => tx.categoryId));
+    const only = sources.size === 1 ? [...sources][0] : null;
+    const draft: CategoryDraft = {
+      from: only ? { id: only, name: ledger.categoryNames[only] ?? 'No category' } : null,
+      to: { id: to.id, name: to.name },
+      alreadyThere: null,
+      rows: moving.map((tx) => ({
+        id: tx.id,
+        type: tx.type,
+        analysisExcluded: tx.analysisExcluded,
+        debtActivityId: tx.debtActivityId,
+        merchant: tx.merchant,
+        categoryId: tx.categoryId,
+        amountMinor: Number(tx.amountMinor),
+        day: ledger.dayOf(tx),
+        name: ledger.merchantOf(tx),
+      })),
+      totalMinor: sumMinor(moving),
+    };
+    const thisMonth = monthOf(ledger.today);
+    const month = moneyMonthOf(ledger, thisMonth, currency);
+    const spends = new Map([...month.budgeted, ...month.unbudgeted].map((c) => [c.categoryId, c]));
+    const after = draftAfter(draft, thisMonth, (id) => {
+      const spend = spends.get(id);
+      return {
+        spentMinor: spend ? Number(spend.spentMinor) : 0,
+        budgetMinor: spend?.budgetMinor == null ? null : Number(spend.budgetMinor),
+      };
+    });
+    const afterView = (c: CategoryAfter) => ({
+      name: c.name,
+      spentAfter: money(c.afterMinor, currency),
+      budget: c.budgetMinor === null ? null : money(c.budgetMinor, currency),
+    });
+    return {
+      result: {
+        currency,
+        count: moving.length,
+        total: money(draft.totalMinor, currency),
+        from: draft.from?.name ?? 'several categories',
+        to: to.name,
+        rows: moving.slice(0, MAX_ROWS).map((tx) => rowView(ledger, tx)),
+        thisMonthAfter: {
+          to: afterView(after.to),
+          ...(after.from ? { from: afterView(after.from) } : {}),
+        },
+        note: CONFIRM,
+      },
+      draft: { kind: 'category', draft },
+    };
+  },
+});
+
+const ME_NAMES = new Set(['me', 'i', 'myself']);
+
+function slug(name: string): string {
+  return (
+    name
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 64) || 'person'
+  );
+}
+
+const personList = z.array(z.string().trim().min(1).max(120)).min(1).max(20);
+
+const billShareSchema = z.discriminatedUnion('method', [
+  z.strictObject({
+    id: z.string(),
+    method: z.literal('evenly'),
+    people: personList
+      .optional()
+      .describe('Who shares this bill; "me" is the user. Default: everyone.'),
+  }),
+  z.strictObject({
+    id: z.string(),
+    method: z.literal('amounts'),
+    amounts: z
+      .array(
+        z.strictObject({
+          person: z.string().trim().min(1).max(120),
+          amount: z.number().nonnegative(),
+        }),
+      )
+      .min(1)
+      .max(21)
+      .describe('Each person\'s part; together exactly the bill. "me" is the user.'),
+  }),
+  z.strictObject({
+    id: z.string(),
+    method: z.literal('items'),
+    items: z
+      .array(
+        z.strictObject({
+          label: z.string().trim().min(1).max(120),
+          amount: z.number().positive(),
+          people: personList,
+        }),
+      )
+      .min(1)
+      .max(50)
+      .describe('What each person had. Tax, service and rounding are spread by what each had.'),
+  }),
+]);
+
+export const draftSplit = defineTool({
+  name: 'draft_split',
+  description: `Drafts splitting paid expenses with other people, by bill ids or a filter such as {"period":"today"}. Every bill is split evenly among the user and people unless shares says otherwise. Returns what each person owes. ${CONFIRM}`,
+  label: 'Working out the split',
+  kind: 'draft',
+  input: z.strictObject({
+    ...rowsFields,
+    people: personList.describe('The other people by name, not the user.'),
+    shares: z
+      .array(billShareSchema)
+      .max(MAX_ROWS)
+      .optional()
+      .describe('Per bill, when it is not split evenly among everyone.'),
+  }),
+  run(ctx, { ids, filter, people: names, shares = [] }) {
+    const ledger = agentLedger(ctx);
+    const bills = pickSpending(ledger, ids, filter);
+    if ('error' in bills) return { result: bills };
+    if (bills.length > MAX_ROWS)
+      return {
+        result: { error: `${bills.length} bills match; split at most ${MAX_ROWS} at once` },
+      };
+    const currency = bills[0]!.currency;
+
+    const people: SplitPerson[] = [{ key: ME, name: 'Me' }];
+    for (const name of names) {
+      if (ME_NAMES.has(name.toLowerCase())) continue;
+      const key = slug(name);
+      if (key === ME || people.some((p) => p.key === key))
+        return { result: { error: `two people would be called "${name}"; give a fuller name` } };
+      people.push({ key, name });
+    }
+    if (people.length < 2) return { result: { error: 'name at least one other person' } };
+    const keyOf = (name: string): string | null => {
+      if (ME_NAMES.has(name.trim().toLowerCase())) return ME;
+      const key = slug(name);
+      return people.some((p) => p.key === key) ? key : null;
+    };
+    const keysOf = (list: readonly string[]): string[] | { error: string } => {
+      const keys: string[] = [];
+      for (const name of list) {
+        const key = keyOf(name);
+        if (!key) return { error: `${name} is not in people` };
+        if (!keys.includes(key)) keys.push(key);
+      }
+      return keys;
+    };
+
+    const byId = new Map(bills.map((bill) => [bill.id, bill]));
+    const stray = shares.find((share) => !byId.has(share.id));
+    if (stray)
+      return { result: { error: `shares names ${stray.id}, which is not one of the bills` } };
+    const sources: SplitSource[] = [];
+    for (const bill of bills) {
+      const share = shares.find((s) => s.id === bill.id);
+      const totalMinor = Number(bill.amountMinor);
+      if (!share || share.method === 'evenly') {
+        const keys = share?.people ? keysOf(share.people) : people.map((p) => p.key);
+        if ('error' in keys) return { result: keys };
+        sources.push({ transactionId: bill.id, method: 'evenly', people: keys });
+      } else if (share.method === 'amounts') {
+        const amounts: Record<string, number> = {};
+        for (const { person, amount } of share.amounts) {
+          const key = keyOf(person);
+          if (!key) return { result: { error: `${person} is not in people` } };
+          amounts[key] = (amounts[key] ?? 0) + Math.round(amount * 100);
+        }
+        const given = Object.values(amounts).reduce((sum, v) => sum + v, 0);
+        if (given !== totalMinor)
+          return {
+            result: {
+              error: `the amounts for ${ledger.merchantOf(bill)} add up to ${money(given, currency)}, the bill is ${money(totalMinor, currency)}`,
+            },
+          };
+        sources.push({ transactionId: bill.id, method: 'amounts', amounts });
+      } else {
+        const items = [];
+        for (const item of share.items) {
+          const keys = keysOf(item.people);
+          if ('error' in keys) return { result: keys };
+          items.push({
+            label: item.label,
+            amountMinor: Math.round(item.amount * 100),
+            people: keys,
+          });
+        }
+        const itemsMinor = items.reduce((sum, item) => sum + item.amountMinor, 0);
+        sources.push({
+          transactionId: bill.id,
+          method: 'items',
+          items,
+          extrasMinor: totalMinor - itemsMinor,
+        });
+      }
+    }
+
+    const definition: SplitDefinition = { currency, people, sources };
+    const plan = planSplit(
+      definition,
+      Object.fromEntries(bills.map((bill) => [bill.id, Number(bill.amountMinor)])),
+    );
+    if (isSplitRefusal(plan)) return { result: { error: plan.error } };
+    const parsed = splitDefinitionSchema.safeParse(definition);
+    if (!parsed.success) return { result: { error: 'these bills cannot be split' } };
+
+    const othersMinor = Object.entries(plan.totals)
+      .filter(([key]) => key !== ME)
+      .reduce((sum, [, v]) => sum + v, 0);
+    return {
+      result: {
+        currency,
+        bills: bills.map((bill) => ({
+          id: bill.id,
+          date: ledger.dayOf(bill),
+          merchant: ledger.merchantOf(bill),
+          amount: money(Number(bill.amountMinor), currency),
+        })),
+        billsTotal: money(sumMinor(bills), currency),
+        perPerson: people.map((p) => ({
+          name: p.name,
+          share: money(plan.totals[p.key] ?? 0, currency),
+        })),
+        myShare: money(plan.myShareMinor, currency),
+        othersOweMe: money(othersMinor, currency),
+        note: CONFIRM,
+      },
+      draft: { kind: 'split', definition },
+    };
+  },
+});

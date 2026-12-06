@@ -9,3 +9,4 @@ export * from './finance-metrics';
 export * from './forecast';
 export * from './routing';
 export * from './week-card';
+export * from './agent';
