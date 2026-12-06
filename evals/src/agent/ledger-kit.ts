@@ -88,6 +88,7 @@ export function ledgerBuilder(opts: {
         color: null,
         icon: null,
         cardStyleId: null,
+        finish: 'soft',
         isActive: true,
         displayOrder,
         balanceConfirmedAt: new Date(Date.parse(opts.now) - 2 * 86_400_000).toISOString(),
