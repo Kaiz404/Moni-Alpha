@@ -61,6 +61,7 @@ import {
   alertForReceipt,
   captureClues,
   guessCategory,
+  receiptMatchText,
   retypeEdits,
   reviewStatus,
   timesFiled,
@@ -613,8 +614,8 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
   );
   /** The payment a scanned receipt is, when the user already has it: Confirm puts the lines on it. */
   const receiptPaymentOf = useCallback(
-    (proposal: ProposedTransaction) => (proposal.pairing ? null : alertForReceipt(ledgerById, proposal, deviceCalendar)),
-    [ledgerById],
+    (proposal: ProposedTransaction) => (proposal.pairing ? null : alertForReceipt(ledgerById, proposal, deviceCalendar, lookups.aliases)),
+    [ledgerById, lookups.aliases],
   );
 
   const topEdits = top ? (edits[top.id] ?? {}) : {};
@@ -971,7 +972,6 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
         own.transferToWalletId !== undefined ? own.transferToWalletId : proposal.transferToWalletId;
       const capturedAt = proposal.notificationReceivedAt ?? proposal.createdAt;
       const payment = receiptPaymentOf(proposal);
-      const paidFrom = payment ? walletLook(wallets, payment.walletId)?.name : undefined;
       return {
         proposal: proposal,
         type,
@@ -1001,9 +1001,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
         canApprove: !!walletId,
         destination: type === 'transfer' ? walletLook(wallets, destinationId) : undefined,
         evidence: payment
-          ? paidFrom
-            ? `Looks like your ${paidFrom} payment`
-            : 'Looks like a payment you already have'
+          ? receiptMatchText(payment, walletLook(wallets, payment.walletId)?.name, lookups.aliases, deviceCalendar)
           : (countedOnceText(proposal) ?? (duplicate ? duplicateText(duplicate, proposal.currency) : null)),
         pair: payment ? { kind: 'attach', label: 'Confirm', hint: null } : pairControl(proposal, duplicate),
         // A likely duplicate is not a reason to stop asking about the merchant.

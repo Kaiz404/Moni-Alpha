@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createCalendar } from '../../calendar';
 import type { FinanceTransaction } from '../../read-model/types';
-import { alertForReceipt, type ReceiptCapture } from '../receipt-alert';
+import { alertForReceipt, receiptMatchText, type ReceiptCapture } from '../receipt-alert';
 
 const UTC = createCalendar('UTC');
 const KL = createCalendar('Asia/Kuala_Lumpur');
@@ -22,6 +22,7 @@ const scan = (over: Partial<ReceiptCapture> = {}): ReceiptCapture => ({
   sourceType: 'image',
   amountMinor: 18640 as MinorAmount,
   currency: 'MYR',
+  merchant: 'Kedai Laut',
   transactionDate: '2026-12-05T12:05:00.000Z',
   createdAt: '2026-12-05T12:30:00.000Z',
   receipt: RECEIPT,
@@ -35,6 +36,8 @@ const payment = (id: string, amountMinor: number, transactionDate: string, over:
     currency: 'MYR' as CurrencyCode,
     amountMinor: amountMinor as MinorAmount,
     transactionDate,
+    merchant: 'KEDAI LAUT SDN BHD',
+    walletId: 'maybank',
     splitId: null,
     debtActivityId: null,
     balanceCorrection: false,
@@ -43,7 +46,9 @@ const payment = (id: string, amountMinor: number, transactionDate: string, over:
   }) as FinanceTransaction;
 
 const ledger = (...rows: FinanceTransaction[]) => ({ transactionsById: Object.fromEntries(rows.map((row) => [row.id, row])) });
-const found = (rows: FinanceTransaction[], capture = scan(), calendar = UTC) => alertForReceipt(ledger(...rows), capture, calendar)?.id ?? null;
+const ALIASES = [{ rawKey: 'kdl', displayName: 'Kedai Laut' }];
+const found = (rows: FinanceTransaction[], capture = scan(), calendar = UTC) =>
+  alertForReceipt(ledger(...rows), capture, calendar, ALIASES)?.id ?? null;
 
 describe('alertForReceipt', () => {
   it('finds the bank alert for the same amount on the same day', () => {
@@ -81,14 +86,31 @@ describe('alertForReceipt', () => {
     expect(found([payment('x', 18640, '2026-12-05T12:00:00.000Z', over)])).toBeNull();
   });
 
-  it('takes the closest amount, then the closest day', () => {
+  it('takes the same day first, then the closest amount', () => {
     const rows = [
-      payment('near-day', 18700, '2026-12-05T12:00:00.000Z'),
+      payment('near-amount', 18700, '2026-12-05T12:00:00.000Z'),
       payment('exact-next-day', 18640, '2026-12-06T03:00:00.000Z'),
       payment('exact-same-day', 18640, '2026-12-05T09:00:00.000Z'),
     ];
     expect(found(rows)).toBe('exact-same-day');
-    expect(found(rows.slice(0, 2))).toBe('exact-next-day');
+    expect(found(rows.slice(0, 2))).toBe('near-amount');
+    expect(found(rows.slice(1, 2))).toBe('exact-next-day');
+  });
+
+  it('never takes the same amount at another shop', () => {
+    expect(found([payment('grab', 18640, '2026-12-05T12:00:00.000Z', { merchant: 'GRAB*1234 KL' })])).toBeNull();
+    expect(found([payment('kopi', 18640, '2026-12-05T12:00:00.000Z', { merchant: 'Kedai Kopi Ah Seng' })])).toBeNull();
+  });
+
+  it('takes the same shop written another way, or under its merchant name', () => {
+    expect(found([payment('upper', 18640, '2026-12-05T12:00:00.000Z', { merchant: 'KEDAI LAUT*4471' })])).toBe('upper');
+    expect(found([payment('joined', 18640, '2026-12-05T12:00:00.000Z', { merchant: 'KEDAILAUT' })])).toBe('joined');
+    expect(found([payment('alias', 18640, '2026-12-05T12:00:00.000Z', { merchant: 'KDL 0231' })])).toBe('alias');
+  });
+
+  it('goes by amount and day when either side has no merchant', () => {
+    expect(found([payment('no-name', 18640, '2026-12-05T12:00:00.000Z', { merchant: null })])).toBe('no-name');
+    expect(found([payment('maybank', 18640, '2026-12-05T12:00:00.000Z')], scan({ merchant: null }))).toBe('maybank');
   });
 
   it('matches only a scanned receipt with lines', () => {
@@ -96,5 +118,18 @@ describe('alertForReceipt', () => {
     expect(found(rows, scan({ sourceType: 'text' }))).toBeNull();
     expect(found(rows, scan({ receipt: null }))).toBeNull();
     expect(found(rows, scan({ receipt: { ...RECEIPT, lines: [] } }))).toBeNull();
+  });
+});
+
+describe('receiptMatchText', () => {
+  const sat = payment('maybank', 18640, '2026-12-05T12:00:00.000Z', { merchant: 'KDL 0231' });
+
+  it("names the wallet, the shop under the user's name for it, and the day", () => {
+    expect(receiptMatchText(sat, 'Maybank', ALIASES, KL)).toBe('Looks like your Maybank payment at Kedai Laut on Sat');
+  });
+
+  it('leaves out what the payment does not have', () => {
+    expect(receiptMatchText({ ...sat, merchant: null }, 'Maybank', ALIASES, KL)).toBe('Looks like your Maybank payment on Sat');
+    expect(receiptMatchText(sat, undefined, [], KL)).toBe('Looks like your payment at KDL 0231 on Sat');
   });
 });

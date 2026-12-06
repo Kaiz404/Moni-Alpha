@@ -192,7 +192,7 @@ function ReviewBody({
   };
 
   /** The payment the open capture's receipt is, when the user already has it; never while several are picked. */
-  const payment = open && !picked.length ? alertForReceipt(projection, open, calendar) : null;
+  const payment = open && !picked.length ? alertForReceipt(projection, open, calendar, ledger.aliases) : null;
   /** Confirm on "Looks like your Maybank payment": the receipt's lines go on that payment and nothing new is added. */
   const attach = (capture: FinanceProposal, to: FinanceTransaction) => {
     const row = storedRow(capture.id);
