@@ -200,7 +200,7 @@ async function extractImage(imageUri: string, caption: string, turn: Turn) {
   else turn.fail(result === 'timeout' ? 'timed out' : 'receipt');
 }
 
-async function extractText(text: string, turn: Turn, answerIfSkipped: boolean) {
+async function extractText(text: string, turn: Turn, answerIfSkipped: boolean): Promise<void> {
   const proposalId = randomUUID();
   const result = await runExtraction({
     id: proposalId,
@@ -250,7 +250,7 @@ function agentMessage(text: string, billsLine: string | undefined, ctx: ReturnTy
  * The card's numbers come from the ledger; the model's reply is its caption. `billsLine` names the
  * bills attached to the message, for the model.
  */
-async function answer(text: string, turn: Turn, billsLine?: string) {
+async function answer(text: string, turn: Turn, billsLine?: string): Promise<void> {
   const userId = await getUserId();
   const card = userId ? pickAnswerCard(text, peekAnswerSnapshot(userId)) : null;
   if (card?.kind === 'captures')
