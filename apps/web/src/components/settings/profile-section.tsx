@@ -46,7 +46,7 @@ async function saveTone(tone: MoniTone): Promise<boolean> {
 }
 
 /**
- * Settings › Profile: who you are, the theme and Appearance, Moni's tone, Report a problem, the privacy policy and terms,
+ * Settings › Profile: who you are, light or dark mode and Appearance, Moni's tone, Report a problem, the privacy policy and terms,
  * Sign out and Delete your account.
  */
 export function ProfileSection() {
@@ -87,9 +87,9 @@ export function ProfileSection() {
         <div className="set-row">
           <Icon name="weather-night" size={20} />
           <span className="set-row-title" style={{ flex: '1 1 auto' }}>
-            Theme
+            Mode
           </span>
-          <span className="seg seg-light" role="radiogroup" aria-label="Theme">
+          <span className="seg seg-light" role="radiogroup" aria-label="Mode">
             {THEMES.map((theme) => (
               <button
                 key={theme.pref}

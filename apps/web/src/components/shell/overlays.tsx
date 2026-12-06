@@ -81,7 +81,7 @@ const THEMES: { pref: ThemePref; label: string }[] = [
 ];
 
 /**
- * W2-Parts "Account menu": opens from the name at the foot of the sidebar or rail. Theme switches in
+ * W2-Parts "Account menu": opens from the name at the foot of the sidebar or rail. Mode switches in
  * place. ui-sdk's menu gives it arrow keys, type-to-find, Esc and a press outside, and keeps it on screen.
  */
 export function AccountMenu({ anchor }: { anchor: DOMRect | null }) {
@@ -125,9 +125,9 @@ export function AccountMenu({ anchor }: { anchor: DOMRect | null }) {
         </MenuItem>
         <div className="menu-item" style={{ cursor: 'default' }}>
           <Icon name="weather-night" size={22} />
-          <span style={{ flex: '1 1 auto' }}>Theme</span>
+          <span style={{ flex: '1 1 auto' }}>Mode</span>
           <MenuRadioGroup
-            aria-label="Theme"
+            aria-label="Mode"
             value={pref}
             onValueChange={(value) => {
               const button = menu.current?.querySelector<HTMLElement>(`[data-pref="${value}"]`)?.getBoundingClientRect();

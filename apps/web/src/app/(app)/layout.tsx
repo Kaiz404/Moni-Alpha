@@ -4,7 +4,7 @@ import { userPhotoUrl } from '@repo/core';
 import { userPreferencesSchema } from '@repo/types';
 import { Shell } from '@/components/shell/shell';
 import { StoreSync } from '@/components/store/store-sync';
-import { fieldThemeCss } from '@/lib/customise';
+import { fieldThemeCss } from '@/lib/appearance';
 import { createClient } from '@/lib/supabase/server';
 import '../shell.css';
 

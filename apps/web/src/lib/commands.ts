@@ -49,7 +49,7 @@ export function buildCommands({ resolvedTheme }: { resolvedTheme: 'light' | 'dar
     {
       id: 'theme',
       group: 'Actions',
-      title: `Switch to ${other} theme`,
+      title: `Switch to ${other} mode`,
       icon: other === 'dark' ? 'weather-night' : 'white-balance-sunny',
       keywords: ['appearance', 'theme', 'mode'],
       action: { kind: 'theme', theme: other },

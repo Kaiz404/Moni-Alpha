@@ -118,6 +118,15 @@ export async function verifyAppearance(t) {
   await panel(p).getByRole('radio', { name: 'Mint', exact: true }).click();
   await panel(p).getByRole('radio', { name: 'Grain', exact: true }).click();
   check('Mint and Grain put back', (await fieldTop(p)) === themes.mint.light.fieldTop && (await fieldBackground(p)) === 'grain');
+  await p.keyboard.press('Escape');
+
+  await open(p, '/home/wallets');
+  await p.keyboard.press('Control+k');
+  await p.keyboard.type('appearance');
+  await p.keyboard.press('Enter');
+  await panel(p).waitFor();
+  await p.waitForURL((url) => url.pathname === '/home');
+  check('Appearance from a page under Home opens over Home itself', new URL(p.url()).pathname === '/home', { url: p.url() });
   await ctx.close();
 
   for (const scheme of ['light', 'dark']) {
@@ -145,18 +154,26 @@ export async function verifyAppearance(t) {
   check('Home draws each wallet card in its finish', new Set(drawn).size >= Math.min(3, drawn.length) && drawn.every((each) => FINISHES.includes(each)), drawn);
   await shot(w, 'finish-home-1440-light');
   const href = await w.locator('.wallet-card').nth(1).getAttribute('href');
-  await open(w, `${href}?edit=wallet`);
-  const finishes = w.getByRole('radiogroup', { name: 'Finish' });
-  await finishes.waitFor({ timeout: 20_000 });
-  check('Edit wallet offers the 8 finishes', (await finishes.getByRole('radio').count()) === 8);
-  await finishes.getByRole('radio', { name: 'Holo' }).click();
-  check('picking Holo checks it', (await finishes.getByRole('radio', { name: 'Holo' }).getAttribute('aria-checked')) === 'true');
-  check('the band wears the unsaved finish before Save', (await w.locator('.wallet-hero .finish').getAttribute('data-finish')) === 'holo');
-  await shot(w, 'finish-edit-wallet-1440-light');
   await open(w, href);
   await w.locator('.wallet-hero .finish').waitFor();
-  check('the wallet page draws its finish', FINISHES.includes(await w.locator('.wallet-hero .finish').getAttribute('data-finish')));
+  const saved = await w.locator('.wallet-hero .finish').getAttribute('data-finish');
+  check('the wallet page draws its finish', FINISHES.includes(saved), { saved });
   await shot(w, 'finish-wallet-page-1440-light');
+  await w.getByRole('button', { name: 'Edit wallet' }).click();
+  const finishes = w.getByRole('radiogroup', { name: 'Finish' });
+  await finishes.waitFor({ timeout: 20_000 });
+  check('Edit wallet offers the 8 finishes under a visible Finish label', (await finishes.getByRole('radio').count()) === 8 && (await w.getByText('Finish', { exact: true }).isVisible()));
+  const picked = saved === 'holo' ? 'Dots' : 'Holo';
+  await finishes.getByRole('radio', { name: picked }).click();
+  check(`picking ${picked} checks it`, (await finishes.getByRole('radio', { name: picked }).getAttribute('aria-checked')) === 'true');
+  check('the band wears the unsaved finish before Save', (await w.locator('.wallet-hero .finish').getAttribute('data-finish')) === picked.toLowerCase());
+  await shot(w, 'finish-edit-wallet-1440-light');
+  await w.keyboard.press('Escape');
+  await finishes.waitFor({ state: 'hidden' });
+  await w.goForward();
+  await finishes.waitFor();
+  const reopened = await finishes.locator('[aria-checked="true"]').getAttribute('aria-label');
+  check("Forward back into Edit wallet starts from the saved wallet, not the dropped pick", reopened?.toLowerCase() === saved, { reopened, saved });
   await wallets.close();
 
   const phoneWallets = await pinned({ viewport: { width: 390, height: 844 } });

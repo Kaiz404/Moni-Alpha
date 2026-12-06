@@ -10,7 +10,7 @@ import { CommandPalette } from './command-palette';
 import { Rail, Sidebar, TabBar } from './nav-bars';
 import { AccountMenu, ShortcutsDialog, Toaster } from './overlays';
 import { ChatPane } from '@/components/chat/chat-pane';
-import { AppearancePanel } from '@/components/customise/appearance-panel';
+import { AppearancePanel } from '@/components/appearance/appearance-panel';
 import { useReconnectToast } from '@/components/states/connection';
 import { AddPane } from './panes';
 import { setNavFolded } from './use-layout';
@@ -119,14 +119,14 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
           const before = pref;
           setTheme(action.theme);
           return showToast({
-            text: action.theme === 'dark' ? 'Dark theme on' : 'Light theme on',
+            text: action.theme === 'dark' ? 'Dark mode on' : 'Light mode on',
             tone: 'done',
             undo: () => setTheme(before),
           });
         }
         case 'appearance':
           // Appearance recolours Home's field, so it opens over Home where the change shows.
-          if (!pathname.startsWith('/home')) router.push(hrefWithPane('/home'));
+          if (pathname !== '/home') router.push(hrefWithPane('/home'));
           return openOverlay('appearance');
         case 'fold':
           setShell({ overlay: 'none' });

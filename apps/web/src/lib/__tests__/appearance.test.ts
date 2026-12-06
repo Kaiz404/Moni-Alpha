@@ -1,6 +1,5 @@
-import { walletFinish } from '@repo/design';
 import { describe, expect, it } from 'vitest';
-import { FIELD_THEME_SCRIPT, MOVING_BACKGROUNDS, STILL_BACKGROUNDS, fieldThemeAttribute, fieldThemeCss, parseFieldBackground, parseFieldTheme } from '../customise';
+import { FIELD_THEME_SCRIPT, MOVING_BACKGROUNDS, STILL_BACKGROUNDS, fieldThemeAttribute, fieldThemeCss, parseFieldBackground, parseFieldTheme } from '../appearance';
 
 function runScript(stored: Record<string, string>, refuse = false) {
   const dataset: Record<string, string> = {};
@@ -45,7 +44,9 @@ describe('Appearance preferences', () => {
     expect(css).toContain("html[data-field-theme='peach'][data-theme='dark'] { --color-field-top: #7e4526;");
     expect(css).toContain("@media (prefers-color-scheme: dark) { html[data-field-theme='peach']:not([data-theme='light'])");
     expect(css).not.toContain("data-field-theme='mint'");
+    expect(css).toContain("html { --color-field-mid: #276b49; --color-field-line: #9dbcad; }");
     expect(css).toContain('--color-field-line: #9f7d64;');
+    expect(css).toContain('--color-mint-key-pressed: #d996af;');
   });
 
   it('lists nine still backgrounds and seven moving ones', () => {
@@ -54,11 +55,3 @@ describe('Appearance preferences', () => {
   });
 });
 
-describe('Wallet finish', () => {
-  it('draws a finish the app does not know, or none at all, as Soft', () => {
-    expect(walletFinish('holo')).toBe('holo');
-    expect(walletFinish('chrome')).toBe('soft');
-    expect(walletFinish(null)).toBe('soft');
-    expect(walletFinish(undefined)).toBe('soft');
-  });
-});

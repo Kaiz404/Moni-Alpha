@@ -1,4 +1,4 @@
-import { FIELD_THEME_SCRIPT } from './customise';
+import { FIELD_THEME_SCRIPT } from './appearance';
 
 /** Light is the default, as on the phone. System follows the browser's colour scheme. */
 export type ThemePref = 'light' | 'dark' | 'system';

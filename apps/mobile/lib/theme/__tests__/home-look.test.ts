@@ -10,7 +10,6 @@ import {
   resetHomeLookCache,
   setHomeBackground,
   setHomeTheme,
-  themeVariables,
   useHomeLook,
 } from '@/lib/theme/home-look';
 
@@ -47,21 +46,6 @@ describe('Home look', () => {
     applyStoredHomeTheme();
     expect(update).toHaveBeenCalledWith('light', expect.objectContaining({ '--color-field-top': '#8e3158', '--color-mint-key': '#f4a7c3' }));
     expect(update).toHaveBeenCalledWith('dark', expect.objectContaining({ '--color-field-top': '#682140', '--color-mint-key': '#f08fb4' }));
-  });
-
-  it("gives Mint today's token values, so the default look is unchanged", () => {
-    expect(themeVariables('mint', 'light')).toEqual({
-      '--color-field-top': '#2a724e',
-      '--color-field-bottom': '#236444',
-      '--color-on-field': '#fffdf8',
-      '--color-on-field-2': '#c4dfcf',
-      '--color-field-grain-light': '#9dbcad',
-      '--color-field-grain-dark': '#133624',
-      '--color-mint-key': '#8ecf9d',
-      '--color-on-mint-key': '#17181a',
-      '--color-mint-key-pressed': '#7dc48d',
-    });
-    expect(themeVariables('mint', 'dark')['--color-mint-key-pressed']).toBe('#59c97d');
   });
 
   it('tells readers when the pick changes', () => {

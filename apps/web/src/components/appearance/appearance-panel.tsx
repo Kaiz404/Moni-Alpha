@@ -10,10 +10,10 @@ import { Icon } from '@/components/icon';
 import { Glyph } from '@/components/ledger/glyph';
 import { useExit } from '@/components/shell/overlays';
 import { useShellApi } from '@/components/shell/shell-context';
-import { setFieldBackground, setFieldTheme, useCustomise } from '@/components/use-customise';
 import { useTheme } from '@/components/use-theme';
-import { MOVING_BACKGROUNDS, STILL_BACKGROUNDS } from '@/lib/customise';
+import { MOVING_BACKGROUNDS, STILL_BACKGROUNDS } from '@/lib/appearance';
 import type { ThemePref } from '@/lib/theme';
+import { setFieldBackground, setFieldTheme, useAppearance } from '@/lib/use-appearance';
 import './appearance-panel.css';
 
 const MODES: { pref: ThemePref; label: string }[] = [
@@ -71,7 +71,7 @@ export function AppearancePanel() {
   const { run } = useShellApi();
   const exit = useExit(() => run({ kind: 'close' }));
   const { pref, resolved, setTheme } = useTheme();
-  const { theme, background } = useCustomise();
+  const { theme, background } = useAppearance();
 
   return (
     <Dialog {...exit} modal={false}>

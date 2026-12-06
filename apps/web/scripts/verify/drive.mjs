@@ -728,7 +728,7 @@ try {
   await k.keyboard.press('Control+k');
   await k.keyboard.type('switch to dark');
   await k.keyboard.press('Enter');
-  const toast = k.getByRole('status').filter({ hasText: 'Dark theme on' });
+  const toast = k.getByRole('status').filter({ hasText: 'Dark mode on' });
   await toast.waitFor({ timeout: 5000 }).catch(() => {});
   check('switching theme from the command bar shows a toast with Undo', await toast.getByRole('button', { name: 'Undo' }).isVisible());
   await k.waitForFunction(() => document.documentElement.dataset.theme === 'dark', null, { timeout: 3000 }).catch(() => {});
@@ -739,7 +739,7 @@ try {
   await shot(k, 'toast-1440-dark');
   await k.keyboard.press('Control+z');
   await k.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 }).catch(() => {});
-  check('Ctrl Z undoes the theme switch', (await k.evaluate(() => document.documentElement.dataset.theme)) === 'light');
+  check('Ctrl Z undoes the mode switch', (await k.evaluate(() => document.documentElement.dataset.theme)) === 'light');
 
   await k.getByRole('button', { name: 'Fold the sidebar' }).click();
   await k.waitForFunction(() => document.documentElement.dataset.layout === 'rail', null, { timeout: 3000 }).catch(() => {});
