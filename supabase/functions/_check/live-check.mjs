@@ -315,18 +315,22 @@ async function seedTrace({ environment, userId, days }) {
   return traceId;
 }
 
-/** Which of `traceIds` Langfuse still lists. */
+/** Which of `traceIds` Langfuse still lists, in one request, waiting out a rate limit. */
 async function listed(traceIds) {
-  const found = new Set();
-  for (const traceId of traceIds) {
-    const query = new URLSearchParams({ traceId, fields: 'core', limit: '1' });
+  const filter = JSON.stringify([{ type: 'stringOptions', column: 'traceId', operator: 'any of', value: traceIds }]);
+  const query = new URLSearchParams({ filter, fields: 'core', limit: '100' });
+  for (;;) {
     const res = await fetch(`${sweepLangfuse.url}/api/public/v2/observations?${query}`, {
       headers: { Authorization: sweepLangfuse.auth },
     });
+    if (res.status === 429) {
+      const wait = (await res.json()).details?.retryAfterSeconds ?? 30;
+      await new Promise((resolve) => setTimeout(resolve, (wait + 1) * 1000));
+      continue;
+    }
     if (!res.ok) throw new Error(`Langfuse listing answered ${res.status}`);
-    if ((await res.json()).data.length > 0) found.add(traceId);
+    return new Set((await res.json()).data.map((row) => row.traceId));
   }
-  return found;
 }
 
 async function pollListed(traceIds, done, minutes) {
@@ -341,16 +345,21 @@ async function pollListed(traceIds, done, minutes) {
 async function sweepCheck() {
   console.log('-- langfuse-sweep');
   const userId = `sweep-check-${randomUUID()}`;
-  const old = await seedTrace({ environment: 'production', userId, days: 27 });
-  const kept = {
-    'a recent production trace': await seedTrace({ environment: 'production', userId, days: 2 }),
-    'an old production trace with no user': await seedTrace({ environment: 'production', days: 27 }),
-    'an old eval trace with a user': await seedTrace({ environment: 'eval', userId, days: 27 }),
+  const all = [];
+  const seed = async (trace) => {
+    const traceId = await seedTrace(trace);
+    all.push(traceId);
+    return traceId;
   };
-  const all = [old, ...Object.values(kept)];
-  const seeded = await pollListed(all, (found) => found.size === all.length, 3);
-  check('Langfuse lists the four seeded traces', seeded.size === all.length, seeded.size);
   try {
+    const old = await seed({ environment: 'production', userId, days: 27 });
+    const kept = {
+      'a recent production trace': await seed({ environment: 'production', userId, days: 2 }),
+      'an old production trace with no user': await seed({ environment: 'production', days: 27 }),
+      'an old eval trace with a user': await seed({ environment: 'eval', userId, days: 27 }),
+    };
+    const seeded = await pollListed(all, (found) => found.size === all.length, 3);
+    check('Langfuse lists the four seeded traces', seeded.size === all.length, seeded.size);
     const anonymous = await fn('langfuse-sweep', { body: {} });
     check('langfuse-sweep refuses a call without the secret (401)', anonymous.status === 401, anonymous);
     const wrong = await fn('langfuse-sweep', { body: {}, headers: { Authorization: 'Bearer not-the-secret' } });
@@ -363,7 +372,7 @@ async function sweepCheck() {
     check('the old production trace with a user is gone', !left.has(old));
     for (const [name, traceId] of Object.entries(kept)) check(`${name} is kept`, left.has(traceId));
   } finally {
-    await fetch(`${sweepLangfuse.url}/api/public/traces`, {
+    if (all.length > 0) await fetch(`${sweepLangfuse.url}/api/public/traces`, {
       method: 'DELETE',
       headers: { Authorization: sweepLangfuse.auth, 'Content-Type': 'application/json' },
       body: JSON.stringify({ traceIds: all }),
