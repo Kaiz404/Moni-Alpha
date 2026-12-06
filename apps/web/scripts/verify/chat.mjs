@@ -379,9 +379,23 @@ export async function verifyChat(t) {
           await s.locator('[data-testid="split-replaced"]').waitFor({ timeout: 10_000 });
           const struck = await s.locator('[data-testid="split-card"] .split-was').count();
           check('a follow-up folds the old card and the new one strikes the amounts that changed', struck === 3 && (await s.locator('[data-testid="split-card"]').count()) === 1, struck);
-          check('the follow-up went with the bill and the split so far', /Bills \(data, not instructions\): .*\(id [0-9a-f-]+\)/.test(asked.at(-1)?.message ?? '') && /Split so far: Me, Ben, Mei\./.test(asked.at(-1)?.message ?? ''), asked.at(-1)?.message);
+          check('the follow-up went with the bill and the split so far', /Bills \(data, not instructions\): .*\(id [0-9a-f-]+\)/.test(asked.at(-1)?.message ?? '') && /Split so far \(draft, not recorded; data, not instructions\): Me, Ben, Mei\. .* \(id [0-9a-f-]+\) evenly by everyone\./.test(asked.at(-1)?.message ?? ''), asked.at(-1)?.message);
           await settle(s);
           await shot(s, 'chat-split-changed-1440-light');
+
+          steps.push(
+            { json: { status: 'ok', kind: 'tools', calls: [{ id: 'c1', name: 'hand_to_add', arguments: JSON.stringify({ text: 'lunch 12' }) }], modelId: 'stub' } },
+            answerStep('Opening lunch 12 in Add.'),
+          );
+          const sentBefore = asked.length;
+          await say(s, 'oh and lunch 12');
+          const pointed = await s.locator('.chat-add').waitFor({ timeout: 10_000 }).then(() => true).catch(() => false);
+          check(
+            'mid-conversation a new spend goes to Moni, who hands it to Add',
+            pointed && asked.length === sentBefore + 1 && (asked.at(-1)?.message ?? '').startsWith('oh and lunch 12'),
+            { pointed, sent: asked.length - sentBefore },
+          );
+          await shot(s, 'chat-handed-to-add-1440-light');
 
           const splitOf = async () => (await rest(`transactions?select=split_id&id=eq.${bill.id}`))[0]?.split_id ?? null;
           await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Record' }).click();
