@@ -39,10 +39,12 @@ const mockRow: FinanceTransaction = {
 let mockHidden: (() => void) | null = null;
 let mockRaw: Record<string, unknown> = { metadata: { source: 'notification' } };
 const mockSigns: string[] = [];
+let mockSplit: { splitId: string; splitsById: Record<string, unknown>; debtsById: Record<string, unknown> } | null = null;
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: () => ({ id: 't1' }),
+  useFocusEffect: jest.fn(),
 }));
 jest.mock('@/components/ui/page', () => ({
   ...jest.requireActual('@/components/ui/page'),
@@ -77,6 +79,14 @@ jest.mock('@/lib/supabase/transactions', () => ({
   setTransactionReceipt: jest.fn(),
 }));
 jest.mock('@/lib/receipts/images', () => ({}));
+jest.mock('moni-document-scanner', () => ({ scanDocument: () => new Promise(() => {}) }));
+jest.mock('@/lib/finance/projection', () => ({
+  financeProjection$: {
+    transactionsById: { get: () => ({ t1: { ...mockRow, splitId: mockSplit?.splitId ?? null } }) },
+    splitsById: { get: () => mockSplit?.splitsById ?? {} },
+    debtsById: { get: () => mockSplit?.debtsById ?? {} },
+  },
+}));
 jest.mock('@/components/capture/receipt-photo', () => {
   const { Image } = jest.requireActual<typeof import('expo-image')>('expo-image');
   return {
@@ -114,9 +124,85 @@ afterEach(() => {
   jest.clearAllMocks();
   mockRaw = { metadata: { source: 'notification' } };
   mockSigns.length = 0;
+  mockSplit = null;
+  dismissSheet();
 });
 
 describe('Transaction detail', () => {
+  it('puts Split in the pinned bar of a payment you made, and Split asks which of two ways', () => {
+    render(<TransactionDetailScreen />);
+    fireEvent.press(screen.getByTestId('txn.split'));
+    const sheet = getOpenSheet();
+    expect(sheet?.kind === 'ways' && [sheet.request.title, sheet.request.ways.map((way) => way.label)]).toEqual([
+      'Split RM15.00',
+      ['Tell Moni who had what', 'Split it yourself'],
+    ]);
+  });
+
+  it('leads with your share once the bill is split, lists who owes you, and edits the split from the bar', () => {
+    mockSplit = {
+      splitId: 's1',
+      splitsById: {
+        s1: {
+          id: 's1',
+          userId: 'kai',
+          currency: 'MYR',
+          definition: {
+            currency: 'MYR',
+            people: [
+              { key: 'me', name: 'Me' },
+              { key: 'ben', name: 'Ben' },
+            ],
+            sources: [{ transactionId: 't1', method: 'evenly', people: ['me', 'ben'] }],
+          },
+        },
+      },
+      debtsById: { d1: { id: 'd1', splitId: 's1', counterpartyName: 'Ben', currency: 'MYR' } },
+    };
+    render(<TransactionDetailScreen />);
+    expect(screen.getByText('−RM7.50')).toBeTruthy();
+    expect(screen.getByText('Your share of RM15.00')).toBeTruthy();
+    expect(screen.getByLabelText('Ben, RM7.50')).toBeTruthy();
+    expect(screen.getByTestId('txn.edit-split')).toBeTruthy();
+    expect(screen.queryByTestId('txn.split')).toBeNull();
+  });
+
+  it('says once when a split no longer adds up to the bill', () => {
+    mockSplit = {
+      splitId: 's1',
+      splitsById: {
+        s1: {
+          id: 's1',
+          userId: 'kai',
+          currency: 'MYR',
+          definition: {
+            currency: 'MYR',
+            people: [
+              { key: 'me', name: 'Me' },
+              { key: 'ben', name: 'Ben' },
+            ],
+            sources: [{ transactionId: 't1', method: 'amounts', amounts: { me: 500, ben: 500 } }],
+          },
+        },
+      },
+      debtsById: {},
+    };
+    render(<TransactionDetailScreen />);
+    expect(screen.getByText('This split no longer adds up to the bill')).toBeTruthy();
+    expect(screen.getByText('−RM15.00')).toBeTruthy();
+    expect(screen.getByTestId('txn.edit-split')).toBeTruthy();
+  });
+
+  it('asks for the camera first, then photos, to add a receipt', async () => {
+    jest
+      .requireActual<{ default: { measureInWindow: jest.Mock } }>('@react-native/jest-preset/jest/MockNativeMethods')
+      .default.measureInWindow.mockImplementation((cb: (x: number, y: number, w: number, h: number) => void) => cb(20, 400, 42, 42));
+    render(<TransactionDetailScreen />);
+    await act(async () => fireEvent.press(screen.getByTestId('txn.link.receipt')));
+    const sheet = getOpenSheet();
+    expect(sheet?.kind === 'ways' && sheet.request.ways.map((way) => way.label)).toEqual(['Take a photo', 'Choose from your photos']);
+  });
+
   it('shows only the date and time under a notification row\'s name', () => {
     render(<TransactionDetailScreen />);
     expect(screen.getByText(`${dateLabel(deviceCalendar.dayKey(mockRow.transactionDate), deviceCalendar.dayKey(new Date()))} at 8:48 pm`)).toBeTruthy();

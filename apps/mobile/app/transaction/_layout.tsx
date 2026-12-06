@@ -8,8 +8,12 @@ export default function TransactionLayout() {
         options={{ title: 'New Transaction' }}
       />
       <Stack.Screen
-        name="[id]"
+        name="[id]/index"
         options={{ title: 'Edit Transaction' }}
+      />
+      <Stack.Screen
+        name="[id]/split"
+        options={{ title: 'Split' }}
       />
     </Stack>
   );

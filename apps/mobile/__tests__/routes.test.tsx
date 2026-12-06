@@ -199,6 +199,7 @@ const FOOD = systemCategoryId('Food & Dining');
 const BANGSAR = '3.1300,101.6710';
 const NETFLIX = encodeURIComponent('MYR|expense|netflix');
 const SALARY = id('transaction', 'sample-1');
+const MAMAK = id('transaction', 'sample-2');
 const same = (href: string, text: string): Pick<RouteSpec, 'seeded' | 'empty'> => ({
   seeded: { href, text },
   empty: { href, text },
@@ -277,11 +278,12 @@ const ROUTES: Record<string, RouteSpec> = {
   'sign-in/index.tsx': same('/sign-in', "That isn't a Moni sign-in code."),
   'sign-in/scan.tsx': same('/sign-in/scan', 'Moni needs the camera to read the code.'),
   'summary.tsx': same('/summary', 'Today'),
-  'transaction/[id].tsx': differ(
+  'transaction/[id]/index.tsx': differ(
     `/transaction/${SALARY}`,
     '+RM4,200.00',
     "This spend isn't here any more",
   ),
+  'transaction/[id]/split.tsx': differ(`/transaction/${MAMAK}/split`, 'Mamak Ali', "This can't be split"),
   'transaction/new.tsx': same('/transaction/new', 'Add expense'),
   'transactions.tsx': differ(
     `/transactions?title=Netflix&bill=${NETFLIX}`,

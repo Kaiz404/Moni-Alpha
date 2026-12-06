@@ -35,7 +35,14 @@ import {
   InPlaceGroup,
   type Saved,
 } from '@/components/ui/in-place-field';
-import { Page, PageScroll } from '@/components/ui/page';
+import { Button } from '@/components/ui/button';
+import { ListSection } from '@/components/ui/list-card';
+import { Page, PageActions, PageScroll } from '@/components/ui/page';
+import { Press } from '@/components/ui/press';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Face } from '@/components/split/face';
+import { chooseSplit } from '@/lib/split/open-split';
+import { liveSplitOf, splittable } from '@/lib/split/splittable';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -72,6 +79,8 @@ import {
   formatSignedMoney,
   moneySign,
   paymentBill,
+  receiptDetails,
+  type SplitOfTransaction,
 } from '@repo/core';
 import { BALANCE_CORRECTION_TITLE, guessCategory } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
@@ -259,7 +268,13 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
     tx.id,
     userId,
     raw?.receipt_image_url ?? null,
+    receiptDetails(tx)?.lines.length ?? null,
   );
+  const split = useValue(() => liveSplitOf(tx.id));
+  const myShare = split?.plan?.perSource.find((source) => source.transactionId === tx.id)?.shares.me ?? null;
+  const canSplit = splittable(tx, userId);
+  const openSplit = () =>
+    router.push({ pathname: '/transaction/[id]/split', params: { id: tx.id } });
 
   const sameCurrencyWallets = (exclude?: string | null) =>
     wallets
@@ -617,6 +632,13 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
               </InPlaceField>
             )}
 
+            {split && myShare !== null ? (
+              <ShareHero
+                shareMinor={myShare}
+                totalMinor={tx.amountMinor}
+                currency={tx.currency}
+              />
+            ) : (
             <InPlaceField
               testID={tid('txn', 'amount')}
               label="Amount"
@@ -653,6 +675,15 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
                 )
               }
             </InPlaceField>
+            )}
+            {split && !split.plan ? (
+              <Text
+                variant="meta"
+                className="text-muted"
+              >
+                This split no longer adds up to the bill
+              </Text>
+            ) : null}
           </View>
 
           <DetailTiles tiles={tiles} />
@@ -691,8 +722,105 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
           />
 
           <DetailLinks links={links} />
+
+          {split?.plan ? <OwesYou split={split} transactionId={tx.id} /> : null}
         </PageScroll>
       </InPlaceGroup>
+      {split || canSplit ? (
+        <PageActions>
+          {split ? (
+            <Button
+              testID={tid('txn', 'edit-split')}
+              variant="secondary"
+              label="Edit split"
+              pinned
+              className="flex-1"
+              onPress={openSplit}
+            />
+          ) : (
+            <Button
+              testID={tid('txn', 'split')}
+              label="Split"
+              pinned
+              className="flex-1"
+              onPress={() => void chooseSplit([tx.id], tx.amountMinor, tx.currency)}
+            />
+          )}
+        </PageActions>
+      ) : null}
     </Page>
+  );
+}
+
+/** R1: once a bill is split, your share leads and the whole bill sits under it. */
+function ShareHero({ shareMinor, totalMinor, currency }: { shareMinor: number; totalMinor: number; currency: string }) {
+  return (
+    <View
+      testID={tid('txn', 'your-share')}
+      accessible
+      className="min-h-16 justify-center"
+    >
+      <Text
+        variant="amountHero"
+        className="text-foreground"
+        style={{ fontVariant: ['tabular-nums'] }}
+        adjustsFontSizeToFit
+        numberOfLines={1}
+      >
+        {formatSignedMoney('expense', shareMinor, currency)}
+      </Text>
+      <Text
+        variant="meta"
+        className="text-muted"
+      >
+        {`Your share of ${formatMoney(totalMinor, currency)}`}
+      </Text>
+    </View>
+  );
+}
+
+/** Who owes you their part of this bill; each row opens that person's debt. */
+function OwesYou({ split, transactionId }: { split: SplitOfTransaction; transactionId: string }) {
+  const tokens = useThemeTokens();
+  const shares = split.plan?.perSource.find((source) => source.transactionId === transactionId)?.shares ?? {};
+  const rows = split.split.definition.people.flatMap((person) => {
+    const share = shares[person.key] ?? 0;
+    const debt = split.debts.find((each) => each.counterpartyName.trim().toLowerCase() === person.name.trim().toLowerCase());
+    return person.key !== 'me' && share > 0 && debt ? [{ person, share, debt }] : [];
+  });
+  if (rows.length === 0) return null;
+  return (
+    <ListSection label="Owes you">
+      {rows.map(({ person, share, debt }) => (
+        <Press
+          key={person.key}
+          testID={tid('txn', 'owes-you', person.key)}
+          accessibilityLabel={`${person.name}, ${formatMoney(share, debt.currency)}`}
+          onPress={() => router.push({ pathname: '/debt/[id]', params: { id: debt.id } })}
+          className="min-h-[60px] flex-row items-center gap-3.5 py-3 pl-[18px] pr-3"
+        >
+          <Face name={person.name} />
+          <Text
+            variant="rowTitle"
+            className="min-w-0 flex-1 text-foreground"
+            numberOfLines={1}
+          >
+            {person.name}
+          </Text>
+          <Text
+            variant="rowTitle"
+            className="text-foreground"
+            style={{ fontVariant: ['tabular-nums'] }}
+          >
+            {formatMoney(share, debt.currency)}
+          </Text>
+          <IconSymbol
+            name="chevron-right"
+            size={20}
+            color={tokens.muted}
+          />
+        </Press>
+      ))}
+    </ListSection>
   );
 }
