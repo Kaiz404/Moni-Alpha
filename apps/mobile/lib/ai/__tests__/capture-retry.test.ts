@@ -84,6 +84,7 @@ jest.mock('@/lib/store', () => {
     mockTables.autoAddRules$ = observable({});
     mockTables.debts$ = observable({});
     mockTables.debtActivities$ = observable({});
+    mockTables.splits$ = observable({});
   }
   return { ...mockTables, assertMigrated: () => {}, isMigrated: () => true };
 });
