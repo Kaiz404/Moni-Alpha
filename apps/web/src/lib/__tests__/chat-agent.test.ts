@@ -1,6 +1,6 @@
 import type { SplitDefinition } from '@repo/types';
 import { describe, expect, it } from 'vitest';
-import { agentMessage, agentOn, choicesFor, recordedLine, splitCardView, splitSummary, type BillRef } from '../chat-agent';
+import { agentMessage, agentOn, choicesFor, recordedLine, splitByChat, splitCardView, splitSummary, type BillRef } from '../chat-agent';
 
 const DINNER = '00000000-0000-4000-8000-000000000001';
 const ROOM = '00000000-0000-4000-8000-000000000002';
@@ -43,6 +43,17 @@ const DINNER_SPLIT: SplitDefinition = {
 describe('agentOn', () => {
   it('is on unless the build turns it off', () => {
     expect([agentOn(undefined), agentOn(''), agentOn('on'), agentOn('off')]).toEqual([true, true, true, false]);
+  });
+});
+
+describe('splitByChat', () => {
+  it('offers Tell Moni who had what only with the agent on and an AI gateway set', () => {
+    expect([
+      splitByChat(undefined, 'https://ai.example'),
+      splitByChat('off', 'https://ai.example'),
+      splitByChat(undefined, undefined),
+      splitByChat(undefined, ''),
+    ]).toEqual([true, false, false, false]);
   });
 });
 

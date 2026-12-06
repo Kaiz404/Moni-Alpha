@@ -27,7 +27,7 @@ import { Page } from '@/components/shell/page';
 import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { useDraftMarks } from '@/components/chat/draft-marks';
-import { SplitChoice, SplitView } from '@/components/split';
+import { openSplit, SplitChoice, SplitView } from '@/components/split';
 import { activityItems, type ActivityEntry } from '@/lib/activity-items';
 import {
   BUILT_IN_VIEWS,
@@ -48,6 +48,7 @@ import {
   type SavedView,
   type SortKey,
 } from '@/lib/activity-query';
+import { splitByChat } from '@/lib/chat-agent';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { SOURCE_ICONS, SOURCE_LABELS, rowAmount } from '@/lib/ledger/format';
@@ -860,10 +861,10 @@ export function ActivityScreen() {
                     ref={bulkSplit}
                     type="button"
                     className="bulk-btn press"
-                    aria-haspopup="menu"
-                    aria-expanded={bulkOpen === 'split'}
+                    aria-haspopup={splitByChat() ? 'menu' : undefined}
+                    aria-expanded={splitByChat() ? bulkOpen === 'split' : undefined}
                     disabled={!bulkSplitIds.length}
-                    onClick={() => setBulkOpen(bulkOpen === 'split' ? null : 'split')}
+                    onClick={() => (splitByChat() ? setBulkOpen(bulkOpen === 'split' ? null : 'split') : openSplit(bulkSplitIds))}
                   />
                 }
               />

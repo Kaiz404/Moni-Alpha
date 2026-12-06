@@ -11,6 +11,11 @@ export function agentOn(flag = process.env.NEXT_PUBLIC_MONI_AGENT): boolean {
   return flag !== 'off';
 }
 
+/** "Tell Moni who had what": only where Moni chat can draft a split, with the agent on and an AI gateway set. */
+export function splitByChat(agent = process.env.NEXT_PUBLIC_MONI_AGENT, gateway = process.env.NEXT_PUBLIC_AI_API_URL): boolean {
+  return agentOn(agent) && Boolean(gateway?.trim());
+}
+
 /** A bill as the agent and the chips read it. */
 export type BillRef = {
   id: string;

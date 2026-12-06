@@ -26,6 +26,7 @@ import { ReceiptRow } from '@/components/receipt/receipt-row';
 import { ReceiptUpload } from '@/components/receipt/receipt-upload';
 import { openSplit, SplitChoice } from '@/components/split';
 import { Face } from '@/components/split/faces';
+import { splitByChat } from '@/lib/chat-agent';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { splittable } from '@/lib/split';
 import { commit, planContext } from '@/lib/ledger/commit';
@@ -372,7 +373,14 @@ export function DetailPane({
           </div>
         ) : canSplit ? (
           <div className="split-foot">
-            <button ref={splitButton} type="button" className="btn btn-ink btn-lg press" aria-haspopup="menu" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+            <button
+              ref={splitButton}
+              type="button"
+              className="btn btn-ink btn-lg press"
+              aria-haspopup={splitByChat() ? 'menu' : undefined}
+              aria-expanded={splitByChat() ? choosing : undefined}
+              onClick={() => (splitByChat() ? setChoosing(!choosing) : openSplit([transaction.id]))}
+            >
               <Glyph name="account-multiple-outline" size={20} />
               Split
             </button>
