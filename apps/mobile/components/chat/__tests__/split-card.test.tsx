@@ -121,7 +121,10 @@ describe("Moni's split card", () => {
     expect(screen.getByText('Tax and service shared by what each had')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('chat.split.edit'));
-    expect((router.push as jest.Mock).mock.calls[0][0]).toMatch(new RegExp(`^/transaction/${BILL}/split\\?draft=[A-Za-z0-9_-]+$`));
+    expect((router.push as jest.Mock).mock.calls[0][0]).toEqual({
+      pathname: '/transaction/[id]/split',
+      params: { id: BILL, draft: expect.stringMatching(/^[A-Za-z0-9_-]+$/) },
+    });
 
     fireEvent.press(screen.getByTestId('chat.split.record'));
     await waitFor(() => expect(recordSplit).toHaveBeenCalledWith(DEFINITION));

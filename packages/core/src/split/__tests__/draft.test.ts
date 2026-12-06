@@ -1,4 +1,4 @@
-import type { ReceiptDetails, SplitDefinition } from '@repo/types';
+import type { MinorAmount, ReceiptDetails, SplitDefinition } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -14,29 +14,31 @@ import {
   type SplitDraft,
 } from '../draft';
 
+const m = (minor: number) => minor as MinorAmount;
+
 const DINNER = '00000000-0000-4000-8000-000000000001';
 const PETROL = '00000000-0000-4000-8000-000000000002';
 
 /** The A2 board's receipt: RM186.40 paid at Kedai Laut. */
 const A2: ReceiptDetails = {
   lines: [
-    { name: 'Chilli crab', quantity: null, amountMinor: 7800 },
-    { name: 'Butter prawns', quantity: null, amountMinor: 3200 },
-    { name: 'Kangkung', quantity: null, amountMinor: 1400 },
-    { name: 'Teh tarik', quantity: 3, amountMinor: 1050 },
-    { name: 'Tiger', quantity: 2, amountMinor: 2800 },
+    { name: 'Chilli crab', quantity: null, amountMinor: m(7800) },
+    { name: 'Butter prawns', quantity: null, amountMinor: m(3200) },
+    { name: 'Kangkung', quantity: null, amountMinor: m(1400) },
+    { name: 'Teh tarik', quantity: 3, amountMinor: m(1050) },
+    { name: 'Tiger', quantity: 2, amountMinor: m(2800) },
   ],
-  totalMinor: 18640,
-  subtotalMinor: 16250,
-  taxMinor: 975,
-  serviceChargeMinor: 1415,
+  totalMinor: m(18640),
+  subtotalMinor: m(16250),
+  taxMinor: m(975),
+  serviceChargeMinor: m(1415),
   discountMinor: null,
   linesMatchTotal: true,
 };
 
 const run = (draft: SplitDraft, ...actions: SplitAction[]) => actions.reduce(splitReducer, draft);
 const fourAtKedaiLaut = (receipt: ReceiptDetails | null = A2) =>
-  run(startDraft('MYR', [{ id: DINNER, totalMinor: 18640, receipt }]), { type: 'people', names: ['Aisyah', 'Ben', 'Mei'] });
+  run(startDraft('MYR', [{ id: DINNER, totalMinor: m(18640), receipt }]), { type: 'people', names: ['Aisyah', 'Ben', 'Mei'] });
 const byItems = () => run(fourAtKedaiLaut(), { type: 'method', bill: DINNER, method: 'items' });
 const itemPeople = (draft: SplitDraft) => draft.bills[0]!.items!.map((item) => item.people);
 
@@ -49,25 +51,25 @@ describe('the split draft', () => {
   });
 
   it("can't record with only me in it", () => {
-    expect(previewSplit(startDraft('MYR', [{ id: DINNER, totalMinor: 1000, receipt: null }])).recordable).toBe(false);
+    expect(previewSplit(startDraft('MYR', [{ id: DINNER, totalMinor: m(1000), receipt: null }])).recordable).toBe(false);
   });
 
   it('shows what is left to split by amounts and records only at zero', () => {
     const typed = run(
       fourAtKedaiLaut(),
       { type: 'method', bill: DINNER, method: 'amounts' },
-      { type: 'amount', bill: DINNER, person: 'me', amountMinor: 4000 },
-      { type: 'amount', bill: DINNER, person: 'aisyah', amountMinor: 6000 },
-      { type: 'amount', bill: DINNER, person: 'ben', amountMinor: 4640 },
+      { type: 'amount', bill: DINNER, person: 'me', amountMinor: m(4000) },
+      { type: 'amount', bill: DINNER, person: 'aisyah', amountMinor: m(6000) },
+      { type: 'amount', bill: DINNER, person: 'ben', amountMinor: m(4640) },
     );
     expect(previewSplit(typed).bills[0]).toEqual({ transactionId: DINNER, shares: { me: 4000, aisyah: 6000, ben: 4640 } });
     expect(amountsLeft(typed.bills[0]!)).toBe(4000);
     expect(previewSplit(typed).recordable).toBe(false);
-    const done = splitReducer(typed, { type: 'amount', bill: DINNER, person: 'mei', amountMinor: 4000 });
+    const done = splitReducer(typed, { type: 'amount', bill: DINNER, person: 'mei', amountMinor: m(4000) });
     expect(amountsLeft(done.bills[0]!)).toBe(0);
     expect(previewSplit(done).myShareMinor).toBe(4000);
     expect(previewSplit(done).recordable).toBe(true);
-    expect(amountsLeft(splitReducer(done, { type: 'amount', bill: DINNER, person: 'mei', amountMinor: 5000 }).bills[0]!)).toBe(-1000);
+    expect(amountsLeft(splitReducer(done, { type: 'amount', bill: DINNER, person: 'mei', amountMinor: m(5000) }).bills[0]!)).toBe(-1000);
   });
 
   it('starts every A2 item shared by everyone, with tax and service spread by what each had', () => {
@@ -132,16 +134,16 @@ describe('the split draft', () => {
     const tiger = run(byItems(), { type: 'itemPeople', bill: DINNER, index: 4, people: ['mei', 'ben'] });
     const source = definitionOf(tiger)!.sources[0]!;
     expect(source).toMatchObject({ method: 'items', extrasMinor: 2390 });
-    expect(source.method === 'items' && source.items[4]).toEqual({ label: 'Tiger', amountMinor: 2800, people: ['ben', 'mei'] });
+    expect(source.method === 'items' && source.items[4]).toEqual({ label: 'Tiger', amountMinor: m(2800), people: ['ben', 'mei'] });
     expect(itemPeople(run(tiger, { type: 'itemPeople', bill: DINNER, index: 4, people: [] }))[4]).toBeNull();
   });
 
   it('takes an edited and an added item into the extras, so the bill still adds up', () => {
     const edited = run(
       byItems(),
-      { type: 'editItem', bill: DINNER, index: 2, label: ' Kangkung belacan ', amountMinor: 1500 },
-      { type: 'editItem', bill: DINNER, index: 0, label: '', amountMinor: 0 },
-      { type: 'addItem', bill: DINNER, label: 'Rice', amountMinor: 600 },
+      { type: 'editItem', bill: DINNER, index: 2, label: ' Kangkung belacan ', amountMinor: m(1500) },
+      { type: 'editItem', bill: DINNER, index: 0, label: '', amountMinor: m(0) },
+      { type: 'addItem', bill: DINNER, label: 'Rice', amountMinor: m(600) },
     );
     expect(edited.bills[0]!.items!.map((item) => [item.label, item.amountMinor])).toEqual([
       ['Chilli crab', 1],
@@ -159,7 +161,7 @@ describe('the split draft', () => {
     const draft = run(fourAtKedaiLaut(null), {
       type: 'receipt',
       bill: DINNER,
-      receipt: { ...A2, totalMinor: 18000, taxMinor: null, serviceChargeMinor: null },
+      receipt: { ...A2, totalMinor: m(18000), taxMinor: null, serviceChargeMinor: null },
     });
     expect(itemsFoot(draft.bills[0]!)).toEqual({ extrasMinor: 2390, itemsAddUpMinor: 16250, receiptSaysMinor: 18000 });
   });
@@ -175,8 +177,8 @@ describe('the split draft', () => {
   });
 
   it('goes back to Evenly when the last item is removed', () => {
-    const one = run(fourAtKedaiLaut(null), { type: 'method', bill: DINNER, method: 'items' }, { type: 'addItem', bill: DINNER, label: '', amountMinor: 1000 });
-    expect(one.bills[0]!.items).toEqual([{ label: 'Item', amountMinor: 1000, people: null }]);
+    const one = run(fourAtKedaiLaut(null), { type: 'method', bill: DINNER, method: 'items' }, { type: 'addItem', bill: DINNER, label: '', amountMinor: m(1000) });
+    expect(one.bills[0]!.items).toEqual([{ label: 'Item', amountMinor: m(1000), people: null }]);
     const none = splitReducer(one, { type: 'removeItem', bill: DINNER, index: 0 });
     expect([none.bills[0]!.method, none.bills[0]!.items]).toEqual(['evenly', null]);
   });
@@ -202,7 +204,7 @@ describe('the split draft', () => {
 
   it('gives a share left with nobody back to everyone when its person goes', () => {
     const draft = run(
-      startDraft('MYR', [{ id: DINNER, totalMinor: 9000, receipt: null }]),
+      startDraft('MYR', [{ id: DINNER, totalMinor: m(9000), receipt: null }]),
       { type: 'addPerson', name: 'Ben' },
       { type: 'addPerson', name: 'Raj' },
       { type: 'toggleEvenly', bill: DINNER, person: 'me' },
@@ -217,8 +219,8 @@ describe('the split draft', () => {
   it('splits several bills, each its own way, and totals per person', () => {
     const trip = run(
       startDraft('MYR', [
-        { id: DINNER, totalMinor: 48000, receipt: null },
-        { id: PETROL, totalMinor: 9640, receipt: null },
+        { id: DINNER, totalMinor: m(48000), receipt: null },
+        { id: PETROL, totalMinor: m(9640), receipt: null },
       ]),
       { type: 'people', names: ['Ben', 'Raj'] },
       { type: 'toggleEvenly', bill: PETROL, person: 'raj' },
@@ -244,8 +246,8 @@ describe('the split draft', () => {
           method: 'items',
           extrasMinor: 2390,
           items: [
-            { label: 'Crab', amountMinor: 10000, people: ['me', 'ben', 'mei'] },
-            { label: 'Beer', amountMinor: 6250, people: ['ben'] },
+            { label: 'Crab', amountMinor: m(10000), people: ['me', 'ben', 'mei'] },
+            { label: 'Beer', amountMinor: m(6250), people: ['ben'] },
           ],
         },
         { transactionId: PETROL, method: 'evenly', people: ['me', 'ben'] },
@@ -254,8 +256,8 @@ describe('the split draft', () => {
     const draft = startDraft(
       'MYR',
       [
-        { id: DINNER, totalMinor: 18640, receipt: A2 },
-        { id: PETROL, totalMinor: 9640, receipt: null },
+        { id: DINNER, totalMinor: m(18640), receipt: A2 },
+        { id: PETROL, totalMinor: m(9640), receipt: null },
       ],
       definition,
     );
@@ -270,7 +272,7 @@ describe('the split draft', () => {
       people: [{ key: 'ben', name: 'Ben' }],
       sources: [{ transactionId: DINNER, method: 'amounts', amounts: { me: 4000, ben: 14640 } }],
     };
-    expect(definitionOf(startDraft('MYR', [{ id: DINNER, totalMinor: 18640, receipt: null }], amounts))).toEqual({
+    expect(definitionOf(startDraft('MYR', [{ id: DINNER, totalMinor: m(18640), receipt: null }], amounts))).toEqual({
       ...amounts,
       people: [{ key: 'me', name: 'Me' }, { key: 'ben', name: 'Ben' }],
     });
