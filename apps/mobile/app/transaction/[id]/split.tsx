@@ -52,7 +52,7 @@ import {
   type SplitMethod,
   type SplitPreview,
 } from '@/lib/split/draft';
-import { decodeSplitDraft } from '@/lib/split/draft-param';
+import { readSplitDraftParam } from '@repo/core';
 import { liveSplitOf, splittable } from '@/lib/split/splittable';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { editSplit, recordSplit } from '@/lib/supabase/splits';
@@ -71,7 +71,7 @@ const swap = { entering: FadeIn.duration(180), exiting: FadeOut.duration(120) };
 /** The bills this page splits: Moni chat's draft, Activity's selection, the split the bill is in, or the bill alone. */
 function useBillIds(): { ids: string[]; draft: SplitDefinition | null } {
   const params = useLocalSearchParams<{ id: string; bills?: string; draft?: string }>();
-  const draft = useMemo(() => decodeSplitDraft(params.draft), [params.draft]);
+  const draft = useMemo(() => readSplitDraftParam(params.draft), [params.draft]);
   const stored = useValue(() => liveSplitOf(params.id));
   const ids = useMemo(() => {
     if (draft) return draft.sources.map((source) => source.transactionId);

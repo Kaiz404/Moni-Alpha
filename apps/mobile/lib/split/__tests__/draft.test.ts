@@ -10,7 +10,7 @@ import {
   type SplitAction,
   type SplitDraft,
 } from '../draft';
-import { decodeSplitDraft, encodeSplitDraft } from '../draft-param';
+import { readSplitDraftParam as decodeSplitDraft, splitDraftParam as encodeSplitDraft } from '@repo/core';
 
 const DINNER = '00000000-0000-4000-8000-000000000001';
 const PETROL = '00000000-0000-4000-8000-000000000002';

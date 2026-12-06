@@ -254,9 +254,9 @@ describe("Edit on a split card", () => {
       definition: EVENLY,
       state: 'draft',
     });
-    const [path, query] = href.split('?draft=');
-    expect(path).toBe(`/transaction/${BILL}/split`);
-    expect(query).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(readSplitDraftParam(query)).toEqual(EVENLY);
+    expect(href.pathname).toBe('/transaction/[id]/split');
+    expect(href.params.id).toBe(BILL);
+    expect(href.params.draft).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(readSplitDraftParam(href.params.draft)).toEqual(EVENLY);
   });
 });

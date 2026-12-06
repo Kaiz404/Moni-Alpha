@@ -314,7 +314,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
               <Press
                 testID={tid('chat', 'split', 'edit')}
                 accessibilityLabel="Edit the split"
-                onPress={() => router.push(splitEditHref(message) as Href)}
+                onPress={() => router.push(splitEditHref(message))}
                 radius={{ rest: 26, pressed: 16 }}
                 className="h-[52px] flex-1 items-center justify-center bg-sand"
               >

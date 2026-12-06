@@ -36,9 +36,11 @@ export async function undoSplitMessage(message: SplitMessage): Promise<void> {
 }
 
 /** Where Edit goes: the split page of the first bill, holding this draft. */
-export function splitEditHref(message: SplitMessage): string {
-  const first = message.definition.sources[0]!.transactionId;
-  return `/transaction/${first}/split?draft=${splitDraftParam(message.definition)}`;
+export function splitEditHref(message: SplitMessage) {
+  return {
+    pathname: '/transaction/[id]/split',
+    params: { id: message.definition.sources[0]!.transactionId, draft: splitDraftParam(message.definition) },
+  } as const;
 }
 
 /** Confirm on a category draft: every row moves to the new category. */
