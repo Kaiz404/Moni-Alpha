@@ -220,6 +220,7 @@ export const iconNames = [
   'text-box-remove-outline',
   'timer',
   'timer-sand',
+  'tools',
   'train',
   'transfer',
   'trash-can-outline',
