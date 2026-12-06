@@ -423,3 +423,45 @@ describe('a split debt renamed on its own', () => {
     expect(writesOf(planDebtEdit(aina, { note: 'dinner' }, viewOf(tables), context())).patch.map(({ table }) => table)).toEqual(['debts']);
   });
 });
+
+describe('a bill in a split keeps what the split needs', () => {
+  const CIMB = '00000000-0000-4000-8000-0000000000c1';
+  const DBS = '00000000-0000-4000-8000-0000000000d1';
+  const withWallets = (tables: MemoryTables): MemoryTables => ({
+    ...tables,
+    wallets: {
+      ...tables.wallets,
+      [CIMB]: { id: CIMB, user_id: 'kai', name: 'CIMB', type: 'bank', currency: 'MYR', initial_balance: '0.00', is_active: true, deleted: false },
+      [DBS]: { id: DBS, user_id: 'kai', name: 'DBS', type: 'bank', currency: 'SGD', initial_balance: '0.00', is_active: true, deleted: false },
+    },
+  });
+
+  it('refuses a wallet in another currency and a new type, and takes a wallet in the same one', () => {
+    const view = viewOf(withWallets(recorded().tables));
+    const change = { kind: 'error', message: 'Change the split first' };
+    expect(planTransactionEdit(DINNER, { walletId: DBS }, view, context())).toEqual(change);
+    expect(planTransactionEdit(DINNER, { type: 'income' }, view, context())).toEqual(change);
+    expect(writesOf(planTransactionEdit(DINNER, { walletId: CIMB }, view, context())).patch).toEqual([
+      { table: 'transactions', id: DINNER, patch: { updated_at: NOW, wallet_id: CIMB, currency: 'MYR' } },
+    ]);
+    expect(writesOf(planTransactionEdit('salary', { walletId: DBS }, view, context())).patch).toEqual([
+      { table: 'transactions', id: 'salary', patch: { updated_at: NOW, wallet_id: DBS, currency: 'SGD' } },
+    ]);
+  });
+
+  it('undoes the split when the bills left no longer add up, unless someone paid some back', () => {
+    const { tables } = recorded();
+    const broken = applyToTables(tables, writesOf(planTransactionEdit(LUNCH, { amountMinor: 3500 as MinorAmount }, viewOf(tables), context())));
+    const after = viewOf(applyToTables(broken, writesOf(planTransactionsDelete([DINNER], viewOf(broken), context()))));
+    expect(after.transactionsById[DINNER]).toBeUndefined();
+    expect([after.splitsById, after.debtsById]).toEqual([{}, {}]);
+    expect([after.transactionsById[LUNCH]!.splitId, after.transactionsById[LUNCH]!.myShareMinor]).toEqual([null, null]);
+
+    const aina = Object.values(viewOf(broken).debtsById).find((debt) => debt.counterpartyName === 'Aina')!;
+    const repaid = applyToTables(broken, writesOf(planDebtActivity(aina, { kind: 'repayment', amountMinor: 1000 as MinorAmount }, viewOf(broken), context())));
+    expect(planTransactionsDelete([DINNER], viewOf(repaid), context())).toEqual({
+      kind: 'error',
+      message: 'Aina has paid some back. Remove their payment first.',
+    });
+  });
+});
