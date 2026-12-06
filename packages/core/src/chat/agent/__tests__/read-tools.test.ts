@@ -365,6 +365,27 @@ describe('get_debts', () => {
     });
   });
 
+  it('totals only the debts it lists, after the person and direction filters', () => {
+    expect(call('get_debts', { person: 'raj' }).result).toMatchObject({
+      owedToMe: 'RM0.00',
+      iOwe: 'RM50.00',
+      net: '−RM50.00',
+      found: 1,
+    });
+    expect(call('get_debts', { direction: 'owed_to_me' }).result).toMatchObject({
+      owedToMe: 'RM70.00',
+      iOwe: 'RM0.00',
+      net: '+RM70.00',
+      found: 1,
+    });
+    expect(call('get_debts', { person: 'nobody' }).result).toMatchObject({
+      owedToMe: 'RM0.00',
+      iOwe: 'RM0.00',
+      net: 'RM0.00',
+      found: 0,
+    });
+  });
+
   it('gives one person with every payment', () => {
     expect(call('get_debts', { person: 'ben' }).result).toMatchObject({
       found: 1,

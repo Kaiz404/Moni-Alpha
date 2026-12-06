@@ -557,12 +557,18 @@ export const getDebts = defineTool({
     const others = [
       ...new Set(debts.filter((debt) => debt.currency !== currency).map((debt) => debt.currency)),
     ];
+    const owing = (side: DebtLine['debt']['direction']) =>
+      lines
+        .filter((line) => line.state === 'open' && line.debt.direction === side)
+        .reduce((sum, line) => sum + Number(line.balanceMinor), 0);
+    const owedToMe = owing('owed_to_me');
+    const iOwe = owing('i_owe');
     return {
       result: {
         currency,
-        owedToMe: money(Number(summary.owedToMeMinor), currency),
-        iOwe: money(Number(summary.iOweMinor), currency),
-        net: signedMoney(Number(summary.netMinor), currency),
+        owedToMe: money(owedToMe, currency),
+        iOwe: money(iOwe, currency),
+        net: signedMoney(owedToMe - iOwe, currency),
         found: lines.length,
         debts: lines.slice(0, MAX_ROWS).map((line) => debtView(ledger, line, !!name)),
         ...(others.length ? { alsoDebtsIn: others.sort() } : {}),
