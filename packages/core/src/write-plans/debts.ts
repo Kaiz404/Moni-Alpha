@@ -294,12 +294,10 @@ export function planDebtActivityAmount(
   );
 }
 
-/** Changes a debt's own fields: who, when it is due, its note. Unnamed fields stay as they are. */
-export function planDebtEdit(
-  debt: FinanceDebt,
-  edit: { counterpartyName?: string; dueDate?: string | null; note?: string | null },
-  ctx: Pick<PlanContext, 'now'>,
-): Planned<null> {
+type DebtEdit = { counterpartyName?: string; dueDate?: string | null; note?: string | null };
+
+/** The debt row's own fields: who, when it is due, its note. Unnamed fields stay as they are. */
+export function planDebtFields(debt: FinanceDebt, edit: DebtEdit, ctx: Pick<PlanContext, 'now'>): Planned<null> {
   const patch: StoredPatch<'debts'> = {};
   if (edit.counterpartyName !== undefined) {
     const name = edit.counterpartyName.trim();
@@ -310,6 +308,33 @@ export function planDebtEdit(
   if (edit.note !== undefined) patch.note = edit.note;
   if (!Object.keys(patch).length) return planned({}, null);
   return planned({ patch: [{ table: 'debts', id: debt.id, patch: { ...patch, updated_at: ctx.now } }] }, null);
+}
+
+const nameKey = (name: string) => name.trim().toLowerCase();
+
+/**
+ * Changes a debt's own fields. A split finds each person's debt by name, so renaming a debt from a
+ * split renames that person in the split too, in the same write.
+ */
+export function planDebtEdit(
+  debt: FinanceDebt,
+  edit: DebtEdit,
+  view: Pick<LedgerView, 'splitsById'>,
+  ctx: Pick<PlanContext, 'now'>,
+): Planned<null> {
+  const own = planDebtFields(debt, edit, ctx);
+  const split = debt.splitId ? view.splitsById[debt.splitId] : undefined;
+  if (own.kind !== 'writes' || !split || edit.counterpartyName === undefined) return own;
+  const at = split.definition.people.findIndex((person) => nameKey(person.name) === nameKey(debt.counterpartyName));
+  if (at < 0) return own;
+  const people = split.definition.people.map((person, index) => (index === at ? { ...person, name: edit.counterpartyName!.trim() } : person));
+  return planned(
+    {
+      ...own.writes,
+      patch: [...own.writes.patch, { table: 'splits', id: split.id, patch: { definition: { ...split.definition, people }, updated_at: ctx.now } }],
+    },
+    null,
+  );
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   planDebtActivityAmount,
   planDebtActivityDelete,
   planDebtDelete,
+  planDebtEdit,
   planDebtMirrorRepair,
   toFinanceDebt,
   toFinanceDebtActivity,
@@ -23,7 +24,7 @@ import {
   type NewDebt,
 } from '@repo/core';
 import { debtActivities$, debts$ } from '@/lib/store';
-import { getRecordValues, patchRow } from '@/lib/store/helpers';
+import { getRecordValues } from '@/lib/store/helpers';
 import { commit, commitUndoable, ledgerView, planContext } from '@/lib/store/writes';
 import { getUserId } from '@/lib/supabase/client';
 import { showToast } from '@/lib/toast/toast-store';
@@ -87,15 +88,21 @@ export function updateDebt(
     dueDate?: string | null;
   },
 ): void {
-  const row: Record<string, unknown> = { updated_at: new Date().toISOString() };
-  if (patch.counterpartyName !== undefined) {
-    const name = patch.counterpartyName.trim();
-    if (!name) throw new Error('Enter a name');
-    row.counterparty_name = name.slice(0, 120);
-  }
-  if (patch.note !== undefined) row.note = patch.note?.trim() || null;
-  if (patch.dueDate !== undefined) row.due_date = patch.dueDate;
-  patchRow(debts$, id, row);
+  const view = ledgerView();
+  const debt = view.debtsById[id];
+  if (!debt) throw new Error('This debt is gone');
+  commit(
+    planDebtEdit(
+      debt,
+      {
+        ...(patch.counterpartyName !== undefined && { counterpartyName: patch.counterpartyName.trim().slice(0, 120) }),
+        ...(patch.note !== undefined && { note: patch.note?.trim() || null }),
+        ...(patch.dueDate !== undefined && { dueDate: patch.dueDate }),
+      },
+      view,
+      { now: new Date().toISOString() },
+    ),
+  );
 }
 
 export async function addDebtPrincipal(

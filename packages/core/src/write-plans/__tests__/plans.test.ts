@@ -574,13 +574,13 @@ describe('debt plans', () => {
   });
 
   it('edits only the fields it is given, and refuses an empty name', () => {
-    expect(planDebtEdit(DEBT, { dueDate: '2026-11-30' }, context())).toEqual({
+    expect(planDebtEdit(DEBT, { dueDate: '2026-11-30' }, view(), context())).toEqual({
       kind: 'writes',
       writes: { insert: [], patch: [{ table: 'debts', id: 'debt-1', patch: { due_date: '2026-11-30', updated_at: NOW } }], softDelete: [] },
       result: null,
     });
-    expect(planDebtEdit(DEBT, {}, context())).toEqual({ kind: 'writes', writes: { insert: [], patch: [], softDelete: [] }, result: null });
-    expect(planDebtEdit(DEBT, { counterpartyName: '  ' }, context())).toEqual({ kind: 'error', message: 'Enter a person’s name' });
+    expect(planDebtEdit(DEBT, {}, view(), context())).toEqual({ kind: 'writes', writes: { insert: [], patch: [], softDelete: [] }, result: null });
+    expect(planDebtEdit(DEBT, { counterpartyName: '  ' }, view(), context())).toEqual({ kind: 'error', message: 'Enter a person’s name' });
   });
 
   it('removes a whole debt with every activity and its cash, leaving other debts alone', () => {

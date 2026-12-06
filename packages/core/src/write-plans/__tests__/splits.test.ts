@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { projectFinance, type RawTable } from '../../read-model/projection';
 import { splitForTransaction } from '../../read-model/splits';
-import { planDebtActivity } from '../debts';
+import { planDebtActivity, planDebtEdit } from '../debts';
 import { applyToTables, type MemoryTables } from '../memory';
 import { planSplitEdit, planSplitRecord, planSplitUndo } from '../splits';
 import { planTransactionEdit, planTransactionsDelete } from '../transactions';
@@ -369,5 +369,57 @@ describe('a bill in a split changes', () => {
       kind: 'error',
       message: 'Aina has paid some back. Remove their payment first.',
     });
+  });
+});
+
+describe('a split debt renamed on its own', () => {
+  const debtOf = (view: LedgerView, name: string) => Object.values(view.debtsById).find((debt) => debt.counterpartyName === name)!;
+  const activitiesOf = (view: LedgerView, debtId: string) =>
+    Object.values(view.debtActivitiesById)
+      .filter((activity) => activity.debtId === debtId)
+      .map((activity) => [activity.kind, activity.amountMinor])
+      .sort();
+
+  it('renames the person in the split, so editing the split and deleting a bill keep the debt and its repayment', () => {
+    const { tables: start } = recorded();
+    const aina = debtOf(viewOf(start), 'Aina');
+    const repaid = applyToTables(start, writesOf(planDebtActivity(aina, { kind: 'repayment', amountMinor: 1000 as MinorAmount }, viewOf(start), context())));
+    const renamed = applyToTables(repaid, writesOf(planDebtEdit(aina, { counterpartyName: ' Aina Lee ' }, viewOf(repaid), context())));
+    const split = viewOf(renamed).splitsById['id-1']!;
+    expect(split.definition.people).toEqual([
+      { key: 'me', name: 'Me' },
+      { key: 'aina', name: 'Aina Lee' },
+      { key: 'ben', name: 'Ben' },
+      { key: 'chen', name: 'Chen' },
+    ]);
+    expect(debtOf(viewOf(renamed), 'Aina Lee').id).toBe(aina.id);
+
+    const lunch = { transactionId: LUNCH, method: 'amounts' as const, amounts: { me: 1500, aina: 1500 } };
+    const edited = applyToTables(
+      renamed,
+      writesOf(planSplitEdit('id-1', { ...split.definition, sources: [split.definition.sources[0]!, lunch] }, viewOf(renamed), context())),
+    );
+    expect(debtOf(viewOf(edited), 'Aina Lee').id).toBe(aina.id);
+    expect(activitiesOf(viewOf(edited), aina.id)).toEqual([
+      ['principal', 6160],
+      ['repayment', 1000],
+    ]);
+
+    const deleted = viewOf(applyToTables(edited, writesOf(planTransactionsDelete([LUNCH], viewOf(edited), context()))));
+    expect(Object.values(deleted.debtsById).map((debt) => [debt.counterpartyName, debt.id === aina.id]).sort()).toEqual([
+      ['Aina Lee', true],
+      ['Ben', false],
+      ['Chen', false],
+    ]);
+    expect(activitiesOf(deleted, aina.id)).toEqual([
+      ['principal', 4660],
+      ['repayment', 1000],
+    ]);
+  });
+
+  it('leaves the split alone for a debt outside one, or for a new note', () => {
+    const { tables } = recorded();
+    const aina = debtOf(viewOf(tables), 'Aina');
+    expect(writesOf(planDebtEdit(aina, { note: 'dinner' }, viewOf(tables), context())).patch.map(({ table }) => table)).toEqual(['debts']);
   });
 });
