@@ -30,6 +30,7 @@ export const {
   autoAddRules$,
   merchantAliases$,
   categoryPrefs$,
+  splits$,
   profilePreferences$,
   aiConsent$,
   enableStoreSync,

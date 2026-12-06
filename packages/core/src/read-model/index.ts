@@ -18,6 +18,7 @@ export * from './report';
 export * from './review-inbox';
 export * from './rows';
 export * from './selections';
+export * from './splits';
 export * from './transaction-row';
 export * from './types';
 export * from './user-rows';

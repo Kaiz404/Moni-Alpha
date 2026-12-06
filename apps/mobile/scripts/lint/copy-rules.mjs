@@ -5,11 +5,6 @@
 // only the ones that reach JSX: a separator is usually joined into copy far from the screen.
 export const RULES = [
   {
-    term: 'Split',
-    pattern: /\bSplit\b(?! a\b)/,
-    reason: 'no Split feature',
-  },
-  {
     term: 'Tags',
     pattern: /\btags?\b/i,
     reason: 'no Tags feature; the slot shows Source',

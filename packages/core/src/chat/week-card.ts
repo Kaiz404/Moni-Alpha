@@ -1,7 +1,9 @@
+import type { MinorAmount } from '@repo/types';
+
 import type { Calendar, DayKey, Instant, MonthKey } from '../calendar';
 import { dayOfMonth, dayKeyOf, daysInMonth, monthOf } from '../calendar';
 import { monthShort } from '../glossary';
-import { countsAsSpending, type LedgerTransaction } from '../ledger';
+import { countsAsSpending, type LedgerTransaction, spendOf } from '../ledger';
 import { pickAnswerCard, type AnswerCard, type AnswerSnapshot } from './answer-cards';
 
 /**
@@ -21,7 +23,8 @@ export type WeekSpendInput = {
   transactions: readonly (LedgerTransaction & {
     currency: string;
     categoryId: string | null;
-    amountMinor: number | bigint;
+    amountMinor: MinorAmount;
+    myShareMinor: MinorAmount | null;
     transactionDate: Instant;
   })[];
   currency: string;
@@ -52,7 +55,7 @@ export function spendByWeek({ transactions, currency, categoryId, budgetMinor, t
     if (categoryId !== null && transaction.categoryId !== categoryId) continue;
     const day = calendar.dayKey(transaction.transactionDate);
     if (monthOf(day) !== month || day > today) continue;
-    weeks[Math.floor((dayOfMonth(day) - 1) / 7)]!.spentMinor += Number(transaction.amountMinor);
+    weeks[Math.floor((dayOfMonth(day) - 1) / 7)]!.spentMinor += Number(spendOf(transaction));
   }
   const pace = budgetMinor === null ? null : (budgetMinor * 7) / daysInMonth(month);
   return { weeks, paceMinor: pace === null ? null : Math.floor(pace / 100) * 100 };

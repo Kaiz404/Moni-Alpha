@@ -12,7 +12,7 @@ import {
   weekday,
 } from '../calendar';
 import { monthName, monthShort, shortDate, weekdayShort } from '../glossary';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
 /** The periods Home reads spending over (docs/REDESIGN.md § Locked look). One period covers the same days on the hero and the card. */
@@ -97,11 +97,11 @@ export function categoryLedger({
     if (day > today) continue;
     const id = transaction.categoryId && known.has(transaction.categoryId) ? transaction.categoryId : null;
     const byCategory = days.get(day) ?? new Map<string | null, number>();
-    byCategory.set(id, (byCategory.get(id) ?? 0) + Number(transaction.amountMinor));
+    byCategory.set(id, (byCategory.get(id) ?? 0) + Number(spendOf(transaction)));
     days.set(day, byCategory);
     if (day === today) {
       const block = todayBlocks[blockAt(new Date(transaction.transactionDate))]!;
-      block.set(id, (block.get(id) ?? 0) + Number(transaction.amountMinor));
+      block.set(id, (block.get(id) ?? 0) + Number(spendOf(transaction)));
     }
     if (firstSpend === null || day < firstSpend) firstSpend = day;
   }

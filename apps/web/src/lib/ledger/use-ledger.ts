@@ -118,6 +118,8 @@ function useTables() {
       overrides: copy(store.recurringOverrides$),
       aliases: copy(store.merchantAliases$),
       rules: copy(store.autoAddRules$),
+      // Not in `loaded`: it waits on its migration; until it pulls, split bills read as their full amount.
+      splits: copy(store.splits$),
       monthlyBudget: store.profilePreferences$.get()?.monthly_budget ?? null,
       defaultWalletId: store.profilePreferences$.get()?.default_wallet_id ?? null,
       failed: (
@@ -176,8 +178,9 @@ export function useLedger(): Ledger {
           debts: tables.debts,
           debtActivities: tables.debtActivities,
           proposals: tables.proposals,
+          splits: tables.splits,
         })
-      : projectFinance({ wallets: {}, transactions: {}, categories: {}, categoryPrefs: {}, budgets: {}, debts: {}, debtActivities: {}, proposals: {} });
+      : projectFinance({ wallets: {}, transactions: {}, categories: {}, categoryPrefs: {}, budgets: {}, debts: {}, debtActivities: {}, proposals: {}, splits: {} });
     const transactions = Object.values(projection.transactionsById)
       .filter((transaction) => transaction.userId === user.id)
       .sort((a, b) => Date.parse(b.transactionDate) - Date.parse(a.transactionDate));

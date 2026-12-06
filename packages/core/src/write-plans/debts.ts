@@ -167,6 +167,8 @@ export type NewDebt = {
   dueDate?: string | null;
   note?: string | null;
   activityDate?: string;
+  /** The split this debt is one person's part of. */
+  splitId?: string | null;
 };
 
 /** A new debt opens with its principal: the debt, the first activity and the cash that moved. */
@@ -190,6 +192,7 @@ export function planDebt(
     dueDate: data.dueDate ?? null,
     note: data.note ?? null,
     status: 'open',
+    splitId: data.splitId ?? null,
     createdAt: ctx.now,
     updatedAt: ctx.now,
   };
@@ -205,6 +208,8 @@ export function planDebt(
     due_date: debt.dueDate,
     note: debt.note,
     status: written.status,
+    // Only a split's debt names the column, so other debts still sync before the splits migration.
+    ...(debt.splitId ? { split_id: debt.splitId } : {}),
     deleted: false,
   };
   return planned({ insert: [{ table: 'debts', row }, ...written.insert] }, { debt: { ...debt, status: written.status } });

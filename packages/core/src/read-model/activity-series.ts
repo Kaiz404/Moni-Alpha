@@ -1,7 +1,7 @@
 import type { CurrencyCode } from '@repo/types';
 
 import { addDays, type Calendar, dayOfMonth, firstDayOf, monthOf } from '../calendar';
-import { countsAsCashFlow } from '../ledger';
+import { countsAsCashFlow, spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
 export type MonthDay<V extends string> = { key: string; day: number } & Record<V, number>;
@@ -38,7 +38,7 @@ export function categoryMonths(
     const i = index.get(calendar.dayKey(transaction.transactionDate));
     if (i === undefined) continue;
     const row = (daily[transaction.categoryId] ??= days.map(() => 0));
-    row[i]! += Number(transaction.amountMinor);
+    row[i]! += Number(spendOf(transaction));
   }
   for (const row of Object.values(daily))
     for (let i = 1; i < row.length; i++) row[i]! += row[i - 1]!;

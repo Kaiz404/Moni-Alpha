@@ -65,6 +65,7 @@ jest.mock('@/lib/store', () => {
     categoryBudgets$: observable({}),
     debts$: observable({}),
     debtActivities$: observable({}),
+    splits$: observable({}),
     proposedTransactions$: observable({}),
     autoAddRules$: observable({}),
     merchantAliases$: observable({}),

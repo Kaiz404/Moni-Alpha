@@ -33,6 +33,7 @@ const GATED_MIGRATIONS = {
   review_later_and_auto_add_rules: 'auto_add_rules',
   merchant_aliases_and_wallet_location: 'merchant_aliases',
   flat_categories: 'user_category_prefs',
+  splits: 'splits',
 } as const;
 /** Migrations that only add columns, each with one column that proves it ran. */
 const GATED_COLUMNS = {
@@ -198,6 +199,7 @@ export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOpti
     auto_add_rules: observable(syncTableOnceMigrated('review_later_and_auto_add_rules')),
     merchant_aliases: observable(syncTableOnceMigrated('merchant_aliases_and_wallet_location')),
     user_category_prefs: observable(syncTableOnceMigrated('flat_categories')),
+    splits: observable(syncTableOnceMigrated('splits')),
   } satisfies Record<SyncedTable, Observable<unknown>>;
 
   const profilePreferences$ = observable<UserPreferences | undefined>(
@@ -338,6 +340,7 @@ export function createMoniStore({ supabase, persist, uuid }: CreateMoniStoreOpti
     autoAddRules$: tables.auto_add_rules,
     merchantAliases$: tables.merchant_aliases,
     categoryPrefs$: tables.user_category_prefs,
+    splits$: tables.splits,
     profilePreferences$,
     aiConsent$,
     enableStoreSync,

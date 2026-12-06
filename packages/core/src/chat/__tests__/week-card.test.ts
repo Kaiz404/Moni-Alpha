@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { MinorAmount } from '@repo/types';
 
 import { createCalendar } from '../../calendar';
 import type { AnswerSnapshot } from '../answer-cards';
@@ -7,7 +8,8 @@ import { pickViewAnswerCard, spendByWeek } from '../week-card';
 const calendar = createCalendar('Asia/Kuala_Lumpur');
 const spend = (at: string, amountMinor: number, categoryId: string | null = 'food', extra = {}) => ({
   transactionDate: at,
-  amountMinor,
+  amountMinor: amountMinor as MinorAmount,
+  myShareMinor: null,
   categoryId,
   currency: 'MYR',
   type: 'expense' as const,

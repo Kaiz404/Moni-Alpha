@@ -1,7 +1,7 @@
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
 import { type Calendar, type MonthKey, shiftMonth } from '../calendar';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import type { FinanceTransaction } from '../read-model/types';
 
 /** Spending by category over the months up to one month, in one currency. */
@@ -31,7 +31,7 @@ export function spendByMonth(
     if (firstMonth === null || key < firstMonth) firstMonth = key;
     const index = slot.get(key);
     if (index === undefined) continue;
-    const amount = Number(transaction.amountMinor);
+    const amount = Number(spendOf(transaction));
     totals[index]! += amount;
     const row = byCategory.get(transaction.categoryId) ?? months.map(() => 0 as MinorAmount);
     row[index] = (row[index]! + amount) as MinorAmount;

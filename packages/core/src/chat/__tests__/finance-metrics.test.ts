@@ -29,6 +29,7 @@ describe('currency-scoped chat snapshot', () => {
     const snapshot = snapshotOf([
       {
         amountMinor: decimalToMinor('10'),
+        myShareMinor: null,
         currency: 'USD',
         type: 'expense',
         analysisExcluded: false,
@@ -39,6 +40,7 @@ describe('currency-scoped chat snapshot', () => {
       },
       {
         amountMinor: decimalToMinor('20'),
+        myShareMinor: null,
         currency: 'SGD',
         type: 'expense',
         analysisExcluded: false,
@@ -57,6 +59,7 @@ describe('currency-scoped chat snapshot', () => {
 
 const expense = (amount: string, date: Date, currency: string | null = 'MYR') => ({
   amountMinor: decimalToMinor(amount),
+  myShareMinor: null,
   currency,
   type: 'expense' as const,
   analysisExcluded: false,
@@ -155,6 +158,8 @@ describe('Moni chat and Budget agree on spending', () => {
     over: Partial<FinanceTransaction> = {},
   ): FinanceTransaction => ({
     id: `t${day}-${ringgit}`,
+    splitId: null,
+    myShareMinor: null,
     userId: 'u',
     walletId: 'maybank',
     amountMinor: decimalToMinor(ringgit),

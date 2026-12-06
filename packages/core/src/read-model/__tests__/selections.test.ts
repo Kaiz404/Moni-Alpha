@@ -78,6 +78,7 @@ const projection = projectFinance({
     a3: { id: 'a3', debt_id: 'aiman', kind: 'principal', amount: '80.00', activity_date: '2026-10-03' },
   },
   proposals: {},
+  splits: {},
 });
 
 const transactionsOf = (walletId: string) =>

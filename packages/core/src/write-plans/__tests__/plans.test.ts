@@ -94,6 +94,7 @@ const transaction = (id: string, walletId: string, over: Partial<FinanceTransact
 
 const DEBT: FinanceDebt = {
   id: 'debt-1',
+  splitId: null,
   userId: 'user-1',
   counterpartyName: 'Aina',
   direction: 'owed_to_me',
@@ -126,6 +127,7 @@ function view(parts: Partial<LedgerView> = {}): LedgerView {
     transactionsById: {},
     debtsById: { 'debt-1': DEBT },
     debtActivitiesById: {},
+    splitsById: {},
     ...parts,
   };
 }

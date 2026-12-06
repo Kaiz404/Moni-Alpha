@@ -2,7 +2,7 @@ import { addMinor, type CurrencyCode, type MinorAmount } from '@repo/types';
 
 import { addDays, type Calendar, dayOfMonth, daysBetween, type DayKey, monthOf, weekday } from '../calendar';
 import { monthShort, shortDate } from '../glossary';
-import { countsAsSpending } from '../ledger';
+import { countsAsSpending, spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
 /** Rows within this distance of a place's anchor belong to it. */
@@ -180,13 +180,13 @@ export function groupPlaces(
     if (!counted.length) continue;
     const byCategory = new Map<string | null, MinorAmount>();
     for (const row of counted)
-      byCategory.set(row.categoryId, addMinor(byCategory.get(row.categoryId) ?? 0, row.amountMinor));
+      byCategory.set(row.categoryId, addMinor(byCategory.get(row.categoryId) ?? 0, spendOf(row)));
     places.push({
       id: anchor.id,
       latitude: anchor.latitude,
       longitude: anchor.longitude,
       ...nameFor(anchor.members),
-      totalMinor: addMinor(...counted.map((row) => row.amountMinor)),
+      totalMinor: addMinor(...counted.map(spendOf)),
       count: counted.length,
       days: new Set(counted.map((row) => calendar.dayKey(row.transactionDate))).size,
       categories: [...byCategory.entries()]
@@ -255,7 +255,7 @@ export function placeRegular(place: Place): PlaceRegular | null {
   return {
     merchant,
     visits: visits.length,
-    averageMinor: Math.round(addMinor(...visits.map((visit) => visit.amountMinor)) / visits.length) as MinorAmount,
+    averageMinor: Math.round(addMinor(...visits.map(spendOf)) / visits.length) as MinorAmount,
     walletId: wallets.size === 1 ? visits[0]!.walletId : null,
   };
 }
@@ -322,12 +322,13 @@ export function placeByDay(place: Place, calendar: Calendar): Record<DayKey, Pla
   for (const transaction of [...place.transactions].reverse()) {
     const day = calendar.dayKey(transaction.transactionDate);
     const current = days[day];
+    const spent = spendOf(transaction);
     if (!current) {
-      days[day] = { totalMinor: transaction.amountMinor, categoryId: transaction.categoryId, largest: transaction.amountMinor };
+      days[day] = { totalMinor: spent, categoryId: transaction.categoryId, largest: spent };
     } else {
-      current.totalMinor = addMinor(current.totalMinor, transaction.amountMinor);
-      if (transaction.amountMinor > current.largest) {
-        current.largest = transaction.amountMinor;
+      current.totalMinor = addMinor(current.totalMinor, spent);
+      if (spent > current.largest) {
+        current.largest = spent;
         current.categoryId = transaction.categoryId;
       }
     }

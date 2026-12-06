@@ -1,0 +1,288 @@
+import type { MinorAmount, SplitDefinition } from '@repo/types';
+import { describe, expect, it } from 'vitest';
+
+import { projectFinance, type RawTable } from '../../read-model/projection';
+import { splitForTransaction } from '../../read-model/splits';
+import { planDebtActivity } from '../debts';
+import { applyToTables, type MemoryTables } from '../memory';
+import { planSplitEdit, planSplitRecord, planSplitUndo } from '../splits';
+import type { LedgerView, PlanContext, Planned, RowWrites } from '../types';
+import { undoWrites } from '../undo';
+
+const NOW = '2026-12-06T10:00:00.000Z';
+const DINNER = '00000000-0000-4000-8000-000000000001';
+const LUNCH = '00000000-0000-4000-8000-000000000002';
+
+function context(migrated = true): PlanContext {
+  let next = 0;
+  return { userId: 'kai', now: NOW, newId: () => `id-${(next += 1)}`, isMigrated: () => migrated };
+}
+
+const bill = (id: string, amount: string, over: Record<string, unknown> = {}) => ({
+  id,
+  user_id: 'kai',
+  wallet_id: 'maybank',
+  type: 'expense',
+  amount,
+  currency: 'MYR',
+  transaction_date: '2026-12-05T12:00:00.000Z',
+  deleted: false,
+  ...over,
+});
+
+const START: MemoryTables = {
+  wallets: {
+    maybank: { id: 'maybank', user_id: 'kai', name: 'Maybank', type: 'bank', currency: 'MYR', initial_balance: '500.00', is_active: true, deleted: false },
+  },
+  transactions: {
+    [DINNER]: bill(DINNER, '186.40', { transaction_date: '2026-12-05T20:00:00.000Z' }),
+    [LUNCH]: bill(LUNCH, '30.00'),
+    reload: bill('reload', '50.00', { type: 'transfer', transfer_to_wallet_id: 'maybank' }),
+    salary: bill('salary', '3000.00', { type: 'income' }),
+    lent: bill('lent', '20.00', { debt_activity_id: 'act-1', analysis_excluded: true }),
+    sgd: bill('sgd', '12.00', { currency: 'SGD' }),
+    theirs: bill('theirs', '9.00', { user_id: 'someone-else' }),
+  },
+};
+
+const table = (tables: MemoryTables, name: keyof MemoryTables) => (tables[name] ?? {}) as RawTable;
+
+function viewOf(tables: MemoryTables): LedgerView {
+  return projectFinance({
+    wallets: table(tables, 'wallets'),
+    transactions: table(tables, 'transactions'),
+    categories: {},
+    categoryPrefs: {},
+    budgets: {},
+    debts: table(tables, 'debts'),
+    debtActivities: table(tables, 'debt_activities'),
+    proposals: {},
+    splits: table(tables, 'splits'),
+  });
+}
+
+const people = [
+  { key: 'me', name: 'Me' },
+  { key: 'aina', name: 'Aina' },
+  { key: 'ben', name: 'Ben' },
+  { key: 'chen', name: 'Chen' },
+];
+
+const DEFINITION: SplitDefinition = {
+  currency: 'MYR',
+  people,
+  sources: [
+    { transactionId: DINNER, method: 'evenly', people: ['me', 'aina', 'ben', 'chen'] },
+    { transactionId: LUNCH, method: 'amounts', amounts: { me: 1000, aina: 2000 } },
+  ],
+};
+
+function writesOf(plan: Planned<unknown>): RowWrites {
+  if (plan.kind !== 'writes') throw new Error(plan.kind === 'error' ? plan.message : 'needs input');
+  return plan.writes;
+}
+
+/** Each person's debt as the read model sees it: name, what they owe, and how it moved money. */
+function owed(view: LedgerView) {
+  return Object.values(view.debtsById)
+    .map((debt) => {
+      const activities = Object.values(view.debtActivitiesById).filter((activity) => activity.debtId === debt.id);
+      return {
+        name: debt.counterpartyName,
+        direction: debt.direction,
+        splitId: debt.splitId,
+        principal: activities.filter((a) => a.kind === 'principal').map((a) => [a.amountMinor, a.walletId, a.cashTransactionId, a.activityDate]),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const shares = (view: LedgerView) =>
+  [DINNER, LUNCH].map((id) => [view.transactionsById[id]!.splitId, view.transactionsById[id]!.myShareMinor]);
+
+function recorded() {
+  const plan = planSplitRecord(DEFINITION, viewOf(START), context());
+  return { plan, tables: applyToTables(START, writesOf(plan)) };
+}
+
+describe('planSplitRecord', () => {
+  it('writes the split, your share on each bill, and a record-only debt per other person', () => {
+    const { plan, tables } = recorded();
+    expect(plan.kind === 'writes' && plan.result).toEqual({ splitId: 'id-1' });
+    const writes = writesOf(plan);
+    expect(writes.insert[0]).toEqual({
+      table: 'splits',
+      row: { id: 'id-1', user_id: 'kai', currency: 'MYR', definition: DEFINITION, deleted: false },
+    });
+    expect(writes.patch).toEqual([
+      { table: 'transactions', id: DINNER, patch: { split_id: 'id-1', my_share: '46.60', updated_at: NOW } },
+      { table: 'transactions', id: LUNCH, patch: { split_id: 'id-1', my_share: '10.00', updated_at: NOW } },
+    ]);
+    expect(writes.insert.find((insert) => insert.table === 'debts')).toEqual({
+      table: 'debts',
+      row: {
+        id: 'id-2',
+        user_id: 'kai',
+        counterparty_name: 'Aina',
+        direction: 'owed_to_me',
+        currency: 'MYR',
+        due_date: null,
+        note: null,
+        status: 'open',
+        split_id: 'id-1',
+        deleted: false,
+      },
+    });
+    expect(writes.insert.filter((insert) => insert.table === 'transactions')).toEqual([]);
+    const view = viewOf(tables);
+    expect(shares(view)).toEqual([
+      ['id-1', 4660],
+      ['id-1', 1000],
+    ]);
+    const day = '2026-12-05T20:00:00.000Z';
+    expect(owed(view)).toEqual([
+      { name: 'Aina', direction: 'owed_to_me', splitId: 'id-1', principal: [[6660, null, null, day]] },
+      { name: 'Ben', direction: 'owed_to_me', splitId: 'id-1', principal: [[4660, null, null, day]] },
+      { name: 'Chen', direction: 'owed_to_me', splitId: 'id-1', principal: [[4660, null, null, day]] },
+    ]);
+  });
+
+  it('writes nothing when the same split is recorded again', () => {
+    const { tables } = recorded();
+    const again = planSplitRecord(DEFINITION, viewOf(tables), context());
+    expect(again).toEqual({ kind: 'writes', writes: { insert: [], patch: [], softDelete: [] }, result: { splitId: 'id-1' } });
+  });
+
+  it.each([
+    ['reload', "A transfer can't be split"],
+    ['salary', 'Only money you paid can be split'],
+    ['lent', "Money lent or paid back can't be split"],
+    ['sgd', 'Every bill in a split needs the same currency'],
+    ['theirs', 'Only your own bills can be split'],
+    ['gone', 'A bill in this split is gone'],
+  ])('refuses %s', (transactionId, message) => {
+    const definition: SplitDefinition = {
+      currency: 'MYR',
+      people,
+      sources: [{ transactionId, method: 'evenly', people: ['me', 'aina'] }],
+    };
+    expect(planSplitRecord(definition, viewOf(START), context())).toEqual({ kind: 'error', message });
+  });
+
+  it('refuses a bill already in another split, a bill shared wrong, and a server without splits', () => {
+    const { tables } = recorded();
+    const other: SplitDefinition = { ...DEFINITION, sources: [{ transactionId: DINNER, method: 'evenly', people: ['me', 'ben'] }] };
+    expect(planSplitRecord(other, viewOf(tables), context())).toEqual({ kind: 'error', message: 'This bill is already split' });
+    const wrong: SplitDefinition = { ...DEFINITION, sources: [{ transactionId: LUNCH, method: 'amounts', amounts: { me: 1000 } }] };
+    expect(planSplitRecord(wrong, viewOf(START), context())).toEqual({ kind: 'error', message: 'amounts add up to 1000, the bill is 3000' });
+    expect(planSplitRecord(DEFINITION, viewOf(START), context(false))).toEqual({
+      kind: 'error',
+      message: 'Moni needs a server update before it can save this. Try again later.',
+    });
+  });
+
+  it("is put back by the toast's Undo", () => {
+    const { plan, tables } = recorded();
+    const before = (name: keyof MemoryTables, id: string) => START[name]?.[id];
+    const back = viewOf(applyToTables(tables, undoWrites(writesOf(plan), before, 'later')));
+    expect(shares(back)).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect([Object.keys(back.splitsById), owed(back)]).toEqual([[], []]);
+  });
+});
+
+describe('planSplitEdit', () => {
+  it('moves each share and debt to the new split, adds and removes people, and drops a bill taken out', () => {
+    const { tables } = recorded();
+    const edited: SplitDefinition = {
+      currency: 'MYR',
+      people: [
+        { key: 'me', name: 'Me' },
+        { key: 'aina', name: 'Aina Z' },
+        { key: 'ben', name: 'Ben' },
+        { key: 'dan', name: 'Dan' },
+      ],
+      sources: [{ transactionId: DINNER, method: 'amounts', amounts: { me: 6640, aina: 4000, ben: 4000, dan: 4000 } }],
+    };
+    const after = viewOf(applyToTables(tables, writesOf(planSplitEdit('id-1', edited, viewOf(tables), context()))));
+    expect(shares(after)).toEqual([
+      ['id-1', 6640],
+      [null, null],
+    ]);
+    expect(after.splitsById['id-1']!.definition).toEqual(edited);
+    expect(owed(after).map(({ name, principal }) => [name, principal[0]![0]])).toEqual([
+      ['Aina Z', 4000],
+      ['Ben', 4000],
+      ['Dan', 4000],
+    ]);
+  });
+
+  it('writes nothing when nothing changed', () => {
+    const { tables } = recorded();
+    expect(planSplitEdit('id-1', DEFINITION, viewOf(tables), context())).toEqual({
+      kind: 'writes',
+      writes: { insert: [], patch: [], softDelete: [] },
+      result: { splitId: 'id-1' },
+    });
+  });
+
+  it('keeps someone who paid some back: not removed, and not below what they paid', () => {
+    const { tables } = recorded();
+    const view = viewOf(tables);
+    const aina = Object.values(view.debtsById).find((debt) => debt.counterpartyName === 'Aina')!;
+    const repaid = viewOf(applyToTables(tables, writesOf(planDebtActivity(aina, { kind: 'repayment', amountMinor: 5000 as MinorAmount }, view, context()))));
+    const without: SplitDefinition = {
+      ...DEFINITION,
+      people: people.filter((person) => person.key !== 'aina'),
+      sources: [{ transactionId: DINNER, method: 'evenly', people: ['me', 'ben', 'chen'] }],
+    };
+    expect(planSplitEdit('id-1', without, repaid, context())).toEqual({
+      kind: 'error',
+      message: 'Aina has paid some back, so they stay in the split',
+    });
+    const less: SplitDefinition = { ...DEFINITION, sources: [DEFINITION.sources[0]!] };
+    expect(planSplitEdit('id-1', less, repaid, context())).toEqual({ kind: 'error', message: "That's less than what was paid back" });
+    expect(planSplitUndo('id-1', repaid, context())).toEqual({
+      kind: 'error',
+      message: 'Aina has paid some back. Remove their payment first.',
+    });
+  });
+
+  it('refuses a new currency and a split that is gone', () => {
+    const { tables } = recorded();
+    expect(planSplitEdit('id-1', { ...DEFINITION, currency: 'SGD' }, viewOf(tables), context())).toEqual({
+      kind: 'error',
+      message: 'A split keeps its currency',
+    });
+    expect(planSplitEdit('nope', DEFINITION, viewOf(tables), context())).toEqual({ kind: 'error', message: 'This split is gone' });
+  });
+});
+
+describe('planSplitUndo', () => {
+  it('counts each bill in full again and removes the split and its debts, once', () => {
+    const { tables } = recorded();
+    const undone = applyToTables(tables, writesOf(planSplitUndo('id-1', viewOf(tables), context())));
+    const view = viewOf(undone);
+    expect(shares(view)).toEqual([
+      [null, null],
+      [null, null],
+    ]);
+    expect([Object.keys(view.splitsById), owed(view), Object.keys(view.debtActivitiesById)]).toEqual([[], [], []]);
+    expect(planSplitUndo('id-1', view, context())).toEqual({ kind: 'writes', writes: { insert: [], patch: [], softDelete: [] }, result: null });
+  });
+});
+
+describe('splitForTransaction', () => {
+  it("gives a bill's split, its amounts as the bills stand, and its debts", () => {
+    const view = viewOf(recorded().tables);
+    const found = splitForTransaction(view, LUNCH)!;
+    expect([found.split.id, found.plan?.totals, found.debts.map((debt) => debt.counterpartyName).sort()]).toEqual([
+      'id-1',
+      { me: 5660, aina: 6660, ben: 4660, chen: 4660 },
+      ['Aina', 'Ben', 'Chen'],
+    ]);
+    expect(splitForTransaction(view, 'salary')).toBeNull();
+  });
+});

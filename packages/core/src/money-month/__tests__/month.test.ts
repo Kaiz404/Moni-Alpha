@@ -54,6 +54,8 @@ function spend(
 ): FinanceTransaction {
   return {
     id: `t${nextId++}`,
+    splitId: null,
+    myShareMinor: null,
     userId: 'u',
     receiptImageUrl: null,
     metadata: {},
@@ -109,6 +111,7 @@ function bill(name: string, ringgit: number, dueDate: string): UpcomingBill {
 
 const mei: FinanceDebt = {
   id: 'd1',
+  splitId: null,
   userId: 'u',
   createdAt: '2026-10-01T00:00:00.000Z',
   updatedAt: '2026-10-01T00:00:00.000Z',

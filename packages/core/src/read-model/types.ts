@@ -1,4 +1,4 @@
-import type { CurrencyCode, MinorAmount, ProposedTransaction } from '@repo/types';
+import type { CurrencyCode, MinorAmount, ProposedTransaction, SplitDefinition } from '@repo/types';
 
 export type FinanceWallet = {
   id: string;
@@ -53,6 +53,10 @@ export type FinanceTransaction = {
   /** A wallet balance fix (metadata.kind balance_correction): kept out of budgets and spending. */
   balanceCorrection: boolean;
   receiptImageUrl: string | null;
+  /** The split this bill is in. */
+  splitId: string | null;
+  /** What the user's own part of a split bill is: spending counts it, the wallet still paid `amountMinor`. */
+  myShareMinor: MinorAmount | null;
   metadata: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
@@ -94,6 +98,18 @@ export type FinanceDebt = {
   dueDate: string | null;
   note: string | null;
   status: 'open' | 'settled' | 'written_off';
+  /** The split this debt came from: a record-only debt for one person's part of the bills. */
+  splitId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** Bills the user paid, shared among people: what they decided, as `planSplit` reads it. */
+export type FinanceSplit = {
+  id: string;
+  userId: string;
+  currency: CurrencyCode;
+  definition: SplitDefinition;
   createdAt: string;
   updatedAt: string;
 };
@@ -124,6 +140,7 @@ export type FinanceProjection = {
   debtActivitiesById: Record<string, FinanceDebtActivity>;
   debtActivityIdsByDebt: Record<string, string[]>;
   proposalsById: Record<string, FinanceProposal>;
+  splitsById: Record<string, FinanceSplit>;
 };
 
 export const EMPTY_FINANCE_PROJECTION: FinanceProjection = {
@@ -136,4 +153,5 @@ export const EMPTY_FINANCE_PROJECTION: FinanceProjection = {
   debtActivitiesById: {},
   debtActivityIdsByDebt: {},
   proposalsById: {},
+  splitsById: {},
 };

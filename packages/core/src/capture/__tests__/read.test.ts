@@ -27,6 +27,8 @@ const wallet = (id: string, name: string): FinanceWallet => ({
 
 const visit = (walletId: string, day: number): FinanceTransaction => ({
   id: `kopitiam-${day}`,
+  splitId: null,
+  myShareMinor: null,
   userId: 'kai',
   walletId,
   amountMinor: 1050 as MinorAmount,

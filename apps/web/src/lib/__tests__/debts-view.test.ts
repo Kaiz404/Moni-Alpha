@@ -27,6 +27,7 @@ function debtLine(over: Partial<FinanceDebt>, money: Partial<DebtLine> = {}): De
   return {
     debt: {
       id: 'd1',
+      splitId: null,
       userId: 'u',
       counterpartyName: 'Aiman',
       direction: 'owed_to_me',

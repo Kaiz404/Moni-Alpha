@@ -6,6 +6,7 @@ import {
   debtActivities$,
   debts$,
   proposedTransactions$,
+  splits$,
   transactions$,
   wallets$,
 } from '@/lib/store';
@@ -22,6 +23,7 @@ import {
   toFinanceDebt,
   toFinanceDebtActivity,
   toFinanceProposal,
+  toFinanceSplit,
   toFinanceTransaction,
   toFinanceWallet,
   transactionWalletIds,
@@ -119,6 +121,7 @@ export function rehydrateFinanceProjection(): void {
       debts: readRaw(debts$),
       debtActivities: readRaw(debtActivities$),
       proposals: readRaw(proposedTransactions$),
+      splits: readRaw(splits$),
     }),
   );
 }
@@ -183,6 +186,10 @@ export function startFinanceProjection(): () => void {
     subscribeRows(proposedTransactions$, toFinanceProposal, (id, entity) => {
       if (entity) financeProjection$.proposalsById[id].set(entity);
       else financeProjection$.proposalsById[id].delete();
+    }),
+    subscribeRows(splits$, toFinanceSplit, (id, entity) => {
+      if (entity) financeProjection$.splitsById[id].set(entity);
+      else financeProjection$.splitsById[id].delete();
     }),
   ];
   stopProjection = () => {

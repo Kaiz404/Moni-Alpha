@@ -20,6 +20,8 @@ let nextId = 1;
 function spend(at: string, ringgit: number, categoryId: string | null, over: Partial<FinanceTransaction> = {}): FinanceTransaction {
   return {
     id: `t${nextId++}`,
+    splitId: null,
+    myShareMinor: null,
     userId: 'u',
     receiptImageUrl: null,
     metadata: {},

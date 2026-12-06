@@ -17,6 +17,8 @@ function txn(
 ): FinanceTransaction {
   return {
     id: `${date.toISOString()}-${amountMinor}`,
+    splitId: null,
+    myShareMinor: null,
     userId: 'kai',
     receiptImageUrl: null,
     metadata: {},
