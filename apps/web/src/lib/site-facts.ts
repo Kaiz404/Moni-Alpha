@@ -57,10 +57,13 @@ export const SITE_FACTS = {
   backupRetention: fact('30 days', '30 hari'),
   /**
    * How long Langfuse keeps the AI gateway's traces. Account deletion asks Langfuse to delete the user's traces, gone
-   * within about 15 minutes, but it finds only those inside the Hobby plan's 30-day data access window. The project
-   * sets no retention (Pro only), so from 20 Dec 2026 older traces stay with no end date (docs/launch/retention.md).
+   * within about 15 minutes. The daily `langfuse-sweep` deletes production traces once they are 25 days old, so a
+   * failed run or two still leaves none past 30 days, the Hobby plan's data access window (docs/launch/retention.md).
    */
-  traceRetention: confirm('AI trace retention'),
+  traceRetention: fact(
+    'no more than 30 days, or until you delete your account if that is sooner',
+    'tidak lebih daripada 30 hari, atau sehingga anda memadam akaun anda jika itu lebih awal',
+  ),
   /**
    * How long RevenueCat keeps a subscriber's record after the account is deleted. RevenueCat is not wired yet, and
    * nothing deletes its customer record today (its API can, by app user ID).

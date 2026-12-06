@@ -61,14 +61,33 @@ Bucket `receipts` — receipt images at `{userId}/{proposalId}.jpg`, policies re
 
 ## Edge Functions
 
-`functions/` holds the operations that need the secret key: `delete-account`, and `qr-start`, `qr-approve` and `qr-poll` for QR sign-in (contract: [docs/ARCHITECTURE.md § Auth](../docs/ARCHITECTURE.md#auth)). They read the key from the runtime's `SUPABASE_SECRET_KEYS`. `delete-account` also needs the backend's Langfuse keys to delete the user's AI traces; without them it deletes the account and logs that the traces were kept. `config.toml` turns off the gateway's JWT check for each, because they check the caller themselves. Folders starting with `_` are not functions: `_shared/` holds the code they share.
+`functions/` holds the operations that need a server secret: `delete-account`, `langfuse-sweep`, and `qr-start`, `qr-approve` and `qr-poll` for QR sign-in (contract: [docs/ARCHITECTURE.md § Auth](../docs/ARCHITECTURE.md#auth)). They read the key from the runtime's `SUPABASE_SECRET_KEYS`. `delete-account` also needs the backend's Langfuse keys to delete the user's AI traces; without them it deletes the account and logs that the traces were kept. `config.toml` turns off the gateway's JWT check for each, because they check the caller themselves. Folders starting with `_` are not functions: `_shared/` holds the code they share.
 
 ```bash
 (umask 077; f=$(mktemp); grep -E '^LANGFUSE_(PUBLIC_KEY|SECRET_KEY|BASE_URL)=' apps/backend/.env > "$f"; npx supabase secrets set --env-file "$f"; rm -f "$f")
-npx supabase functions deploy delete-account qr-start qr-approve qr-poll --use-api
-deno test supabase/functions/_shared/          # code rotation, expiry, single use, receipt and trace deletion
+npx supabase functions deploy delete-account langfuse-sweep qr-start qr-approve qr-poll --use-api
+deno test supabase/functions/_shared/          # code rotation, expiry, single use, receipt and trace deletion, the sweep
 node supabase/functions/_check/live-check.mjs  # the deployed functions on the dev project
 ```
+
+`langfuse-sweep` deletes the AI traces in the `production` environment that carry a user ID and started more than 25 days ago, so none outlive the 30 days Langfuse Hobby lets account deletion reach (`docs/launch/retention.md`). Eval traces live in other environments and stay. `pg_cron` calls it every day at 03:17 UTC through `private.request_langfuse_sweep()`, which `pg_net` sends with the function URL and a shared secret it reads from Vault; the function refuses any call without that secret as a bearer token. Set the secret once, in both places, without printing it:
+
+```bash
+(umask 077; s=$(openssl rand -hex 32); f=$(mktemp)
+ echo "LANGFUSE_SWEEP_SECRET=$s" > "$f"; npx supabase secrets set --env-file "$f"; rm -f "$f"
+ printf "select vault.create_secret('%s', 'langfuse_sweep_secret'); select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/langfuse-sweep', 'langfuse_sweep_url');" "$s" > "$f.sql"
+ npx supabase db query --remote --yes -f "$f.sql"; rm -f "$f.sql")
+```
+
+To rotate it, run the same with `vault.update_secret` on the `langfuse_sweep_secret` row's id. Run the sweep by hand, then read its answer, `{ "requested": n }` or `{ "requested": n, "error": … }` with a 502:
+
+```bash
+npx supabase db query --remote --yes "select private.request_langfuse_sweep()"
+npx supabase db query --remote --read-only "select status_code, content from net._http_response order by created desc limit 1"
+npx supabase db query --remote --read-only "select status, return_message, start_time from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'langfuse-sweep') order by start_time desc limit 5"
+```
+
+A run is bounded to 100 s and safe to repeat; one that stops at a Langfuse error or rate limit is caught up the next day.
 
 The live check reads `apps/mobile/.env.e2e`, the AI gateway URL from `apps/mobile/.env` and the Langfuse keys from `apps/backend/.env`. It creates a throwaway user with rows in every table, two receipts and one AI request traced in Langfuse, deletes it through `delete-account`, and checks that nothing is left, waiting up to 20 minutes for Langfuse to drop the trace; then it runs a QR sign-in approved by the e2e user through to `verifyOtp`. It waits 61 s for a code to rotate. `--skip-rotation`, `--skip-langfuse` and `--skip-qr` skip those parts, and `FUNCTIONS_URL` points it at functions served on this machine (`deno run --allow-net --allow-env supabase/functions/delete-account/index.ts` with the function's environment set).
 

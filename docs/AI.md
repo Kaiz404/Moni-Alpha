@@ -298,6 +298,7 @@ Every extract and chat request is one [Langfuse](https://langfuse.com) trace, se
 - **Content:** `LANGFUSE_CAPTURE_CONTENT` defaults to off in `production` and on elsewhere. Off, a trace keeps names, timings, tokens, cost, status and errors, but no request, reply, image or model reason. Turn it on in production only once the privacy policy names Langfuse as a processor.
 - The response header `X-Trace-Id` names the trace, so a client can attach feedback to it later. Clients ignore it today.
 - **Account deletion** removes the user's traces: `delete-account` lists them through the v2 observations API by `userId` and sends their IDs to `DELETE /api/public/traces`, which takes observations and scores with them. Langfuse finishes the delete asynchronously, usually within 15 minutes ([data deletion](https://langfuse.com/docs/administration/data-deletion)). The listing reaches only the plan's data access window, 30 days on Hobby ([data access](https://langfuse.com/faq/all/data-access-vs-data-retention)), so older traces stay stored (`docs/launch/retention.md`).
+- **Retention:** the `langfuse-sweep` Edge Function, run daily by `pg_cron`, lists `production` observations that started more than 25 days ago and deletes the traces of those carrying a `userId` the same way, so no user's trace reaches the 30-day window. Eval runs trace under the `eval` or `development` environment (as the user `eval-runner`) with `sdk-experiment` experiment roots that carry no user, so experiment history stays (`supabase/README.md` § Edge Functions).
 
 ## Evals
 

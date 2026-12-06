@@ -2,12 +2,13 @@
 
 How long each kind of personal data is kept, and what deletes it. The privacy policy states the same in "How long we keep it" ([`../legal/privacy.en.md`](../legal/privacy.en.md)).
 
-Two mechanisms do all deletion today:
+Three mechanisms do all deletion today:
 
 - **Soft delete.** Synced rows get `deleted = true` so every device learns of the delete. The row stays in Postgres.
 - **Account deletion.** The `delete-account` Edge Function empties the user's folder in the `receipts` bucket, then deletes the Auth user. Every table that references `auth.users` does so `ON DELETE CASCADE`, so all the user's rows go with it. Last, it asks Langfuse to delete the user's AI traces, best effort. Profile › Delete your account, web Settings › Delete your account and the public `/delete-account` page all call it.
+- **Langfuse sweep.** The `langfuse-sweep` Edge Function, called daily by `pg_cron`, deletes every production AI trace that carries a user ID once it is 25 days old (`supabase/README.md` § Edge Functions).
 
-There is no server-side job that hard-deletes anything on a schedule.
+No other server-side job hard-deletes anything on a schedule.
 
 | Data | Where | Kept for | What removes it | Source |
 | --- | --- | --- | --- | --- |
@@ -23,7 +24,7 @@ There is no server-side job that hard-deletes anything on a schedule.
 | AI consent history | `ai_consents` (append only) | While the account exists | Account deletion | `supabase/migrations/20261119120000_ai_consents.sql` |
 | QR sign-in requests: hashed IP, browser label | `qr_sign_ins` | Until used, or 10 minutes; expired rows are swept on the next QR start | `qr-poll` on use; `qr-start` sweep | `supabase/functions/qr-start`, `qr-poll`, `_shared/qr.ts` |
 | AI requests (alert text, sentences, receipt photos, chat questions) | Gateway memory, OpenRouter, model providers | Only while answering (ZDR) | Not stored | `apps/backend/internal/llm/client.go` |
-| AI traces: user ID, route, timings, cost, errors, alert app | Langfuse (JP, Hobby plan) | Until account deletion, then gone within about 15 minutes ([data deletion](https://langfuse.com/docs/administration/data-deletion)). **Except** traces older than 30 days: Hobby's data access window hides them from the API, so account deletion cannot find them, and with no retention set Langfuse keeps them ([data access](https://langfuse.com/faq/all/data-access-vs-data-retention)). Tracing started 20 Nov 2026, so the first traces leave the window on 20 Dec 2026 | Account deletion (`DELETE /api/public/traces`); nothing for traces past the window | `supabase/functions/_shared/langfuse.ts`, `apps/backend/internal/tracing` |
+| AI traces: user ID, route, timings, cost, errors, alert app | Langfuse (JP, Hobby plan) | 25 days, or until account deletion if sooner, then gone within about 15 minutes ([data deletion](https://langfuse.com/docs/administration/data-deletion)). The sweep runs daily, so a trace goes between 25 and 26 days old, and a few failed runs still leave none past Hobby's 30-day data access window, beyond which neither job could find it ([data access](https://langfuse.com/faq/all/data-access-vs-data-retention)). Eval and test traces (environments `eval`, `development`, `sdk-experiment`, `live-test`) carry no real user and are kept | Daily `langfuse-sweep`; account deletion (both `DELETE /api/public/traces`) | `supabase/functions/langfuse-sweep`, `supabase/functions/_shared/langfuse.ts`, `apps/backend/internal/tracing` |
 | Gateway request logs: IP, user agent, path, status, time | Google Cloud Logging, `_Default` bucket | 30 days (`gcloud logging buckets describe _Default --location=global --project=moni-487408`, 7 Dec 2026; `_Required` holds only admin audit logs) | Cloud Logging retention | `apps/backend/cmd/server/router.go` (`gin.Logger`), Cloud Run |
 | Web hosting logs | Vercel (Pro) | 1 day; 30 days only with Observability Plus ([runtime logs limits](https://vercel.com/docs/logs/runtime#limits)) | Vercel | — |
 | Supabase API and database logs (IP, path, time) | Supabase | 1 day on the free plan, 7 on Pro ([logs](https://supabase.com/docs/guides/telemetry/logs)) | Supabase | — |
@@ -36,7 +37,6 @@ There is no server-side job that hard-deletes anything on a schedule.
 ## Gaps to decide before launch
 
 - The policy promises that backups and the service logs of Supabase, Google Cloud, Sentry and Vercel are gone within 30 days of account deletion. Every row above meets it today. Keep it true when a plan changes: Vercel's Observability Plus and Supabase Enterprise both stay at 30 days or less.
-- Account deletion removes a user's Langfuse traces only from the last 30 days, the Hobby plan's data access window. From 20 Dec 2026, older traces stay with no end date. Close it before then by one of: a daily job that deletes every trace older than about 25 days (the owner cannot see older ones on Hobby anyway), project retention (Pro), or a plan with a longer window (Core: 90 days) plus a matching job. The policy shows `{{traceRetention}}` as [CONFIRM] until one is done.
 - RevenueCat keeps a customer record until it is deleted. Delete it from `delete-account` once subscriptions ship; `{{subscriptionRetention}}` stays [CONFIRM] until then.
 
 - Soft-deleted rows and reviewed captures with alert text stay on the server until account deletion. PDPA s.10 says data must not be kept longer than its purpose needs. A scheduled hard delete of rows soft-deleted more than a set time ago (for example 90 days, after every device has synced) would close this. It needs a product decision and a migration.

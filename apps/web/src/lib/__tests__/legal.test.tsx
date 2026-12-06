@@ -59,7 +59,10 @@ describe('legal documents', () => {
     expect(html).toContain('<a href="mailto:kaizhe6565@gmail.com">kaizhe6565@gmail.com</a>');
     expect(html).toContain('Post: No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia');
     expect(html).toContain('We reply to support requests within 3 business days.');
-    expect(html).toContain('<mark class="confirm" data-confirm="traceRetention">[CONFIRM: AI trace retention]</mark>');
+    expect(html).toContain(
+      '<mark class="confirm" data-confirm="subscriptionRetention">[CONFIRM: subscription record retention]</mark>',
+    );
+    expect(html).toContain('for no more than 30 days, or until you delete your account if that is sooner.');
     const link = '<p class="site-small legal-translation"><a hrefLang="ms" lang="ms" href="/privacy/ms">Bahasa Melayu</a></p>';
     expect(html.split('Bahasa Melayu')).toHaveLength(2);
     expect(html.indexOf(link)).toBeGreaterThan(html.indexOf('id="contact"'));
@@ -73,6 +76,7 @@ describe('legal documents', () => {
     expect(html).toContain(`Kemas kini terakhir: <time dateTime="${updated}">${formatUpdated(updated, 'ms')}</time>`);
     expect(html).toContain('Akaun dan rekod anda disimpan dengan Supabase, di Singapura.');
     expect(html).toContain('hilang dalam masa 30 hari.');
+    expect(html).toContain('selama tidak lebih daripada 30 hari, atau sehingga anda memadam akaun anda jika itu lebih awal.');
     expect(html).toContain('Pos: No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia');
     expect(html).toContain('<p class="site-small legal-translation"><a hrefLang="en" lang="en" href="/privacy">English</a></p>');
   });
@@ -147,7 +151,7 @@ describe('legal markdown', () => {
 
 describe('site facts', () => {
   it('an unconfirmed fact reads as its placeholder', () => {
-    expect(factText('traceRetention')).toBe('[CONFIRM: AI trace retention]');
+    expect(factText('subscriptionRetention')).toBe('[CONFIRM: subscription record retention]');
     expect(factText('requestLogRetention')).toBe('30 days');
     expect(factText('dataRegion', 'ms')).toBe('Singapura');
     expect(factText('legalEntity', 'ms')).toBe('Chang Kai Zhe');
@@ -160,7 +164,6 @@ describe('site facts', () => {
       'googlePlayUrl',
       'statusPage',
       'aiNoRetention',
-      'traceRetention',
       'subscriptionRetention',
     ]);
   });
