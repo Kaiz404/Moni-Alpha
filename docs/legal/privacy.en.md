@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-02
+updated: 2026-12-07
 ---
 
 # Privacy policy
@@ -8,19 +8,17 @@ What Moni collects, why, where it is kept, who helps us run it, and how you can 
 
 ## Who we are {#who}
 
-Moni is run by {{legalEntity}}. In this policy, "Moni", "we" and "us" mean {{legalEntity}}. "You" means the person who uses Moni.
+Moni is run by {{legalEntity}}, an individual developer. In this policy, "Moni", "we" and "us" mean {{legalEntity}}. "You" means the person who uses Moni.
 
 We decide how your personal data is used, so we are its data controller. This policy covers the Moni app for Android, the Moni web app and this website. It is written to meet Malaysia's Personal Data Protection Act 2010, the EU and UK General Data Protection Regulation, and US state privacy laws.
-
-This policy is in English and in Bahasa Melayu. Both say the same thing. [Baca Dasar Privasi dalam Bahasa Melayu](/privacy/ms).
 
 ## What we collect {#collect}
 
 ### Your account
 
 - Your name, email address and password. Our database provider stores the password in a scrambled form that we cannot read.
-- The month and year you were born, to check that you are 18 or older.
 - If you sign in with Google, the name and email address Google gives us.
+- We do not ask for your date of birth. Moni used to ask for a birth month and year at sign-up, so an older account may still hold them. We no longer collect them and do not use them.
 
 ### The money records you keep
 
@@ -42,6 +40,16 @@ This policy is in English and in Bahasa Melayu. Both say the same thing. [Baca D
 
 - Your main currency, time zone, theme and the voice you pick for Moni chat.
 - Each time you turn Moni's AI on or off: the choice, the time and the version of the notice you saw.
+- Your progress through Moni's first-run guide: which steps you reached, when, on which device type, and whether you finished or skipped the bank alerts and battery steps. We use it to pick up the guide where you left it, and to see where people stop so we can make it better.
+
+### Subscriptions
+
+- If you subscribe: your plan, whether it is in a free trial, active or ended, its renewal dates, and the purchase details Google Play gives for it, linked to your Moni account ID. Google Play handles the payment. We never see your card or bank details. Our [terms](/terms) explain subscriptions.
+
+### Crash reports and the reports you send
+
+- Crash and error reports from the app and the website, and a short record of each payment alert Moni reads. Section 5 explains what they hold.
+- What you write in Report a problem or Report this answer, with details the app adds. Section 5 explains this too.
 
 ### Technical data
 
@@ -50,10 +58,10 @@ This policy is in English and in Bahasa Melayu. Both say the same thing. [Baca D
 
 ### What stays on your phone
 
-- Moni chat conversations and the capture log are stored on your phone, not in our database.
+- Moni chat conversations and the capture log are stored on your phone, not in our database. The one exception is an answer you report, as section 5 explains.
 - The list of apps on your phone, which Moni shows so you can pick the apps to link.
 
-Moni never asks for your bank password or card number, and never connects to your bank account. Giving us your account details is needed to use Moni. Everything else is your choice.
+Moni never asks for your bank password or card number, and never connects to your bank account. Giving us your account details is needed to use Moni, and the app always sends crash reports (section 5). Everything else is your choice.
 
 ## Notifications on your phone {#notifications}
 
@@ -87,6 +95,28 @@ The AI suggests. You approve. A capture waits in Review until you approve it or 
 
 Without the AI, you can still add transactions by hand, import a CSV file, and use budgets and debts. Alerts and receipts need the AI to become transactions.
 
+## Crash reports and the reports you send {#reports}
+
+### Crash and capture reports
+
+The Android app and the website send crash and error reports to Sentry, a service that collects them for us. This is on for everyone, because it is how we find and fix faults, such as payment alerts that fail to become transactions.
+
+- A crash, freeze or error report holds the error and where in the code it happened, the app version, your device model and system version, an ID that Sentry makes for each installation, and your Moni account ID. On the website, it holds the error, the page's path, your browser's name and your account ID.
+- For each payment alert Moni reads, the app sends a short record: the result (for example added, waiting for review or failed), how long each step took, the name of the bank or e-wallet app, and whether Moni was open or in the background.
+- If you tell Moni it missed a transaction, the app sends only the name of that bank or e-wallet app.
+
+These reports never hold amounts, merchant or wallet names, the text of an alert, what you say to Moni chat, or your location. The app removes amounts and quoted words from error messages before they are sent. Sentry does not store your IP address.
+
+### Report a problem and Report this answer
+
+You can send us a report from Profile or Settings with Report a problem, and about any Moni chat answer with Report this answer. We keep:
+
+- What you write. For Report this answer, the answer, the question it answered and the reason you pick.
+- Details the app adds by itself: the app version and build, your system version, phone model, the screen you were on, and the ID of the last error report your device sent.
+- On Android, also: whether notification access and the battery exemption are on, the names of the bank and e-wallet apps you linked with the time each last sent a capture, and how many captures are waiting. Never amounts, merchants, wallets or alert text.
+
+We read reports to answer you and fix the problem. They are stored with your account and deleted with it.
+
 ## Why we use your data {#why}
 
 We use your data only for these purposes:
@@ -94,7 +124,9 @@ We use your data only for these purposes:
 - To run Moni for you: keep your records, sync them between your phone and the web, and show your budgets, charts and bills. The legal basis is our contract with you.
 - To read captures with AI, read notifications and use your location. The legal basis is your consent, which you can withdraw at any time.
 - To sign you in and keep your account safe. The legal basis is our contract with you and our legitimate interest in security.
-- To answer you when you contact us.
+- To find and fix crashes and failed captures, and to improve the first-run guide. The legal basis is our legitimate interest in a working app. You can object to this, as section 10 explains.
+- To manage your subscription. The legal basis is our contract with you.
+- To answer your reports and messages.
 - To meet our legal duties.
 
 We do not use your data for advertising, and we do not use it to train AI models. If we ever want to use your data for something new, we will tell you first and ask for your consent where the law requires it.
@@ -105,20 +137,22 @@ Your account and records are stored with Supabase, in {{dataRegion}}. These prov
 
 | Provider | What it does | Where |
 | --- | --- | --- |
-| Supabase | Database, sign-in and receipt photo storage | {{dataRegion}} |
+| Supabase | Database, sign-in, receipt photo storage, and the reports you send | {{dataRegion}} |
 | Google Cloud (Cloud Run) | Runs Moni's AI gateway. It has no database. It keeps request logs, not what you send. | Thailand |
 | OpenRouter | Passes AI requests to an AI model provider | United States |
 | AI model providers, through OpenRouter | Read the request and send back the answer, under zero data retention | Several countries |
 | Langfuse | Monitors the AI gateway: which requests ran, how long they took and their errors, with your account ID. Not what you send. | Japan |
+| Sentry (Functional Software, Inc.) | Crash, error and capture reports from the app and the website | Germany (EU) |
+| RevenueCat | Keeps track of your subscription status from Google Play | United States |
 | Google Maps Platform | Shop search and maps. Moni sends the words you search and where you are, to show places nearby. | Several countries |
 | Vercel | Hosts this website and the web app | Singapore |
 | Google Sign-In | Signs you in, if you choose Sign in with Google | Several countries |
 
-Google Sign-In also works under Google's own privacy policy. We do not share your data with anyone else, except when the law requires it.
+Google Sign-In also works under Google's own privacy policy. If you subscribe, Google Play sells and bills the subscription as its own service, under Google's privacy policy. We do not share your data with anyone else, except when the law requires it.
 
 ## Sending data to other countries {#transfers}
 
-Your data leaves your country, because the providers above work from other countries. This includes Singapore, Thailand, Japan, the United States and the countries of the AI model providers. Some of these countries do not have the same data protection laws as yours.
+Your data leaves your country, because the providers above work from other countries. This includes Singapore, Thailand, Japan, Germany, the United States and the countries of the AI model providers. Some of these countries do not have the same data protection laws as yours.
 
 We protect your data when it moves:
 
@@ -135,26 +169,29 @@ We transfer your data because it is needed to give you the service you asked for
 - Captures you have reviewed stay in Recently reviewed for 30 days. After 90 days, the Moni app on your phone marks them as deleted. Like other deleted records, they stay in our database until you delete your account.
 - A transaction made from a payment alert keeps the text of that alert.
 - Receipt photos stay until you delete your account, even if you delete the transaction.
+- Reports you send and your first-run guide progress stay until you delete your account.
+- RevenueCat keeps your subscription record for {{subscriptionRetention}}. Google Play keeps its own purchase records under Google's privacy policy.
 - Map coordinates from Google are refreshed or removed when they are 30 days old, the next time you open the Android app. The place's ID stays.
 - The AI gateway, OpenRouter and the AI model providers keep nothing you send after they answer.
-- Google Cloud keeps the AI gateway's request logs for {{requestLogRetention}}. Langfuse keeps its monitoring records for {{traceRetention}}.
-- When you delete your account, everything goes at once. Copies in Moni's backups are gone within {{backupRetention}}.
+- Google Cloud keeps the AI gateway's request logs for {{requestLogRetention}}. Sentry keeps crash and capture reports for 30 days. Vercel keeps the website's request logs for at most 30 days.
+- Langfuse keeps its monitoring records, which hold your account ID but nothing you sent, for {{traceRetention}}.
+- When you delete your account, your data in our database goes at once. Copies in backups and in the service logs of Supabase, Google Cloud, Sentry and Vercel are gone within {{backupRetention}}.
 
 ## Your rights {#rights}
 
 You can:
 
-- See your data. Most of it is in the app. For a full copy, email us.
+- See your data. Most of it is in the app. For a full copy, contact us.
 - Correct it. You can edit your records in the app, or ask us.
 - Get a copy you can take elsewhere. Profile › Export data on your phone, or Settings › Import and export on the web, makes a CSV file of your wallets, categories, budgets, debts, debt payments and transactions.
-- Delete it. Section 10 explains how.
+- Delete it. Section 11 explains how.
 - Withdraw your consent. Turn Moni's AI off in the Android app, in Profile › Moni's AI. Turn notification access and location off in Android settings. Withdrawing does not undo what happened before.
-- Object to or ask us to limit how we use your data.
+- Object to or ask us to limit how we use your data, including crash reports.
 - Ask us how your data has been used and who received it.
 
 These rights apply wherever you live, including in US states with their own privacy laws.
 
-To use a right, email {{supportEmail}}. We will answer within the time the law sets. We may need to check that the request comes from you.
+To use a right, email {{supportEmail}} or use Report a problem in the app. We will answer within the time the law sets. We may need to check that the request comes from you.
 
 You can also complain to a data protection authority. In Malaysia, this is the Personal Data Protection Department (Jabatan Perlindungan Data Peribadi, JPDP). In the EU, it is the authority in your country. In the UK, it is the Information Commissioner's Office (ICO). We would like the chance to fix the problem first, so please contact us.
 
@@ -166,7 +203,9 @@ You can delete your account and all its data at any time:
 - In the web app: Settings › Delete your account.
 - Without the app: go to [Delete your account](/delete-account) on this website.
 
-This deletes your transactions, wallets, balances, budgets, debts, rules, merchant names, captures and the alert text stored in our database, your receipt photos, and your sign-in on every device. It happens at once and cannot be undone. Copies in Moni's backups are gone within {{backupRetention}}. Export a copy first if you want to keep your records.
+This deletes your transactions, wallets, balances, budgets, debts, rules, merchant names, captures and the alert text stored in our database, your receipt photos, the reports you sent, your settings and first-run guide progress, and your sign-in on every device. It happens at once and cannot be undone. Copies in backups and in the service logs of Supabase, Google Cloud, Sentry and Vercel are gone within {{backupRetention}}. Section 9 lists what Langfuse, RevenueCat and Google Play keep. Export a copy first if you want to keep your records.
+
+Deleting your account does not cancel a Google Play subscription. Cancel it in Google Play first, as our [terms](/terms) explain.
 
 Moni chat history and the capture log are on your phone. Uninstall Moni to remove them.
 
@@ -177,16 +216,17 @@ We protect your data with these measures:
 - Data is encrypted when it travels and when it is stored.
 - Each account can read only its own records. The database enforces this.
 - The AI gateway stores nothing you send and does not log the content of your requests.
+- Crash reports are cleaned on your device before they are sent.
 
 No system is perfectly secure. If a data breach is likely to cause you significant harm, we will report it to the data protection authority as the law requires. In Malaysia and the EU, that is within 72 hours. We will also tell you without undue delay, and in Malaysia within 7 days of telling the authority, and say what happened and what you can do. We keep a record of every breach.
 
 ## Age {#age}
 
-Moni is only for people aged 18 or older. When you sign up, with an email address or with Google, we ask for your month and year of birth before you can use the app. If you are younger, we do not create an account. If you signed up with Google, we delete that account straight away. If we learn that someone under 18 has an account, we will delete it.
+Moni is for people aged 13 or older. We do not ask for your date of birth. If you are under 18, ask a parent or guardian before you use Moni. If we learn that someone under 13 has an account, we will delete it and its data.
 
 ## No selling, no ads {#selling}
 
-We do not sell your personal data and we do not share it for advertising. Moni has no ads and no advertising or analytics trackers.
+We do not sell your personal data and we do not share it for advertising. Moni has no ads and no advertising or analytics trackers. Sentry, the crash reporting service in section 5, is not used to track you.
 
 The website and web app use only the cookies needed to keep you signed in. They need no consent. If we ever add other cookies, we will ask you first.
 
@@ -196,8 +236,7 @@ If we change this policy, we will post the new version here with its date. If a 
 
 ## Contact us {#contact}
 
-For questions about this policy or your data, contact:
+For questions about this policy or your data, contact {{legalEntity}}:
 
-- {{legalEntity}}
 - Email: {{supportEmail}}
-- Post: {{postalAddress}}
+- In the app: Report a problem, in Profile on your phone or in Settings on the web.

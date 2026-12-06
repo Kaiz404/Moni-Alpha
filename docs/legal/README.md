@@ -1,15 +1,13 @@
 # Legal texts
 
-This folder holds the source text of Moni's privacy policy and terms of service. The web app renders these files at `/privacy`, `/privacy/ms`, `/terms` and `/terms/ms`. A store listing or any other copy starts from these files too. Do not keep a second copy elsewhere.
+This folder holds the source text of Moni's privacy policy and terms of service. The web app renders these files at `/privacy` and `/terms`. A store listing or any other copy starts from these files too. Do not keep a second copy elsewhere.
 
 | File | Page |
 | --- | --- |
 | `privacy.en.md` | `/privacy` |
-| `privacy.ms.md` | `/privacy/ms` |
 | `terms.en.md` | `/terms` |
-| `terms.ms.md` | `/terms/ms` |
 
-PDPA s.7(3) requires the notice in Malay and in English. Change both languages in the same commit, and keep their section ids the same: the language switch and `apps/web/src/lib/__tests__/legal.test.tsx` rely on them.
+The texts are in English only (owner, 6 December 2026). The Malay versions were removed. `apps/web/src/lib/__tests__/legal.test.tsx` checks each file's section ids, so update its lists when you add, remove or rename a section.
 
 ## Format
 
@@ -20,7 +18,7 @@ PDPA s.7(3) requires the notice in Malay and in English. Change both languages i
 - Sections as `## Heading {#id}`. Inside a section: paragraphs, `### ` subheadings, `- ` lists and pipe tables.
 - Inline: `[text](href)` links and `{{name}}` facts.
 
-A fact is a value the owner still has to confirm, such as the legal entity or the support email. Facts live in `apps/web/src/lib/site-facts.ts`. Until a fact is confirmed, the page shows it as a marked `[CONFIRM: …]`. To confirm one, change its `confirm(…)` to `fact('English', 'Malay')`. When you copy text into a store listing, replace each `{{name}}` with the fact's value.
+A fact is a value such as the legal entity or a retention period, kept in one place so the landing page and both texts agree. Facts live in `apps/web/src/lib/site-facts.ts`. Until a fact is confirmed, the page shows it as a marked `[CONFIRM: …]`. To confirm one, change its `confirm(…)` to `fact('…')`. When you copy text into a store listing, replace each `{{name}}` with the fact's value.
 
 ## Before launch
 

@@ -1,4 +1,4 @@
-import type { Lang, SiteFactName } from '@/lib/site-facts';
+import type { SiteFactName } from '@/lib/site-facts';
 
 export type LegalKind = 'privacy' | 'terms';
 
@@ -15,7 +15,7 @@ export type Block =
   | { readonly kind: 'table'; readonly head: readonly (readonly Inline[])[]; readonly rows: readonly (readonly (readonly Inline[])[])[] };
 
 export type LegalSection = {
-  /** The same in every language, so `#<id>` lands on the same section after the language switch. */
+  /** The `#<id>` a link lands on. */
   readonly id: string;
   readonly heading: string;
   readonly blocks: readonly Block[];
@@ -29,19 +29,3 @@ export type LegalDoc = {
   readonly updated: string;
   readonly sections: readonly LegalSection[];
 };
-
-export const LANGS: readonly { lang: Lang; label: string }[] = [
-  { lang: 'en', label: 'English' },
-  { lang: 'ms', label: 'Bahasa Melayu' },
-];
-
-export function legalPath(kind: LegalKind, lang: Lang): string {
-  return lang === 'en' ? `/${kind}` : `/${kind}/${lang}`;
-}
-
-/** The language of a legal page's path, so a link to the other language carries `hrefLang`. */
-export function legalPathLang(href: string): Lang | null {
-  const match = /^\/(?:privacy|terms)(\/ms)?(?:#.*)?$/.exec(href);
-  if (!match) return null;
-  return match[1] ? 'ms' : 'en';
-}

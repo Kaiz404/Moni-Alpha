@@ -1,18 +1,16 @@
 /**
  * Every fact on the public site that the owner still has to confirm, in one place. The landing page, the
  * privacy policy and the terms read them from here, so confirming one is one edit: replace its `confirm(…)`
- * with `fact('…')` (or `fact('English', 'Malay')` when the words differ by language).
+ * with `fact('…')`.
  */
 
-export type Lang = 'en' | 'ms';
-
 export type SiteFact =
-  | { readonly confirmed: true; readonly text: Readonly<Record<Lang, string>> }
+  | { readonly confirmed: true; readonly text: string }
   /** Shown on the page as a marked "[CONFIRM: …]" placeholder until the owner fills it in. */
   | { readonly confirmed: false; readonly label: string };
 
-export function fact(en: string, ms: string = en): SiteFact {
-  return { confirmed: true, text: { en, ms } };
+export function fact(text: string): SiteFact {
+  return { confirmed: true, text };
 }
 
 function confirm(label: string): SiteFact {
@@ -21,7 +19,7 @@ function confirm(label: string): SiteFact {
 
 export const SITE_FACTS = {
   /** The Supabase project's region, where the database and receipt photos live: `ap-southeast-1` (`supabase projects list`, 28 Nov 2026). */
-  dataRegion: fact('Singapore', 'Singapura'),
+  dataRegion: fact('Singapore'),
   price: confirm('price'),
   launchCountries: confirm('launch countries'),
   /** The banking apps whose alerts Moni has been tested on. */
@@ -36,18 +34,28 @@ export const SITE_FACTS = {
   googlePlayUrl: confirm('Google Play link'),
   /** The public status page the 404, 500 and maintenance pages link to as Moni status. */
   statusPage: confirm('Moni status page'),
-  /** The legal entity's postal address, for the privacy policy's contact section. */
-  postalAddress: confirm('postal address'),
   /** The AI providers' retention terms, as OpenRouter's zero-data-retention routing promises them. */
   aiNoRetention: confirm('AI providers keep nothing and never train on it'),
-  /** How long Google Cloud keeps the AI gateway's request logs (the Cloud Logging `_Default` bucket; Google's default is 30 days). */
-  requestLogRetention: confirm('request log retention'),
-  /** How long Supabase keeps backups after an account is deleted (7 days of daily backups on the Pro plan; check the project's plan). */
-  backupRetention: confirm('backup retention'),
-  /** How long Langfuse keeps the AI gateway's traces (set by the Langfuse plan or project retention setting). */
+  /** The AI gateway's request logs: Cloud Logging's `_Default` bucket keeps 30 days (`gcloud logging buckets describe _Default`, 7 Dec 2026). */
+  requestLogRetention: fact('30 days'),
+  /**
+   * The longest a deleted account's data can stay in a database backup. The project is on Supabase's free plan, which
+   * makes no automatic backups (Management API: plan `free`, `backups: []`, 7 Dec 2026). Pro keeps 7 days, Team 14,
+   * Enterprise up to 30, so this stays true on any plan.
+   */
+  backupRetention: fact('30 days'),
+  /**
+   * How long Langfuse keeps the AI gateway's traces. The project sets no retention (the public projects API returns no
+   * `retentionDays`, 7 Dec 2026), and without one Langfuse Cloud deletes nothing. Setting one needs the Pro plan.
+   */
   traceRetention: confirm('AI trace retention'),
-  /** Whose courts and law the terms name. */
-  governingLaw: confirm('governing law'),
+  /**
+   * How long RevenueCat keeps a subscriber's record after the account is deleted. RevenueCat is not wired yet, and
+   * nothing deletes its customer record today (its API can, by app user ID).
+   */
+  subscriptionRetention: confirm('subscription record retention'),
+  /** Whose law the terms name: Malaysia, the operator's home (default chosen 7 Dec 2026; owner to confirm). */
+  governingLaw: fact('the laws of Malaysia'),
 } as const satisfies Record<string, SiteFact>;
 
 export type SiteFactName = keyof typeof SITE_FACTS;
@@ -56,9 +64,9 @@ export type SiteFactName = keyof typeof SITE_FACTS;
 export const TAGLINE = 'Money, sorted kindly.';
 
 /** The words a fact reads as, or its "[CONFIRM: …]" placeholder. */
-export function factText(name: SiteFactName, lang: Lang = 'en'): string {
+export function factText(name: SiteFactName): string {
   const value: SiteFact = SITE_FACTS[name];
-  return value.confirmed ? value.text[lang] : `[CONFIRM: ${value.label}]`;
+  return value.confirmed ? value.text : `[CONFIRM: ${value.label}]`;
 }
 
 /** Every fact still waiting for the owner. */
