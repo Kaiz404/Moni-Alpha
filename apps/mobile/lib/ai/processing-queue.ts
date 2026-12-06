@@ -301,6 +301,11 @@ export function getPendingCount(): number {
   return readQueue().filter((i) => i.status === 'pending').length;
 }
 
+/** Everything not done yet, whatever it waits on. */
+export function getWaitingCount(): number {
+  return readQueue().filter((item) => !isFinished(item)).length;
+}
+
 /** Clear the entire queue, regardless of status. */
 export function pruneCompleted() {
   writeQueue([]);
