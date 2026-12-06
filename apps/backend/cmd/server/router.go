@@ -41,6 +41,10 @@ var traceNames = map[string]string{
 	"/v1/budget/suggest":       "budget-suggest",
 }
 
+// followUpRate caps a user's follow-up steps (per minute, burst). The eval server lifts it, since
+// every eval item asks as the same user.
+var followUpRate = struct{ perMinute, burst int }{40, 16}
+
 // newRouter wires every route behind its middleware. main and the endpoint tests share it.
 func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, llmClient *llm.Client, placesHandler *places.Handler, allowedOrigins []string) *gin.Engine {
 	r := gin.New()
@@ -68,7 +72,7 @@ func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, ll
 	// A question costs one request of the AI limit however many steps it takes, so the step route
 	// spends it in the handler, on the first step only. Follow-up steps (at most AGENT_MAX_ROUNDS a
 	// question) draw on their own cap: 2 per question at the full AI rate, plus retries.
-	followUpLimiter := auth.NewRateLimiter(40, 16)
+	followUpLimiter := auth.NewRateLimiter(followUpRate.perMinute, followUpRate.burst)
 	steps := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limitBody(maxBodyBytes),
 		tracing.Middleware(traceNames, auth.UserID))
 	chatHandler.RegisterStep(steps, chat.StepLimits{Question: limiter.Admit, FollowUp: followUpLimiter.Admit})
