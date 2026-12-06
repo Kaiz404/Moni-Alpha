@@ -2,6 +2,7 @@ import { formatMoney } from '@repo/core';
 import { router } from 'expo-router';
 
 import { openSheet } from '@/lib/sheet/sheet-store';
+import { isMigrated } from '@/lib/store';
 
 /**
  * Split's two ways (S02, C1): tell Moni who had what in the chat with the bills attached, or split
@@ -10,7 +11,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 /** True once the user picked a way and its page opened. */
 export async function chooseSplit(billIds: readonly string[], totalMinor: number, currency: string): Promise<boolean> {
   const [first] = billIds;
-  if (!first) return false;
+  if (!first || !isMigrated('splits')) return false;
   const way = await openSheet({
     kind: 'ways',
     title: `Split ${formatMoney(totalMinor, currency)}`,
