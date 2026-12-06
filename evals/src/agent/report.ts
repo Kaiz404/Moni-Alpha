@@ -1,4 +1,5 @@
 import type { LangfuseClient } from '@langfuse/client';
+import type { ConvoOutput } from '../convo/types.ts';
 import type { ChatAgentOutput } from './types.ts';
 
 export type Usage = { generations: number; inputTokens: number; outputTokens: number; cost: number };
@@ -40,15 +41,25 @@ const percentile = (values: number[], p: number) => {
   return sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)]! : 0;
 };
 
-/** Latency, steps, tokens and cost across the run, then the items that failed the most checks. */
+/** The latency of each question Moni answered: one per item, or one per turn of a conversation. */
+const questionLatencies = (o: ChatAgentOutput | ConvoOutput) =>
+  'turns' in o ? o.turns.filter((t) => t.app === 'moni').map((t) => t.latencyMs) : [o.latencyMs];
+
+/**
+ * Latency, steps, tokens and cost across the run, then the items that failed the most checks. Latency
+ * and cost are per question, so a conversation counts once per turn Moni answered.
+ */
 export function agentSummary(rows: Row[], usage: Map<string, Usage>): Record<string, unknown> {
-  const outputs = rows.map((r) => r.output as ChatAgentOutput);
-  const latencies = outputs.map((o) => o.latencyMs);
-  const usages = rows.flatMap((r) => (r.traceId && usage.get(r.traceId) ? [usage.get(r.traceId)!] : []));
+  const outputs = rows.map((r) => r.output as ChatAgentOutput | ConvoOutput);
+  const latencies = outputs.flatMap(questionLatencies);
+  const withUsage = rows.filter((r) => r.traceId && usage.get(r.traceId));
+  const usages = withUsage.map((r) => usage.get(r.traceId!)!);
+  const questions = withUsage.reduce((n, r) => n + questionLatencies(r.output as ChatAgentOutput | ConvoOutput).length, 0);
   const sum = (f: (u: Usage) => number) => usages.reduce((s, u) => s + f(u), 0);
   const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0);
   const stats = {
     items: rows.length,
+    questions: latencies.length,
     latencyP50Ms: percentile(latencies, 50),
     latencyP95Ms: percentile(latencies, 95),
     meanModelSteps: Number(mean(outputs.map((o) => o.modelSteps)).toFixed(2)),
@@ -57,6 +68,7 @@ export function agentSummary(rows: Row[], usage: Map<string, Usage>): Record<str
     meanInputTokens: Math.round(sum((u) => u.inputTokens) / Math.max(1, usages.length)),
     meanOutputTokens: Math.round(sum((u) => u.outputTokens) / Math.max(1, usages.length)),
     costPerItemUsd: Number((sum((u) => u.cost) / Math.max(1, usages.length)).toFixed(6)),
+    costPerQuestionUsd: Number((sum((u) => u.cost) / Math.max(1, questions)).toFixed(6)),
     totalCostUsd: Number(sum((u) => u.cost).toFixed(6)),
   };
   console.table(stats);
@@ -66,7 +78,7 @@ export function agentSummary(rows: Row[], usage: Map<string, Usage>): Record<str
     .sort((a, b) => b.failed.length - a.failed.length);
   console.log(`\nfailures (${worst.length}), worst first:`);
   for (const { r, failed } of worst) {
-    const o = r.output as ChatAgentOutput;
+    const o = r.output as ChatAgentOutput | ConvoOutput;
     console.log(`- ${r.id}: ${failed.map((n) => `${n} (${r.comments[n] ?? ''})`).join('; ')}`);
     console.log(`    tools: ${o.calls.map((c) => `${c.name}(${c.arguments})`).join(' ') || 'none'}`);
     console.log(`    reply: ${(o.reply || o.reason || '').replace(/\s+/g, ' ').slice(0, 300)}`);

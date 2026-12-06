@@ -1,6 +1,6 @@
 import { context, propagation, trace } from '@opentelemetry/api';
 import { planSplit, isSplitRefusal } from '@repo/core';
-import { runAgentTurn, type AgentDraft, type ToolContext } from '@repo/core/chat';
+import { runAgentTurn, type AgentDraft, type AgentTurnOutcome, type RunAgentTurnInput, type ToolContext } from '@repo/core/chat';
 import { ME, type ChatStepRequest, type ChatStepResult } from '@repo/types';
 import { readLedger, snapshotFor, toolContext } from './context.ts';
 import type { ChatAgentInput, ChatAgentOutput, DraftView, ToolCallRecord } from './types.ts';
@@ -36,18 +36,19 @@ function parse(content: string): unknown {
   }
 }
 
+export type Asked = {
+  outcome: AgentTurnOutcome;
+  calls: ToolCallRecord[];
+  rounds: number;
+  modelSteps: number;
+  latencyMs: number;
+};
+
 /**
- * Asks one question the way the app will: the real `/v1/chat/step` decides, `runAgentTurn` runs
- * the real tools in-process on the item's ledger. Records every step, call and result.
+ * Sends one request the way the app does: the real `/v1/chat/step` decides, `runAgentTurn` runs the
+ * real tools in-process on the ledger. Records every step and call, each call as a tool span.
  */
-export async function runChatAgentItem(input: ChatAgentInput, baseURL: string, token: string): Promise<ChatAgentOutput> {
-  const ledger = readLedger(input.ledger);
-  const ctx = toolContext(ledger);
-  const request = {
-    message: input.message,
-    snapshot: snapshotFor(ledger, input.message),
-    ...(input.history?.length ? { history: input.history } : {}),
-  };
+export async function askMoni(request: RunAgentTurnInput['request'], ctx: ToolContext, baseURL: string, token: string): Promise<Asked> {
   let modelSteps = 0;
   let last: ChatStepRequest | null = null;
   const step = async (body: ChatStepRequest): Promise<ChatStepResult> => {
@@ -86,6 +87,19 @@ export async function runChatAgentItem(input: ChatAgentInput, baseURL: string, t
         .end();
     }
   }
+  return { outcome, calls, rounds, modelSteps, latencyMs };
+}
+
+/** Asks one question the way the app will, on the item's ledger. */
+export async function runChatAgentItem(input: ChatAgentInput, baseURL: string, token: string): Promise<ChatAgentOutput> {
+  const ledger = readLedger(input.ledger);
+  const ctx = toolContext(ledger);
+  const request = {
+    message: input.message,
+    snapshot: snapshotFor(ledger, input.message),
+    ...(input.history?.length ? { history: input.history } : {}),
+  };
+  const { outcome, calls, rounds, modelSteps, latencyMs } = await askMoni(request, ctx, baseURL, token);
   return {
     ok: outcome.ok,
     reply: outcome.ok ? outcome.reply : '',

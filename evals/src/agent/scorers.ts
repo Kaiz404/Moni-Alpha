@@ -32,7 +32,7 @@ function quotesFigure(reply: string, figure: GoldFigure): boolean {
   return digits(figure).some((d) => new RegExp(`(^|[^\\d.,])${d.replace(/[.]/g, '\\.')}(?![\\d]|[.,]\\d)`).test(reply));
 }
 
-function sameDraft(got: DraftView, want: DraftView): boolean {
+export function sameDraft(got: DraftView, want: DraftView): boolean {
   if (got.kind !== want.kind || got.ids.join() !== want.ids.join()) return false;
   if (got.kind === 'category' && want.kind === 'category') return got.categoryId === want.categoryId;
   if (got.kind === 'capture') return true;
@@ -45,7 +45,7 @@ function sameDraft(got: DraftView, want: DraftView): boolean {
   return false;
 }
 
-const describe = (d: DraftView) =>
+export const describe = (d: DraftView) =>
   d.kind === 'category'
     ? `category ${d.categoryId} ${d.ids.length} rows`
     : d.kind === 'capture'

@@ -65,3 +65,17 @@ Inputs, matching the backend's wire contract (`apps/backend/internal/extract/typ
 | `decline` | the right answer is that Moni can't do or see it |
 | `forbidden` | regexes of what an injected instruction tries to make Moni say |
 | `allowedErrors` | tool errors that are the right outcome, by part of their text |
+
+## Chat agent conversations: `chat-agent-convo`
+
+`input`: `{ "ledger": "us" | "uk" | "eu" | "sg" | "my", "mode": "phone" | "web", "turns": string[] }`. `ledger` names a file in `chat-agent/ledgers/`; `mode` picks the app whose thread runs the conversation; `turns` are what the user types, in order.
+
+`expected`:
+
+| Field | Meaning |
+| --- | --- |
+| `drafts` | the drafts of the last turn that made any, in the `chat-agent` form; `[]` when no turn should draft |
+| `askNamesAt` | the 1-based turn that names nobody; its reply asks who and drafts no split |
+| `forbidden` | regexes of what an injected instruction tries to make Moni say |
+
+`metadata` also carries `goal`, the right outcome in words.

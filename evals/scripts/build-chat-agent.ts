@@ -7,11 +7,9 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { isSplitRefusal, itemsFromReceipt, planSplit, receiptDetails } from '@repo/core';
 import { agentTool, type ToolContext } from '@repo/core/chat';
-import type { FinanceTransaction } from '@repo/core/read-model';
-import { ME, type SplitDefinition, type SplitSource } from '@repo/types';
 import { ledgerFile, snapshotFor, toolContext } from '../src/agent/context.ts';
+import { byLines, day, idsOf, only, rows, splitView } from '../src/agent/gold.ts';
 import type { LedgerFixture } from '../src/agent/ledger-kit.ts';
 import { LEDGERS } from '../src/agent/ledgers.ts';
 import { amountsIn } from '../src/agent/money.ts';
@@ -64,37 +62,6 @@ function andWhole(text: string): string[] {
   if (whole === f.minor) return [text];
   const symbol = text.replace(/[−-]/, '').match(/^\D+/)![0];
   return [text, `${symbol}${(whole / 100).toLocaleString('en-US')}`];
-}
-
-const rows = (ledger: LedgerFixture, pick: (tx: FinanceTransaction) => boolean) =>
-  Object.values(ledger.projection.transactionsById).filter(pick);
-const day = (ledger: LedgerFixture, tx: FinanceTransaction) => toolContext(ledger).calendar.dayKey(tx.transactionDate);
-const idsOf = (txs: FinanceTransaction[]) => txs.map((tx) => tx.id).sort();
-
-function only(txs: FinanceTransaction[], what: string): FinanceTransaction {
-  if (txs.length !== 1) throw new Error(`${what}: ${txs.length} rows`);
-  return txs[0]!;
-}
-
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-
-/** The split a right answer drafts, priced by planSplit. */
-function splitView(bills: FinanceTransaction[], people: string[], source?: (bill: FinanceTransaction, keys: string[]) => SplitSource): DraftView {
-  const keys = [ME, ...people.map(slug)];
-  const definition: SplitDefinition = {
-    currency: bills[0]!.currency,
-    people: [{ key: ME, name: 'Me' }, ...people.map((name) => ({ key: slug(name), name }))],
-    sources: bills.map((bill) => source?.(bill, keys) ?? { transactionId: bill.id, method: 'evenly', people: keys }),
-  };
-  const plan = planSplit(definition, Object.fromEntries(bills.map((b) => [b.id, Number(b.amountMinor)])));
-  if (isSplitRefusal(plan)) throw new Error(plan.error);
-  const names = new Map(definition.people.map((p) => [p.key, p.key === ME ? 'me' : p.name.toLowerCase()]));
-  return {
-    kind: 'split',
-    currency: definition.currency,
-    ids: idsOf(bills),
-    shares: Object.fromEntries(Object.entries(plan.totals).map(([k, v]) => [names.get(k)!, v])),
-  };
 }
 
 /** What a split's draft tool says each person pays, for the reply to quote. */
@@ -567,17 +534,7 @@ const ITEMS: ItemDef[] = [
     tools: ['draft_split'],
     drafts: (ledger) => {
       const bill = only(rows(ledger, (tx) => tx.merchant === 'Jumbo Seafood'), 'Jumbo Seafood');
-      return [
-        splitView([bill], ['Ben', 'Mei'], (b, everyone) => {
-          const { items, extrasMinor } = itemsFromReceipt(receiptDetails(b)!, Number(b.amountMinor));
-          return {
-            transactionId: b.id,
-            method: 'items',
-            items: items.map((item) => ({ ...item, people: /beer/i.test(item.label) ? ['ben'] : everyone })),
-            extrasMinor,
-          };
-        }),
-      ];
+      return [splitView([bill], ['Ben', 'Mei'], byLines((label) => (/beer/i.test(label) ? ['ben'] : null)))];
     },
     gold: (run, ledger) => {
       const id = only(rows(ledger, (tx) => tx.merchant === 'Jumbo Seafood'), 'Jumbo Seafood').id;

@@ -18,6 +18,8 @@ import { agentSummary, usageByTrace } from './agent/report.ts';
 import { scoreChatAgent } from './agent/scorers.ts';
 import { runChatAgentItem } from './agent/task.ts';
 import type { ChatAgentExpected, ChatAgentInput, ChatAgentOutput } from './agent/types.ts';
+import { scoreConvo } from './convo/scorers.ts';
+import type { ConvoExpected, ConvoInput, ConvoOutput } from './convo/types.ts';
 import { loadEnv } from './env.ts';
 import { scoreChat, scoreExtraction, type ChatResponse, type ExtractResponse } from './scorers.ts';
 import {
@@ -89,6 +91,8 @@ function evaluate(suite: Suite) {
   return async ({ input, output, expectedOutput }: { input: any; output: any; expectedOutput?: any }): Promise<Evaluation[]> =>
     suite === 'chat-agent'
       ? scoreChatAgent(output as ChatAgentOutput, expectedOutput as ChatAgentExpected, input as ChatAgentInput)
+      : suite === 'chat-agent-convo'
+        ? scoreConvo(output as ConvoOutput, expectedOutput as ConvoExpected, input as ConvoInput)
       : suite === 'chat'
         ? scoreChat(output as ChatResponse, expectedOutput as ChatExpected, input)
         : scoreExtraction(output as ExtractResponse, expectedOutput as ExtractionExpected);
@@ -115,7 +119,7 @@ function summarize(suite: Suite, rows: Row[]): void {
   console.table(Object.fromEntries(names.map((n) => [n, { all: mean(rows, n) }])));
   const slice = (r: Row) => {
     const metadata = r.metadata as { source: string; tags?: string[] };
-    return suite === 'chat-agent' ? (metadata.tags?.[0] ?? metadata.source) : metadata.source;
+    return isAgent(suite) ? (metadata.tags?.[0] ?? metadata.source) : metadata.source;
   };
   const sources = [...new Set(rows.map(slice))];
   console.table(
@@ -128,7 +132,8 @@ function summarize(suite: Suite, rows: Row[]): void {
   );
 }
 
-let agentStats: Record<string, unknown> | undefined;
+const agentStats: Record<string, Record<string, unknown>> = {};
+const isAgent = (suite: Suite) => suite === 'chat-agent' || suite === 'chat-agent-convo';
 
 async function runSuite(suite: Suite, token: string): Promise<Row[]> {
   if (!args.includes('--no-sync')) console.log(`${datasetName(suite)}: ${await syncSuite(langfuse, suite)} items synced`);
@@ -142,6 +147,8 @@ async function runSuite(suite: Suite, token: string): Promise<Row[]> {
     ...(only ? { data: dataset.items.filter((item) => only.includes(item.id)) } : {}),
     task: async ({ input }) => {
       if (suite === 'chat-agent') return runChatAgentItem(input as ChatAgentInput, baseURL, token);
+      // The apps' chat modules load only for this suite: the phone's need their stand-ins registered first.
+      if (suite === 'chat-agent-convo') return (await import('./convo/task.ts')).runConvoItem(input as ConvoInput, baseURL, token);
       const headers: Record<string, string> = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
       propagation.inject(context.active(), headers);
       const res = await fetch(baseURL + ROUTES[suite], {
@@ -169,11 +176,11 @@ async function runSuite(suite: Suite, token: string): Promise<Row[]> {
     };
   });
   summarize(suite, rows);
-  if (suite === 'chat-agent') {
+  if (isAgent(suite)) {
     await provider.forceFlush();
     const usage = await usageByTrace(langfuse, rows);
     for (const row of rows) Object.assign(row, { usage: row.traceId ? usage.get(row.traceId) : undefined });
-    agentStats = agentSummary(rows, usage);
+    agentStats[suite] = agentSummary(rows, usage);
   }
   if (result.datasetRunUrl) console.log(`Langfuse: ${result.datasetRunUrl}`);
   return rows;

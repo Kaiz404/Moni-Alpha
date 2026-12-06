@@ -7,7 +7,8 @@
     "sync": "tsx src/sync.ts",
     "eval": "tsx src/run.ts",
     "check-types": "tsc --noEmit",
-    "build:chat-agent": "tsx scripts/build-chat-agent.ts"
+    "build:chat-agent": "tsx scripts/build-chat-agent.ts",
+    "build:chat-agent-convo": "tsx scripts/build-chat-agent-convo.ts"
   },
   "dependencies": {
     "@langfuse/client": "6.1.1",
