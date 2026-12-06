@@ -16,5 +16,6 @@ export * from './read-model';
 export * from './receipts';
 export * from './user-photo';
 export * from './write-plans';
+export * from './split/draft-param';
 export * from './split/plan';
 export * from './split/receipt';
