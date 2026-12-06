@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
 
@@ -173,5 +174,68 @@ func TestWithModelSwapsTheModelAndSetsReasoningEffort(t *testing.T) {
 	got, _ := json.Marshal(map[string]any{"model": received["model"], "reasoning": received["reasoning"]})
 	if want := `{"model":"z-ai/glm-5.3-flash","reasoning":{"effort":"minimal"}}`; string(got) != want {
 		t.Fatalf("request = %s, want %s", got, want)
+	}
+}
+
+func TestCompleteTurnSendsToolsAndReadsToolCalls(t *testing.T) {
+	var received map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewDecoder(r.Body).Decode(&received)
+		w.Write([]byte(`{"choices":[{"message":{"content":"","tool_calls":[
+			{"id":"call_1","type":"function","function":{"name":"get_debts","arguments":"{}"}},
+			{"id":"call_2","type":"function","function":{"name":"forecast","arguments":"{\"currency\":\"MYR\"}"}}
+		]},"finish_reason":"tool_calls"}]}`))
+	}))
+	defer srv.Close()
+
+	messages := []Message{
+		{Role: "system", Content: "sys"},
+		{Role: "user", Content: "who owes me?"},
+		{Role: "assistant", ToolCalls: []ToolCall{NewToolCall("call_0", "get_context", "{}")}},
+		{Role: "tool", ToolCallID: "call_0", Content: `{"today":"2026-12-06"}`},
+	}
+	out, err := NewClient("test-key", srv.URL).CompleteTurn(context.Background(), messages, Options{
+		Model:             Model,
+		Tools:             json.RawMessage(`[{"type":"function","function":{"name":"get_debts","parameters":{"type":"object"}}}]`),
+		ToolChoice:        "auto",
+		ParallelToolCalls: true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []ToolCall{NewToolCall("call_1", "get_debts", "{}"), NewToolCall("call_2", "forecast", `{"currency":"MYR"}`)}; !reflect.DeepEqual(out.ToolCalls, want) {
+		t.Fatalf("tool calls %+v, want %+v", out.ToolCalls, want)
+	}
+
+	got, _ := json.Marshal(map[string]any{
+		"messages": received["messages"], "tools": received["tools"], "tool_choice": received["tool_choice"],
+		"parallel_tool_calls": received["parallel_tool_calls"], "provider": received["provider"],
+		"response_format": received["response_format"],
+	})
+	want := `{"messages":[{"content":"sys","role":"system"},{"content":"who owes me?","role":"user"},` +
+		`{"content":null,"role":"assistant","tool_calls":[{"function":{"arguments":"{}","name":"get_context"},"id":"call_0","type":"function"}]},` +
+		`{"content":"{\"today\":\"2026-12-06\"}","role":"tool","tool_call_id":"call_0"}],` +
+		`"parallel_tool_calls":true,"provider":{"data_collection":"deny","require_parameters":true,"zdr":true},"response_format":null,` +
+		`"tool_choice":"auto","tools":[{"function":{"name":"get_debts","parameters":{"type":"object"}},"type":"function"}]}`
+	if string(got) != want {
+		t.Fatalf("request =\n%s\nwant\n%s", got, want)
+	}
+}
+
+func TestCompleteWithoutToolsSendsNoToolFields(t *testing.T) {
+	var received map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewDecoder(r.Body).Decode(&received)
+		w.Write([]byte(`{"choices":[{"message":{"content":"hi"},"finish_reason":"stop"}]}`))
+	}))
+	defer srv.Close()
+
+	if _, err := NewClient("test-key", srv.URL).Complete(context.Background(), []Message{{Role: "user", Content: "x"}}, Options{Model: Model, ToolChoice: "auto"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"tools", "tool_choice", "parallel_tool_calls"} {
+		if _, ok := received[key]; ok {
+			t.Errorf("sent %s without tools", key)
+		}
 	}
 }

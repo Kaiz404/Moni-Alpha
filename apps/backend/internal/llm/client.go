@@ -1,5 +1,5 @@
 // Package llm is a minimal client for OpenRouter's OpenAI-compatible chat
-// completions API with JSON-mode output and 429 handling.
+// completions API with JSON-mode output, tool calling and 429 handling.
 package llm
 
 import (
@@ -55,10 +55,36 @@ type ImageURL struct {
 }
 
 // Message is a chat message. Content must be a string for text-only
-// requests or []ContentPart for multimodal requests.
+// requests or []ContentPart for multimodal requests. An assistant message that called tools
+// carries ToolCalls; the "tool" message answering one carries its ToolCallID.
 type Message struct {
-	Role    string `json:"role"`
-	Content any    `json:"content"`
+	Role       string     `json:"role"`
+	Content    any        `json:"content"`
+	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string     `json:"tool_call_id,omitempty"`
+}
+
+// ToolCall is one function call the model asked for. Arguments is the model's JSON, as text.
+type ToolCall struct {
+	ID       string `json:"id"`
+	Type     string `json:"type"`
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	} `json:"function"`
+}
+
+// NewToolCall builds a function call the way the model sends one.
+func NewToolCall(id, name, arguments string) ToolCall {
+	call := ToolCall{ID: id, Type: "function"}
+	call.Function.Name, call.Function.Arguments = name, arguments
+	return call
+}
+
+// Completion is the model's turn: text, tool calls, or both.
+type Completion struct {
+	Content   string
+	ToolCalls []ToolCall
 }
 
 type ChatRequest struct {
@@ -69,6 +95,9 @@ type ChatRequest struct {
 	ResponseFormat *struct {
 		Type string `json:"type"`
 	} `json:"response_format,omitempty"`
+	Tools             json.RawMessage `json:"tools,omitempty"`
+	ToolChoice        string          `json:"tool_choice,omitempty"`
+	ParallelToolCalls *bool           `json:"parallel_tool_calls,omitempty"`
 	// Reasoning is off: even low effort spent the whole token budget before the JSON in the benchmark.
 	Reasoning struct {
 		Enabled *bool  `json:"enabled,omitempty"`
@@ -87,7 +116,8 @@ type ChatRequest struct {
 type chatResponse struct {
 	Choices []struct {
 		Message struct {
-			Content string `json:"content"`
+			Content   string     `json:"content"`
+			ToolCalls []ToolCall `json:"tool_calls"`
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -124,34 +154,46 @@ type Options struct {
 	// MaxRetryWait caps how long a single 429 retry may wait; 0 disables
 	// the retry entirely (fail fast for latency-sensitive flows).
 	MaxRetryWait time.Duration
+	// Tools is the OpenAI-style function list. Empty sends none.
+	Tools json.RawMessage
+	// ToolChoice is "auto", "none" or "required"; empty leaves the provider's default.
+	ToolChoice string
+	// ParallelToolCalls lets the model ask for several tools in one turn. Sent only with Tools.
+	ParallelToolCalls bool
 }
 
 // Complete runs one chat completion and returns the raw text content. Output cut
 // off at max_tokens is retried once with double the budget.
 func (c *Client) Complete(ctx context.Context, messages []Message, opts Options) (string, error) {
-	content, err := c.completeWithRateLimitRetry(ctx, messages, opts)
+	out, err := c.CompleteTurn(ctx, messages, opts)
+	return out.Content, err
+}
+
+// CompleteTurn is Complete for calls that may answer with tool calls instead of text.
+func (c *Client) CompleteTurn(ctx context.Context, messages []Message, opts Options) (Completion, error) {
+	out, err := c.completeWithRateLimitRetry(ctx, messages, opts)
 	if errors.Is(err, ErrTruncated) && opts.MaxTokens > 0 {
 		opts.MaxTokens *= 2
 		return c.completeWithRateLimitRetry(ctx, messages, opts)
 	}
-	return content, err
+	return out, err
 }
 
-func (c *Client) completeWithRateLimitRetry(ctx context.Context, messages []Message, opts Options) (string, error) {
-	content, err := c.completeOnce(ctx, messages, opts)
+func (c *Client) completeWithRateLimitRetry(ctx context.Context, messages []Message, opts Options) (Completion, error) {
+	out, err := c.completeOnce(ctx, messages, opts)
 	if err == nil {
-		return content, nil
+		return out, nil
 	}
 	var rle *RateLimitedError
 	if ok := asRateLimited(err, &rle); ok && opts.MaxRetryWait > 0 && rle.RetryAfter <= opts.MaxRetryWait {
 		select {
 		case <-time.After(rle.RetryAfter):
 		case <-ctx.Done():
-			return "", ctx.Err()
+			return Completion{}, ctx.Err()
 		}
 		return c.completeOnce(ctx, messages, opts)
 	}
-	return "", err
+	return Completion{}, err
 }
 
 func asRateLimited(err error, target **RateLimitedError) bool {
@@ -163,23 +205,35 @@ func asRateLimited(err error, target **RateLimitedError) bool {
 }
 
 // completeOnce makes one request, traced as one Langfuse generation.
-func (c *Client) completeOnce(ctx context.Context, messages []Message, opts Options) (string, error) {
+func (c *Client) completeOnce(ctx context.Context, messages []Message, opts Options) (Completion, error) {
 	params := map[string]any{"temperature": opts.Temperature, "max_tokens": opts.MaxTokens, "json_mode": opts.JSONMode}
+	if len(opts.Tools) > 0 {
+		params["tool_choice"] = opts.ToolChoice
+	}
 	model := opts.Model
 	if c.model != "" {
 		model = c.model
 	}
 	gen := tracing.StartGeneration(ctx, opts.Name, model, params, messages)
-	content, usage, err := c.send(ctx, messages, opts)
+	out, usage, err := c.send(ctx, messages, opts)
 	var rle *RateLimitedError
-	gen.End(content, usage, err, errors.Is(err, ErrTruncated) || asRateLimited(err, &rle))
+	gen.End(traceOutput(out), usage, err, errors.Is(err, ErrTruncated) || asRateLimited(err, &rle))
 	if err != nil {
-		return "", err
+		return Completion{}, err
 	}
-	return content, nil
+	return out, nil
 }
 
-func (c *Client) send(ctx context.Context, messages []Message, opts Options) (string, tracing.Usage, error) {
+// traceOutput is the text a generation shows: the content, then any tool calls as JSON.
+func traceOutput(out Completion) string {
+	if len(out.ToolCalls) == 0 {
+		return out.Content
+	}
+	calls, _ := json.Marshal(out.ToolCalls)
+	return strings.TrimSpace(out.Content + "\n" + string(calls))
+}
+
+func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Completion, tracing.Usage, error) {
 	var usage tracing.Usage
 	reqBody := ChatRequest{
 		Model:       opts.Model,
@@ -204,29 +258,35 @@ func (c *Client) send(ctx context.Context, messages []Message, opts Options) (st
 			Type string `json:"type"`
 		}{Type: "json_object"}
 	}
+	if len(opts.Tools) > 0 {
+		reqBody.Tools = opts.Tools
+		reqBody.ToolChoice = opts.ToolChoice
+		parallel := opts.ParallelToolCalls
+		reqBody.ParallelToolCalls = &parallel
+	}
 
 	payload, err := json.Marshal(reqBody)
 	if err != nil {
-		return "", usage, err
+		return Completion{}, usage, err
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
 		c.baseURL+"/chat/completions", bytes.NewReader(payload))
 	if err != nil {
-		return "", usage, err
+		return Completion{}, usage, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 
 	res, err := c.http.Do(req)
 	if err != nil {
-		return "", usage, err
+		return Completion{}, usage, err
 	}
 	defer res.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
 	if err != nil {
-		return "", usage, err
+		return Completion{}, usage, err
 	}
 
 	if res.StatusCode == http.StatusTooManyRequests {
@@ -236,28 +296,30 @@ func (c *Client) send(ctx context.Context, messages []Message, opts Options) (st
 				wait = time.Duration(secs) * time.Second
 			}
 		}
-		return "", usage, &RateLimitedError{RetryAfter: wait}
+		return Completion{}, usage, &RateLimitedError{RetryAfter: wait}
 	}
 	if res.StatusCode != http.StatusOK {
 		var parsed chatResponse
 		if json.Unmarshal(body, &parsed) == nil && parsed.Error != nil {
-			return "", usage, fmt.Errorf("llm %d: %s", res.StatusCode, parsed.Error.Message)
+			return Completion{}, usage, fmt.Errorf("llm %d: %s", res.StatusCode, parsed.Error.Message)
 		}
-		return "", usage, fmt.Errorf("llm %d: %s", res.StatusCode, truncate(string(body), 200))
+		return Completion{}, usage, fmt.Errorf("llm %d: %s", res.StatusCode, truncate(string(body), 200))
 	}
 
 	var parsed chatResponse
 	if err := json.Unmarshal(body, &parsed); err != nil {
-		return "", usage, fmt.Errorf("llm: invalid response body: %w", err)
+		return Completion{}, usage, fmt.Errorf("llm: invalid response body: %w", err)
 	}
 	usage = tracing.Usage{InputTokens: parsed.Usage.PromptTokens, OutputTokens: parsed.Usage.CompletionTokens, Cost: parsed.Usage.Cost}
 	if len(parsed.Choices) == 0 {
-		return "", usage, fmt.Errorf("llm: empty choices")
+		return Completion{}, usage, fmt.Errorf("llm: empty choices")
 	}
+	msg := parsed.Choices[0].Message
+	out := Completion{Content: msg.Content, ToolCalls: msg.ToolCalls}
 	if parsed.Choices[0].FinishReason == "length" {
-		return parsed.Choices[0].Message.Content, usage, ErrTruncated
+		return out, usage, ErrTruncated
 	}
-	return parsed.Choices[0].Message.Content, usage, nil
+	return out, usage, nil
 }
 
 // CompleteJSON runs a completion in JSON mode and unmarshals the result
