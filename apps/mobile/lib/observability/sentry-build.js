@@ -26,6 +26,9 @@ function sentryBuild(env) {
       '@sentry/react-native/expo',
       {
         // RNSentrySDK.init in MainApplication.onCreate: every process, the headless capture one too.
+        // It rethrows on a malformed sentry.options.json, so the options below are the file's only
+        // source. Native events (NDK, ANR, Kotlin) never pass scrub.ts; Moni's native modules put no
+        // user text in their errors, which must stay true or get a native beforeSend.
         useNativeInit: true,
         url: env.SENTRY_URL?.trim() || 'https://sentry.io/',
         ...(organization ? { organization } : {}),
