@@ -74,7 +74,7 @@ When a use is on, Moni sends:
 - Payment alerts: the text of the alert.
 - Say it: what you type, or the words you say.
 - Scan a receipt: the receipt photo.
-- Moni chat: your message, any photo you send, and totals your phone works out from your records, such as spending this month. It does not send your list of transactions.
+- Moni chat: your message, any photo you send, and totals your phone works out from your records, such as spending this month. When Moni needs more to answer, your phone looks it up and sends only what the question needs: totals, or a short list of the matching transactions (at most 20 at a time) with their date, amount, merchant, category, wallet, note and receipt lines, and the names of the people you split a bill with. It never sends your whole list of transactions.
 - With each capture: the names and types of your wallets and any account hint you saved for them, so the AI can pick the right one.
 
 Your words for Say it are turned into text on your phone when it can do that. Otherwise your phone's speech service does it.
