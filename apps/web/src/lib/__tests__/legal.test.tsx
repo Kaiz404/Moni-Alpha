@@ -58,7 +58,7 @@ describe('legal documents', () => {
     expect(html).not.toContain('Draf');
     expect(html).toContain('<a hrefLang="en" lang="en" href="/privacy">English</a>');
     expect(html).toContain('<a hrefLang="ms" lang="ms" aria-current="page" href="/privacy/ms">Bahasa Melayu</a>');
-    expect(html).toContain('<mark class="confirm" data-confirm="legalEntity">[CONFIRM: legal entity]</mark>');
+    expect(html).toContain('<mark class="confirm" data-confirm="postalAddress">[CONFIRM: postal address]</mark>');
   });
 
   it('the English terms link the Malay terms', () => {
@@ -119,7 +119,7 @@ describe('legal markdown', () => {
 
 describe('site facts', () => {
   it('an unconfirmed fact reads as its placeholder', () => {
-    expect(factText('supportEmail', 'ms')).toBe('[CONFIRM: support email]');
+    expect(factText('postalAddress', 'ms')).toBe('[CONFIRM: postal address]');
   });
 
   it('lists every fact the owner still has to confirm', () => {
@@ -127,9 +127,6 @@ describe('site facts', () => {
       'price',
       'launchCountries',
       'testedBankingApps',
-      'supportEmail',
-      'domain',
-      'legalEntity',
       'googlePlayUrl',
       'statusPage',
       'postalAddress',

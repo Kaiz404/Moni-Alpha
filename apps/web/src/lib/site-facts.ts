@@ -26,11 +26,12 @@ export const SITE_FACTS = {
   launchCountries: confirm('launch countries'),
   /** The banking apps whose alerts Moni has been tested on. */
   testedBankingApps: confirm('tested banking apps'),
-  supportEmail: confirm('support email'),
-  /** The public site's origin, for example https://moni.example. */
-  domain: confirm('domain'),
+  /** The owner's own address for now (owner, 6 Dec 2026); in-app reports carry most support. */
+  supportEmail: fact('kaizhe6565@gmail.com'),
+  /** The public site's host, shown in the landing page's address bar. */
+  domain: fact('monicat.app'),
   /** The company or person that runs Moni and is the data controller. */
-  legalEntity: confirm('legal entity'),
+  legalEntity: fact('Chang Kai Zhe'),
   /** The Play Store listing, https://play.google.com/store/apps/details?id=<package>; the package is still a placeholder. */
   googlePlayUrl: confirm('Google Play link'),
   /** The public status page the 404, 500 and maintenance pages link to as Moni status. */
