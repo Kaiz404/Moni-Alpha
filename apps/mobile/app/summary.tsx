@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { useBudgetData } from '@/components/budget/use-budget';
 import { Mascot, MoniGlyph } from '@/components/brand/mascot';
 import { categoryLook } from '@/components/home/category-look';
-import { useFieldBand } from '@/components/home/mint-field';
+import { useFieldBand } from '@/components/home/home-field';
 import { SpentHero } from '@/components/home/spent-hero';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';

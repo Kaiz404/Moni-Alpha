@@ -11,7 +11,7 @@ import { NotFound } from '@/components/ui/empty-tile';
 import { HoldHint } from '@/components/ui/hold-menu';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
-import { useFieldBand } from '@/components/home/mint-field';
+import { useFieldBand } from '@/components/home/home-field';
 import { WalletBand } from '@/components/wallets/wallet-band';
 import { WalletBalanceChart } from '@/components/wallets/wallet-balance-chart';
 import { WalletHero } from '@/components/wallets/wallet-hero';

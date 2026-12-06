@@ -1,6 +1,8 @@
 import { Canvas } from '@shopify/react-native-skia';
+import { useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 import { walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 
 import { Press } from '@/components/ui/press';
@@ -13,7 +15,8 @@ const SWATCH_HEIGHT = 44;
 
 /**
  * CU-Wallets W1: Edit wallet's Finish, under Colour. Eight small cards in the wallet's colour, four
- * to a row, each named; the pick ringed in Ink.
+ * to a row, each named; the pick ringed in Ink. Shine and Holo share one clock that runs while the
+ * form has focus.
  */
 export function WalletFinishPicker({
   value,
@@ -24,6 +27,7 @@ export function WalletFinishPicker({
   color: string;
   onChange: (finish: WalletFinish) => void;
 }) {
+  const clock = useMotionClock(useIsFocused());
   return (
     <View className="gap-2.5">
       <Text className="text-[13px] leading-[18px] text-muted">Finish</Text>
@@ -36,6 +40,7 @@ export function WalletFinishPicker({
             key={finish}
             finish={finish}
             color={color}
+            clock={clock}
             selected={finish === value}
             onPress={() => {
               Keyboard.dismiss();
@@ -51,15 +56,16 @@ export function WalletFinishPicker({
 function FinishSwatch({
   finish,
   color,
+  clock,
   selected,
   onPress,
 }: {
   finish: WalletFinish;
   color: string;
+  clock: SharedValue<number>;
   selected: boolean;
   onPress: () => void;
 }) {
-  const clock = useMotionClock(walletFinishes[finish].moving);
   const [width, setWidth] = useState(0);
   return (
     <Press

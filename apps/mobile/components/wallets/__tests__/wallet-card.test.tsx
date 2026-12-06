@@ -1,8 +1,8 @@
 import { render } from '@testing-library/react-native';
 import { Canvas, Path } from '@shopify/react-native-skia';
 import type { FinanceWallet } from '@repo/core';
+import { walletBlobs } from '@repo/design';
 
-import { WALLET_BLOBS } from '../finish-art';
 import { WalletCard } from '../wallet-card';
 
 jest.mock('uniwind', () => ({
@@ -28,8 +28,8 @@ const paths = (view: ReturnType<typeof card>) => view.UNSAFE_queryAllByType(Path
 
 describe('WalletCard finish', () => {
   it("draws Soft's two blobs for a wallet with no finish and for one a newer app wrote", () => {
-    expect(paths(card(null))).toEqual([WALLET_BLOBS.light, WALLET_BLOBS.dark]);
-    expect(paths(card('sparkle'))).toEqual([WALLET_BLOBS.light, WALLET_BLOBS.dark]);
+    expect(paths(card(null))).toEqual([walletBlobs.light.d, walletBlobs.dark.d]);
+    expect(paths(card('sparkle'))).toEqual([walletBlobs.light.d, walletBlobs.dark.d]);
   });
 
   it('draws nothing over the colour for Plain, and no blobs for Stripes', () => {

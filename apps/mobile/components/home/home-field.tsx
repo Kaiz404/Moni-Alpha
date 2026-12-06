@@ -10,10 +10,10 @@ import {
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { backgrounds } from '@repo/design';
+import { layerMoves } from '@repo/design';
 
 import { StatusBarScrim, usePageContentTop } from '@/components/ui/page';
-import { FieldTexture } from '@/components/home/field-art';
+import { FieldMarks, FieldNoise, useFieldArt } from '@/components/home/field-art';
 import { DESIGN_WIDTH, fieldTones } from '@/components/home/field-geometry';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useHomeLook } from '@/lib/theme/home-look';
@@ -32,41 +32,82 @@ export function fieldPath(width: number, edge: number) {
  * Home's field: the theme's one-hue gradient with the chosen background drawn on it (still grain by
  * default), from the top of the scroll to a flat edge at `edge`. It scrolls with the content behind
  * the header, hero and wallet strip. A moving background runs only while `running` (the page has
- * focus) and holds still under Reduce Motion.
+ * focus and the field is in view) and holds its still pose under Reduce Motion. Its moving marks get
+ * a canvas of their own between the still ones and the grain, so a frame redraws only what moves.
  */
 export function HomeField({ edge, running = true }: { edge: number; running?: boolean }) {
   const tokens = useThemeTokens();
   const { background } = useHomeLook();
   const reduceMotion = useReducedMotion();
-  const clock = useMotionClock(running && backgrounds[background].moving);
   const { width } = useWindowDimensions();
   const height = edge + FIELD_CORNER;
   const path = fieldPath(width, edge);
   const scale = width / DESIGN_WIDTH;
+  const fh = height / scale;
+  const art = useFieldArt(background, fh);
+  const moving = art.layers.filter(layerMoves);
+  const clock = useMotionClock(running && moving.length > 0);
+  const tones = fieldTones(tokens);
+  const marks = {
+    tones,
+    transform: [{ scale }],
+    opacity: art.markOpacity,
+    fh,
+    clock,
+    still: reduceMotion,
+  };
+  const noise = (
+    <FieldNoise
+      layers={art.noise}
+      tones={tones}
+      area={{ width, height }}
+      strength={art.markOpacity}
+    />
+  );
+  const style = { position: 'absolute', left: 0, top: 0, width, height } as const;
   return (
-    <Canvas
-      pointerEvents="none"
-      style={{ position: 'absolute', left: 0, top: 0, width, height }}
-    >
-      <Path path={path}>
-        <LinearGradient
-          start={vec(0, 0)}
-          end={vec(0, edge + 40)}
-          colors={[tokens.fieldTop, tokens.fieldBottom]}
-        />
-      </Path>
-      <Group clip={path}>
-        <FieldTexture
-          background={background}
-          tones={fieldTones(tokens)}
-          area={{ width, height }}
-          transform={[{ scale }]}
-          fh={height / scale}
-          clock={clock}
-          still={reduceMotion}
-        />
-      </Group>
-    </Canvas>
+    <>
+      <Canvas
+        pointerEvents="none"
+        style={style}
+      >
+        <Path path={path}>
+          <LinearGradient
+            start={vec(0, 0)}
+            end={vec(0, edge + 40)}
+            colors={[tokens.fieldTop, tokens.fieldBottom]}
+          />
+        </Path>
+        <Group clip={path}>
+          <FieldMarks
+            layers={moving.length ? art.layers.filter((layer) => !layerMoves(layer)) : art.layers}
+            {...marks}
+          />
+          {moving.length ? null : noise}
+        </Group>
+      </Canvas>
+      {moving.length ? (
+        <>
+          <Canvas
+            pointerEvents="none"
+            style={style}
+          >
+            <Group clip={path}>
+              <FieldMarks
+                layers={moving}
+                {...marks}
+              />
+            </Group>
+          </Canvas>
+          <Canvas
+            pointerEvents="none"
+            style={style}
+          >
+            <Group clip={path}>{noise}</Group>
+          </Canvas>
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -78,10 +119,10 @@ export function HomeField({ edge, running = true }: { edge: number; running?: bo
  */
 export function useFieldBand(
   gap: number,
-  draw: (edge: number, focused: boolean) => ReactNode = (edge, focused) => (
+  draw: (edge: number, running: boolean) => ReactNode = (edge, running) => (
     <HomeField
       edge={edge}
-      running={focused}
+      running={running}
     />
   ),
   barStyle?: 'light' | 'dark',
@@ -102,10 +143,11 @@ export function useFieldBand(
   );
   // The content starts 12 under the header row.
   const edge = contentTop - 12 + bandBottom + gap;
+  const running = focused && underField;
   return {
-    backdrop: draw(bandBottom ? edge : contentTop + 440, focused),
-    /** Whether the page has focus, for drawings that move only while it is seen. */
-    focused,
+    backdrop: draw(bandBottom ? edge : contentTop + 440, running),
+    /** The page has focus and the field is in view, for drawings that move only while they are seen. */
+    running,
     onBandLayout: (event: LayoutChangeEvent) => {
       const { y, height } = event.nativeEvent.layout;
       setBandBottom(y + height);

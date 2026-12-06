@@ -2,7 +2,7 @@ import { Canvas, Group, Path } from '@shopify/react-native-skia';
 import { useWindowDimensions } from 'react-native';
 import { walletFinish, walletFinishes } from '@repo/design';
 
-import { FIELD_CORNER, fieldPath } from '@/components/home/mint-field';
+import { FIELD_CORNER, fieldPath } from '@/components/home/home-field';
 import { FinishArt } from '@/components/wallets/finish-art';
 import { useMotionClock } from '@/lib/theme/motion-clock';
 

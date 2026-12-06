@@ -11,26 +11,22 @@ import {
 } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
-import type { WalletFinish } from '@repo/design';
+import {
+  cardSweep,
+  dotGrid,
+  holo,
+  motionProgress,
+  STRIPE_GAP,
+  streakWidth,
+  stripeBand,
+  WALLET_CARD,
+  walletBlobs,
+  type WalletFinish,
+} from '@repo/design';
 
 import { mixHex, withAlpha } from '@/lib/theme/glyph-on';
-import { cubicBezier, easeInOut } from '@/lib/theme/motion-clock';
-
-/** The card's two soft blobs in its 148 by 96 box: White at 42% top right, Black at 12% bottom right. */
-export const WALLET_BLOBS = {
-  width: 148,
-  height: 96,
-  light: 'M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z',
-  lightColor: '#ffffff',
-  lightOpacity: 0.42,
-  dark: 'M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z',
-  darkColor: '#000000',
-  darkOpacity: 0.12,
-} as const;
 
 const INK = '#17181a';
-/** Holo's spectrum: the catalogue's Pink, Lemon, Mint, Sky and Lilac, back to Pink. */
-const HOLO = ['#fc7aaf', '#fadc35', '#7cd76c', '#68cbfb', '#9a76f8', '#fc7aaf'];
 
 /** A CSS linear-gradient's line for `degrees` over a `w` by `h` box at `x`, `y`. */
 export function cssGradientLine(degrees: number, w: number, h: number, x = 0, y = 0) {
@@ -85,17 +81,15 @@ export function FinishArt({ finish, color, width: w, height: h, clock }: FinishA
 
 function Soft({ width, height }: { width: number; height: number }) {
   return (
-    <Group transform={[{ scaleX: width / WALLET_BLOBS.width }, { scaleY: height / WALLET_BLOBS.height }]}>
-      <Path
-        path={WALLET_BLOBS.light}
-        color={WALLET_BLOBS.lightColor}
-        opacity={WALLET_BLOBS.lightOpacity}
-      />
-      <Path
-        path={WALLET_BLOBS.dark}
-        color={WALLET_BLOBS.darkColor}
-        opacity={WALLET_BLOBS.darkOpacity}
-      />
+    <Group transform={[{ scaleX: width / WALLET_CARD.width }, { scaleY: height / WALLET_CARD.height }]}>
+      {[walletBlobs.light, walletBlobs.dark].map((blob) => (
+        <Path
+          key={blob.d}
+          path={blob.d}
+          color={blob.color}
+          opacity={blob.opacity}
+        />
+      ))}
     </Group>
   );
 }
@@ -139,10 +133,10 @@ function CardGrain({ width, height }: { width: number; height: number }) {
   );
 }
 
-/** Pale diagonal bands at 135°, 9 wide on a 148 card with a 4 wider gap. */
+/** Pale diagonal bands at 135°, scaled with the card, with a gap 4 wider. */
 function Stripes({ color, width, height }: { color: string; width: number; height: number }) {
-  const band = Math.max(8, Math.round((width / 148) * 9));
-  const period = band * 2 + 4;
+  const band = stripeBand(width);
+  const period = band * 2 + STRIPE_GAP;
   const a = (135 * Math.PI) / 180;
   const [dx, dy] = [Math.sin(a), -Math.cos(a)];
   const tint = withAlpha(mixHex(color, '#ffffff', 0.6), 0.55);
@@ -162,7 +156,7 @@ function Stripes({ color, width, height }: { color: string; width: number; heigh
 
 /** An Ink dot grid that fades out from the top right. */
 function Dots({ width, height }: { width: number; height: number }) {
-  const grid = Math.max(10, Math.round((width / 148) * 11));
+  const grid = dotGrid(width);
   const path = useMemo(() => {
     let d = '';
     for (let y = grid / 2; y < height + grid; y += grid) {
@@ -196,14 +190,14 @@ function Dots({ width, height }: { width: number; height: number }) {
 
 /** A light streak crosses the card in the first 40% of every 5 s. */
 function CardSweep({ width, height, clock }: { width: number; height: number; clock: SharedValue<number> }) {
-  const streak = Math.max(28, Math.round(width * 0.28));
+  const streak = streakWidth(width);
+  const { from, to, skew, motion } = cardSweep;
   const transform = useDerivedValue(() => {
-    const p = (clock.get() % 5) / 5;
-    const share = p < 0.4 ? -1.6 + 4.2 * cubicBezier(0.45, 0, 0.2, 1, p / 0.4) : 2.6;
+    const share = from + (to - from) * motionProgress(clock.get(), motion);
     return [
       { translateX: share * streak + streak / 2 },
       { translateY: height / 2 },
-      { skewX: (-20 * Math.PI) / 180 },
+      { skewX: (skew * Math.PI) / 180 },
       { translateX: -streak / 2 },
       { translateY: -height / 2 },
     ];
@@ -214,7 +208,7 @@ function CardSweep({ width, height, clock }: { width: number; height: number; cl
         <LinearGradient
           start={vec(0, 0)}
           end={vec(streak, 0)}
-          colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0)']}
+          colors={['rgba(255,255,255,0)', `rgba(255,255,255,${cardSweep.peak})`, 'rgba(255,255,255,0)']}
         />
       </Rect>
     </Group>
@@ -223,19 +217,18 @@ function CardSweep({ width, height, clock }: { width: number; height: number; cl
 
 /** A slow iridescent drift in soft light, with a white bloom at the top right. */
 function Holo({ width, height, clock }: { width: number; height: number; clock: SharedValue<number> }) {
-  const x = useDerivedValue(() => {
-    const p = (clock.get() % 6) / 6;
-    return easeInOut(p < 0.5 ? p * 2 : (1 - p) * 2);
-  });
-  // background-size 300%: the gradient spans a box three times the card, slid by background-position.
-  const start = useDerivedValue(() => cssGradientLine(115, width * 3, height * 3, -2 * width * x.get(), -height).start);
-  const end = useDerivedValue(() => cssGradientLine(115, width * 3, height * 3, -2 * width * x.get(), -height).end);
+  const { angle, size, motion } = holo;
+  const x = useDerivedValue(() => motionProgress(clock.get(), motion));
+  // The gradient spans a box three times the card, centred on it across and slid along it.
+  const line = useDerivedValue(() => cssGradientLine(angle, width * size, height * size, -(size - 1) * width * x.get(), (-(size - 1) * height) / 2));
+  const start = useDerivedValue(() => line.get().start);
+  const end = useDerivedValue(() => line.get().end);
   const rx = width * 0.9;
   const squash = (height * 1.2) / rx;
   return (
     <>
-      <Rect x={0} y={0} width={width} height={height} blendMode="softLight" opacity={0.9}>
-        <LinearGradient start={start} end={end} colors={HOLO} />
+      <Rect x={0} y={0} width={width} height={height} blendMode="softLight" opacity={holo.opacity}>
+        <LinearGradient start={start} end={end} colors={[...holo.stops]} />
       </Rect>
       <Group transform={[{ translateX: width * 0.85 }, { scaleY: squash }, { translateX: -width * 0.85 }]}>
         <Rect x={0} y={0} width={width} height={height / squash}>

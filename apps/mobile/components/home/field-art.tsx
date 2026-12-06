@@ -4,282 +4,208 @@ import {
   ColorMatrix,
   FractalNoise,
   Group,
+  Image,
   LinearGradient,
   Mask,
   Path,
   Rect,
   RoundedRect,
+  useTexture,
   vec,
   type Transforms3d,
 } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
 import { useDerivedValue, type SharedValue } from 'react-native-reanimated';
-import type { BackgroundId } from '@repo/design';
+import { fieldArt, motionProgress, type BackgroundId, type MarkLayer, type MotionSpec, type NoiseLayer } from '@repo/design';
 
-import {
-  DESIGN_WIDTH,
-  GRAIN_UNDER,
-  REED_WIDTH,
-  RIPPLE_RINGS,
-  WAVE_PERIOD,
-  auroraBeams,
-  blobs,
-  burstPath,
-  contourLines,
-  halftonePath,
-  leaves,
-  markOpacity,
-  markTone,
-  rippleCentres,
-  ringsPath,
-  stars,
-  waveLines,
-  type FieldTones,
-} from '@/components/home/field-geometry';
+import { DESIGN_WIDTH, toneColour, type FieldTones } from '@/components/home/field-geometry';
 import { withAlpha } from '@/lib/theme/glyph-on';
-import { cubicBezier, pingPong } from '@/lib/theme/motion-clock';
 
 /** The board's grain layers show at 0.17; on the phone a grain is about 3 pixels wide, so it goes softer. */
-export const GRAIN_STRENGTH = 0.13;
-const PHONE_NOISE = GRAIN_STRENGTH / 0.17;
+const PHONE_NOISE = 0.13 / 0.17;
 
 /**
  * Noise's red or green channel as alpha, `scale` × (`gain` × noise + `offset`), in `hex`. The strength
  * is in the matrix because Skia applies a paint's opacity before its colour filter, and this matrix
  * ignores the alpha it is given: an `opacity` on the Rect or a Group has no effect.
  */
-export function noiseMatrix(hex: string, channel: 'red' | 'green', scale: number, gain = 3.2, offset = -1.45) {
+export function noiseMatrix(hex: string, channel: 'r' | 'g', scale: number, gain: number, offset: number) {
   const n = parseInt(hex.slice(1, 7), 16);
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
   const k = gain * scale;
-  const alpha = channel === 'red' ? [k, 0, 0, 0] : [0, k, 0, 0];
+  const alpha = channel === 'r' ? [k, 0, 0, 0] : [0, k, 0, 0];
   return [0, 0, 0, 0, r!, 0, 0, 0, 0, g!, 0, 0, 0, 0, b!, ...alpha, offset * scale];
 }
 
 type Area = { width: number; height: number };
 
-/** Backgrounds that are only the gradient and noise. */
-const UNMARKED = new Set<BackgroundId>(['plain', 'grain', 'linen']);
+/** A background laid out on the boards' 390-wide field, `fh` tall. */
+export function useFieldArt(background: BackgroundId, fh: number) {
+  return useMemo(() => fieldArt(background, DESIGN_WIDTH, fh), [background, fh]);
+}
 
-function Noise({
-  area,
-  freqX,
-  freqY,
-  octaves,
-  seed,
-  matrix,
-}: {
-  area: Area;
-  freqX: number;
-  freqY: number;
-  octaves: number;
-  seed: number;
-  matrix: number[];
-}) {
-  return (
+/** The noise a background lays over its marks, in screen space so a grain keeps its size, at `strength`. */
+export function FieldNoise({ layers, tones, area, strength }: { layers: NoiseLayer[]; tones: FieldTones; area: Area; strength: number }) {
+  return layers.map((layer, i) => (
     <Rect
+      key={i}
       x={0}
       y={0}
       width={area.width}
       height={area.height}
     >
       <FractalNoise
-        freqX={freqX}
-        freqY={freqY}
-        octaves={octaves}
-        seed={seed}
+        freqX={layer.freqX}
+        freqY={layer.freqY}
+        octaves={layer.octaves}
+        seed={layer.seed}
         tileWidth={area.width}
         tileHeight={area.height}
       />
-      <ColorMatrix matrix={matrix} />
+      <ColorMatrix
+        matrix={noiseMatrix(toneColour(tones, layer.tone), layer.channel, layer.opacity * strength * PHONE_NOISE, layer.gain, layer.offset)}
+      />
     </Rect>
-  );
+  ));
 }
 
-/** Grain: two still tone-on-tone noise layers, light then dark, at `strength` of the field's own. */
-function Grain({ area, tones, strength }: { area: Area; tones: FieldTones; strength: number }) {
-  const scale = GRAIN_STRENGTH * strength;
+type Motion = {
+  clock: SharedValue<number>;
+  /** Draw each moving mark at its resting pose. */
+  still: boolean;
+};
+
+type MarksProps = Motion & {
+  layers: MarkLayer[];
+  tones: FieldTones;
+  /** Maps the boards' 390-wide space onto the screen. */
+  transform: Transforms3d;
+  opacity: number;
+  fh: number;
+};
+
+/** A background's marks in the boards' space. */
+export function FieldMarks({ layers, transform, opacity, ...props }: MarksProps) {
+  if (!layers.length) return null;
   return (
-    <>
-      <Noise
-        area={area}
-        freqX={0.9}
-        freqY={0.9}
-        octaves={2}
-        seed={3}
-        matrix={noiseMatrix(tones.lt, 'red', scale)}
-      />
-      <Noise
-        area={area}
-        freqX={0.75}
-        freqY={0.75}
-        octaves={2}
-        seed={9}
-        matrix={noiseMatrix(tones.dk, 'green', scale)}
-      />
-    </>
+    <Group
+      transform={transform}
+      opacity={opacity}
+    >
+      {layers.map((layer, i) => (
+        <Layer
+          key={i}
+          layer={layer}
+          {...props}
+        />
+      ))}
+    </Group>
   );
 }
 
-export type FieldTextureProps = {
+export type FieldTextureProps = Motion & {
   background: BackgroundId;
   tones: FieldTones;
   /** The drawing's size on screen; noise is laid out in it, so a grain keeps its size. */
   area: Area;
-  /** Maps the boards' 390-wide space onto the screen. */
   transform: Transforms3d;
   /** The field's height in the boards' space. */
   fh: number;
-  clock: SharedValue<number>;
-  /** Draw the moving backgrounds in their resting pose (Reduce Motion, a tile in the drawer). */
-  still: boolean;
   /** Extra strength for small previews, as the drawer's tiles add 0.3. */
   boost?: number;
 };
 
-/**
- * One Home background drawn over the field's gradient: its marks in the boards' space, then the
- * grain it lays over them in screen space. Draw it inside the field's clip.
- */
-export function FieldTexture(props: FieldTextureProps) {
-  const { background, tones, area, boost = 0 } = props;
-  const marks = Math.min(1, markOpacity(background) + boost);
-  const grain = GRAIN_UNDER[background];
+/** One Home background whole, marks then noise, as the drawer's still tiles draw it. Draw it inside the field's clip. */
+export function FieldTexture({ background, tones, area, transform, fh, clock, still, boost = 0 }: FieldTextureProps) {
+  const art = useFieldArt(background, fh);
+  const strength = Math.min(1, art.markOpacity + boost);
   return (
     <>
-      {UNMARKED.has(background) ? null : (
-        <Group
-          transform={props.transform}
-          opacity={marks}
-        >
-          <Marks {...props} />
-        </Group>
-      )}
-      {background === 'linen' ? (
-        <Linen
-          area={area}
-          tones={tones}
-          strength={marks}
-        />
-      ) : null}
-      {grain ? (
-        <Grain
-          area={area}
-          tones={tones}
-          strength={(grain * marks) / 0.5}
-        />
-      ) : null}
-    </>
-  );
-}
-
-/** Linen's woven threads: long horizontal light fibres and vertical dark ones. */
-function Linen({ area, tones, strength }: { area: Area; tones: FieldTones; strength: number }) {
-  return (
-    <>
-      <Noise
-        area={area}
-        freqX={0.006}
-        freqY={0.55}
-        octaves={3}
-        seed={4}
-        matrix={noiseMatrix(tones.lt, 'red', 0.3 * strength * PHONE_NOISE, 2.6, -1.15)}
+      <FieldMarks
+        layers={art.layers}
+        tones={tones}
+        transform={transform}
+        opacity={strength}
+        fh={fh}
+        clock={clock}
+        still={still}
       />
-      <Noise
+      <FieldNoise
+        layers={art.noise}
+        tones={tones}
         area={area}
-        freqX={0.55}
-        freqY={0.006}
-        octaves={3}
-        seed={7}
-        matrix={noiseMatrix(tones.dk, 'red', 0.28 * strength * PHONE_NOISE, 2.6, -1.15)}
+        strength={strength}
       />
     </>
   );
 }
 
-function Marks({ background, tones, fh, clock, still }: FieldTextureProps) {
-  switch (background) {
-    case 'plain':
-    case 'grain':
-    case 'linen':
-      return null;
-    case 'contour':
-      return <Contour tones={tones} fh={fh} />;
-    case 'reeded':
-      return <Reeded tones={tones} fh={fh} />;
-    case 'halftone':
-      return (
-        <Path
-          path={halftonePath(fh)}
-          color={markTone(tones)}
-          opacity={0.55}
-        />
-      );
-    case 'burst':
-      return (
-        <Path
-          path={burstPath()}
-          color={tones.lt}
-          style="stroke"
-          strokeWidth={5}
-          strokeCap="round"
-          opacity={0.32}
-        />
-      );
-    case 'rings':
-      return (
-        <Path
-          path={ringsPath(fh)}
-          color={markTone(tones)}
-          style="stroke"
-          strokeWidth={15}
-          opacity={0.13}
-        />
-      );
-    case 'mesh':
-    case 'lava':
-      return (
-        <Blobs
-          tones={tones}
-          clock={clock}
-          still={still || background === 'mesh'}
-        />
-      );
-    case 'waves':
-      return <Waves tones={tones} fh={fh} clock={clock} />;
+type LayerProps<K extends MarkLayer['kind']> = Motion & { layer: Extract<MarkLayer, { kind: K }>; tones: FieldTones; fh: number };
+type Item<K extends MarkLayer['kind']> = LayerProps<K>['layer'] extends { items: (infer T)[] } ? T : never;
+
+function Layer({ layer, ...props }: Motion & { layer: MarkLayer; tones: FieldTones; fh: number }) {
+  switch (layer.kind) {
+    case 'paths':
+      return <Paths layer={layer} {...props} />;
+    case 'reeds':
+      return <Reeds layer={layer} {...props} />;
+    case 'dots':
+      return <Dots layer={layer} {...props} />;
     case 'ripples':
-      return <Ripples tones={tones} fh={fh} clock={clock} still={still} />;
+      return <Ripples layer={layer} {...props} />;
+    case 'blobs':
+      return <Blobs layer={layer} {...props} />;
+    case 'beams':
+      return <Beams layer={layer} {...props} />;
     case 'leaves':
-      return <Leaves tones={tones} fh={fh} clock={clock} />;
-    case 'aurora':
-      return <Aurora tones={tones} clock={clock} still={still} />;
-    case 'shine':
-      return <Sweep fh={fh} clock={clock} />;
-    case 'stars':
-      return <Stars tones={tones} fh={fh} clock={clock} still={still} />;
+      return <Leaves layer={layer} {...props} />;
+    case 'sweep':
+      return <Sweep layer={layer} {...props} />;
   }
 }
 
-function Contour({ tones, fh }: { tones: FieldTones; fh: number }) {
-  const lines = useMemo(() => contourLines(fh), [fh]);
+// Worklets capture what they call when they are defined, so each helper comes before its callers.
+function lerp(range: readonly [number, number], p: number) {
+  'worklet';
+  return range[0] + (range[1] - range[0]) * p;
+}
+
+function radians(degrees: number) {
+  'worklet';
+  return (degrees * Math.PI) / 180;
+}
+
+/** Where `motion` is, 0 to 1, or its resting pose when still. */
+function useProgress({ clock, still }: Motion, motion: MotionSpec | undefined) {
+  return useDerivedValue(() => (!motion ? 0 : still ? motion.rest : motionProgress(clock.get(), motion)));
+}
+
+function Paths({ layer, tones, clock, still }: LayerProps<'paths'>) {
+  const colour = toneColour(tones, layer.tone);
+  const progress = useProgress({ clock, still }, layer.drift?.motion);
+  const dx = layer.drift?.dx ?? 0;
+  const drift = useDerivedValue(() => [{ translateX: dx * progress.get() }]);
   return (
-    <>
-      {lines.map((line, i) => (
+    <Group transform={drift}>
+      {layer.items.map((item, i) => (
         <Path
           key={i}
-          path={line.d}
-          color={tones.lt}
-          style="stroke"
-          strokeWidth={line.width}
-          opacity={line.opacity}
+          path={item.d}
+          color={colour}
+          opacity={item.opacity}
+          {...(layer.stroke
+            ? { style: 'stroke' as const, strokeWidth: item.width ?? layer.stroke, strokeCap: layer.round ? ('round' as const) : undefined }
+            : {})}
         />
       ))}
-    </>
+    </Group>
   );
 }
 
-function Reeded({ tones, fh }: { tones: FieldTones; fh: number }) {
-  const columns = Math.ceil(DESIGN_WIDTH / REED_WIDTH);
+function Reeds({ layer, tones, fh }: LayerProps<'reeds'>) {
+  const columns = Math.ceil(DESIGN_WIDTH / layer.width);
+  const colors = layer.stops.map((stop) => withAlpha(toneColour(tones, stop.tone), stop.alpha));
+  const positions = layer.stops.map((stop) => stop.at);
   return (
     <Mask
       mask={
@@ -287,7 +213,7 @@ function Reeded({ tones, fh }: { tones: FieldTones; fh: number }) {
           <LinearGradient
             start={vec(0, 0)}
             end={vec(0, fh)}
-            colors={['rgba(255,255,255,1)', 'rgba(255,255,255,0.35)']}
+            colors={layer.fade.map((alpha) => `rgba(255,255,255,${alpha})`)}
           />
         </Rect>
       }
@@ -295,16 +221,16 @@ function Reeded({ tones, fh }: { tones: FieldTones; fh: number }) {
       {Array.from({ length: columns }, (_, i) => (
         <Rect
           key={i}
-          x={i * REED_WIDTH}
+          x={i * layer.width}
           y={0}
-          width={REED_WIDTH}
+          width={layer.width}
           height={fh}
         >
           <LinearGradient
-            start={vec(i * REED_WIDTH, 0)}
-            end={vec((i + 1) * REED_WIDTH, 0)}
-            colors={[withAlpha(tones.lt, 0.55), withAlpha(tones.mid, 0), withAlpha(tones.dk, 0.65)]}
-            positions={[0, 0.45, 1]}
+            start={vec(i * layer.width, 0)}
+            end={vec((i + 1) * layer.width, 0)}
+            colors={colors}
+            positions={positions}
           />
         </Rect>
       ))}
@@ -312,133 +238,188 @@ function Reeded({ tones, fh }: { tones: FieldTones; fh: number }) {
   );
 }
 
-function Blobs({ tones, clock, still }: { tones: FieldTones; clock: SharedValue<number>; still: boolean }) {
+function Dots({ layer, tones, clock, still }: LayerProps<'dots'>) {
+  const colour = toneColour(tones, layer.tone);
+  const progress = useProgress({ clock, still }, layer.twinkle?.motion);
+  const range = layer.twinkle ? ([layer.twinkle.from, layer.twinkle.to] as const) : ([1, 1] as const);
+  const opacity = useDerivedValue(() => lerp(range, progress.get()));
   return (
-    <>
-      {blobs(tones).map((blob, i) => (
-        <Blob key={i} blob={blob} clock={clock} still={still} />
-      ))}
-    </>
-  );
-}
-
-function Blob({
-  blob,
-  clock,
-  still,
-}: {
-  blob: ReturnType<typeof blobs>[number];
-  clock: SharedValue<number>;
-  still: boolean;
-}) {
-  const e = useDerivedValue(() => (still ? 0 : pingPong(clock.get(), blob.period, blob.delay)));
-  const cx = useDerivedValue(() => blob.x + blob.dx * e.get());
-  const cy = useDerivedValue(() => blob.y + blob.dy * e.get());
-  const r = useDerivedValue(() => blob.r * (1 + 0.18 * e.get()));
-  return (
-    <Circle
-      cx={cx}
-      cy={cy}
-      r={r}
-      color={blob.color}
-      opacity={blob.opacity}
-    >
-      <BlurMask blur={46} style="normal" />
-    </Circle>
-  );
-}
-
-function Waves({ tones, fh, clock }: { tones: FieldTones; fh: number; clock: SharedValue<number> }) {
-  const lines = useMemo(() => waveLines(fh), [fh]);
-  const drift = useDerivedValue(() => [{ translateX: -WAVE_PERIOD * ((clock.get() % 16) / 16) }]);
-  return (
-    <Group transform={drift}>
-      {lines.map((line, i) => (
-        <Path
+    <Group opacity={opacity}>
+      {layer.items.map((dot, i) => (
+        <Circle
           key={i}
-          path={line.d}
-          color={tones.lt}
-          style="stroke"
-          strokeWidth={1.4}
-          opacity={line.opacity}
+          cx={dot.x}
+          cy={dot.y}
+          r={dot.r}
+          color={colour}
+          opacity={dot.opacity}
         />
       ))}
     </Group>
   );
 }
 
-function Ripples({ tones, fh, clock, still }: { tones: FieldTones; fh: number; clock: SharedValue<number>; still: boolean }) {
-  const colour = markTone(tones);
+function Ripples({ layer, tones, clock, still }: LayerProps<'ripples'>) {
+  const colour = toneColour(tones, layer.tone);
+  return layer.items.map((ring, i) => (
+    <Ripple
+      key={i}
+      ring={ring}
+      layer={layer}
+      colour={colour}
+      clock={clock}
+      still={still}
+    />
+  ));
+}
+
+/** A ring that grows from a tenth of its size, its stroke with it, and fades out. */
+function Ripple({ ring, layer, colour, ...motion }: Motion & { ring: Item<'ripples'>; layer: LayerProps<'ripples'>['layer']; colour: string }) {
+  const progress = useProgress(motion, ring.motion);
+  const r = useDerivedValue(() => layer.r * lerp(layer.scale, progress.get()));
+  const strokeWidth = useDerivedValue(() => layer.stroke * lerp(layer.scale, progress.get()));
+  const opacity = useDerivedValue(() => lerp(layer.opacity, progress.get()));
   return (
-    <>
-      {rippleCentres(fh).map(([cx, cy], n) => (
-        <Group key={n}>
-          {RIPPLE_RINGS.map((r, i) => (
-            <Circle
-              key={r}
-              cx={cx}
-              cy={cy}
-              r={r}
-              color={colour}
-              style="stroke"
-              strokeWidth={1.3}
-              opacity={0.3 - i * 0.045}
-            />
-          ))}
-          {still
-            ? null
-            : [0, 1].map((j) => (
-                <Spreading
-                  key={j}
-                  cx={cx}
-                  cy={cy}
-                  colour={colour}
-                  delay={n * 1.1 + j * 2.5}
-                  clock={clock}
-                />
-              ))}
-        </Group>
-      ))}
-    </>
+    <Circle
+      cx={ring.x}
+      cy={ring.y}
+      r={r}
+      color={colour}
+      style="stroke"
+      strokeWidth={strokeWidth}
+      opacity={opacity}
+    />
   );
 }
 
-/** A ring that grows from a tenth to 150 and fades out every 5 s. */
-function Spreading({ cx, cy, colour, delay, clock }: { cx: number; cy: number; colour: string; delay: number; clock: SharedValue<number> }) {
-  const p = useDerivedValue(() => cubicBezier(0.2, 0.6, 0.4, 1, ((clock.get() + delay) % 5) / 5));
-  const r = useDerivedValue(() => 150 * (0.1 + 0.9 * p.get()));
-  const opacity = useDerivedValue(() => 0.5 * (1 - p.get()));
+function Blobs({ layer, tones, clock, still }: LayerProps<'blobs'>) {
+  return layer.items.map((blob, i) => (
+    <Blob
+      key={i}
+      blob={blob}
+      layer={layer}
+      colour={toneColour(tones, blob.tone)}
+      clock={clock}
+      still={still}
+    />
+  ));
+}
+
+function Blob({ blob, layer, colour, ...motion }: Motion & { blob: Item<'blobs'>; layer: LayerProps<'blobs'>['layer']; colour: string }) {
+  const progress = useProgress(motion, blob.motion);
+  const cx = useDerivedValue(() => blob.x + blob.dx * progress.get());
+  const cy = useDerivedValue(() => blob.y + blob.dy * progress.get());
+  const r = useDerivedValue(() => blob.r * (1 + layer.grow * progress.get()));
   return (
     <Circle
       cx={cx}
       cy={cy}
       r={r}
       color={colour}
-      style="stroke"
-      strokeWidth={1.6}
-      opacity={opacity}
-    />
+      opacity={blob.opacity}
+    >
+      <BlurMask blur={layer.blur} style="normal" />
+    </Circle>
   );
 }
 
-function Leaves({ tones, fh, clock }: { tones: FieldTones; fh: number; clock: SharedValue<number> }) {
-  const all = useMemo(() => leaves(fh), [fh]);
+function Beams({ layer, tones, clock, still }: LayerProps<'beams'>) {
   return (
-    <>
-      {all.map((leaf, i) => (
-        <SwayingLeaf key={i} leaf={leaf} tones={tones} clock={clock} />
+    <Group opacity={layer.opacity}>
+      {layer.items.map((beam, i) => (
+        <Beam
+          key={i}
+          beam={beam}
+          layer={layer}
+          colour={toneColour(tones, beam.tone)}
+          clock={clock}
+          still={still}
+        />
       ))}
-    </>
+    </Group>
   );
 }
 
-function SwayingLeaf({ leaf, tones, clock }: { leaf: ReturnType<typeof leaves>[number]; tones: FieldTones; clock: SharedValue<number> }) {
-  // CSS `alternate`: -sway to +sway over one period, then back.
-  const transform = useDerivedValue(() => {
-    const u = pingPong(clock.get(), leaf.period * 2, leaf.delay);
-    const degrees = leaf.angle - leaf.sway + 2 * leaf.sway * u;
-    return [{ translateX: leaf.x }, { translateY: leaf.y }, { rotate: (degrees * Math.PI) / 180 }];
-  });
+/** A beam is drawn once into a texture twice the boards' size, so its blur is worked out once and only the picture moves. */
+const BEAM_TEXTURE_SCALE = 2;
+
+function Beam({ beam, layer, colour, ...motion }: Motion & { beam: Item<'beams'>; layer: LayerProps<'beams'>['layer']; colour: string }) {
+  const pad = layer.blur * 3;
+  const box = { width: beam.w + 2 * pad, height: beam.h + 2 * pad };
+  const texture = useTexture(
+    <Group transform={[{ scale: BEAM_TEXTURE_SCALE }]}>
+      <RoundedRect
+        x={pad}
+        y={pad}
+        width={beam.w}
+        height={beam.h}
+        r={beam.w / 2}
+      >
+        <LinearGradient
+          start={vec(0, pad)}
+          end={vec(0, pad + beam.h)}
+          colors={[withAlpha(colour, 0), withAlpha(colour, layer.peak), withAlpha(colour, 0)]}
+          positions={[0, 0.35, 1]}
+        />
+        <BlurMask blur={layer.blur} style="normal" />
+      </RoundedRect>
+    </Group>,
+    { width: box.width * BEAM_TEXTURE_SCALE, height: box.height * BEAM_TEXTURE_SCALE },
+    [colour, beam.w, beam.h, pad, layer.peak],
+  );
+  const progress = useProgress(motion, beam.motion);
+  const { sway } = layer;
+  // Sways about the top centre of the field.
+  const transform = useDerivedValue(() => [
+    { translateX: DESIGN_WIDTH / 2 + lerp(sway.x, progress.get()) },
+    { skewX: radians(lerp(sway.skew, progress.get())) },
+    { translateX: -DESIGN_WIDTH / 2 },
+  ]);
+  const opacity = useDerivedValue(() => lerp(sway.opacity, progress.get()));
+  return (
+    <Group
+      transform={transform}
+      opacity={opacity}
+    >
+      <Group
+        origin={{ x: beam.x + beam.w / 2, y: beam.y }}
+        transform={[{ rotate: radians(beam.rot) }]}
+      >
+        <Image
+          image={texture}
+          x={beam.x - pad}
+          y={beam.y - pad}
+          width={box.width}
+          height={box.height}
+          fit="fill"
+        />
+      </Group>
+    </Group>
+  );
+}
+
+function Leaves({ layer, tones, clock, still }: LayerProps<'leaves'>) {
+  const veins = toneColour(tones, layer.veinTone);
+  return layer.items.map((leaf, i) => (
+    <SwayingLeaf
+      key={i}
+      leaf={leaf}
+      blade={toneColour(tones, leaf.tone)}
+      veins={veins}
+      veinWidth={layer.veinWidth}
+      clock={clock}
+      still={still}
+    />
+  ));
+}
+
+function SwayingLeaf({ leaf, blade, veins, veinWidth, ...motion }: Motion & { leaf: Item<'leaves'>; blade: string; veins: string; veinWidth: number }) {
+  const progress = useProgress(motion, leaf.motion);
+  const transform = useDerivedValue(() => [
+    { translateX: leaf.x },
+    { translateY: leaf.y },
+    { rotate: radians(leaf.angle - leaf.sway + 2 * leaf.sway * progress.get()) },
+  ]);
   return (
     <Group
       transform={transform}
@@ -446,148 +427,45 @@ function SwayingLeaf({ leaf, tones, clock }: { leaf: ReturnType<typeof leaves>[n
     >
       <Path
         path={leaf.blade}
-        color={tones[leaf.tone]}
+        color={blade}
       />
       <Path
         path={leaf.veins}
-        color={tones.mid}
+        color={veins}
         style="stroke"
-        strokeWidth={2.2}
+        strokeWidth={veinWidth}
       />
     </Group>
   );
 }
 
-function Aurora({ tones, clock, still }: { tones: FieldTones; clock: SharedValue<number>; still: boolean }) {
-  return (
-    <Group opacity={0.75}>
-      {auroraBeams(tones).map((beam, i) => (
-        <Beam key={i} beam={beam} clock={clock} still={still} />
-      ))}
-    </Group>
-  );
+function Sweep({ layer, clock, still }: LayerProps<'sweep'>) {
+  return layer.items.map((streak, i) => (
+    <Streak
+      key={i}
+      streak={streak}
+      layer={layer}
+      clock={clock}
+      still={still}
+    />
+  ));
 }
 
-function Beam({
-  beam,
-  clock,
-  still,
-}: {
-  beam: ReturnType<typeof auroraBeams>[number];
-  clock: SharedValue<number>;
-  still: boolean;
-}) {
-  const e = useDerivedValue(() => (still ? 0.5 : pingPong(clock.get(), beam.period, beam.delay)));
-  // Sways about the top centre of the field: translateX(-26 → 34), skewX(-6° → 6°).
-  const sway = useDerivedValue(() => [
-    { translateX: DESIGN_WIDTH / 2 - 26 + 60 * e.get() },
-    { skewX: ((-6 + 12 * e.get()) * Math.PI) / 180 },
-    { translateX: -DESIGN_WIDTH / 2 },
-  ]);
-  const opacity = useDerivedValue(() => 0.35 + 0.6 * e.get());
-  const pivot = { x: beam.x + beam.w / 2, y: beam.y };
-  return (
-    <Group
-      transform={sway}
-      opacity={opacity}
-    >
-      <Group
-        origin={pivot}
-        transform={[{ rotate: (beam.rot * Math.PI) / 180 }]}
-      >
-        <RoundedRect
-          x={beam.x}
-          y={beam.y}
-          width={beam.w}
-          height={beam.h}
-          r={beam.w / 2}
-        >
-          <LinearGradient
-            start={vec(0, beam.y)}
-            end={vec(0, beam.y + beam.h)}
-            colors={[withAlpha(beam.color, 0), withAlpha(beam.color, 0.9), withAlpha(beam.color, 0)]}
-            positions={[0, 0.35, 1]}
-          />
-          <BlurMask blur={14} style="normal" />
-        </RoundedRect>
-      </Group>
-    </Group>
-  );
-}
-
-/** Shine: a light streak crosses the field in the first 45% of every 7 s, then rests off screen. */
-function Sweep({ fh, clock }: { fh: number; clock: SharedValue<number> }) {
-  return (
-    <>
-      <Streak fh={fh} width={150} lead={0} opacity={1} clock={clock} />
-      <Streak fh={fh} width={40} lead={0.35} opacity={0.7} clock={clock} />
-    </>
-  );
-}
-
-function Streak({ fh, width, lead, opacity, clock }: { fh: number; width: number; lead: number; opacity: number; clock: SharedValue<number> }) {
-  const transform = useDerivedValue(() => {
-    const p = ((clock.get() + lead) % 7) / 7;
-    const x = p < 0.45 ? -300 + 940 * cubicBezier(0.45, 0, 0.2, 1, p / 0.45) : 640;
-    return [{ translateX: x }, { skewX: (-22 * Math.PI) / 180 }];
-  });
+function Streak({ streak, layer, ...motion }: Motion & { streak: Item<'sweep'>; layer: LayerProps<'sweep'>['layer'] }) {
+  const progress = useProgress(motion, streak.motion);
+  const transform = useDerivedValue(() => [{ translateX: lerp([layer.from, layer.to], progress.get()) }, { skewX: radians(layer.skew) }]);
   return (
     <Group
       transform={transform}
-      opacity={opacity}
+      opacity={streak.opacity}
     >
-      <Rect x={0} y={-100} width={width} height={fh + 200}>
+      <Rect x={0} y={layer.y} width={streak.width} height={layer.height}>
         <LinearGradient
           start={vec(0, 0)}
-          end={vec(width, 0)}
-          colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.34)', 'rgba(255,255,255,0)']}
+          end={vec(streak.width, 0)}
+          colors={['rgba(255,255,255,0)', `rgba(255,255,255,${layer.peak})`, 'rgba(255,255,255,0)']}
         />
       </Rect>
     </Group>
-  );
-}
-
-function Stars({ tones, fh, clock, still }: { tones: FieldTones; fh: number; clock: SharedValue<number>; still: boolean }) {
-  const all = useMemo(() => stars(fh), [fh]);
-  return (
-    <>
-      {all.map((star, i) =>
-        star.twinkle && !still ? (
-          <Twinkle key={i} star={star} twinkle={star.twinkle} colour={tones.on} clock={clock} />
-        ) : (
-          <Circle
-            key={i}
-            cx={star.x}
-            cy={star.y}
-            r={star.r}
-            color={tones.on}
-            opacity={star.opacity}
-          />
-        ),
-      )}
-    </>
-  );
-}
-
-function Twinkle({
-  star,
-  twinkle,
-  colour,
-  clock,
-}: {
-  star: { x: number; y: number; r: number };
-  twinkle: { period: number; delay: number };
-  colour: string;
-  clock: SharedValue<number>;
-}) {
-  const opacity = useDerivedValue(() => 0.12 + 0.83 * pingPong(clock.get(), twinkle.period, twinkle.delay));
-  return (
-    <Circle
-      cx={star.x}
-      cy={star.y}
-      r={star.r}
-      color={colour}
-      opacity={opacity}
-    />
   );
 }

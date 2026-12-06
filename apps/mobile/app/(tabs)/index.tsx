@@ -21,7 +21,7 @@ import {
 } from '@/components/home/setup-tiles';
 import { CategorySpendCard, type CategorySpendHandle } from '@/components/home/category-spend-card';
 import { categoryLook } from '@/components/home/category-look';
-import { useFieldBand } from '@/components/home/mint-field';
+import { useFieldBand } from '@/components/home/home-field';
 import { PeriodMenu } from '@/components/home/period-menu';
 import { SpentHero } from '@/components/home/spent-hero';
 import { WalletStrip } from '@/components/home/wallet-strip';
@@ -316,7 +316,7 @@ export default function HomeScreen() {
                   }
                   onAdd={() => router.push('/wallet/new')}
                   onReorder={reorderWallets}
-                  moving={field.focused}
+                  moving={field.running}
                 />
               ) : null}
             </View>

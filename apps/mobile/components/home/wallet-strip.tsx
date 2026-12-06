@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { View } from 'react-native';
-import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
+import Animated, { useAnimatedRef, useScrollOffset, type SharedValue } from 'react-native-reanimated';
+import { walletFinish, walletFinishes } from '@repo/design';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
@@ -10,6 +11,7 @@ import { WALLET_CARD_HEIGHT, WALLET_CARD_WIDTH, WalletCard } from '@/components/
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
+import { useMotionClock } from '@/lib/theme/motion-clock';
 import { compactWalletNames, formatMoney, moveWallet, type WalletGroup } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 
@@ -26,7 +28,7 @@ type Props = {
   onOpen: (walletId: string) => void;
   onAdd: () => void;
   onReorder: (order: string[]) => void;
-  /** Home has focus, so moving finishes run. */
+  /** Home has focus and the strip is in view, so moving finishes run. */
   moving?: boolean;
 };
 
@@ -56,7 +58,9 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
   const ref = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(ref);
   const { spans, contentWidth, snaps } = stripLayout(groups);
-  const names = compactWalletNames(groups.flatMap((group) => group.wallets));
+  const wallets = groups.flatMap((group) => group.wallets);
+  const names = compactWalletNames(wallets);
+  const clock = useMotionClock(moving && wallets.some((wallet) => walletFinishes[walletFinish(wallet.finish)].moving));
   return (
     <Animated.ScrollView
       ref={ref}
@@ -81,7 +85,7 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
             names={names}
             balances={balances}
             onOpen={onOpen}
-            moving={moving}
+            clock={clock}
             onMove={(ids) => onReorder(groups.flatMap((other) => (other === group ? ids : other.wallets.map((wallet) => wallet.id))))}
             edge={{ ref, offset, start: spans[i]!.start, end: spans[i]!.end, contentWidth, pad: PAD }}
           />
@@ -97,12 +101,12 @@ function StripGroup({
   names,
   balances,
   onOpen,
-  moving,
+  clock,
   onMove,
   edge,
 }: {
   group: WalletGroup;
-  moving: boolean;
+  clock: SharedValue<number>;
   names: Record<string, string>;
   balances: Props['balances'];
   onOpen: (walletId: string) => void;
@@ -136,7 +140,7 @@ function StripGroup({
             name={names[wallet.id] ?? wallet.name}
             balance={formatMoney(balances[wallet.id] ?? 0, wallet.currency)}
             onPress={() => onOpen(wallet.id)}
-            moving={moving}
+            clock={clock}
             accessibilityActions={[
               { name: 'decrement', label: 'Move left' },
               { name: 'increment', label: 'Move right' },
