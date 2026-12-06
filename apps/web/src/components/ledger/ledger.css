@@ -634,8 +634,9 @@ html:not([data-layout='phone']) .side-panel .pane-fields > * > :is(dd, .pill-fie
   bottom: 80px;
   z-index: 35;
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   pointer-events: none;
+  container: bulk-slot / inline-size;
 }
 
 .bulk-bar {
@@ -695,6 +696,36 @@ html:not([data-layout='phone']) .side-panel .pane-fields > * > :is(dd, .pill-fie
 
 .bulk-pop {
   max-height: 360px;
+}
+
+.bulk-tip {
+  padding: 6px 10px;
+  border-radius: 9999px;
+  background: var(--color-tab-bar);
+  color: var(--color-on-tab-bar);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-float);
+}
+
+/* Words beside every icon while the page beside a side panel or chat has room; icons with tooltips when it hasn't. */
+@container bulk-slot (width >= 880px) {
+  .bulk-tip {
+    display: none;
+  }
+}
+
+@container bulk-slot (width < 880px) {
+  .bulk-btn:has(.bulk-label) {
+    width: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .bulk-label,
+  .bulk-kbd {
+    display: none;
+  }
 }
 
 /* ---------- numbered pages (Activity, a wallet, Merchant names) ---------- */

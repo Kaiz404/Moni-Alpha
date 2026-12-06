@@ -27,7 +27,7 @@ import { ReceiptUpload } from '@/components/receipt/receipt-upload';
 import { openSplit, SplitChoice } from '@/components/split';
 import { Face } from '@/components/split/faces';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
-import { splittable } from '@/lib/split-draft';
+import { splittable } from '@/lib/split';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { SOURCE_ICONS, SOURCE_LABELS, clockTime, rowAmount, sourceOf } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';

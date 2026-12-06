@@ -1,11 +1,26 @@
 import { useValue } from '@legendapp/state/react';
 import {
   dateLabel,
+  definitionOf,
+  extrasMinor,
   formatMoney,
+  holdersOf,
+  itemsMinor,
+  amountsLeft,
   merchantName,
+  previewSplit,
+  readSplitDraftParam,
   receiptDetails,
   receiptMismatch,
+  splitReducer,
+  startDraft,
+  type BillDraft,
   type FinanceTransaction,
+  type SplitAction,
+  type SplitBill,
+  type SplitDraft,
+  type SplitMethod,
+  type SplitPreview,
 } from '@repo/core';
 import { decimalToMinor, ME, minorToDecimal, type SplitDefinition } from '@repo/types';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -35,24 +50,6 @@ import { categoriesForUser$ } from '@/lib/finance/selectors';
 import { saveImageLocally } from '@/lib/receipts/images';
 import { pickReceiptImage, readReceiptFor, useReceiptReading, type ReceiptWay } from '@/lib/receipts/read-receipt';
 import { keepScannedReceipt } from '@/lib/receipts/upload-queue';
-import {
-  draftFromDefinition,
-  extrasMinor,
-  freshDraft,
-  itemHolders,
-  itemsMinor,
-  methodLine,
-  previewSplit,
-  splitReducer,
-  definitionOf,
-  type Bill,
-  type BillDraft,
-  type SplitAction,
-  type SplitDraft,
-  type SplitMethod,
-  type SplitPreview,
-} from '@/lib/split/draft';
-import { readSplitDraftParam } from '@repo/core';
 import { liveSplitOf, splittable } from '@/lib/split/splittable';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { editSplit, recordSplit } from '@/lib/supabase/splits';
@@ -113,8 +110,18 @@ export default function SplitScreen() {
   );
 }
 
-function asBill(transaction: FinanceTransaction): Bill {
-  return { id: transaction.id, amountMinor: transaction.amountMinor, receipt: receiptDetails(transaction) };
+function asBill(transaction: FinanceTransaction): SplitBill {
+  return { id: transaction.id, totalMinor: transaction.amountMinor, receipt: receiptDetails(transaction) };
+}
+
+/** A C4 row's second line: how this bill is shared. */
+function methodLine(bill: BillDraft, draft: SplitDraft): string {
+  if (bill.method === 'amounts') return 'By amounts';
+  if (bill.method === 'items') return 'By items';
+  const keys = holdersOf(bill.evenly, draft);
+  const people = draft.people.filter((person) => keys.includes(person.key));
+  if (people.length === 2) return `Evenly, ${people[0]!.name} and ${people[1]!.name}`;
+  return `Evenly, ${people.length} ${people.length === 1 ? 'person' : 'people'}`;
 }
 
 function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; draft: SplitDefinition | null }) {
@@ -129,7 +136,7 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
   }, []);
   const [draft, dispatch] = useReducer(splitReducer, null, () => {
     const definition = chatDraft ?? stored?.definition ?? null;
-    return definition ? draftFromDefinition(definition, bills.map(asBill)) : freshDraft(currency, bills.map(asBill));
+    return startDraft(currency, bills.map(asBill), definition);
   });
   const [focus, setFocus] = useState<string | null>(bills.length === 1 ? bills[0]!.id : null);
   const [whoOpen, setWhoOpen] = useState(false);
@@ -547,10 +554,11 @@ type ViewProps = { bill: BillDraft; draft: SplitDraft; preview: SplitPreview; di
 /** A1: everyone's equal part. A row taps out of this bill and back in. */
 function EvenlyView({ bill, draft, preview, dispatch }: ViewProps) {
   const shares = preview.bills.find((each) => each.transactionId === bill.transactionId)?.shares ?? {};
+  const sharing = holdersOf(bill.evenly, draft);
   return (
     <ListCard settles>
       {draft.people.map((person) => {
-        const left = bill.leftOut.includes(person.key);
+        const left = !sharing.includes(person.key);
         return (
           <ShareRow
             key={person.key}
@@ -604,8 +612,8 @@ function AmountField({ testID, name, value, currency, onChange }: { testID: Retu
 }
 
 /** A4: amounts typed per person, and what is left to split. Record waits for zero. */
-function AmountsView({ bill, draft, preview, dispatch }: ViewProps) {
-  const left = preview.bills.find((each) => each.transactionId === bill.transactionId)?.leftMinor ?? bill.totalMinor;
+function AmountsView({ bill, draft, dispatch }: ViewProps) {
+  const left = amountsLeft(bill);
   return (
     <View className="gap-3">
       <ListCard>
@@ -670,7 +678,7 @@ function ItemsView({
   const extras = extrasMinor(bill);
   const name = (key: string) => draft.people.find((person) => person.key === key)?.name ?? key;
   const item = typeof editing === 'number' ? bill.items[editing] : undefined;
-  const pick: ItemPick | null = item ? { label: item.label, amountMinor: item.amountMinor, people: itemHolders(item, draft) } : null;
+  const pick: ItemPick | null = item ? { label: item.label, amountMinor: item.amountMinor, people: holdersOf(item.people, draft) } : null;
   return (
     <View className="gap-3">
       <ListCard settles>
@@ -678,7 +686,7 @@ function ItemsView({
           <Press
             key={`${index}-${each.label}`}
             testID={tid('txn', 'split', 'item', index)}
-            accessibilityLabel={`${each.label}, ${formatMoney(each.amountMinor, draft.currency)}, ${itemHolders(each, draft).map(name).join(', ')}`}
+            accessibilityLabel={`${each.label}, ${formatMoney(each.amountMinor, draft.currency)}, ${holdersOf(each.people, draft).map(name).join(', ')}`}
             onPress={() =>
               draft.turn ? dispatch({ type: 'tapItem', bill: bill.transactionId, index }) : setEditing(index)
             }
@@ -691,7 +699,7 @@ function ItemsView({
             >
               {each.label}
             </Text>
-            <FaceStack names={itemHolders(each, draft).map(name)} />
+            <FaceStack names={holdersOf(each.people, draft).map(name)} />
             <Text
               variant="rowTitle"
               className="text-foreground"
