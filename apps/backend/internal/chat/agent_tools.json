@@ -469,8 +469,9 @@
             "maximum": 20
           },
           "cursor": {
+            "description": "nextCursor from the last search, with the same filter and sort.",
             "type": "string",
-            "maxLength": 12
+            "maxLength": 24
           }
         },
         "additionalProperties": false

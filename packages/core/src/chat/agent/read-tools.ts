@@ -301,6 +301,42 @@ const SORTS = {
     Number(x.amountMinor) - Number(y.amountMinor),
 };
 
+/** JSON with keys in order, so the same search always reads the same. */
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object')
+    return `{${Object.keys(value)
+      .sort()
+      .flatMap((key) => {
+        const v = (value as Record<string, unknown>)[key];
+        return v === undefined ? [] : [`${JSON.stringify(key)}:${canonical(v)}`];
+      })
+      .join(',')}}`;
+  return JSON.stringify(value);
+}
+
+/** A short FNV-1a hash of the search a cursor belongs to. */
+function searchKey(filter: unknown, sort: string): string {
+  let hash = 0x811c9dc5;
+  for (const char of canonical({ filter, sort })) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
+/** A cursor is the next row's offset and the search it pages, as "20.k3x9a1". */
+function readCursor(cursor: string | undefined, key: string): number | { error: string } {
+  if (cursor === undefined) return 0;
+  const match = /^(\d+)\.([0-9a-z]+)$/.exec(cursor);
+  if (!match || match[2] !== key)
+    return {
+      error:
+        'this cursor is from another search: send the same filter and sort as the search that gave it, or leave cursor out to start again',
+    };
+  return Number(match[1]);
+}
+
 export const searchTransactions = defineTool({
   name: 'search_transactions',
   description: `Finds transactions by text, merchant, amount range, dates, wallet, category or receipt. Returns at most ${MAX_ROWS} rows with their ids (for drafts), the number found and what they add up to; pass nextCursor back for more.`,
@@ -310,14 +346,20 @@ export const searchTransactions = defineTool({
     filter: txFilterSchema.optional(),
     sort: z.enum(['newest', 'oldest', 'largest', 'smallest']).optional(),
     limit: z.number().int().min(1).max(MAX_ROWS).optional().describe('Default 10.'),
-    cursor: z.string().max(12).optional(),
+    cursor: z
+      .string()
+      .max(24)
+      .optional()
+      .describe('nextCursor from the last search, with the same filter and sort.'),
   }),
   run(ctx, { filter = {}, sort = 'newest', limit = 10, cursor }) {
     const ledger = agentLedger(ctx);
+    const key = searchKey(filter, sort);
+    const offset = readCursor(cursor, key);
+    if (typeof offset !== 'number') return { result: offset };
     const range = resolveRange(filter, ledger.today);
     const currency = filter.currency ?? ledger.mainCurrency;
     const rows = selectRows(ledger, filter, range, 'all').sort(SORTS[sort]);
-    const offset = Math.max(0, Number.parseInt(cursor ?? '0', 10) || 0);
     const page = rows.slice(offset, offset + limit);
     const of = (type: FinanceTransaction['type']) =>
       sumMinor(rows.filter((tx) => tx.type === type));
@@ -333,7 +375,7 @@ export const searchTransactions = defineTool({
           ),
         ),
         rows: page.map((tx) => rowView(ledger, tx)),
-        nextCursor: offset + limit < rows.length ? String(offset + limit) : null,
+        nextCursor: offset + limit < rows.length ? `${offset + limit}.${key}` : null,
         alsoInOtherCurrencies: filter.currency ? [] : otherCurrencies(ledger, filter, range, 'all'),
       },
     };
