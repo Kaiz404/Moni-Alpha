@@ -5,6 +5,7 @@ import { editedProposal, retypeEdits } from '@repo/core';
 
 import {
   approve,
+  attachReceipt,
   moveBackToReview,
   notMine,
   undo,
@@ -275,6 +276,48 @@ describe('approve', () => {
         receipt_image_url: `user-1/${second.outcome.transactionId}.jpg`,
       }),
     ]);
+    expect(getPendingUploadCount()).toBe(0);
+  });
+
+  it("leaves a still-uploading photo with the capture when Undo takes a receipt back off a payment", async () => {
+    const PAYMENT = '00000000-0000-4000-8000-0000000000a1';
+    const local = 'file:///receipts/p1.jpg';
+    transactions$[PAYMENT].set({
+      id: PAYMENT,
+      user_id: 'user-1',
+      wallet_id: MAYBANK,
+      type: 'expense',
+      amount: '186.40',
+      currency: 'MYR',
+      merchant: 'MAYBANK*JALAN ALOR',
+      transaction_date: '2026-10-14T04:41:00.000Z',
+      metadata: { source: 'notification' },
+      receipt_image_url: null,
+      deleted: false,
+    });
+    const proposal = seed('p1', {
+      source_type: 'image',
+      source_image_uri: local,
+      amount: '186.40',
+      receipt: {
+        totalMinor: 18640,
+        lines: [{ name: 'Nasi lemak', quantity: 2, amountMinor: 18640 }],
+        subtotalMinor: null,
+        taxMinor: null,
+        serviceChargeMinor: null,
+        discountMinor: null,
+        linesMatchTotal: true,
+      },
+    });
+    enqueueImageUpload({ target: 'proposal', id: 'p1', localUri: local, userId: 'user-1' });
+
+    const result = await attachReceipt(proposal, PAYMENT);
+    if (result.status !== 'done') throw new Error(JSON.stringify(result));
+    await undo(result.outcome);
+    await drainImageUploadQueue();
+
+    expect(transactions$[PAYMENT].receipt_image_url.peek()).toBeNull();
+    expect(proposedTransactions$.p1.source_image_uri.peek()).toBe('user-1/p1.jpg');
     expect(getPendingUploadCount()).toBe(0);
   });
 
