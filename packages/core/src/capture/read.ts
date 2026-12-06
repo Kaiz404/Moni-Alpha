@@ -1,4 +1,12 @@
-import { decimalToMinor, type ExtractResult, type ExtractedTransaction, type MinorAmount } from '@repo/types';
+import {
+  decimalToMinor,
+  extractedReceiptSchema,
+  receiptDetailsSchema,
+  type ExtractResult,
+  type ExtractedTransaction,
+  type MinorAmount,
+  type ReceiptDetails,
+} from '@repo/types';
 
 import { formatMoney } from '../glossary';
 import { merchantKey } from '../read-model/merchants';
@@ -29,6 +37,8 @@ export type ReadDraft = {
   evidence: string;
   /** How many items the receipt lists; null when the reader has no count. Never edited. */
   itemCount: number | null;
+  /** The receipt's priced lines and extras, saved with the transaction as `metadata.receipt`; null when none. */
+  receipt: ReceiptDetails | null;
 };
 
 /** `unreadable`: Moni found no amount. `unavailable`: the reader could not be reached. */
@@ -42,6 +52,37 @@ const MAX_RECEIPT_ITEMS = 200;
 /** The wire is cast, not parsed, so an older or odd reader can send anything here. */
 export function receiptItemCount(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_RECEIPT_ITEMS ? value : null;
+}
+
+/** The reader's receipt lines in minor units; null when it read none or sent something the schema refuses. */
+export function receiptFromExtraction(extraction: Pick<ExtractedTransaction, 'amount' | 'receipt'>): ReceiptDetails | null {
+  const wire = extractedReceiptSchema.safeParse(extraction.receipt);
+  if (!wire.success) return null;
+  const minor = (amount: number | undefined) => (amount === undefined ? null : decimalToMinor(amount));
+  try {
+    const parsed = receiptDetailsSchema.safeParse({
+      totalMinor: decimalToMinor(extraction.amount),
+      lines: wire.data.lines.map((line) => ({ name: line.name, quantity: line.quantity ?? null, amountMinor: decimalToMinor(line.amount) })),
+      subtotalMinor: minor(wire.data.subtotal),
+      taxMinor: minor(wire.data.tax),
+      serviceChargeMinor: minor(wire.data.serviceCharge),
+      discountMinor: minor(wire.data.discount),
+      linesMatchTotal: wire.data.linesMatchTotal,
+    });
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A receipt read for a transaction already in the ledger (a bank alert or a typed entry): only its
+ * lines, never a new transaction. Null when the reader found no total or no lines.
+ */
+export function receiptFromResult(result: ExtractResult): ReceiptDetails | null {
+  if (result.status !== 'ok') return null;
+  const details = receiptFromExtraction(result.extraction);
+  return details && details.lines.length > 0 ? details : null;
 }
 
 /** "1 item", "6 items": the check page and the Added row both say it this way. */
@@ -112,6 +153,7 @@ export function draftFromExtraction(result: ExtractResult, context: ReadContext,
       transactionDate: resolveOccurredAt(extraction.occurredAt, capturedAt),
       evidence: read ? [read, wallet.evidence].filter(Boolean).join(' ') : (wallet.evidence ?? extraction.reasoning),
       itemCount,
+      receipt: receiptFromExtraction(extraction),
     },
   };
 }

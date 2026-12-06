@@ -57,6 +57,7 @@ describe('formFromDraft', () => {
           transactionDate: '2026-10-13T04:00:00.000Z',
           evidence: "You didn't say a wallet. Moni picked Cash.",
           itemCount: null,
+          receipt: null,
         },
         calendar,
       ),

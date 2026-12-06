@@ -6,6 +6,7 @@ import { createTransaction } from '@/lib/supabase/transactions';
 /**
  * Approve on a live capture writes the ledger row straight away, never through
  * the Review queue, with the capture's own source and the place saved with it.
+ * A scanned receipt's lines go with it as `metadata.receipt`, for a split by item.
  */
 export async function approveCapture(
   draft: CaptureDraft & { walletId: string },
@@ -20,6 +21,7 @@ export async function approveCapture(
       categoryId: draft.categoryId,
       merchant: draft.merchant.trim() || null,
       transactionDate: draft.transactionDate,
+      ...(draft.receipt ? { metadata: { receipt: draft.receipt } } : {}),
       ...locationColumns(place, draft.merchant, isMigrated('transaction_place_ids')),
     },
     source,

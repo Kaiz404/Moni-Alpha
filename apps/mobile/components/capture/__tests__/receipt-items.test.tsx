@@ -51,6 +51,7 @@ const draft: CaptureDraft = {
   transactionDate: new Date(2026, 9, 14, 14, 4).toISOString(),
   evidence: 'Moni read 6 items and a total of RM18.60.',
   itemCount: 6,
+  receipt: null,
   place: { kind: 'auto' },
 };
 

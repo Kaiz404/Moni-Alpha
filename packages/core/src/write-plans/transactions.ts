@@ -1,8 +1,10 @@
 import {
   minorToDecimal,
+  receiptDetailsSchema,
   updateTransactionSchema,
   type CreateTransaction,
   type MinorAmount,
+  type ReceiptDetails,
   type TransactionSource,
   type UpdateTransaction,
 } from '@repo/types';
@@ -179,4 +181,25 @@ export function planAddPlace(
 
 export function planTransactionsDelete(ids: readonly string[], ctx: Pick<PlanContext, 'now'>): Planned<null> {
   return planned({ softDelete: ids.map((id) => ({ table: 'transactions' as const, id, at: ctx.now })) }, null);
+}
+
+/**
+ * A receipt photo attached after the fact: its lines go on the transaction as `metadata.receipt`, for a
+ * split by item. The amount, shop, date and category stay as the bank alert or the typed entry said.
+ */
+export function planReceiptDetails(
+  id: string,
+  details: ReceiptDetails,
+  view: Pick<LedgerView, 'transactionsById'>,
+  ctx: Pick<PlanContext, 'now'>,
+): Planned<{ id: string }> {
+  const row = view.transactionsById[id];
+  if (!row) return refused('Transaction not found');
+  if (row.type === 'transfer') return refused('A transfer has no receipt to split.');
+  const parsed = receiptDetailsSchema.safeParse(details);
+  if (!parsed.success) return refused(parsed.error.errors[0]?.message ?? 'Check this receipt.');
+  return planned(
+    { patch: [{ table: 'transactions', id, patch: { metadata: { ...row.metadata, receipt: parsed.data }, updated_at: ctx.now } }] },
+    { id },
+  );
 }
