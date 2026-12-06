@@ -27,3 +27,4 @@ export {
   type ApplyProgress,
 } from './backup';
 export { receiptPhotos, type ReceiptPhotos } from './receipts';
+export { sendReport, type SendReportResult } from './reports';

@@ -23,6 +23,7 @@
     "./places": "./src/places.ts",
     "./proposed-transaction": "./src/proposed-transaction.ts",
     "./recurring-override": "./src/recurring-override.ts",
+    "./report": "./src/report.ts",
     "./tag": "./src/tag.ts",
     "./transaction": "./src/transaction.ts",
     "./user": "./src/user.ts",
