@@ -4,6 +4,7 @@ import { recordSplit, undoSplit } from '@/lib/supabase/splits';
 import { commit, ledgerView, planContext } from '@/lib/store/writes';
 
 import { readThread, replaceMessage, type ChatMessage } from './messages';
+import { sendChatMessage } from './orchestrator';
 import { threadDay } from './sessions';
 
 type SplitMessage = Extract<ChatMessage, { kind: 'assistant_split' }>;
@@ -34,6 +35,19 @@ export async function undoSplitMessage(message: SplitMessage, splitId: string): 
   await undoSplit(splitId);
   const { splitId: _gone, ...draft } = current(message);
   save({ ...draft, state: 'draft' });
+}
+
+/** Ask again on a split whose bill changed: the question that made it goes to Moni again with its bills. */
+export async function askSplitAgain(message: SplitMessage): Promise<void> {
+  const thread = readThread(threadDay(message.createdAt)).messages;
+  const asked = thread
+    .slice(0, thread.findIndex((each) => each.id === message.id))
+    .reverse()
+    .find((each) => each.role === 'user' && each.content.trim());
+  await sendChatMessage({
+    text: asked?.role === 'user' ? asked.content : 'Split this again',
+    bills: message.definition.sources.map((source) => source.transactionId),
+  });
 }
 
 /** Where Edit goes: the split page of the first bill, holding this draft. */
