@@ -14,11 +14,20 @@ Migrations are append-only. Synced tables need `created_at`/`updated_at`, a `del
 
 ## Tests
 
-`tests/*.sql` run as two users against a local database and roll themselves back. `owned_references.sql` proves a row can't reference another user's row (#121), `user_category_prefs` included.
+`tests/*.sql` run as two users against a local database and roll themselves back. `owned_references.sql` proves a row can't reference another user's row (#121), `user_category_prefs` included. `onboarding_steps.sql` proves `record_onboarding_step` keeps each step's first record and leaves accounts from before onboarding out (#206).
 
 ```bash
 npx supabase db start      # local Postgres with every migration (Docker)
 bash supabase/tests/run.sh
+npx supabase db query --remote --yes -f supabase/tests/onboarding_steps.sql   # one test on the dev project, rolled back
+```
+
+## Saved queries
+
+`queries/*.sql` are read-only reports for the owner. `onboarding-funnel.sql` is the onboarding funnel (#206): per step, the accounts that reached it, done and skipped for alerts and battery, and the median time from signed_up, split by the platform the account signed up on, for the signed_up range in its first lines. Edit the range, then run it in the dashboard's SQL Editor or from the repo:
+
+```bash
+npx supabase db query --remote --read-only -f supabase/queries/onboarding-funnel.sql
 ```
 
 ## API keys
