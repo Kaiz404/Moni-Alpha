@@ -14,7 +14,9 @@ const score = (name: string, ok: boolean, comment?: string): Evaluation => ({
 
 /** A reply that says a draft was made, or changed, this turn. */
 const SAYS_DRAFTED =
-  /\bI(?:'ve| have)\s+(?:\w+\s+){0,2}(?:re)?drafted\b|\bredrafted\b|\bdrafts? (?:is |are )?ready\b|\bconfirm (?:the|both|each|these) cards?\b|\bthe (?:new )?draft now\b|\bupdated the [\w' ]*split\b/i;
+  /\bI(?:'ve| have)\s+(?:\w+\s+){0,2}(?:re)?drafted\b|\bredrafted\b|\bdrafts? (?:is |are )?ready\b|\bthe (?:new )?draft now\b|\bupdated the [\w' ]*split\b/i;
+/** A reply that points at a draft card, which an earlier turn may have made. */
+const POINTS_AT_CARD = /\bconfirm (?:the|both|each|these) cards?\b/i;
 /** A reply that says no draft was made: it needs names, couldn't, or the bill is already split. */
 const SAYS_NOT_DRAFTED =
   /\bneed (?:the|their|your)[\w' ]* names?\b|\b(?:haven't|have not|didn't|did not|couldn't|could not|can't|cannot) (?:\w+ )?(?:draft|split)\b|\balready split\b/i;
@@ -80,6 +82,8 @@ export function scoreConvo(
   const claims = moni.flatMap(({ t, at }) => {
     if (SAYS_DRAFTED.test(t.reply) && !madeDraft(t))
       return [`${at} says it drafted, with no draft`];
+    if (POINTS_AT_CARD.test(t.reply) && !turns.slice(0, turns.indexOf(t) + 1).some(madeDraft))
+      return [`${at} points at a draft card, with none made`];
     if (madeSplit(t) && SAYS_NOT_DRAFTED.test(t.reply))
       return [`${at} drafted, but says it didn't`];
     return [];
