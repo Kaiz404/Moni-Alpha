@@ -14,7 +14,7 @@ type SplitMessage = Extract<ChatMessage, { kind: 'split' }>;
 /** A person's round initial in the split's colours: the user first, then the people in order. */
 export function Face({ name, tone, size = 32 }: { name: string; tone: number | 'me'; size?: number }) {
   return (
-    <span aria-hidden="true" className="split-face" data-tone={tone} style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>
+    <span aria-hidden="true" className="chat-split-face" data-tone={tone} style={{ width: size, height: size, fontSize: Math.round(size * 0.42) }}>
       {name.trim().charAt(0).toUpperCase() || '?'}
     </span>
   );
@@ -32,7 +32,7 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
   const { previous, state } = message;
   if (state.phase === 'replaced')
     return (
-      <div className="split-replaced motion-rise" data-testid="split-replaced">
+      <div className="chat-split-replaced motion-rise" data-testid="split-replaced">
         Earlier split, changed below
       </div>
     );
@@ -55,23 +55,23 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
 
   return (
     <>
-      <div className="chat-card split-card" role="group" aria-label={`Split of ${view.title} with ${others.join(', ')}`} data-testid="split-card">
-        <div className="split-head">
+      <div className="chat-card chat-split" role="group" aria-label={`Split of ${view.title} with ${others.join(', ')}`} data-testid="split-card">
+        <div className="chat-split-head">
           {view.grid ? <Bubble icon="receipt-text" color={null} mdi size={32} /> : <Bubble icon={category?.icon} color={category?.color} size={32} />}
-          <span className="split-title">{view.title}</span>
-          <span className="split-total num">{money(view.totalMinor)}</span>
+          <span className="chat-split-title">{view.title}</span>
+          <span className="chat-split-total num">{money(view.totalMinor)}</span>
         </div>
-        <ul className="split-people">
+        <ul className="chat-split-people">
           {view.people.map((person, index) => (
-            <li key={person.key} className="split-person">
+            <li key={person.key} className="chat-split-person">
               <Face name={person.name} tone={toneOf(person.key, index)} />
-              <span className="split-who">
-                <span className="split-name">{person.name}</span>
-                {person.had && <span className="split-had meta">{person.had}</span>}
+              <span className="chat-split-who">
+                <span className="chat-split-name">{person.name}</span>
+                {person.had && <span className="chat-split-had meta">{person.had}</span>}
               </span>
-              <span className="split-amount">
-                <span className="num split-amount-value">
-                  {person.wasMinor !== null && <s className="split-was">{money(person.wasMinor)}</s>}
+              <span className="chat-split-amount">
+                <span className="num chat-split-amount-value">
+                  {person.wasMinor !== null && <s className="chat-split-was">{money(person.wasMinor)}</s>}
                   <span data-changed={person.wasMinor === null ? undefined : person.amountMinor < person.wasMinor ? 'down' : 'up'}>{money(person.amountMinor)}</span>
                 </span>
                 <span className="meta">{person.key === ME ? 'your share' : 'owes you'}</span>
@@ -80,7 +80,7 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
           ))}
         </ul>
         {view.grid && (
-          <table className="split-grid num">
+          <table className="chat-split-grid num">
             <thead>
               <tr>
                 <th scope="col">
@@ -107,23 +107,23 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
             </tbody>
           </table>
         )}
-        {view.spreadExtras && <span className="meta split-note">Tax and service shared by what each had</span>}
+        {view.spreadExtras && <span className="meta chat-split-note">Tax and service shared by what each had</span>}
         {recorded ? (
-          <div className="split-actions motion-rise" key="done">
-            <span className="split-recorded">
+          <div className="chat-split-actions motion-rise" key="done">
+            <span className="chat-split-recorded">
               <Icon name="check" size={18} />
               Recorded
             </span>
-            <button type="button" className="btn btn-sand press split-btn" onClick={() => undoSplitCard(message.id, ledger)}>
+            <button type="button" className="btn btn-sand press chat-split-btn" onClick={() => undoSplitCard(message.id, ledger)}>
               Undo
             </button>
           </div>
         ) : (
-          <div className="split-actions" key="open">
-            <button type="button" className="btn btn-ink press split-btn" onClick={() => recordSplitCard(message.id, ledger)}>
+          <div className="chat-split-actions" key="open">
+            <button type="button" className="btn btn-ink press chat-split-btn" onClick={() => recordSplitCard(message.id, ledger)}>
               Record
             </button>
-            <button type="button" className="btn btn-sand press split-btn" onClick={() => editSplitCard(message.id)}>
+            <button type="button" className="btn btn-sand press chat-split-btn" onClick={() => editSplitCard(message.id)}>
               Edit
             </button>
           </div>

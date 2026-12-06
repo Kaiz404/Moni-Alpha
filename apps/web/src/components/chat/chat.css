@@ -861,7 +861,7 @@ html[data-layout='phone'] .pane-resize {
   background: var(--color-sand);
 }
 
-.split-face {
+.chat-split-face {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -872,23 +872,23 @@ html[data-layout='phone'] .pane-resize {
   background: var(--color-coral);
 }
 
-.split-face[data-tone='me'] {
+.chat-split-face[data-tone='me'] {
   background: var(--color-lemon);
 }
 
-.split-face[data-tone='1'] {
+.chat-split-face[data-tone='1'] {
   background: var(--color-lilac);
 }
 
-.split-face[data-tone='2'] {
+.chat-split-face[data-tone='2'] {
   background: var(--color-mint);
 }
 
-.split-face[data-tone='3'] {
+.chat-split-face[data-tone='3'] {
   background: var(--color-peach);
 }
 
-.split-face[data-tone='4'] {
+.chat-split-face[data-tone='4'] {
   background: var(--color-sky);
 }
 
@@ -899,21 +899,21 @@ html[data-layout='phone'] .pane-resize {
   padding-left: 5px;
 }
 
-.split-card {
+.chat-split {
   padding: 12px 14px 12px;
   animation:
     rise-in var(--duration-sheet) var(--ease-sheet) both,
     fade-in 180ms ease both;
 }
 
-.split-head {
+.chat-split-head {
   display: flex;
   align-items: center;
   gap: 10px;
   padding-bottom: 4px;
 }
 
-.split-title {
+.chat-split-title {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -922,72 +922,72 @@ html[data-layout='phone'] .pane-resize {
   font-weight: 700;
 }
 
-.split-total {
+.chat-split-total {
   font-weight: 700;
 }
 
-.split-people {
+.chat-split-people {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.split-person {
+.chat-split-person {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 9px 0;
 }
 
-.split-person + .split-person {
+.chat-split-person + .chat-split-person {
   border-top: 1px solid var(--color-hairline);
 }
 
-.split-who {
+.chat-split-who {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.split-name {
+.chat-split-name {
   font-weight: 700;
 }
 
-.split-had {
+.chat-split-had {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.split-amount {
+.chat-split-amount {
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
 }
 
-.split-amount-value {
+.chat-split-amount-value {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
   font-weight: 700;
 }
 
-.split-was {
+.chat-split-was {
   font-weight: 400;
   color: var(--color-muted);
 }
 
-.split-amount-value [data-changed] {
+.chat-split-amount-value [data-changed] {
   animation: fade-in 320ms ease both;
 }
 
-.split-amount-value [data-changed='down'] {
+.chat-split-amount-value [data-changed='down'] {
   color: var(--color-deep-mint);
 }
 
-.split-grid {
+.chat-split-grid {
   width: 100%;
   margin: 2px 0 6px;
   border-top: 1px solid var(--color-hairline);
@@ -995,18 +995,18 @@ html[data-layout='phone'] .pane-resize {
   font-size: 13px;
 }
 
-.split-grid th,
-.split-grid td {
+.chat-split-grid th,
+.chat-split-grid td {
   padding: 4px 0 4px 8px;
   text-align: right;
   white-space: nowrap;
 }
 
-.split-grid thead th {
+.chat-split-grid thead th {
   padding-top: 8px;
 }
 
-.split-grid tbody th {
+.chat-split-grid tbody th {
   max-width: 120px;
   padding-left: 0;
   overflow: hidden;
@@ -1015,20 +1015,20 @@ html[data-layout='phone'] .pane-resize {
   font-weight: 400;
 }
 
-.split-grid td {
+.chat-split-grid td {
   font-weight: 600;
 }
 
-.split-grid td[data-none] {
+.chat-split-grid td[data-none] {
   font-weight: 400;
   color: var(--color-muted);
 }
 
-.split-note {
+.chat-split-note {
   padding: 2px 0 4px;
 }
 
-.split-actions {
+.chat-split-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
@@ -1036,22 +1036,22 @@ html[data-layout='phone'] .pane-resize {
   padding-top: 8px;
 }
 
-.split-btn {
+.chat-split-btn {
   height: 44px;
 }
 
-.split-recorded {
+.chat-split-recorded {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-weight: 700;
 }
 
-.split-recorded svg {
+.chat-split-recorded svg {
   color: var(--color-deep-mint);
 }
 
-.split-replaced {
+.chat-split-replaced {
   align-self: stretch;
   padding: 10px 14px;
   border-radius: 14px;
@@ -1063,8 +1063,8 @@ html[data-layout='phone'] .pane-resize {
 @media (prefers-reduced-motion: reduce) {
   .chat-step,
   .chat-step[data-now] svg,
-  .split-card,
-  .split-amount-value [data-changed] {
+  .chat-split,
+  .chat-split-amount-value [data-changed] {
     animation: none;
   }
 }
