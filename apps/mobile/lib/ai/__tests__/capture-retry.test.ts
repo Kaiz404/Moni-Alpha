@@ -64,11 +64,32 @@ jest.mock('expo-background-task', () => ({
     mockTasks.set(`registered:${name}`, async () => {});
   },
 }));
-/** What the capture health spans carried, as the Sentry module received them. */
+/** What the capture health spans carried, as the Sentry SDK received them through Moni's adapter. */
 const mockSpans: { attributes: Record<string, unknown> }[] = [];
-jest.mock('@/lib/observability/sentry', () => ({
-  reportCaptureSpan: (span: { attributes: Record<string, unknown> }) => mockSpans.push(span),
-  reportError: () => {},
+/** A Sentry SDK that throws on every call once the test says so. */
+const mockSentry = { down: false };
+function mockSdkCall() {
+  if (mockSentry.down) throw new Error('Sentry transport crashed');
+}
+jest.mock('@sentry/react-native', () => ({
+  init: () => {},
+  setUser: mockSdkCall,
+  captureException: mockSdkCall,
+  captureMessage: mockSdkCall,
+  lastEventId: mockSdkCall,
+  startInactiveSpan: (span: { attributes: Record<string, unknown> }) => {
+    mockSdkCall();
+    return {
+      end: () => {
+        mockSdkCall();
+        mockSpans.push(span);
+      },
+    };
+  },
+}));
+jest.mock('expo-constants', () => ({
+  __esModule: true,
+  default: { expoConfig: { extra: { sentry: { dsn: 'https://abc@o1.ingest.sentry.io/2', environment: 'test' } } } },
 }));
 const mockStartRunTask = jest.fn(() => true);
 jest.mock('@/modules/moni-android-apps', () => ({
@@ -126,6 +147,7 @@ type Processor = typeof import('../queue-processor');
 function launch(): { queue: Queue; processor: Processor } {
   jest.resetModules();
   mockTasks.clear();
+  require('@/lib/observability/sentry').initSentry();
   return {
     queue: require('../processing-queue'),
     processor: require('../queue-processor'),
@@ -198,6 +220,7 @@ beforeEach(() => {
   mockStartRunTask.mockClear();
   mockStores.clear();
   mockSpans.length = 0;
+  mockSentry.down = false;
   mockRules = [];
   mockSync.signedIn = true;
   mockSync.saved = true;
@@ -864,5 +887,44 @@ describe('capture health', () => {
     expect(spanAttributes().map((span) => [span.outcome, span.ran_in])).toEqual([
       ['waiting_for_review', 'evening_reply'],
     ]);
+  });
+});
+
+describe('with Sentry throwing on every call', () => {
+  it('still settles each capture, announces it, and writes the queue', async () => {
+    const [ROUTINE, REVIEW, STALE, DOWN] = [2, 3, 4, 5].map((n) => `${n}`.repeat(8) + '-1111-4111-8111-111111111111');
+    mockRules = [{ merchantKey: 'kedai abc', sourceApp: PACKAGE, walletId: 'w1', categoryId: 'c1' }];
+    const { queue, processor } = launch();
+    mockSentry.down = true;
+    const { postAutoAddedNotification, postReviewNotification } = jest.requireMock(
+      '@/lib/notifications/review-notification',
+    );
+    postAutoAddedNotification.mockClear();
+    postReviewNotification.mockClear();
+
+    const routine = alert({ id: ROUTINE });
+    logged(routine);
+    queue.enqueue(routine);
+    mockExtract.mockResolvedValue(READ);
+    await processor.processQueue();
+    expect(queueState(queue, ROUTINE)).toEqual({ status: 'done', attempts: 0 });
+    expect(logStatus(ROUTINE)).toBe('auto_added');
+    expect(postAutoAddedNotification.mock.calls).toEqual([[ROUTINE]]);
+
+    mockRules = [];
+    queue.enqueue(alert({ id: REVIEW, notification: { ...alert().notification, id: REVIEW, text: 'Paid RM9.00 at KEDAI XYZ' } }));
+    await processor.processQueue();
+    expect(queueState(queue, REVIEW)).toEqual({ status: 'done', attempts: 0 });
+    expect(postReviewNotification.mock.calls).toEqual([[REVIEW]]);
+
+    queue.enqueue(alert({ id: STALE, createdAt: new Date(NOW - 8 * DAY).toISOString() }));
+    queue.enqueue(alert({ id: DOWN }));
+    mockExtract.mockResolvedValue(UNAVAILABLE);
+    await processor.processQueue();
+    expect([queueState(queue, STALE), queueState(queue, DOWN)]).toEqual([
+      { status: 'gave_up', attempts: 1 },
+      { status: 'pending', attempts: 0 },
+    ]);
+    expect(mockSpans).toEqual([]);
   });
 });

@@ -140,3 +140,30 @@ describe('a build with a DSN', () => {
     expect(adapter.lastSentryEventId()).toBe('f2c1e0b5a3d84c4e9d8f7a6b5c4d3e2f');
   });
 });
+
+describe('a Sentry SDK that throws', () => {
+  const failing = () => {
+    throw new Error('Sentry transport crashed');
+  };
+
+  it('never throws into the caller, and reports no event id', () => {
+    mockExtra.sentry = { dsn: DSN, environment: 'production' };
+    const adapter = freshAdapter();
+    adapter.initSentry();
+    for (const fn of [mockSdk.setUser, mockSdk.captureException, mockSdk.captureMessage, mockSdk.startInactiveSpan, mockSdk.lastEventId]) {
+      fn.mockImplementationOnce(failing);
+    }
+
+    expect(() => exerciseEveryCall(adapter)).not.toThrow();
+    expect(adapter.lastSentryEventId()).toBeNull();
+  });
+
+  it('leaves Sentry off when init throws', () => {
+    mockExtra.sentry = { dsn: DSN, environment: 'production' };
+    mockSdk.init.mockImplementationOnce(failing);
+    const adapter = freshAdapter();
+    expect(adapter.initSentry()).toBe(false);
+    exerciseEveryCall(adapter);
+    expect(mockSdk.captureException).not.toHaveBeenCalled();
+  });
+});

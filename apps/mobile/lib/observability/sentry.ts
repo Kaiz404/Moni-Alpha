@@ -15,6 +15,19 @@ const CAPTURE_SPAN = 'capture.alert';
 
 let sentry: typeof SentrySdk | null = null;
 
+/**
+ * Every call into the SDK goes through here. Reporting sits on the capture path (the queue, the
+ * headless task), so a throw from Sentry is dropped rather than failing or stalling a capture.
+ */
+function quietly<T>(call: (sdk: typeof SentrySdk) => T): T | undefined {
+  if (!sentry) return undefined;
+  try {
+    return call(sentry);
+  } catch {
+    return undefined;
+  }
+}
+
 export function sentryOptions(config: SentryRuntimeConfig): SentrySdk.ReactNativeOptions {
   return {
     dsn: config.dsn,
@@ -49,45 +62,54 @@ function buildConfig(): SentryRuntimeConfig | null {
 export function initSentry(config = buildConfig()): boolean {
   if (sentry) return true;
   if (!config) return false;
-  const sdk: typeof SentrySdk = require('@sentry/react-native');
-  sdk.init(sentryOptions(config));
-  sentry = sdk;
-  return true;
+  try {
+    const sdk: typeof SentrySdk = require('@sentry/react-native');
+    sdk.init(sentryOptions(config));
+    sentry = sdk;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** The Supabase user id, and nothing else about the user. */
 export function setObservedUser(userId: string | null): void {
-  sentry?.setUser(userId ? { id: userId } : null);
+  quietly((sdk) => sdk.setUser(userId ? { id: userId } : null));
 }
 
 /** A throw that Moni catches to keep going, which would otherwise leave no trace. */
 export function reportError(error: unknown, where: string): void {
-  sentry?.captureException(error, { tags: { where } });
+  quietly((sdk) => sdk.captureException(error, { tags: { where } }));
 }
 
 export function reportCaptureSpan(span: CaptureSpan): void {
-  sentry
-    ?.startInactiveSpan({
-      name: CAPTURE_SPAN,
-      op: 'capture',
-      forceTransaction: true,
-      startTime: span.startMs / 1000,
-      attributes: span.attributes,
-    })
-    .end(span.endMs / 1000);
+  quietly(
+    (sdk) =>
+      sdk
+        .startInactiveSpan({
+          name: CAPTURE_SPAN,
+          op: 'capture',
+          forceTransaction: true,
+          startTime: span.startMs / 1000,
+          attributes: span.attributes,
+        })
+        .end(span.endMs / 1000),
+  );
 }
 
 /** The last error this process sent, for a report to point at (#195). */
 export function lastSentryEventId(): string | null {
-  return sentry?.lastEventId() ?? null;
+  return quietly((sdk) => sdk.lastEventId()) ?? null;
 }
 
 /** One issue per bank app: the report carries the package and nothing about the payment. */
 export function reportMissedTransaction(packageName: string): void {
-  const bankPackage = canonicalNotificationPackage(packageName);
-  sentry?.captureMessage('Missed transaction reported', {
-    level: 'warning',
-    tags: { bank_package: bankPackage },
-    fingerprint: ['missed-transaction', bankPackage],
+  quietly((sdk) => {
+    const bankPackage = canonicalNotificationPackage(packageName);
+    sdk.captureMessage('Missed transaction reported', {
+      level: 'warning',
+      tags: { bank_package: bankPackage },
+      fingerprint: ['missed-transaction', bankPackage],
+    });
   });
 }
