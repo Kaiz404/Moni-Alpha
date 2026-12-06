@@ -93,9 +93,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -209,9 +222,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -428,9 +454,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -672,9 +711,22 @@
             "type": "object",
             "properties": {
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "period": {
                 "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
@@ -818,9 +870,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -955,9 +1020,22 @@
                 }
               },
               "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
+                "description": "Part of the merchant name, any case; a list matches any of them, e.g. [\"Lau Pa Sat\",\"Uniqlo\"].",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
               },
               "text": {
                 "description": "Part of the merchant, description, note or category name.",
@@ -989,7 +1067,7 @@
             "additionalProperties": false
           },
           "people": {
-            "description": "The other people by name, never the user: \"me\" is the user. When the user does not name them (\"my 2 friends\"), ask for their names first; never make names up.",
+            "description": "The other people by name, never the user: \"me\" is the user. When the user does not name them (\"my 2 friends\"), ask for their names first; never make up names such as \"Friend 1\".",
             "minItems": 1,
             "maxItems": 20,
             "type": "array",

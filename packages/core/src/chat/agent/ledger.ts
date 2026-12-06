@@ -74,7 +74,12 @@ export const rowFilterFields = {
     .describe('Category ids from get_context.'),
   excludeCategoryIds: z.array(z.string()).max(MAX_ROWS).optional(),
   walletIds: z.array(z.string()).max(MAX_ROWS).optional().describe('Wallet ids from get_context.'),
-  merchant: z.string().max(80).optional().describe('Part of the merchant name, any case.'),
+  merchant: z
+    .union([z.string().max(80), z.array(z.string().max(80)).min(1).max(MAX_ROWS)])
+    .optional()
+    .describe(
+      'Part of the merchant name, any case; a list matches any of them, e.g. ["Lau Pa Sat","Uniqlo"].',
+    ),
   text: z
     .string()
     .max(80)
@@ -241,7 +246,11 @@ export function selectRows(
 ): FinanceTransaction[] {
   const type = filter.type ?? defaultType;
   const currency = (filter.currency ?? ledger.mainCurrency) as CurrencyCode;
-  const merchant = filter.merchant?.trim().toLowerCase();
+  const merchants = (
+    typeof filter.merchant === 'string' ? [filter.merchant] : (filter.merchant ?? [])
+  )
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
   const categories = filter.categoryIds?.length ? new Set(filter.categoryIds) : null;
   const without = new Set(filter.excludeCategoryIds ?? []);
   const min = filter.minAmount === undefined ? null : toMinor(filter.minAmount);
@@ -261,9 +270,12 @@ export function selectRows(
       (!range.to || day <= range.to) &&
       (!categories || (tx.categoryId !== null && categories.has(tx.categoryId))) &&
       !(tx.categoryId && without.has(tx.categoryId)) &&
-      (!merchant ||
-        ledger.merchantOf(tx).toLowerCase().includes(merchant) ||
-        (tx.merchant ?? '').toLowerCase().includes(merchant)) &&
+      (!merchants.length ||
+        merchants.some(
+          (merchant) =>
+            ledger.merchantOf(tx).toLowerCase().includes(merchant) ||
+            (tx.merchant ?? '').toLowerCase().includes(merchant),
+        )) &&
       (min === null || amount >= min) &&
       (max === null || amount <= max) &&
       (filter.hasReceipt === undefined || !!tx.receiptImageUrl === filter.hasReceipt)

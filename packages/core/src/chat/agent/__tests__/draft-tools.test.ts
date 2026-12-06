@@ -58,6 +58,33 @@ describe('draft_split', () => {
     });
   });
 
+  it('refuses made-up names for people the user did not name', () => {
+    for (const people of [
+      ['Friend 1', 'Friend 2'],
+      ['flatmate 1', 'flatmate 2'],
+      ['Ben', 'guest'],
+      ['Person A'],
+    ])
+      expect(call('draft_split', { filter: { period: 'today' }, people })).toEqual({
+        result: {
+          error: `${people.find((name) => name !== 'Ben')} is not a name: ask the user for their names`,
+        },
+      });
+    expect(
+      call('draft_split', { filter: { period: 'today' }, people: ['Guestina'] }).draft,
+    ).toBeDefined();
+  });
+
+  it('takes several merchants in one filter, so one draft covers two named bills', () => {
+    const { draft } = call('draft_split', {
+      filter: { merchant: ['nasi kandar', 'grab'], period: 'today' },
+      people: ['Ben'],
+    });
+    expect(
+      draft?.kind === 'split' && draft.definition.sources.map((source) => source.transactionId),
+    ).toEqual([id(13), id(14)]);
+  });
+
   it('takes amounts and items per bill, spreading the rest of an itemised bill by what each had', () => {
     const { result, draft } = call('draft_split', {
       ids: [id(13), id(14)],

@@ -174,6 +174,10 @@ export const draftChangeCategory = defineTool({
 
 const ME_NAMES = new Set(['me', 'i', 'myself']);
 
+/** A stand-in for a person the user has not named: "Friend 1", "flatmate 2", "guest", "Person A". */
+const PLACEHOLDER =
+  /^(?:my\s+)?(?:friend|flatmate|roommate|housemate|person|guest|colleague|coworker|co-worker|buddy|mate)s?(?:\s*#?\s*(?:\d+|[a-z]))?$/i;
+
 /** Names that are the same person: "Ben" and " ben ". */
 const sameName = (name: string) => name.normalize('NFKC').trim().toLowerCase();
 
@@ -328,7 +332,7 @@ export const draftSplit = defineTool({
   input: z.strictObject({
     ...rowsFields,
     people: personList.describe(
-      'The other people by name, never the user: "me" is the user. When the user does not name them ("my 2 friends"), ask for their names first; never make names up.',
+      'The other people by name, never the user: "me" is the user. When the user does not name them ("my 2 friends"), ask for their names first; never make up names such as "Friend 1".',
     ),
     shares: z
       .array(billShareSchema)
@@ -355,6 +359,9 @@ export const draftSplit = defineTool({
 
     const people: SplitPerson[] = [{ key: ME, name: 'Me' }];
     const keyByName = new Map<string, string>();
+    const placeholder = names.find((name) => PLACEHOLDER.test(name.trim()));
+    if (placeholder)
+      return { result: { error: `${placeholder} is not a name: ask the user for their names` } };
     for (const name of names) {
       if (ME_NAMES.has(sameName(name))) continue;
       const known = keyByName.get(sameName(name));
