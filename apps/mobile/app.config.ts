@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 import appJson from './app.json';
+import { sentryBuild } from './lib/observability/sentry-build.js';
 
 function googleIosUrlScheme(): string | undefined {
   const explicit = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME?.trim();
@@ -27,6 +28,7 @@ const base: ExpoConfig =
         extra: { ...daily.extra, appVariant: 'e2e' },
       }
     : daily;
+const sentry = sentryBuild(process.env);
 const iosUrlScheme = googleIosUrlScheme();
 const androidGoogleMapsApiKey = process.env.ANDROID_GOOGLE_MAPS_API_KEY?.trim();
 const iosGoogleMapsApiKey = process.env.IOS_GOOGLE_MAPS_API_KEY?.trim();
@@ -52,6 +54,7 @@ const basePluginsWithoutGoogleMaps = (base.plugins ?? []).filter(
 export default {
   expo: {
     ...base,
+    extra: { ...base.extra, ...(sentry ? { sentry: sentry.runtime } : {}) },
     plugins: [
       ...basePluginsWithoutGoogleMaps,
       googleMapsPlugin,
@@ -65,6 +68,7 @@ export default {
       '@react-native-vector-icons/fontawesome6',
       '@react-native-vector-icons/material-design-icons',
       googleSignInPlugin,
+      ...(sentry ? [sentry.plugin] : []),
     ],
   },
 } satisfies { expo: ExpoConfig };

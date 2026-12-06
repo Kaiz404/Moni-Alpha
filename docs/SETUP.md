@@ -62,7 +62,15 @@ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
 # Native Maps SDK keys. Do not commit real values.
 ANDROID_GOOGLE_MAPS_API_KEY=<android-maps-key>
 # IOS_GOOGLE_MAPS_API_KEY=<ios-maps-key>
+# Sentry (EU org). Empty DSN: no Sentry plugin in the build and no SDK at runtime.
+EXPO_PUBLIC_SENTRY_DSN=https://<key>@<org-id>.ingest.de.sentry.io/<project-id>
+# Release builds upload source maps and native symbols only when the token is set.
+SENTRY_AUTH_TOKEN=sntrys_...
+SENTRY_ORG=<org-slug>
+SENTRY_PROJECT=<project-slug>
 ```
+
+Sentry is read by `app.config.ts` (`lib/observability/sentry-build.js`). With `EXPO_PUBLIC_SENTRY_DSN` set, prebuild adds `@sentry/react-native/expo` with `useNativeInit`, so `MainApplication.onCreate` starts the native SDK in every process, the headless capture one included. Without `SENTRY_AUTH_TOKEN` the plugin turns the upload off, so `build-apk.sh`, `expo run:android` and EAS builds still pass. Make the organization with the EU (Frankfurt) data storage location, which cannot change later, and turn on **Prevent Storing of IP Addresses** in the project's security settings. The Moni E2E build reports nothing unless `SENTRY_ENABLE_E2E=1`. `@sentry/react-native` is pinned at 8.x, over Expo 57's 7.11 pin, and `expo.install.exclude` in `apps/mobile/package.json` keeps `expo install --check` from downgrading it.
 
 ### `apps/mobile/.env.e2e`
 
