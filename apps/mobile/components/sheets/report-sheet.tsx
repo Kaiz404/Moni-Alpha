@@ -68,11 +68,6 @@ export function ReportSheet({
       }}
       size="fit"
       title={subject.kind === 'problem' ? 'Report a problem' : 'Report this answer'}
-      note={
-        subject.kind === 'problem'
-          ? 'Your app version and phone model go with it.'
-          : 'Sends this answer and your question to us.'
-      }
       actions={
         <>
           <Button

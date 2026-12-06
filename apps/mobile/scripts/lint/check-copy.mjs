@@ -63,7 +63,7 @@ function sourceFiles(roots) {
 // Slots whose string is shown or read aloud. Any other attribute or property (className, name of an
 // icon, testID, route names) holds code, not copy.
 const DISPLAY_SLOT =
-  /(label|title|text|placeholder|hint|message|description|caption|heading|alt|children)$/i;
+  /(label|title|text|placeholder|hint|message|description|caption|heading|alt|note|children)$/i;
 
 const PASS_THROUGH = new Set([
   ts.SyntaxKind.ParenthesizedExpression,
