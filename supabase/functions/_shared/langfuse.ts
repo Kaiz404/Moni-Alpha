@@ -20,6 +20,7 @@ export function langfuseFromEnv(): Langfuse | null {
 }
 
 const PAGE = 1000;
+const DAY_MS = 86_400_000;
 
 /**
  * Asks Langfuse to delete every trace tagged with `userId`, which takes their observations and scores
@@ -29,6 +30,34 @@ const PAGE = 1000;
 export async function deleteUserTraces(langfuse: Langfuse, userId: string, timeoutMs = 10_000): Promise<TraceDeletion> {
   // An empty userId filter matches every trace in the project, so it must never reach Langfuse.
   if (!userId.trim()) return { requested: 0, error: 'no user id' };
+  return deleteListedTraces(langfuse, { userId }, timeoutMs);
+}
+
+/**
+ * Asks Langfuse to delete every trace in `environment` that carries a user ID and started more than
+ * `olderThanDays` days before `now`. Eval traces live in other environments and experiment roots carry
+ * no user ID, so both stay. Same limits and failure rules as `deleteUserTraces`.
+ */
+export async function deleteOldUserTraces(
+  langfuse: Langfuse,
+  { environment, olderThanDays, now = new Date() }: { environment: string; olderThanDays: number; now?: Date },
+  timeoutMs = 10_000,
+): Promise<TraceDeletion> {
+  // Without an environment, or with a cutoff that is not in the past, the listing reaches the evals' or today's traces.
+  if (!environment.trim()) return { requested: 0, error: 'no environment' };
+  const before = now.getTime() - olderThanDays * DAY_MS;
+  if (!(olderThanDays >= 1) || !Number.isFinite(before)) return { requested: 0, error: 'cutoff under a day old' };
+  return deleteListedTraces(langfuse, { environment, toStartTime: new Date(before).toISOString() }, timeoutMs);
+}
+
+type Observation = { traceId: string | null; userId?: string | null };
+
+/** Pages through the observations `filter` matches and deletes the traces of those that carry a user ID. */
+async function deleteListedTraces(
+  langfuse: Langfuse,
+  filter: Record<string, string>,
+  timeoutMs: number,
+): Promise<TraceDeletion> {
   const signal = AbortSignal.timeout(timeoutMs);
   const call = async (method: string, path: string, init: { query?: Record<string, string>; body?: unknown } = {}) => {
     const url = new URL(path, langfuse.baseUrl);
@@ -52,14 +81,14 @@ export async function deleteUserTraces(langfuse: Langfuse, userId: string, timeo
   let cursor: string | undefined;
   try {
     do {
-      const query: Record<string, string> = { userId, fields: 'core', limit: String(PAGE) };
+      const query: Record<string, string> = { ...filter, fields: 'core,basic', limit: String(PAGE) };
       if (cursor) query.cursor = cursor;
-      const page: { data: { traceId: string | null }[]; meta: { cursor?: string | null } } = await call(
+      const page: { data: Observation[]; meta: { cursor?: string | null } } = await call(
         'GET',
         '/api/public/v2/observations',
         { query },
       );
-      const traceIds = [...new Set(page.data.map((row) => row.traceId))].filter(
+      const traceIds = [...new Set(page.data.filter((row) => row.userId?.trim()).map((row) => row.traceId))].filter(
         (id): id is string => !!id && !seen.has(id),
       );
       traceIds.forEach((id) => seen.add(id));

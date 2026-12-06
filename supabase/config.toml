@@ -72,3 +72,7 @@ verify_jwt = false
 
 [functions.qr-poll]
 verify_jwt = false
+
+# Called by pg_cron with its own shared secret, not a user's token.
+[functions.langfuse-sweep]
+verify_jwt = false
