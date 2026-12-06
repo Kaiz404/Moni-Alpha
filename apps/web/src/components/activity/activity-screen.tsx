@@ -26,6 +26,7 @@ import { Page } from '@/components/shell/page';
 import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { useDraftMarks } from '@/components/chat/draft-marks';
+import { SplitChoice, SplitView } from '@/components/split';
 import { activityItems, type ActivityEntry } from '@/lib/activity-items';
 import {
   BUILT_IN_VIEWS,
@@ -50,6 +51,7 @@ import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { SOURCE_ICONS, SOURCE_LABELS, rowAmount } from '@/lib/ledger/format';
 import { useLedger } from '@/lib/ledger/use-ledger';
+import { splittable } from '@/lib/split-draft';
 import { reviewHref } from '@/lib/review-view';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { ResizeHandle } from '@/components/ledger/resize-handle';
@@ -137,14 +139,14 @@ export function ActivityScreen() {
   const query = useMemo(() => parseActivityQuery(new URLSearchParams(params.toString())), [params]);
   const items = useMemo(() => activityItems(ledger), [ledger]);
   const [views, setViews] = useState<SavedView[]>([]);
-  const { ticked: tickedIds } = useShell();
+  const { ticked: tickedIds, split: splitAsk } = useShell();
   const drafted = useDraftMarks();
   const selected: ReadonlySet<string> = useMemo(() => new Set(tickedIds), [tickedIds]);
   const setSelected = (next: ReadonlySet<string> | ((current: ReadonlySet<string>) => ReadonlySet<string>)) =>
     setShell((shell) => ({ ticked: [...(typeof next === 'function' ? next(new Set(shell.ticked)) : next)] }));
   const [menu, setMenu] = useState<Menu | null>(null);
   const [cell, setCell] = useState<CellEdit | null>(null);
-  const [bulkOpen, setBulkOpen] = useState<'category' | 'wallet' | null>(null);
+  const [bulkOpen, setBulkOpen] = useState<'category' | 'wallet' | 'split' | null>(null);
   const [creating, setCreating] = useState<{ item: Shown; name: string } | null>(null);
   const [naming, setNaming] = useState<string | null>(null);
   const [columns, setColumns] = useState<ColumnWidths>({});
@@ -153,6 +155,7 @@ export function ActivityScreen() {
   const cellField = useRef<HTMLLabelElement>(null);
   const bulkCategory = useRef<HTMLButtonElement>(null);
   const bulkWallet = useRef<HTMLButtonElement>(null);
+  const bulkSplit = useRef<HTMLButtonElement>(null);
   useEffect(() => setViews(readViews()), []);
   useEffect(() => setColumns(readColumns()), []);
   const resizeColumn = (key: ResizableColumn, width: number | null) =>
@@ -179,16 +182,20 @@ export function ActivityScreen() {
   };
   const openRow = (id: string | null) => {
     setMenu(null);
+    setShell({ split: null });
     const path = id ? `/activity/${id}` : '/activity';
     if (path !== pathname) router[id && !openId ? 'push' : 'replace'](`${path}${activityQueryString(query, new URLSearchParams(params.toString()))}`, { scroll: false });
   };
   const close = useStepBack(Boolean(openId), () => openRow(null));
+  // Split it yourself (#209, #211) is a step inside the first bill's panel, opened by `openSplit` from here, the bulk bar or Moni chat.
+  const splitting = Boolean(open) && splitAsk !== null && splitAsk.billIds[0] === open?.id;
+  const endSplit = () => setShell({ split: null });
   // Make it a bill (#153) is a step inside the open transaction's panel; moving to another row leaves it.
   const [billFor, setBillFor] = useState<string | null>(null);
   useEffect(() => {
     if (billFor && billFor !== openId) setBillFor(null);
   }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
-  const makingBill = Boolean(open) && billFor === open?.id;
+  const makingBill = Boolean(open) && billFor === open?.id && !splitting;
   const billOf = (transaction: FinanceTransaction) =>
     paymentBill(
       transaction,
@@ -203,6 +210,7 @@ export function ActivityScreen() {
     setBillFor(id);
   };
   const move = (step: 1 | -1) => {
+    endSplit();
     const index = openIndex === -1 ? (step === 1 ? 0 : all.length - 1) : openIndex + step;
     const next = all[Math.max(0, Math.min(all.length - 1, index))];
     if (!next) return;
@@ -293,6 +301,11 @@ export function ActivityScreen() {
   });
 
   const selectedRows = items.filter((item) => selected.has(item.id));
+  const bulkSplitIds = splittable(
+    selectedRows.map((item) => ledger.projection.transactionsById[item.id]).filter((transaction): transaction is FinanceTransaction => Boolean(transaction)),
+    ledger.userId,
+  );
+  const bulkSplitMinor = bulkSplitIds.reduce((sum, id) => sum + (ledger.projection.transactionsById[id]?.amountMinor ?? 0), 0);
   const selectedOut = selectedRows.filter((item) => item.kind === 'expense').reduce((sum, item) => sum + item.amountMinor, 0);
   const viewCount = (view: string) => selectActivity(items, viewQuery(view, query, views), range).length;
   // Counted as Budget and the chart count them: a balance fix or debt cash is listed but not spent or money in.
@@ -836,6 +849,27 @@ export function ActivityScreen() {
                       ))}
                 </Floating>
               )}
+              <button
+                ref={bulkSplit}
+                type="button"
+                className="bulk-btn press"
+                aria-haspopup="menu"
+                aria-expanded={bulkOpen === 'split'}
+                disabled={!bulkSplitIds.length}
+                onClick={() => setBulkOpen(bulkOpen === 'split' ? null : 'split')}
+              >
+                <Glyph name="account-multiple-outline" size={18} />
+                Split
+              </button>
+              {bulkOpen === 'split' && (
+                <SplitChoice
+                  anchor={bulkSplit}
+                  billIds={bulkSplitIds}
+                  title={`Split ${formatMoney(bulkSplitMinor, ledger.projection.transactionsById[bulkSplitIds[0]!]?.currency ?? ledger.currency)}`}
+                  side="top"
+                  onClose={() => setBulkOpen(null)}
+                />
+              )}
               <a
                 className="bulk-btn press"
                 download={`moni-activity-${today}.csv`}
@@ -854,14 +888,14 @@ export function ActivityScreen() {
         )}
       </div>
       <SidePanel
-        label={makingBill ? 'New bill' : 'Transaction'}
+        label={splitting ? 'Split' : makingBill ? 'New bill' : 'Transaction'}
         name="transaction"
-        item={makingBill ? `${open?.id}/bill` : open?.id}
-        back={makingBill ? 'Transaction' : 'Activity'}
-        onBack={makingBill ? () => setBillFor(null) : undefined}
-        steps={makingBill ? undefined : { noun: 'transaction', position: openIndex === -1 ? '' : `${openIndex + 1} of ${all.length}`, onMove: move, first: openIndex === 0, last: openIndex === all.length - 1 }}
+        item={splitting ? `${open?.id}/split` : makingBill ? `${open?.id}/bill` : open?.id}
+        back={splitting || makingBill ? 'Transaction' : 'Activity'}
+        onBack={splitting ? endSplit : makingBill ? () => setBillFor(null) : undefined}
+        steps={makingBill || splitting ? undefined : { noun: 'transaction', position: openIndex === -1 ? '' : `${openIndex + 1} of ${all.length}`, onMove: move, first: openIndex === 0, last: openIndex === all.length - 1 }}
         actions={
-          open && open.debtActivityId === null && !makingBill ? (
+          open && open.debtActivityId === null && !makingBill && !splitting ? (
             <button type="button" className="icon-round icon-round-line icon-round-key side-panel-step press" aria-label="Delete transaction (Del)" onClick={() => removeRows([open.id], `${items.find((item) => item.id === open.id)?.title ?? 'Transaction'} deleted`)}>
               <Icon name="delete-outline" size={20} />
               <span className="kbd kbd-inline">Del</span>
@@ -869,9 +903,21 @@ export function ActivityScreen() {
           ) : undefined
         }
         open={Boolean(open) && !pane}
-        onClose={close}
+        onClose={() => (endSplit(), close())}
       >
-        {open && makingBill ? (
+        {open && splitting && splitAsk ? (
+          <SplitView
+            key={splitAsk.billIds.join()}
+            ledger={ledger}
+            billIds={splitAsk.billIds}
+            definition={splitAsk.definition}
+            onBack={endSplit}
+            onDone={() => {
+              endSplit();
+              if (splitAsk.billIds.length > 1) setSelected(new Set());
+            }}
+          />
+        ) : open && makingBill ? (
           <BillForm key={open.id} ledger={ledger} transaction={open} onClose={() => setBillFor(null)} />
         ) : open ? (
           <DetailPane

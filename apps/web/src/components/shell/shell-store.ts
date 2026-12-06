@@ -1,5 +1,6 @@
 'use client';
 
+import type { SplitDefinition } from '@repo/types';
 import { useSyncExternalStore } from 'react';
 import { EMPTY_ADD_FORM, type AddForm, type AddMode } from '@/lib/add-entry';
 import type { ChatMessage } from '@/lib/chat-thread';
@@ -31,6 +32,8 @@ export type ShellState = {
   /** True until the shell has opened Moni chat and its composer has focus. */
   chatFocus: boolean;
   ticked: readonly string[];
+  /** The split view asked for by `openSplit`: its bills, a draft from Moni chat, and `go` until the route reaches the first bill. */
+  split: { billIds: readonly string[]; definition?: SplitDefinition; go: boolean } | null;
 };
 
 /**
@@ -62,6 +65,7 @@ const INITIAL: ShellState = {
   chatBills: [],
   chatFocus: false,
   ticked: [],
+  split: null,
 };
 let state: ShellState = INITIAL;
 let toast: Toast | null = null;

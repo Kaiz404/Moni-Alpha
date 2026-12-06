@@ -1,6 +1,6 @@
 'use client';
 
-import { receiptPath } from '@repo/core';
+import { itemsLabel, receiptPath } from '@repo/core';
 import { useRef, useState } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
 import { signReceiptPhoto, useReceiptPhoto } from '@/lib/receipt-photo';
@@ -9,9 +9,10 @@ import './receipt.css';
 
 /**
  * A transaction's receipt as the phone's detail link: the photo as the bubble, "Receipt photo" over "Open the
- * slip", opening the photo full screen. Nothing shows when no photo is uploaded; the web cannot add one yet.
+ * slip" (or the items Moni read), opening the photo full screen. Nothing shows when no photo is uploaded: the web
+ * reads a picked photo's lines but does not upload the photo.
  */
-export function ReceiptRow({ stored, name }: { stored: string | null; name: string }) {
+export function ReceiptRow({ stored, name, items = null }: { stored: string | null; name: string; items?: number | null }) {
   const photo = useReceiptPhoto(stored);
   const thumb = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -37,7 +38,7 @@ export function ReceiptRow({ stored, name }: { stored: string | null; name: stri
         </span>
         <span className="receipt-row-text">
           <b>Receipt photo</b>
-          <span>Open the slip</span>
+          <span>{items ? itemsLabel(items) : 'Open the slip'}</span>
         </span>
         <Glyph name="chevron-right" size={20} />
       </button>

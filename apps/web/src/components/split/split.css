@@ -1,0 +1,501 @@
+/* Split it yourself in the side panel (A1 to A5, C4): rows straight on the panel, Your share and Record pinned at its foot. */
+.split-view {
+  gap: 14px;
+}
+
+.split-up {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink-2);
+}
+
+.split-up:hover {
+  background: var(--color-sand-light);
+}
+
+.split-bill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--color-sand-light);
+}
+
+.split-bill-receipt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--color-sand);
+  color: var(--color-ink-2);
+}
+
+.split-bill-amount {
+  font-size: 17px;
+}
+
+.split-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.split-row-text b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.split-row-text span {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+}
+
+/* ---------- people ---------- */
+
+.split-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.split-person {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 52px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink-2);
+  border-radius: 16px;
+}
+
+.split-face {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 800;
+  color: var(--color-on-pastel);
+  transition:
+    box-shadow var(--duration-control) var(--ease-control),
+    transform var(--duration-control) var(--ease-control);
+}
+
+.split-face-add {
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 1.5px dashed var(--color-border-strong);
+  color: var(--color-ink-2);
+}
+
+.split-face-quiet {
+  background: var(--color-sand);
+  color: var(--color-ink-2);
+}
+
+.split-person[aria-pressed='true'] .split-face {
+  box-shadow: 0 0 0 3px var(--color-card), 0 0 0 5px var(--color-foreground);
+  transform: scale(1.06);
+}
+
+.split-person[aria-pressed='true'] > span:last-child {
+  color: var(--color-foreground);
+  font-weight: 800;
+}
+
+.split-stack {
+  display: inline-flex;
+  flex: none;
+}
+
+.split-stack .split-face {
+  box-shadow: 0 0 0 2px var(--color-card);
+}
+
+.split-stack .split-face + .split-face {
+  margin-left: -7px;
+}
+
+/* ---------- tabs and rows ---------- */
+
+.split-tabs {
+  display: flex;
+}
+
+.split-tabs button {
+  flex: 1 1 0;
+  height: 40px;
+  font-size: 15px;
+}
+
+.split-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.split-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.split-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 16px;
+  text-align: left;
+}
+
+.split-row {
+  position: relative;
+}
+
+.split-row + .split-row::before,
+.pane-owes-row + .pane-owes-row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  height: 1.5px;
+  background: var(--color-hairline);
+}
+
+button.split-row:hover,
+label.split-row:focus-within {
+  background: var(--color-sand-light);
+}
+
+.split-row-amount {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.split-row-amount .meta {
+  font-size: 12px;
+  line-height: 14px;
+  font-weight: 500;
+}
+
+.split-row[aria-checked='false'] .split-face,
+.split-row[aria-checked='false'] .split-row-amount {
+  opacity: 0.45;
+}
+
+.split-tick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-card);
+  color: var(--color-primary-foreground);
+  transition: background-color var(--duration-control) var(--ease-control);
+}
+
+[aria-checked='true'] > .split-tick {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.split-item[aria-pressed='true'] {
+  background: var(--color-sand-light);
+}
+
+.split-item[aria-pressed='false'] .split-row-text {
+  color: var(--color-muted);
+}
+
+.split-amount {
+  width: 120px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: var(--color-sand-light);
+  border: 1.5px solid var(--color-hairline);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.split-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--color-ink-2);
+}
+
+.split-line-strong {
+  font-weight: 700;
+  color: var(--color-foreground);
+}
+
+.split-quiet {
+  margin: -4px 0 0;
+}
+
+.split-owes {
+  margin-top: 4px;
+}
+
+.split-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 9999px;
+  background: var(--color-sand-light);
+  font-size: 15px;
+}
+
+.split-turn .btn {
+  height: 36px;
+}
+
+/* ---------- items without a receipt, new items ---------- */
+
+.split-no-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.split-new-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.split-new-item input,
+.split-name,
+.split-item-fields input {
+  height: 40px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--color-hairline);
+  background: var(--color-card);
+  font-size: 15px;
+}
+
+.split-new-item input:first-child,
+.split-item-fields input:first-child {
+  flex: 1 1 auto;
+}
+
+.split-new-item input.num,
+.split-item-fields input.num {
+  width: 110px;
+  flex: none;
+  text-align: right;
+}
+
+/* ---------- popovers: Who was there (A5) and who had an item (A3) ---------- */
+
+.split-pop {
+  width: 320px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.split-pop-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.split-pop-rows {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  overflow-y: auto;
+  border-radius: 16px;
+}
+
+.split-pop-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.split-pop-done {
+  width: 100%;
+}
+
+.split-item-fields {
+  display: flex;
+  gap: 8px;
+}
+
+.split-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 8px;
+}
+
+.split-pick-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 16px;
+  background: var(--color-sand);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color var(--duration-control) var(--ease-control);
+}
+
+.split-pick-face[aria-checked='false'] .split-face {
+  opacity: 0.4;
+}
+
+.split-pick-face[aria-checked='true'] {
+  background: var(--color-card);
+  box-shadow: inset 0 0 0 2px var(--color-foreground);
+}
+
+.split-pop-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---------- the pinned foot ---------- */
+
+.split-foot {
+  position: sticky;
+  bottom: -24px;
+  margin: auto -28px -24px;
+  padding: 14px 28px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--color-card);
+  box-shadow: inset 0 1.5px 0 var(--color-hairline);
+}
+
+.split-share {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.split-share b {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.split-record {
+  height: 52px;
+  min-width: 160px;
+  font-size: 16px;
+}
+
+html[data-layout='phone'] .split-foot {
+  bottom: -32px;
+  margin: auto calc(-1 * var(--spacing-screen)) -32px;
+  padding: 12px var(--spacing-screen) calc(20px + env(safe-area-inset-bottom));
+  background: var(--color-background);
+}
+
+/* ---------- Split's two ways (S02) ---------- */
+
+.split-choice {
+  gap: 8px;
+}
+
+.split-choice-line {
+  margin: -4px 0 4px;
+}
+
+.split-choice-self {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--color-sand);
+  color: var(--color-ink-2);
+}
+
+/* ---------- a split bill's detail (R1): your share leads, who owes you below ---------- */
+
+.pane-share {
+  margin: -2px 0 8px;
+}
+
+.pane-owes {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+}
+
+.pane-owes .caps {
+  margin-bottom: 4px;
+}
+
+.pane-owes-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 16px;
+  font-size: 15px;
+}
+
+
+a.pane-owes-row:hover {
+  background: var(--color-sand-light);
+}
+
+.pane-owes-name {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.pane-owes-row > :last-child:not(b) {
+  color: var(--color-muted);
+}

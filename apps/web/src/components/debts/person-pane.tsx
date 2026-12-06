@@ -9,6 +9,7 @@ import type { Ledger } from '@/lib/ledger/use-ledger';
 import { DateField } from '@/components/controls/date-picker';
 import { Select } from '@/components/controls/select';
 import { Glyph, PersonTile } from '@/components/ledger/glyph';
+import { SplitBills } from '@/components/split/split-bills';
 import type { DebtsData } from './use-debts';
 
 /** A repayment being typed in the pane: the amount, and a wallet, `NO_WALLET` when no money moved, or null until one is chosen. */
@@ -160,6 +161,7 @@ export function PersonPane({
         </div>
       )}
 
+      <SplitBills ledger={ledger} debt={debt} />
       <div className="detail-rule">
         <span className="caps">History</span>
         <div className="tl">

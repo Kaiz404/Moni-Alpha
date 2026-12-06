@@ -20,6 +20,11 @@ const WORDS = {
     lead: "To suggest a budget, Moni sends your answers and a few months' spending totals to OpenRouter, an AI service in the US, and the AI model it picks. They don't keep it or train on it.",
     meta: 'Moni can be wrong. Check the amount before you set it.',
   },
+  receipts: {
+    title: 'Reading receipts uses AI',
+    lead: "To read the items, Moni sends the receipt photo to OpenRouter, an AI service in the US, and the AI model it picks. They don't keep it or train on it.",
+    meta: 'Moni can be wrong. Check the items before you record the split.',
+  },
 } as const;
 
 /**
