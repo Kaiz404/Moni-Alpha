@@ -144,7 +144,7 @@ describe('draft_split', () => {
     expect(call('draft_split', { filter: weekend, people: ['Jun'] })).toEqual({
       result: {
         error:
-          'the bills are in 2 currencies and one draft takes one currency: ask the user which, or call again once per currency with that ids list or filter.currency',
+          "the rows are in more than one currency (MYR, SGD) and one draft takes one: call this tool again once per currency, all in the same round, each with filter.currency or that currency's ids. Ask the user first only when they may not want every currency.",
         byCurrency: [
           {
             currency: 'MYR',

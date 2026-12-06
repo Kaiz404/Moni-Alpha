@@ -661,6 +661,11 @@
             "description": "Instead of id: finds the one bill with a receipt that matches.",
             "type": "object",
             "properties": {
+              "merchant": {
+                "description": "Part of the merchant name, any case.",
+                "type": "string",
+                "maxLength": 80
+              },
               "period": {
                 "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
                 "anyOf": [
@@ -696,69 +701,10 @@
                 "type": "string",
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
               },
-              "type": {
-                "description": "Default expense for totals, all for search.",
-                "type": "string",
-                "enum": [
-                  "expense",
-                  "income",
-                  "transfer",
-                  "all"
-                ]
-              },
-              "categoryIds": {
-                "description": "Category ids from get_context.",
-                "maxItems": 20,
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "excludeCategoryIds": {
-                "maxItems": 20,
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "walletIds": {
-                "description": "Wallet ids from get_context.",
-                "maxItems": 20,
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "merchant": {
-                "description": "Part of the merchant name, any case.",
-                "type": "string",
-                "maxLength": 80
-              },
-              "text": {
-                "description": "Part of the merchant, description, note or category name.",
-                "type": "string",
-                "maxLength": 80
-              },
-              "minAmount": {
-                "description": "In the currency, e.g. 25.5.",
-                "type": "number",
-                "minimum": 0
-              },
-              "maxAmount": {
-                "type": "number",
-                "minimum": 0
-              },
               "currency": {
                 "description": "Three-letter ISO code. Default: the main currency.",
                 "type": "string",
                 "pattern": "^[A-Z]{3}$"
-              },
-              "hasReceipt": {
-                "type": "boolean"
-              },
-              "includeExcluded": {
-                "description": "Also rows kept out of totals: balance fixes and debt cash. Default false, so totals match the app.",
-                "type": "boolean"
               }
             },
             "additionalProperties": false

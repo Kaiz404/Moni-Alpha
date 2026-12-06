@@ -20,6 +20,8 @@ import {
   money,
   moneyMonthOf,
   resolveRange,
+  rangeFields,
+  rowFilterFields,
   rowView,
   selectRowsAnyCurrency,
   sumMinor,
@@ -70,7 +72,7 @@ function pickSpending(
   const currencies = [...new Set(rows.map((tx) => tx.currency))];
   if (currencies.length > 1)
     return {
-      error: `the bills are in ${currencies.length} currencies and one draft takes one currency: ask the user which, or call again once per currency with that ids list or filter.currency`,
+      error: `the rows are in more than one currency (${currencies.sort().join(', ')}) and one draft takes one: call this tool again once per currency, all in the same round, each with filter.currency or that currency's ids. Ask the user first only when they may not want every currency.`,
       byCurrency: currencies.sort().map((currency) => {
         const these = rows.filter((tx) => tx.currency === currency);
         return {
@@ -244,7 +246,12 @@ export const getReceipt = defineTool({
   kind: 'read',
   input: z.strictObject({
     id: z.string().optional().describe('The bill id, from search_transactions.'),
-    filter: txFilterSchema
+    filter: z
+      .strictObject({
+        merchant: rowFilterFields.merchant,
+        ...rangeFields,
+        currency: rowFilterFields.currency,
+      })
       .optional()
       .describe('Instead of id: finds the one bill with a receipt that matches.'),
   }),
