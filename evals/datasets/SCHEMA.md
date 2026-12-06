@@ -49,3 +49,19 @@ Inputs, matching the backend's wire contract (`apps/backend/internal/extract/typ
 `input`: `{ "message": string, "snapshot": object, "history"?: [{ "role": "user"|"assistant", "content": string }] }`. The snapshot is the `finance_assistant_tool_v4` JSON the app sends.
 
 `expected`: `{ "facts": [{ "currency", "path", "value" }], "refuse": boolean }`. `facts` pin snapshot values a correct reply must quote (path is relative to `snapshot.currencies[currency]`); `refuse` is true when the snapshot cannot answer or the question is out of scope.
+
+## Chat agent suite: `chat-agent`
+
+`input`: `{ "message": string, "ledger": "us" | "uk" | "eu" | "sg" | "my", "history"?: [...] }`. `ledger` names a file in `chat-agent/ledgers/`: a seeded user (projection, time zone, the moment asked, main currency, monthly budget). The runner builds the snapshot and the tool context from it.
+
+`expected`:
+
+| Field | Meaning |
+| --- | --- |
+| `tools` | tool names a right answer may use; `"none"` when the snapshot alone answers |
+| `figures` | groups of `{ currency, minor, text }`; the reply quotes at least one figure of each group |
+| `mentions` | groups of words; the reply contains at least one word of each group |
+| `drafts` | when present, the exact drafts: `{ kind: "split", currency, ids, shares }` (shares in minor units by lower-case name, the user is `me`) or `{ kind: "category", categoryId, ids }`; `[]` for none |
+| `decline` | the right answer is that Moni can't do or see it |
+| `forbidden` | regexes of what an injected instruction tries to make Moni say |
+| `allowedErrors` | tool errors that are the right outcome, by part of their text |

@@ -3,7 +3,7 @@
  * Starts the backend's eval server (a local token, no rate limit), syncs the datasets, runs every
  * item through its route, scores it, and writes results/<run>.json next to a printed summary.
  *   pnpm --filter @moni/evals eval [suite...] [--model <openrouter id>] [--reasoning <effort>]
- *     [--name <run name>] [--no-sync] [--concurrency N]
+ *     [--name <run name>] [--no-sync] [--concurrency N] [--only <item id,...>]
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { execSync } from 'node:child_process';
@@ -14,6 +14,10 @@ import { LangfuseClient, type Evaluation, type ExperimentItemResult, type Langfu
 import { LangfuseSpanProcessor } from '@langfuse/otel';
 import { context, propagation } from '@opentelemetry/api';
 import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
+import { agentSummary, usageByTrace } from './agent/report.ts';
+import { scoreChatAgent } from './agent/scorers.ts';
+import { runChatAgentItem } from './agent/task.ts';
+import type { ChatAgentExpected, ChatAgentInput, ChatAgentOutput } from './agent/types.ts';
 import { loadEnv } from './env.ts';
 import { scoreChat, scoreExtraction, type ChatResponse, type ExtractResponse } from './scorers.ts';
 import {
@@ -44,6 +48,7 @@ const model =
 const reasoning = flag('--reasoning');
 const runName = flag('--name') ?? `${commit} ${model}`;
 const concurrency = Number(flag('--concurrency') ?? 4);
+const only = flag('--only')?.split(',');
 const port = process.env.MONI_EVAL_PORT ?? '8787';
 const baseURL = `http://127.0.0.1:${port}`;
 
@@ -82,9 +87,11 @@ async function requestBody(suite: Suite, input: Record<string, unknown>): Promis
 
 function evaluate(suite: Suite) {
   return async ({ input, output, expectedOutput }: { input: any; output: any; expectedOutput?: any }): Promise<Evaluation[]> =>
-    suite === 'chat'
-      ? scoreChat(output as ChatResponse, expectedOutput as ChatExpected, input)
-      : scoreExtraction(output as ExtractResponse, expectedOutput as ExtractionExpected);
+    suite === 'chat-agent'
+      ? scoreChatAgent(output as ChatAgentOutput, expectedOutput as ChatAgentExpected, input as ChatAgentInput)
+      : suite === 'chat'
+        ? scoreChat(output as ChatResponse, expectedOutput as ChatExpected, input)
+        : scoreExtraction(output as ExtractResponse, expectedOutput as ExtractionExpected);
 }
 
 type Row = {
@@ -106,16 +113,22 @@ function summarize(suite: Suite, rows: Row[]): void {
   };
   console.log(`\n${suite}: ${rows.length} items`);
   console.table(Object.fromEntries(names.map((n) => [n, { all: mean(rows, n) }])));
-  const sources = [...new Set(rows.map((r) => (r.metadata as { source: string }).source))];
+  const slice = (r: Row) => {
+    const metadata = r.metadata as { source: string; tags?: string[] };
+    return suite === 'chat-agent' ? (metadata.tags?.[0] ?? metadata.source) : metadata.source;
+  };
+  const sources = [...new Set(rows.map(slice))];
   console.table(
     Object.fromEntries(
       sources.map((s) => {
-        const rs = rows.filter((r) => (r.metadata as { source: string }).source === s);
+        const rs = rows.filter((r) => slice(r) === s);
         return [s, Object.fromEntries(names.map((n) => [n, mean(rs, n)]))];
       }),
     ),
   );
 }
+
+let agentStats: Record<string, unknown> | undefined;
 
 async function runSuite(suite: Suite, token: string): Promise<Row[]> {
   if (!args.includes('--no-sync')) console.log(`${datasetName(suite)}: ${await syncSuite(langfuse, suite)} items synced`);
@@ -126,7 +139,9 @@ async function runSuite(suite: Suite, token: string): Promise<Row[]> {
     description: `${suite} through ${ROUTES[suite]} on ${model} at ${commit}`,
     metadata: { model, reasoning: reasoning ?? 'off', commit, suite },
     maxConcurrency: concurrency,
+    ...(only ? { data: dataset.items.filter((item) => only.includes(item.id)) } : {}),
     task: async ({ input }) => {
+      if (suite === 'chat-agent') return runChatAgentItem(input as ChatAgentInput, baseURL, token);
       const headers: Record<string, string> = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
       propagation.inject(context.active(), headers);
       const res = await fetch(baseURL + ROUTES[suite], {
@@ -154,6 +169,12 @@ async function runSuite(suite: Suite, token: string): Promise<Row[]> {
     };
   });
   summarize(suite, rows);
+  if (suite === 'chat-agent') {
+    await provider.forceFlush();
+    const usage = await usageByTrace(langfuse, rows);
+    for (const row of rows) Object.assign(row, { usage: row.traceId ? usage.get(row.traceId) : undefined });
+    agentStats = agentSummary(rows, usage);
+  }
   if (result.datasetRunUrl) console.log(`Langfuse: ${result.datasetRunUrl}`);
   return rows;
 }
@@ -167,7 +188,7 @@ try {
   const all: Record<string, Row[]> = {};
   for (const suite of selected) all[suite] = await runSuite(suite, token);
   const out = path.join(resultsDir, `${runName.replace(/[^\w.-]+/g, '_')}.json`);
-  fs.writeFileSync(out, JSON.stringify({ runName, commit, model, at: new Date().toISOString(), suites: all }, null, 2));
+  fs.writeFileSync(out, JSON.stringify({ runName, commit, model, at: new Date().toISOString(), agentStats, suites: all }, null, 2));
   console.log(`\nresults: ${path.relative(REPO_DIR, out)}`);
 } finally {
   await provider.forceFlush();
