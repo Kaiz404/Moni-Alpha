@@ -1183,5 +1183,27 @@
         "additionalProperties": false
       }
     }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "hand_to_add",
+      "description": "The user wants to record a new spend, income or transfer, not ask or split. Pass their words.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "description": "The user's words for the new record, such as \"lunch 12\" or \"got paid 3000\".",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    }
   }
 ]

@@ -2,6 +2,7 @@ import { z } from 'zod/v4';
 
 import { draftChangeCategory, draftSplit, getReceipt } from './draft-tools';
 import { findUnusual } from './find-unusual';
+import { handToAdd } from './hand-to-add';
 import {
   aggregateTransactions,
   comparePeriods,
@@ -28,6 +29,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   getReceipt,
   draftChangeCategory,
   draftSplit,
+  handToAdd,
 ];
 
 const byName = new Map(AGENT_TOOLS.map((tool) => [tool.name, tool]));

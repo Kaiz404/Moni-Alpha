@@ -24,7 +24,9 @@ export type ToolContext = {
 /** A change Moni proposes. The app shows it as a card and nothing is saved until the user confirms. */
 export type AgentDraft =
   | { kind: 'category'; draft: CategoryDraft }
-  | { kind: 'split'; definition: SplitDefinition };
+  | { kind: 'split'; definition: SplitDefinition }
+  /** A new spend, income or transfer: the app reads `text` as Add would and shows its own draft. */
+  | { kind: 'capture'; text: string };
 
 export type ToolOutput = {
   /** Sent to the model as JSON. Small: totals and at most 20 rows, every amount already formatted. */
