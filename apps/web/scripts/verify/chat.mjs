@@ -140,7 +140,7 @@ export async function verifyChat(t) {
     // ---------- first open, the keys, the consent, an answer, the draft ----------
     const { ctx, analyzed } = await pinned({ viewport: { width: 1440, height: 900 } });
     const p = await ctx.newPage();
-    await rest('ai_consents', { method: 'POST', body: JSON.stringify([{ user_id: userId, use: 'all', granted: false, notice_version: '2026-11-19' }]) });
+    await rest('ai_consents', { method: 'POST', body: JSON.stringify([{ user_id: userId, use: 'all', granted: false, notice_version: '2026-12-06' }]) });
     await p.goto(`${base}/home`);
     await p.waitForFunction(() => document.documentElement.dataset.shellReady === 'true');
     // Chat keeps a message in the box until the ledger loads, so an Enter before then sends nothing.

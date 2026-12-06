@@ -81,8 +81,8 @@ describe('recordAiConsent', () => {
     server.tables.set('ai_consents', []);
     await recordAiConsent(supabase, { chat: true, alerts: false });
     expect(server.tables.get('ai_consents')).toEqual([
-      { user_id: 'user-1', use: 'chat', granted: true, notice_version: '2026-11-19' },
-      { user_id: 'user-1', use: 'alerts', granted: false, notice_version: '2026-11-19' },
+      { user_id: 'user-1', use: 'chat', granted: true, notice_version: '2026-12-06' },
+      { user_id: 'user-1', use: 'alerts', granted: false, notice_version: '2026-12-06' },
     ]);
   });
 
