@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { agentTool } from '../tools';
-import type { ToolOutput } from '../types';
+import type { SplitDefinition } from '@repo/types';
+
+import type { FinanceTransaction } from '../../../read-model/types';
+import { planSplit } from '../../../split/plan';
+import type { ToolContext, ToolOutput } from '../types';
 import { CTX, FOOD, GROCERIES, id, TRANSPORT } from './fixture';
 
 function call(name: string, input: unknown): ToolOutput {
@@ -206,6 +210,75 @@ describe('draft_change_category', () => {
     });
     expect(call('draft_change_category', { ids: ['nope'], categoryId: FOOD })).toEqual({
       result: { error: 'no transaction nope' },
+    });
+  });
+});
+
+describe('receipts', () => {
+  const RECEIPT = {
+    lines: [
+      { name: 'Nasi kandar', quantity: 1, amountMinor: 2000 },
+      { name: 'Teh tarik', quantity: 1, amountMinor: 450 },
+      { name: 'Roti canai', quantity: 3, amountMinor: 1500 },
+    ],
+    totalMinor: 4590,
+    subtotalMinor: 3950,
+    taxMinor: 240,
+    serviceChargeMinor: 400,
+    discountMinor: null,
+    linesMatchTotal: true,
+  };
+  const withReceipt = (over: Partial<FinanceTransaction> = {}): ToolContext => {
+    const bill = { ...CTX.projection.transactionsById[id(13)]!, metadata: { receipt: RECEIPT }, ...over };
+    return {
+      ...CTX,
+      projection: { ...CTX.projection, transactionsById: { ...CTX.projection.transactionsById, [id(13)]: bill } },
+    };
+  };
+  const run = (ctx: ToolContext, name: string, input: unknown) => {
+    const tool = agentTool(name)!;
+    return tool.run(ctx, tool.input.parse(input));
+  };
+
+  it('reads the lines with their numbers, tax and service', () => {
+    expect(run(withReceipt(), 'get_receipt', { id: id(13) }).result).toEqual({
+      lines: [
+        { line: 1, name: 'Nasi kandar', amount: 'RM20.00' },
+        { line: 2, name: 'Teh tarik', amount: 'RM4.50' },
+        { line: 3, name: 'Roti canai', quantity: 3, amount: 'RM15.00' },
+      ],
+      tax: 'RM2.40',
+      serviceCharge: 'RM4.00',
+      paid: 'RM45.90',
+    });
+  });
+
+  it('splits by receipt line numbers, shares the rest, and spreads tax and service by what each had', () => {
+    const { draft } = run(withReceipt(), 'draft_split', {
+      ids: [id(13)],
+      people: ['Ben', 'Raj'],
+      shares: [{ id: id(13), method: 'receipt', lines: [{ line: 1, people: ['Ben'] }, { line: 2, people: ['Raj'] }] }],
+    });
+    expect(draft?.kind).toBe('split');
+    const definition = (draft as { definition: SplitDefinition }).definition;
+    expect(definition.sources).toEqual([
+      {
+        transactionId: id(13),
+        method: 'items',
+        items: [
+          { label: 'Nasi kandar', amountMinor: 2000, people: ['ben'] },
+          { label: 'Teh tarik', amountMinor: 450, people: ['raj'] },
+          { label: 'Roti canai', amountMinor: 1500, people: ['me', 'ben', 'raj'] },
+        ],
+        extrasMinor: 640,
+      },
+    ]);
+    expect(planSplit(definition, { [id(13)]: 4590 })).toMatchObject({ totals: { me: 582, ben: 2905, raj: 1103 } });
+  });
+
+  it('refuses a bill that is already split', () => {
+    expect(run(withReceipt({ splitId: 'split-1' }), 'draft_split', { ids: [id(13)], people: ['Ben'] }).result).toEqual({
+      error: 'Nasi Kandar Pelita is already split; the user changes that split on its page',
     });
   });
 });

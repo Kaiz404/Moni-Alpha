@@ -11,7 +11,8 @@ import {
   type DayKey,
 } from '../../calendar';
 import { formatMoney, formatSignedMoney, monthName, weekdayShort } from '../../glossary';
-import { countsAsSpending, countsAsIncome } from '../../ledger';
+import { countsAsSpending, countsAsIncome, spendOf } from '../../ledger';
+import { receiptDetails } from '../../receipts';
 import { buildMoneyMonth, moneyLedger, type MoneyMonth } from '../../money-month/month';
 import { filterActivity } from '../../read-model/activity-filter';
 import { mondayOf } from '../../read-model/category-periods';
@@ -270,8 +271,9 @@ export function otherCurrencies(
   });
 }
 
-export const sumMinor = (rows: readonly { amountMinor: number }[]) =>
-  rows.reduce((sum, row) => sum + Number(row.amountMinor), 0);
+/** Spending counts your share of a split bill; everything else counts its amount. */
+export const sumMinor = (rows: readonly FinanceTransaction[]) =>
+  rows.reduce((sum, row) => sum + Number(spendOf(row)), 0);
 
 export const money = (minor: number, currency: string) => formatMoney(minor, currency);
 
@@ -303,7 +305,9 @@ export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
     category: ledger.categoryOf(tx),
     wallet: ledger.walletNames[tx.walletId] ?? 'Unknown wallet',
     ...(tx.notes ? { note: clip(tx.notes, 80) } : {}),
-    ...(tx.receiptImageUrl ? { receipt: true } : {}),
+    ...(tx.receiptImageUrl || receiptDetails(tx) ? { receipt: true } : {}),
+    ...(receiptDetails(tx) ? { receiptItems: receiptDetails(tx)!.lines.length } : {}),
+    ...(tx.splitId ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) } : {}),
     ...(tx.analysisExcluded || tx.debtActivityId ? { keptOutOfTotals: true } : {}),
   };
 }

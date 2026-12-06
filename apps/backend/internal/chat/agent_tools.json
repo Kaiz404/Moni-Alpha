@@ -594,6 +594,25 @@
   {
     "type": "function",
     "function": {
+      "name": "get_receipt",
+      "description": "Reads a bill's receipt: every line with its number, quantity and price, plus tax, service charge and discount. Use it before splitting a bill by what each person had, then pass draft_split the line numbers with method receipt.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "draft_change_category",
       "description": "Drafts moving expenses to another category, by ids or by a filter, with what it does to this month's budgets. Nothing is saved until the user confirms the card.",
       "parameters": {
@@ -988,6 +1007,65 @@
                     "id",
                     "method",
                     "items"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string",
+                      "const": "receipt"
+                    },
+                    "lines": {
+                      "description": "Who had which receipt line, by its number from get_receipt. Lines left out are shared by everyone.",
+                      "maxItems": 60,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "people": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          }
+                        },
+                        "required": [
+                          "line",
+                          "people"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "people": {
+                      "description": "Who shares the lines left out. Default: everyone.",
+                      "minItems": 1,
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "method",
+                    "lines"
                   ],
                   "additionalProperties": false
                 }

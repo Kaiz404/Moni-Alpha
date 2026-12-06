@@ -44,6 +44,8 @@ function row(
     type: 'expense',
     analysisExcluded: false,
     debtActivityId: null,
+    splitId: null,
+    myShareMinor: null,
     categoryId: null,
     transferToWalletId: null,
     linkedTransactionId: null,
@@ -104,6 +106,7 @@ function debt(
     dueDate: null,
     note: null,
     status: 'open',
+    splitId: null,
     createdAt: STAMP,
     updatedAt: STAMP,
     ...over,
@@ -171,6 +174,7 @@ export function projectionOf(
     debtActivitiesById: {},
     debtActivityIdsByDebt: {},
     proposalsById: {},
+    splitsById: {},
     ...extra,
   };
 }

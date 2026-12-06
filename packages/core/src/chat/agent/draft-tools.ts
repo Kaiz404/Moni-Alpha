@@ -10,7 +10,9 @@ import { z } from 'zod/v4';
 import { monthOf } from '../../calendar';
 import { countsAsSpending } from '../../ledger';
 import type { FinanceTransaction } from '../../read-model/types';
+import { receiptDetails, receiptMismatch } from '../../receipts';
 import { isSplitRefusal, planSplit } from '../../split/plan';
+import { itemsFromReceipt } from '../../split/receipt';
 import { draftAfter, type CategoryAfter, type CategoryDraft } from '../draft';
 import {
   agentLedger,
@@ -190,7 +192,51 @@ const billShareSchema = z.discriminatedUnion('method', [
       .max(50)
       .describe('What each person had. Tax, service and rounding are spread by what each had.'),
   }),
+  z.strictObject({
+    id: z.string(),
+    method: z.literal('receipt'),
+    lines: z
+      .array(z.strictObject({ line: z.number().int().min(1), people: personList }))
+      .max(60)
+      .describe('Who had which receipt line, by its number from get_receipt. Lines left out are shared by everyone.'),
+    people: personList
+      .optional()
+      .describe('Who shares the lines left out. Default: everyone.'),
+  }),
 ]);
+
+export const getReceipt = defineTool({
+  name: 'get_receipt',
+  description:
+    "Reads a bill's receipt: every line with its number, quantity and price, plus tax, service charge and discount. Use it before splitting a bill by what each person had, then pass draft_split the line numbers with method receipt.",
+  label: 'Reading the receipt',
+  kind: 'read',
+  input: z.strictObject({ id: z.string() }),
+  run(ctx, { id }) {
+    const tx = ctx.projection.transactionsById[id];
+    if (!tx || tx.userId !== ctx.userId) return { result: { error: 'no such transaction' } };
+    const details = receiptDetails(tx);
+    if (!details)
+      return { result: { error: 'this bill has no receipt Moni has read; the user can add one on its page' } };
+    const m = (minor: number | null | undefined) => (minor == null ? undefined : money(minor, tx.currency));
+    const mismatch = receiptMismatch(tx);
+    return {
+      result: {
+        lines: details.lines.map((line, i) => ({
+          line: i + 1,
+          name: line.name,
+          ...(line.quantity && line.quantity !== 1 ? { quantity: line.quantity } : {}),
+          amount: m(line.amountMinor),
+        })),
+        tax: m(details.taxMinor),
+        serviceCharge: m(details.serviceChargeMinor),
+        discount: m(details.discountMinor),
+        paid: m(Number(tx.amountMinor)),
+        ...(mismatch ? { receiptTotal: m(mismatch.receiptTotalMinor) } : {}),
+      },
+    };
+  },
+});
 
 export const draftSplit = defineTool({
   name: 'draft_split',
@@ -210,6 +256,13 @@ export const draftSplit = defineTool({
     const ledger = agentLedger(ctx);
     const bills = pickSpending(ledger, ids, filter);
     if ('error' in bills) return { result: bills };
+    const split = bills.find((bill) => bill.splitId);
+    if (split)
+      return {
+        result: {
+          error: `${ledger.merchantOf(split)} is already split; the user changes that split on its page`,
+        },
+      };
     if (bills.length > MAX_ROWS)
       return {
         result: { error: `${bills.length} bills match; split at most ${MAX_ROWS} at once` },
@@ -267,6 +320,26 @@ export const draftSplit = defineTool({
             },
           };
         sources.push({ transactionId: bill.id, method: 'amounts', amounts });
+      } else if (share.method === 'receipt') {
+        const details = receiptDetails(bill);
+        if (!details)
+          return { result: { error: `${ledger.merchantOf(bill)} has no receipt Moni has read` } };
+        const everyone = share.people ? keysOf(share.people) : people.map((p) => p.key);
+        if ('error' in everyone) return { result: everyone };
+        const { items, extrasMinor } = itemsFromReceipt(details, totalMinor);
+        const assigned = new Map<number, string[]>();
+        for (const { line, people: who } of share.lines) {
+          if (line > items.length) return { result: { error: `the receipt has no line ${line}` } };
+          const keys = keysOf(who);
+          if ('error' in keys) return { result: keys };
+          assigned.set(line, keys);
+        }
+        sources.push({
+          transactionId: bill.id,
+          method: 'items',
+          items: items.map((item, i) => ({ ...item, people: assigned.get(i + 1) ?? everyone })),
+          extrasMinor,
+        });
       } else {
         const items = [];
         for (const item of share.items) {

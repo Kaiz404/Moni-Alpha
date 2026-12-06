@@ -1,6 +1,6 @@
 import { z } from 'zod/v4';
 
-import { draftChangeCategory, draftSplit } from './draft-tools';
+import { draftChangeCategory, draftSplit, getReceipt } from './draft-tools';
 import {
   aggregateTransactions,
   comparePeriods,
@@ -23,6 +23,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   getDebts,
   getRecurringAndBills,
   forecast,
+  getReceipt,
   draftChangeCategory,
   draftSplit,
 ];

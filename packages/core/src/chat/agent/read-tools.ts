@@ -15,6 +15,7 @@ import { selectBillsAhead } from '../../money-month/bills';
 import { summarizeDebts, type DebtLine } from '../../read-model/debt-summary';
 import { changePhrase, comparisonFor } from '../../read-model/report';
 import { categoryList, walletBalance } from '../../read-model/selections';
+import { spendOf } from '../../ledger';
 import type { FinanceTransaction } from '../../read-model/types';
 import type { AnswerCard } from '../answer-cards';
 import { forecastCurrency } from '../forecast';
@@ -145,7 +146,7 @@ export const aggregateTransactions = defineTool({
       groupRows(
         rows,
         groupBy.map((dimension) => dimensionOf(ledger, dimension)),
-        (tx) => Number(tx.amountMinor),
+        (tx) => Number(spendOf(tx)),
       ),
       sort,
     );
@@ -251,7 +252,7 @@ export const comparePeriods = defineTool({
     let groups: unknown[] | undefined;
     if (groupBy) {
       const dimension = dimensionOf(ledger, groupBy);
-      const amount = (tx: FinanceTransaction) => Number(tx.amountMinor);
+      const amount = (tx: FinanceTransaction) => Number(spendOf(tx));
       const before = new Map(
         groupRows(bRows, [dimension], amount).map((group) => [group.key, group]),
       );
