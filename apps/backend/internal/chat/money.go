@@ -265,7 +265,8 @@ func quotedAmounts(text string) []quotedAmount {
 	}
 	for _, m := range symbolAmount.FindAllStringSubmatchIndex(text, -1) {
 		before, _ := utf8.DecodeLastRuneInString(text[:m[0]])
-		if m[0] > 0 && unicode.IsLetter(before) && unicode.IsLetter(rune(text[m[2]])) {
+		first, _ := utf8.DecodeRuneInString(text[m[2]:])
+		if m[0] > 0 && unicode.IsLetter(before) && unicode.IsLetter(first) {
 			continue
 		}
 		read(m, symbolCurrency[text[m[2]:m[3]]])

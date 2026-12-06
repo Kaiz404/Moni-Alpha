@@ -206,6 +206,7 @@ func TestUngroundedAmountsKeepsSymbolsApart(t *testing.T) {
 		"You spent CA$50.00.": {"CA$50.00"},
 		"You spent NT$8.00.":  {"NT$8.00"},
 		"You spent A$50.00.":  nil,
+		"Total€9.00 today.":   {"€9.00"},
 	} {
 		if got := UngroundedAmounts(reply, sources...); !slices.Equal(got, want) {
 			t.Errorf("%q: got %q, want %q", reply, got, want)
