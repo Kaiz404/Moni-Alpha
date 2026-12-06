@@ -278,13 +278,13 @@ async function answerWithTools(
   const changing = openSplitCard(chat);
   const pointed = attached.length ? attached : [...new Set([...ticked, ...(openRowId ? [openRowId] : [])])];
   const ids = pointed.length ? pointed : (changing?.definition.sources.map((source) => source.transactionId) ?? []);
-  const splits = openSplitContext(
+  const openSplits = openSplitContext(
     chat.flatMap((message) => (isOpenSplit(message) ? [message.definition] : [])),
     ledger.projection,
     ledger.aliases,
   );
   const outcome = await runAgentTurn({
-    request: { ...request, message: agentMessage(request.message, billRefs(ledger, ids), splits) },
+    request: { ...request, message: agentMessage(request.message, billRefs(ledger, ids), openSplits) },
     step: (next) => webAiClient('chat').chatStep(next),
     ctx: toolContext(ledger, at),
     onStep: (label) => addStep(id, label),
