@@ -16,7 +16,6 @@ import { itemsFromReceipt } from '../../split/receipt';
 import { draftAfter, type CategoryAfter, type CategoryDraft } from '../draft';
 import {
   agentLedger,
-  asRow,
   MAX_ROWS,
   money,
   moneyMonthOf,
@@ -24,6 +23,7 @@ import {
   rangeFields,
   rowFilterFields,
   rowView,
+  type RowShape,
   selectRowsAnyCurrency,
   shortHash,
   sumMinor,
@@ -38,15 +38,14 @@ const CONFIRM = 'Nothing is saved until the user confirms the card.';
 
 type Picked = FinanceTransaction[] | { error: string; byCurrency?: CurrencyGroup[] };
 type CurrencyGroup = { currency: string; count: number; total: string; bills: BillView[] };
-type BillView = { id: string; date: string; merchant: string; amount: string };
+type BillView = RowShape & { merchant: string };
 
-const billView = (ledger: AgentLedger, tx: FinanceTransaction): BillView =>
-  asRow({
-    id: tx.id,
-    date: ledger.dayOf(tx),
-    merchant: ledger.merchantOf(tx),
-    amount: money(Number(tx.amountMinor), tx.currency),
-  });
+const billView = (ledger: AgentLedger, tx: FinanceTransaction): BillView => ({
+  id: tx.id,
+  date: ledger.dayOf(tx),
+  merchant: ledger.merchantOf(tx),
+  amount: money(Number(tx.amountMinor), tx.currency),
+});
 
 /**
  * Rows named by id, or picked by a filter; spending only, all in one currency. A filter without a

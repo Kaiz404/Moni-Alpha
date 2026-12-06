@@ -5,7 +5,19 @@ import { tx, kl, DAY_MS } from '../../__tests__/synthetic-ledger';
 import { MYR, wallet } from '../../__tests__/chat-rows';
 import { agentTool } from '../tools';
 import type { ToolContext, ToolOutput } from '../types';
-import { CTX, FOOD, fromFacts, GROCERIES, id, projectionOf, TRANSPORT, USER } from './fixture';
+import {
+  CTX,
+  FOOD,
+  fromFacts,
+  GROCERIES,
+  id,
+  PROJECTION,
+  projectionOf,
+  row,
+  TRANSACTIONS,
+  TRANSPORT,
+  USER,
+} from './fixture';
 
 function call(name: string, input: unknown, ctx: ToolContext = CTX): ToolOutput {
   const tool = agentTool(name)!;
@@ -201,6 +213,29 @@ describe('search_transactions', () => {
       ],
       nextCursor: '2.9wml1h',
       alsoInOtherCurrencies: [],
+    });
+  });
+
+  it('keeps money in and out apart in the other currencies too', () => {
+    const refund = row(17, [12, 4], 1000, 'Employer SG', {
+      type: 'income',
+      currency: 'SGD',
+      walletId: 'dbs',
+    });
+    const ctx: ToolContext = {
+      ...CTX,
+      projection: {
+        ...PROJECTION,
+        transactionsById: { ...PROJECTION.transactionsById, [refund.id]: refund },
+      },
+    };
+    expect(TRANSACTIONS.some((tx) => tx.id === refund.id)).toBe(false);
+    expect(
+      call('search_transactions', { filter: { period: 'this_month' } }, ctx).result,
+    ).toMatchObject({
+      alsoInOtherCurrencies: [
+        { currency: 'SGD', count: 2, spent: 'S$78.40', received: 'S$1,000.00' },
+      ],
     });
   });
 

@@ -238,4 +238,27 @@ describe('rows sent to the model', () => {
     expect(content.groups).toHaveLength(25);
     expect(content.rowsNotSent).toBe(5);
   });
+
+  it('counts a row by its shape, so a row spread into a bigger object or built by hand still counts', () => {
+    const ledger = agentLedger(CTX);
+    const content = JSON.parse(
+      toolResultContent({
+        spread: Array.from({ length: 15 }, () => ({
+          ...rowView(ledger, ledger.transactions[0]!),
+          why: 'big',
+        })),
+        bills: Array.from({ length: 10 }, (_, i) => ({
+          id: `b${i}`,
+          date: '2026-12-06',
+          merchant: 'Grab',
+          amount: 'RM20.00',
+        })),
+        categories: Array.from({ length: 30 }, (_, i) => ({ id: `c${i}`, name: `c${i}` })),
+      }),
+    ) as { spread: unknown[]; bills: unknown[]; categories: unknown[]; rowsNotSent: number };
+    expect(content.spread).toHaveLength(15);
+    expect(content.bills).toHaveLength(5);
+    expect(content.categories).toHaveLength(30);
+    expect(content.rowsNotSent).toBe(5);
+  });
 });

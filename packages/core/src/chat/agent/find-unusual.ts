@@ -7,7 +7,6 @@ import { merchantKey } from '../../read-model/merchants';
 import type { FinanceTransaction } from '../../read-model/types';
 import {
   agentLedger,
-  asRow,
   currencySchema,
   money,
   rangeFields,
@@ -177,13 +176,11 @@ export const findUnusual = defineTool({
           times: run.length,
           rows: run.slice(0, TWICE_ROWS).map((tx) => rowView(ledger, tx)),
         })),
-        unusualCharges: unusual.slice(0, SHOWN).map(({ tx, usualMinor, basis }) =>
-          asRow({
-            ...rowView(ledger, tx),
-            usual: m(usualMinor),
-            usualFor: basis === 'merchant' ? ledger.merchantOf(tx) : ledger.categoryOf(tx),
-          }),
-        ),
+        unusualCharges: unusual.slice(0, SHOWN).map(({ tx, usualMinor, basis }) => ({
+          ...rowView(ledger, tx),
+          usual: m(usualMinor),
+          usualFor: basis === 'merchant' ? ledger.merchantOf(tx) : ledger.categoryOf(tx),
+        })),
         newMerchants: history.length
           ? [...fresh.values()].slice(0, NEW_SHOWN).map((txs) => ({
               merchant: ledger.merchantOf(txs[0]!),

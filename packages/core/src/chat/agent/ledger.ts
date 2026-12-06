@@ -279,21 +279,52 @@ export function selectRowsAnyCurrency(
   return ledger.transactions.filter((tx) => picked.has(tx.id));
 }
 
-/** The same filter in the other currencies, so the model can say "and S$78.40 in SGD". */
+/** Money out, in and moved, kept apart: one total never mixes them. */
+export const TYPE_TOTALS = {
+  spent: 'expense',
+  received: 'income',
+  transferred: 'transfer',
+} as const;
+
+/** Each type's total among rows of one currency, leaving out the types with none. */
+export function typeTotals(
+  rows: readonly FinanceTransaction[],
+  currency: string,
+): Partial<Record<keyof typeof TYPE_TOTALS, string>> {
+  return Object.fromEntries(
+    Object.entries(TYPE_TOTALS).flatMap(([key, type]) => {
+      const minor = sumMinor(rows.filter((tx) => tx.type === type));
+      return minor ? [[key, money(minor, currency)]] : [];
+    }),
+  );
+}
+
+export type OtherCurrency = { currency: string; count: number; total?: string } & Partial<
+  Record<keyof typeof TYPE_TOTALS, string>
+>;
+
+/**
+ * The same filter in the other currencies, so the model can say "and S$78.40 in SGD". Every type
+ * at once is totalled per type, as in the asked currency.
+ */
 export function otherCurrencies(
   ledger: AgentLedger,
   filter: RowFilter,
   range: DayRange,
   defaultType: NonNullable<TxFilter['type']>,
-): { currency: string; total: string; count: number }[] {
+): OtherCurrency[] {
   const asked = filter.currency ?? ledger.mainCurrency;
+  const everyType = (filter.type ?? defaultType) === 'all';
   const currencies = new Set(ledger.transactions.map((tx) => tx.currency));
   currencies.delete(asked);
   return [...currencies].sort().flatMap((currency) => {
     const rows = selectRows(ledger, { ...filter, currency }, range, defaultType);
-    return rows.length
-      ? [{ currency, total: money(sumMinor(rows), currency), count: rows.length }]
-      : [];
+    if (!rows.length) return [];
+    return [
+      everyType
+        ? { currency, ...typeTotals(rows, currency), count: rows.length }
+        : { currency, total: money(sumMinor(rows), currency), count: rows.length },
+    ];
   });
 }
 
@@ -320,14 +351,18 @@ export function percentChange(after: number, before: number): string | null {
   return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)}%`;
 }
 
-const ROW = Symbol('row');
-
 /**
- * Marks a transaction row, so `capRows` counts it wherever a tool puts it. The mark is hidden from
- * JSON and from spreads: a row spread into a bigger object is marked again with `asRow`.
+ * A transaction row as the model sees it. `capRows` counts rows by this shape, an object with a
+ * string id, date and amount, so a row survives spreads and copies and no tool can slip past the cap.
  */
-export function asRow<T extends object>(view: T): T {
-  return Object.defineProperty(view, ROW, { value: true });
+export type RowShape = { id: string; date: string; amount: string };
+
+function isRow(value: unknown): value is RowShape {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const row = value as Record<string, unknown>;
+  return (
+    typeof row.id === 'string' && typeof row.date === 'string' && typeof row.amount === 'string'
+  );
 }
 
 /**
@@ -340,7 +375,7 @@ export function capRows(result: unknown): unknown {
   const walk = (value: unknown): unknown => {
     if (Array.isArray(value))
       return value.flatMap((item: unknown) => {
-        if (item && typeof item === 'object' && ROW in item) {
+        if (isRow(item)) {
           if (room === 0) {
             dropped += 1;
             return [];
@@ -361,7 +396,7 @@ export function capRows(result: unknown): unknown {
 
 /** A row as the model sees it: ids to pass to drafts, money already written out. */
 export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
-  return asRow({
+  const view = {
     id: tx.id,
     date: ledger.dayOf(tx),
     type: tx.type,
@@ -376,7 +411,8 @@ export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
       ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) }
       : {}),
     ...(tx.analysisExcluded || tx.debtActivityId ? { keptOutOfTotals: true } : {}),
-  });
+  };
+  return view satisfies RowShape;
 }
 
 export type Dimension = 'category' | 'merchant' | 'wallet' | 'day' | 'week' | 'month' | 'weekday';

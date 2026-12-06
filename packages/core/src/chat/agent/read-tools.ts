@@ -42,6 +42,8 @@ import {
   signedMoney,
   sumMinor,
   TIME_DIMENSIONS,
+  TYPE_TOTALS,
+  typeTotals,
   txFilterSchema,
   type TxFilter,
   type AgentLedger,
@@ -101,9 +103,6 @@ export const getContext = defineTool({
     };
   },
 });
-
-/** Money out, in and moved, kept apart: one total never mixes them. */
-const TYPE_TOTALS = { spent: 'expense', received: 'income', transferred: 'transfer' } as const;
 
 const groupBySchema = z.array(z.enum(DIMENSIONS)).min(1).max(2);
 
@@ -365,19 +364,12 @@ export const searchTransactions = defineTool({
     const currency = filter.currency ?? ledger.mainCurrency;
     const rows = selectRows(ledger, filter, range, 'all').sort(SORTS[sort]);
     const page = rows.slice(offset, offset + limit);
-    const of = (type: FinanceTransaction['type']) =>
-      sumMinor(rows.filter((tx) => tx.type === type));
-    const totals = { spent: of('expense'), received: of('income'), transferred: of('transfer') };
     return {
       result: {
         currency,
         range: rangeLabel(range),
         found: rows.length,
-        totals: Object.fromEntries(
-          Object.entries(totals).flatMap(([key, minor]) =>
-            minor ? [[key, money(minor, currency)]] : [],
-          ),
-        ),
+        totals: typeTotals(rows, currency),
         rows: page.map((tx) => rowView(ledger, tx)),
         nextCursor: offset + limit < rows.length ? `${offset + limit}.${key}` : null,
         alsoInOtherCurrencies: filter.currency ? [] : otherCurrencies(ledger, filter, range, 'all'),
