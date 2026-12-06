@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { chatStepRequestSchema, type ChatStepRequest, type ChatStepResult } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 
+import { agentLedger, rowView } from '../ledger';
 import { runAgentTurn, TOOL_RESULT_MAX_CHARS, toolResultContent } from '../run';
 import { AGENT_TOOLS, agentToolsJson } from '../tools';
 import { CTX } from './fixture';
@@ -215,5 +216,26 @@ describe('agent tools', () => {
       'utf8',
     );
     expect(committed).toBe(agentToolsJson());
+  });
+});
+
+describe('rows sent to the model', () => {
+  it('sends at most 20 transaction rows from any result, and says how many were left out', () => {
+    const ledger = agentLedger(CTX);
+    const row = rowView(ledger, ledger.transactions[0]!);
+    const content = JSON.parse(
+      toolResultContent({
+        twice: [
+          { rows: Array.from({ length: 15 }, () => rowView(ledger, ledger.transactions[0]!)) },
+        ],
+        rows: Array.from({ length: 10 }, () => rowView(ledger, ledger.transactions[1]!)),
+        groups: Array.from({ length: 25 }, (_, i) => ({ label: `g${i}` })),
+      }),
+    ) as { twice: { rows: unknown[] }[]; rows: unknown[]; groups: unknown[]; rowsNotSent: number };
+    expect(content.twice[0]!.rows).toHaveLength(15);
+    expect(content.twice[0]!.rows[0]).toEqual(JSON.parse(JSON.stringify(row)));
+    expect(content.rows).toHaveLength(5);
+    expect(content.groups).toHaveLength(25);
+    expect(content.rowsNotSent).toBe(5);
   });
 });

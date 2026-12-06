@@ -8,6 +8,7 @@ import {
 } from '@repo/types';
 
 import type { AnswerCard } from '../answer-cards';
+import { capRows } from './ledger';
 import { agentTool } from './tools';
 import type { AgentDraft, ToolContext, ToolOutput } from './types';
 
@@ -26,9 +27,9 @@ export type RunAgentTurnInput = {
   onStep?: (label: string) => void;
 };
 
-/** JSON of a tool result that fits the wire: an oversized result is sent cut short and says so. */
+/** JSON of a tool result that fits the wire: at most MAX_ROWS rows, and an oversized result is sent cut short and says so. */
 export function toolResultContent(result: unknown): string {
-  const json = JSON.stringify(result) ?? 'null';
+  const json = JSON.stringify(capRows(result)) ?? 'null';
   if (json.length <= TOOL_RESULT_MAX_CHARS) return json;
   let keep = TOOL_RESULT_MAX_CHARS - 64;
   for (;;) {
