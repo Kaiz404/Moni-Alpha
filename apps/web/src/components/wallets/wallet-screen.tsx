@@ -18,6 +18,7 @@ import {
   type FinanceWallet,
 } from '@repo/core';
 import { moveDefaultWallet } from '@repo/data';
+import { walletFinish } from '@repo/design';
 import { minorToNumber } from '@repo/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -36,6 +37,7 @@ import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { BalanceCard } from './balance-card';
 import { editWalletDraft, typeIcon, WalletForm, type WalletDraft } from './wallet-form';
+import { FinishLayer } from './wallet-finish';
 import '@/components/ledger/ledger.css';
 import '@/components/ledger/table-pane.css';
 import './wallets.css';
@@ -109,6 +111,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const deleteCount = transactions.filter((transaction) => transaction.walletId === wallet.id).length;
   /** The wallet's own colour, as its Home card wears it: the page's band (#177 decision 5). */
   const tint = `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`;
+  const finish = walletFinish(wallet.finish);
 
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -135,7 +138,19 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const saveEdit = () => {
     const colour = walletColour(draft.colourId);
     const saved = commit(
-      planWalletEdit(wallet.id, { name: draft.name.trim(), type: draft.type, color: colour.hex, icon: typeIcon(draft.type), cardStyleId: colour.id }, projection, planContext(userId)),
+      planWalletEdit(
+        wallet.id,
+        {
+          name: draft.name.trim(),
+          type: draft.type,
+          color: colour.hex,
+          icon: typeIcon(draft.type),
+          cardStyleId: colour.id,
+          ...(moniStore().isMigrated('wallet_finish') ? { finish: draft.finish } : {}),
+        },
+        projection,
+        planContext(userId),
+      ),
       'Wallet saved',
     );
     if (saved) close();
@@ -174,14 +189,11 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
 
   return (
     <Frame actions={actions}>
-      <PhoneField tint={tint} />
+      <PhoneField tint={tint} finish={finish} />
       <div className="ledger" data-screen="wallet">
         <div className="ledger-main">
-          <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint } as CSSProperties} data-on-field>
-            <svg className="wallet-hero-blobs" viewBox="0 0 148 96" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
-              <path d="M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z" className="wallet-hero-light" />
-              <path d="M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z" className="wallet-hero-deep" />
-            </svg>
+          <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint, '--finish-colour': tint } as CSSProperties} data-on-field>
+            <FinishLayer finish={finish} blobs="hero" />
             <div className="wallet-hero-top">
               <span className="wallet-hero-badge">
                 <Glyph name={wallet.icon ?? typeIcon(wallet.type)} size={24} />
@@ -292,7 +304,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
           </section>
         </div>
         <SidePanel name="wallet" label="Edit wallet" back={wallet.name} open={editing} onClose={close}>
-          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={close} alertsFrom={alertsFrom} />}
+          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={close} alertsFrom={alertsFrom} finishes={moniStore().isMigrated('wallet_finish')} />}
         </SidePanel>
       </div>
       {confirming && <ConfirmDeleteWallet name={wallet.name} count={deleteCount} onCancel={() => setConfirming(false)} onDelete={remove} />}

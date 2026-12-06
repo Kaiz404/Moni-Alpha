@@ -1,9 +1,11 @@
 'use client';
 
 import { compactWalletNames, formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletTint, type WalletGroup } from '@repo/core';
+import { walletFinish } from '@repo/design';
 import Link from 'next/link';
-import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
+import { FinishLayer } from '@/components/wallets/wallet-finish';
 import { typeIcon } from '@/components/wallets/wallet-form';
 import { commit } from '@/lib/ledger/commit';
 import type { Ledger } from '@/lib/ledger/use-ledger';
@@ -161,13 +163,10 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                     aria-label={`${wallet.name}, ${balance}`}
                     aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                     title="Drag, or Alt and an arrow, to move"
-                    style={{ transform: `translateX(${x}px)`, background: `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})` }}
+                    style={{ transform: `translateX(${x}px)`, background: `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`, '--finish-colour': `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})` } as CSSProperties}
                     {...handlers(group, wallet.id)}
                   >
-                    <svg className="wallet-card-blobs" viewBox="0 0 148 96" aria-hidden="true">
-                      <path d="M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z" className="wallet-card-light" />
-                      <path d="M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z" className="wallet-card-deep" />
-                    </svg>
+                    <FinishLayer finish={walletFinish(wallet.finish)} />
                     <span className="wallet-card-head">
                       <span className="wallet-card-badge">
                         <Glyph name={typeIcon(wallet.type)} size={16} />

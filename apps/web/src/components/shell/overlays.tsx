@@ -17,7 +17,7 @@ import { MeFace } from './me-face';
  * Open while mounted; a close plays the exit first, then hands back to the shell. The shell's overlay
  * state stays the one switch, so `?` and the account name still open and close these.
  */
-function useExit(close: () => void) {
+export function useExit(close: () => void) {
   const [open, setOpen] = useState(true);
   return {
     open,
@@ -142,6 +142,10 @@ export function AccountMenu({ anchor }: { anchor: DOMRect | null }) {
             ))}
           </MenuRadioGroup>
         </div>
+        <MenuItem className="menu-item" onSelect={() => run({ kind: 'appearance' })}>
+          <Icon name="palette-outline" size={22} />
+          Appearance
+        </MenuItem>
         <MenuItem className="menu-item" onSelect={() => run({ kind: 'shortcuts' })}>
           <Icon name="keyboard-outline" size={22} />
           <span style={{ flex: '1 1 auto' }}>Shortcuts</span>

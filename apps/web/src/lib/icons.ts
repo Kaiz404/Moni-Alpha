@@ -48,6 +48,7 @@ import {
   mdiTrayFull,
   mdiUndo,
   mdiWalletOutline,
+  mdiPaletteOutline,
   mdiWeatherNight,
   mdiWhiteBalanceSunny,
 } from '@mdi/js';
@@ -104,6 +105,7 @@ export const ICON_PATHS = {
   'tray-full': mdiTrayFull,
   undo: mdiUndo,
   'wallet-outline': mdiWalletOutline,
+  'palette-outline': mdiPaletteOutline,
   'weather-night': mdiWeatherNight,
   'white-balance-sunny': mdiWhiteBalanceSunny,
 } as const;

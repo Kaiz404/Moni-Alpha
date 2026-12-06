@@ -10,7 +10,7 @@ import { moniStore } from '@/lib/moni-store';
  * thread and Activity's ticked rows (which Moni chat reads). Docked panes (Moni chat, Add) live in the
  * URL instead (`?pane=`), so a reload or a resize keeps them too.
  */
-export type Overlay = 'none' | 'palette' | 'shortcuts' | 'account' | 'session';
+export type Overlay = 'none' | 'palette' | 'shortcuts' | 'account' | 'session' | 'appearance';
 
 export type ShellState = {
   overlay: Overlay;

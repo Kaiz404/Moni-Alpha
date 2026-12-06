@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { verifyMakeBill } from './bills.mjs';
+import { verifyAppearance } from './appearance.mjs';
 import { verifyBudgetDebts, verifyDebtFlows } from './budget-debts.mjs';
 import { STUB_AI_URL, verifyChat } from './chat.mjs';
 import { driveLedgerScreens, readSeed } from './ledger-screens.mjs';
@@ -911,6 +912,8 @@ try {
   if (runs('receipts')) await verifyReceipts({ browser, base, storage, check, shot, settle, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
   await keepSignedIn();
   if (runs('places')) await verifyPlaces({ browser, base, storage, check, shot, pair, settle, open, out: OUT, widths: WIDTHS, background: BACKGROUND, navFor: NAV_FOR, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
+  await keepSignedIn();
+  if (runs('appearance')) await verifyAppearance({ browser, storage, check, shot, open, seed, cors: CORS });
   await keepSignedIn();
   if (runs('wallets')) await verifyWallets({ browser, base, storage, check, shot, settle, open, widths: WIDTHS, background: BACKGROUND, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
   await keepSignedIn();
