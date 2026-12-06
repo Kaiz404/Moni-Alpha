@@ -12,7 +12,9 @@ export type DraftView =
       /** Minor units per person, by lower-case name; the user is "me". */
       shares: Record<string, number>;
     }
-  | { kind: 'category'; categoryId: string; ids: string[] };
+  | { kind: 'category'; categoryId: string; ids: string[] }
+  /** hand_to_add: the words go to Add; `ids` is always empty. */
+  | { kind: 'capture'; text: string; ids: string[] };
 
 export type ChatAgentInput = {
   message: string;

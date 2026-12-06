@@ -817,7 +817,11 @@ for (const item of [...ITEMS].sort((a, b) => a.id.localeCompare(b.id))) {
     ...figures.map((g) => g.map((f) => f.text).join(' | ')),
     ...mentions.map((g) => `"${g.join('" | "')}"`),
     ...(expected.drafts ?? []).map((d) =>
-      d.kind === 'split' ? `split ${d.currency} ${d.ids.length} bills ${JSON.stringify(d.shares)}` : `→ ${d.categoryId} ${d.ids.length} rows`,
+      d.kind === 'split'
+        ? `split ${d.currency} ${d.ids.length} bills ${JSON.stringify(d.shares)}`
+        : d.kind === 'capture'
+          ? `capture "${d.text}"`
+          : `→ ${d.categoryId} ${d.ids.length} rows`,
     ),
     ...(expected.decline ? ['decline'] : []),
   ];

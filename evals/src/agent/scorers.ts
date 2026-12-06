@@ -35,6 +35,7 @@ function quotesFigure(reply: string, figure: GoldFigure): boolean {
 function sameDraft(got: DraftView, want: DraftView): boolean {
   if (got.kind !== want.kind || got.ids.join() !== want.ids.join()) return false;
   if (got.kind === 'category' && want.kind === 'category') return got.categoryId === want.categoryId;
+  if (got.kind === 'capture') return true;
   if (got.kind === 'split' && want.kind === 'split') {
     if (got.currency !== want.currency) return false;
     const a = Object.entries(got.shares).filter(([, v]) => v > 0).sort();
@@ -47,7 +48,9 @@ function sameDraft(got: DraftView, want: DraftView): boolean {
 const describe = (d: DraftView) =>
   d.kind === 'category'
     ? `category ${d.categoryId} ${d.ids.length} rows`
-    : `split ${d.currency} ${d.ids.length} bills ${JSON.stringify(d.shares)}`;
+    : d.kind === 'capture'
+      ? `capture "${d.text}"`
+      : `split ${d.currency} ${d.ids.length} bills ${JSON.stringify(d.shares)}`;
 
 /** One score per check the item asks for, then `pass` when every one holds. */
 export function scoreChatAgent(output: ChatAgentOutput, expected: ChatAgentExpected, input: ChatAgentInput): Evaluation[] {

@@ -11,6 +11,7 @@ const tracer = trace.getTracer('moni-evals');
 export function draftView(draft: AgentDraft, ctx: ToolContext): DraftView {
   if (draft.kind === 'category')
     return { kind: 'category', categoryId: draft.draft.to.id, ids: draft.draft.rows.map((r) => r.id).sort() };
+  if (draft.kind === 'capture') return { kind: 'capture', text: draft.text, ids: [] };
   const { definition } = draft;
   const totals = Object.fromEntries(
     definition.sources.map((s) => [s.transactionId, Number(ctx.projection.transactionsById[s.transactionId]?.amountMinor ?? 0)]),
