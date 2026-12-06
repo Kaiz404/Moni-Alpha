@@ -262,6 +262,8 @@ export function ActivityScreen() {
 
   useScreenKeys((key, event) => {
     const current = all[openIndex] ?? page.rows[0];
+    // The split is a step inside the open row: the list's keys wait until Esc steps back to it.
+    if (splitting && key !== 'Escape') return false;
     switch (key) {
       case 'Escape':
         if (menu || bulkOpen || cell || naming !== null) {
@@ -270,6 +272,7 @@ export function ActivityScreen() {
           setCell(null);
           setNaming(null);
         } else if (selected.size) setSelected(new Set());
+        else if (splitting) endSplit();
         else if (makingBill) setBillFor(null);
         else if (openId) close();
         else return false;
