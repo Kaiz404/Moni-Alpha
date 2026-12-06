@@ -1123,7 +1123,7 @@
                       "const": "amounts"
                     },
                     "amounts": {
-                      "description": "Each person's part; together exactly the bill. \"me\" is the user.",
+                      "description": "Each person's part; together exactly the bill. \"me\" is the user; leave \"me\" out and the user pays the rest.",
                       "minItems": 1,
                       "maxItems": 21,
                       "type": "array",

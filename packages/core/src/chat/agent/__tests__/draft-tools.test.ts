@@ -96,6 +96,26 @@ describe('draft_split', () => {
     ]);
   });
 
+  it('gives the user the rest of a bill when amounts leave the user out', () => {
+    const { result, drafts } = call('draft_split', {
+      ids: [id(13)],
+      people: ['Ben', 'Raj'],
+      shares: [
+        {
+          method: 'amounts',
+          amounts: [
+            { person: 'Ben', amount: 20 },
+            { person: 'Raj', amount: 15 },
+          ],
+        },
+      ],
+    });
+    expect(drafts?.map((d) => d.kind === 'split' && d.definition.sources)).toEqual([
+      [{ transactionId: id(13), method: 'amounts', amounts: { ben: 2000, raj: 1500, me: 1090 } }],
+    ]);
+    expect(result).toMatchObject({ myShare: 'RM10.90', othersOweMe: 'RM35.00' });
+  });
+
   it('takes amounts and items per bill, spreading the rest of an itemised bill by what each had', () => {
     const { result, drafts: [draft] = [] } = call('draft_split', {
       ids: [id(13), id(14)],
@@ -152,12 +172,21 @@ describe('draft_split', () => {
       call('draft_split', {
         ids: [id(14)],
         people: ['Ben'],
-        shares: [{ id: id(14), method: 'amounts', amounts: [{ person: 'Ben', amount: 12 }] }],
+        shares: [
+          {
+            id: id(14),
+            method: 'amounts',
+            amounts: [
+              { person: 'Ben', amount: 12 },
+              { person: 'me', amount: 5 },
+            ],
+          },
+        ],
       }),
     ).toEqual({
       result: {
         error:
-          'the amounts for Grab add up to RM12.00, the bill is RM20.00: ask the user for the right amounts, never pick them yourself',
+          'the amounts for Grab add up to RM17.00, the bill is RM20.00: ask the user for the right amounts, never pick them yourself',
       },
     });
     expect(

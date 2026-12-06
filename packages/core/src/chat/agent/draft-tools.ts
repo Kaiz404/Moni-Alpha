@@ -232,7 +232,9 @@ const billShareSchema = z.discriminatedUnion('method', [
       )
       .min(1)
       .max(21)
-      .describe('Each person\'s part; together exactly the bill. "me" is the user.'),
+      .describe(
+        'Each person\'s part; together exactly the bill. "me" is the user; leave "me" out and the user pays the rest.',
+      ),
   }),
   z.strictObject({
     id: billId,
@@ -523,7 +525,11 @@ function sourceFor(
       if (!key) return { error: `${person} is not in people` };
       amounts[key] = (amounts[key] ?? 0) + Math.round(amount * 100);
     }
-    const given = Object.values(amounts).reduce((sum, v) => sum + v, 0);
+    let given = Object.values(amounts).reduce((sum, v) => sum + v, 0);
+    if (!(ME in amounts) && given < totalMinor) {
+      amounts[ME] = totalMinor - given;
+      given = totalMinor;
+    }
     if (given !== totalMinor)
       return {
         error: `the amounts for ${ledger.merchantOf(bill)} add up to ${money(given, currency)}, the bill is ${money(totalMinor, currency)}: ask the user for the right amounts, never pick them yourself`,
