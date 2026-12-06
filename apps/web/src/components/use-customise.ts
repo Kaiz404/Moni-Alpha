@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react';
 import { FIELD_BACKGROUND_KEY, FIELD_THEME_KEY, fieldThemeAttribute, parseFieldBackground, parseFieldTheme } from '@/lib/customise';
 
 const listeners = new Set<() => void>();
+const memory = new Map<string, string>();
 
 function read(key: string): string | null {
   try {
@@ -17,6 +18,7 @@ function read(key: string): string | null {
 function write(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
+    memory.delete(key);
   } catch {
     // Private windows may refuse storage; the choice still holds for this page.
     memory.set(key, value);
@@ -24,7 +26,6 @@ function write(key: string, value: string) {
   listeners.forEach((listener) => listener());
 }
 
-const memory = new Map<string, string>();
 const stored = (key: string) => memory.get(key) ?? read(key);
 
 function subscribe(onChange: () => void) {
