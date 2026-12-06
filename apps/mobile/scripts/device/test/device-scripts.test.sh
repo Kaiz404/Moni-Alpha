@@ -252,8 +252,23 @@ expect "build-apk.sh exits 3 in the main checkout" 3 $?
 
 git -C "$repo" worktree add -q "$tmp/wt" 2>/dev/null
 printf '#!/bin/sh\necho fake-fingerprint\n' >"$tmp/build-bin/node"
-printf '#!/bin/sh\ncase "$*" in *prebuild*) mkdir -p android; printf "#!/bin/sh\\nmkdir -p app/build/outputs/apk/release\\necho apk >app/build/outputs/apk/release/app-release.apk\\n" >android/gradlew; chmod +x android/gradlew ;; esac\n' >"$tmp/build-bin/npx"
+cat >"$tmp/gradlew" <<'GRADLEW'
+#!/bin/sh
+echo "$*" >"$FAKE_GRADLE_LOG"
+case "$1" in
+  bundleRelease)
+    mkdir -p app/build/outputs/bundle/release meta/META-INF meta/base/root/META-INF
+    echo debug >meta/META-INF/ANDROIDD.SF
+    echo kept >meta/base/root/META-INF/kept.txt
+    (cd meta && zip -qr ../app/build/outputs/bundle/release/app-release.aab .)
+    ;;
+  *) mkdir -p app/build/outputs/apk/release && echo apk >app/build/outputs/apk/release/app-release.apk ;;
+esac
+GRADLEW
+printf '#!/bin/sh\ncase "$*" in *prebuild*) mkdir -p android; cp "%s" android/gradlew; chmod +x android/gradlew ;; esac\n' "$tmp/gradlew" >"$tmp/build-bin/npx"
+printf '#!/bin/sh\necho "$* $MONI_STORE_PASSWORD $MONI_KEY_PASSWORD" >"$FAKE_JARSIGNER_LOG"\n' >"$tmp/build-bin/jarsigner"
 chmod +x "$tmp/build-bin/"*
+export FAKE_GRADLE_LOG=$tmp/gradle.log FAKE_JARSIGNER_LOG=$tmp/jarsigner.log
 build() { env NVM_DIR="$tmp/no-nvm" PATH="$tmp/build-bin:/usr/bin:/bin" MONI_APK_CACHE="$tmp/apk-cache" "$tmp/wt/apps/mobile/scripts/device/build-apk.sh" 2>/dev/null; }
 head_sha=$(git -C "$tmp/wt" rev-parse HEAD)
 out=$(build)
@@ -264,6 +279,31 @@ rc=$?
 elapsed=$(($(now_ms) - start))
 expect "a second build-apk.sh for the same SHA is a cache hit" "0 cached $head_sha $tmp/apk-cache/$head_sha/app-release.apk" "$rc $out"
 ((elapsed < 5000)) && pass "the cache hit took ${elapsed} ms" || fail "the cache hit took ${elapsed} ms"
+
+play_build() {
+  env NVM_DIR="$tmp/no-nvm" PATH="$tmp/build-bin:/usr/bin:/bin" MONI_APK_CACHE="$tmp/apk-cache" EXPO_PUBLIC_AI_API_URL= \
+    MONI_SIGNING="$tmp/signing.properties" "$tmp/wt/apps/mobile/scripts/device/build-apk.sh" --release-aab "$@"
+}
+out=$(play_build 2>&1)
+expect "build-apk.sh --release-aab exits 5 without the signing key" 5 $?
+[[ $out == *"--release-aab needs the EAS signing key at $tmp/signing.properties"* ]] && pass "build-apk.sh --release-aab names the missing key" || fail "missing key message: $out"
+printf 'MONI_STORE_FILE=%s\nMONI_STORE_PASSWORD=store-pw\nMONI_KEY_ALIAS=upload\nMONI_KEY_PASSWORD=key-pw\n' "$tmp/upload.jks" >"$tmp/signing.properties"
+out=$(MONI_VERSION_CODE=4242 play_build 2>/dev/null)
+expect "build-apk.sh --release-aab builds the AAB under <sha>-release-aab" "built $head_sha-release-aab $tmp/apk-cache/$head_sha-release-aab/app-release.aab in" "$(head -n 1 <<<"$out" | sed 's/ [0-9]* s$//')"
+expect "build-apk.sh --release-aab prints the versionCode" "versionCode 4242" "$(tail -n 1 <<<"$out")"
+expect "the AAB is a Play bundle of every Play ABI with the versionCode" "bundleRelease -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64 --build-cache -PmoniVersionCode=4242" "$(cat "$tmp/gradle.log")"
+expect "jarsigner signs the AAB with the upload key, passwords through the environment" "-keystore $tmp/upload.jks -storepass:env MONI_STORE_PASSWORD -keypass:env MONI_KEY_PASSWORD android/app/build/outputs/bundle/release/app-release.aab upload store-pw key-pw" "$(cat "$tmp/jarsigner.log")"
+expect "the debug signature is gone and module files under META-INF stay" "base/root/META-INF/kept.txt" "$(unzip -Z1 "$tmp/apk-cache/$head_sha-release-aab/app-release.aab" | grep META-INF | grep -v /$)"
+expect "build.json records the versionCode" 1 "$(grep -c '"versionCode": 4242,' "$tmp/apk-cache/$head_sha-release-aab/build.json")"
+expect "a cached AAB prints its versionCode" "cached $head_sha-release-aab $tmp/apk-cache/$head_sha-release-aab/app-release.aab
+versionCode 4242" "$(play_build 2>/dev/null)"
+rm -rf "$tmp/apk-cache/$head_sha-release-aab"
+before=$((($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60))
+code=$(play_build 2>/dev/null | sed -n 's/^versionCode //p')
+after=$((($(date -u +%s) - $(date -u -d 2026-01-01 +%s)) / 60))
+((code >= before && code <= after)) && pass "the default versionCode is the minutes since 2026-01-01 UTC, $code" || fail "default versionCode '$code', want $before to $after"
+"$tmp/wt/apps/mobile/scripts/device/build-apk.sh" --preview --release-aab >/dev/null 2>&1
+expect "build-apk.sh exits 2 for two build modes" 2 $?
 echo "// edit" >>"$tmp/wt/apps/mobile/scripts/device/perf-compare.mjs"
 out=$(build)
 [[ $out == "built $head_sha-dirty-"* ]] && pass "a dirty tree builds under <sha>-dirty-<hash>" || fail "dirty build: $out"
