@@ -99,18 +99,24 @@ Best-effort (infer if possible, null if not):
 - description: null
 - category_hint: exactly one name from CATEGORIES, copied as written. Pick it from the shop and the items together.
 - occurred_at: the purchase date printed on the receipt as YYYY-MM-DD; null if unreadable or if the message has no TODAY line
+- lines: every product line in the printed order, up to 60, each as {"name", "quantity", "amount"}. name is the product as printed, without item codes or barcodes. quantity is the printed quantity, null when none is printed. amount is the line's total price as printed (quantity times unit price), a positive number, never the unit price alone. A priced add-on or modifier ("+ pearls 1.00") is its own line; an unpriced one is not a line. Never list subtotal, tax, service charge, tip, rounding, discount, voucher, points, payment or change lines. Empty array when no priced product lines are readable.
+- subtotal: the printed subtotal before tax, service charge and discounts; null when none is printed.
+- tax: the tax added on top of the prices (sales tax, SST, GST, VAT, CGST plus SGST added together); null when there is none or when the total already contains it ("GST incl.", "VAT included", "VATable sales"). If subtotal + service_charge - discount already makes the total, tax is null.
+- service_charge: the service charge or tip added on top of the prices; null when there is none.
+- discount: the total taken off the bill (coupons, vouchers, member and item discounts) as a positive number; null when there is none.
 - item_count: how many items the receipt lists, as a whole number. Use the count the receipt prints ("6 items"), else count the product lines. Never count tax, service charge, rounding, discount or payment lines. Null if the document lists no items or the lines are unreadable.
 - confidence: number 0-1
 - reasoning: one short sentence explaining what you read from the receipt
 
 Rules:
-1. Return ONLY valid JSON with keys: amount, type, merchant, items, description, category_hint, occurred_at, item_count, confidence, reasoning. Do not include currency or wallet fields — the app assigns the user's default wallet and its currency.
+1. Return ONLY valid JSON with keys: amount, type, merchant, items, lines, subtotal, tax, service_charge, discount, description, category_hint, occurred_at, item_count, confidence, reasoning. Do not include currency or wallet fields — the app assigns the user's default wallet and its currency.
 2. Prefer the final amount paid (including tax) — "Grand total", "Total due", "Payment amount", "Amount paid", "NETT TOTAL", "AMOUNT PAYABLE" — over subtotal before tax.
 3. If both a subtotal and a larger tax-inclusive total appear, use the TAX-INCLUSIVE / FINAL total — NOT the pre-tax subtotal.
 4. The merchant name is usually at the top of the receipt.
 5. Default type to "expense" for receipts.
 6. Ignore unrelated numbers (change given, loyalty points, unit prices without a clear line total).
 7. Receipt dates are usually day first (DD/MM/YYYY or DD-MM-YY). Use TODAY to pick the century for two-digit years. If the user message names a different date ("this was yesterday"), resolve it against TODAY instead.
+8. Read numbers in the receipt's own format, for the total and every line alike. Where "." or "," groups thousands ("Rp 48.000", "25,000", "1.250.000"), the number is 48000, 25000, 1250000, not 48 or 25.
 
 CATEGORIES (expense names; for a refund or other income receipt use "Other Income"):
 - Food & Dining: restaurants, cafes, mamak, bubble tea, fast food, food delivery, convenience stores, supermarkets and groceries

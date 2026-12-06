@@ -38,6 +38,29 @@ type Extraction struct {
 	// ItemCount is how many items a receipt lists, receipts only. Omitted when the model
 	// gave no usable count, so the field never reaches a client as null or zero.
 	ItemCount *int `json:"itemCount,omitempty"`
+	// Receipt is the receipt's priced lines and what it adds or takes off, receipts only.
+	// Omitted when the model read no priced line and no extra.
+	Receipt *Receipt `json:"receipt,omitempty"`
+}
+
+// Receipt holds amounts in the receipt's currency, rounded to cents, so a bill can be split by item.
+type Receipt struct {
+	Lines         []ReceiptLine `json:"lines"`
+	Subtotal      *float64      `json:"subtotal,omitempty"`
+	Tax           *float64      `json:"tax,omitempty"`
+	ServiceCharge *float64      `json:"serviceCharge,omitempty"`
+	Discount      *float64      `json:"discount,omitempty"`
+	// LinesMatchTotal is false when lines + tax + service charge - discount is far from the total:
+	// a line was misread or missed. The lines are kept either way.
+	LinesMatchTotal bool `json:"linesMatchTotal"`
+}
+
+type ReceiptLine struct {
+	Name string `json:"name"`
+	// Quantity is the printed quantity; omitted when the receipt prints none.
+	Quantity *float64 `json:"quantity,omitempty"`
+	// Amount is the line's total price as printed, never the unit price.
+	Amount float64 `json:"amount"`
 }
 
 // Result is the discriminated union the mobile client consumes.
@@ -144,6 +167,12 @@ type llmExtraction struct {
 	ItemCount json.RawMessage `json:"item_count"`
 	// Items stays raw for the same reason: a string where the array goes must not fail the receipt.
 	Items json.RawMessage `json:"items"`
+	// Lines and the extras stay raw too: a misread line or "RM 1.20" must not fail the receipt.
+	Lines         json.RawMessage `json:"lines"`
+	Subtotal      json.RawMessage `json:"subtotal"`
+	Tax           json.RawMessage `json:"tax"`
+	ServiceCharge json.RawMessage `json:"service_charge"`
+	Discount      json.RawMessage `json:"discount"`
 }
 
 // llmNotificationResult matches the notification detection schema.

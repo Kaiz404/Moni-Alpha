@@ -14,6 +14,21 @@
     "confidence": 0.86,
     "reasoning": "Printed total RM15.30.",
     "occurredAt": "2026-10-13",
-    "itemCount": 2
+    "itemCount": 2,
+    "receipt": {
+      "lines": [
+        {
+          "name": "Nasi Kandar Ayam",
+          "quantity": 1,
+          "amount": 12.5
+        },
+        {
+          "name": "Teh Tarik",
+          "amount": 2.8
+        }
+      ],
+      "subtotal": 15.3,
+      "linesMatchTotal": true
+    }
   }
 }
