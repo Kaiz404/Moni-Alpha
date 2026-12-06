@@ -249,7 +249,7 @@ describe('a conversation', () => {
   it('points a fresh spend to Add without asking Moni', async () => {
     await ask('Aisyah paid 20 already', from());
     expect(sent).toEqual([]);
-    expect(moni()).toMatchObject([{ kind: 'add', text: 'Aisyah paid 20 already' }]);
+    expect(moni()).toMatchObject([{ kind: 'add', text: 'Aisyah paid 20 already', by: 'router' }]);
   });
 
   it('points a new spend mid-conversation to Add once Moni hands it over', async () => {
@@ -259,7 +259,7 @@ describe('a conversation', () => {
     await ask('oh and lunch 12', from());
     expect(sent.map((request) => request.message)).toEqual(['what did I spend yesterday?', 'oh and lunch 12', 'oh and lunch 12']);
     expect(moni().map((message) => message.kind)).toEqual(['text', 'add']);
-    expect(moni().at(-1)).toMatchObject({ kind: 'add', text: 'lunch 12' });
+    expect(moni().at(-1)).toMatchObject({ kind: 'add', text: 'lunch 12', by: 'moni' });
   });
 
   it('keeps the bills a question had attached in the history of a follow-up', async () => {

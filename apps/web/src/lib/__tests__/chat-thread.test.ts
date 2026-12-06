@@ -91,7 +91,7 @@ describe('Report this answer', () => {
     { id: 'u2', at: at(9, 7), role: 'user', kind: 'text', text: 'Netflix?' },
     { id: 'm2', at: at(9, 8), role: 'moni', kind: 'text', text: "Moni can't answer right now.", tone: 'error', analysis: false },
     { id: 'm3', at: at(9, 9), role: 'moni', kind: 'text', text: 'Netflix is covered.', tone: 'done', analysis: true },
-    { id: 'm4', at: at(9, 9), role: 'moni', kind: 'add', text: 'coffee 12' },
+    { id: 'm4', at: at(9, 9), role: 'moni', kind: 'add', text: 'coffee 12', by: 'moni' },
   ];
 
   it('offers it only on answers from the gateway', () => {

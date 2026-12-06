@@ -166,7 +166,7 @@ export async function ask(text: string, from: AskFrom): Promise<void> {
   // Words about bills in view (chips, ticks, the open row) are never a new spend.
   const aboutBills = bills.length > 0 || from.ticked.length > 0 || from.openRowId !== null;
   if (!aboutBills && resolveRoute(question, false, undefined, conversing(getShell().chat)) === 'extract') {
-    append({ role: 'moni', kind: 'add', text: question });
+    append({ role: 'moni', kind: 'add', text: question, by: 'router' });
     return;
   }
   if (!aiUseAllowed(await currentAiConsent(), 'chat')) {
@@ -292,7 +292,7 @@ async function answerWithTools(
   if (!outcome.ok) return fail(id, outcome.reason);
   const { reply, drafts, cards, toolsUsed } = outcome;
   const capture = drafts.find((draft) => draft.kind === 'capture');
-  if (capture) return replace(id, { role: 'moni', kind: 'add', text: capture.text });
+  if (capture) return replace(id, { role: 'moni', kind: 'add', text: capture.text, by: 'moni' });
 
   const splits = latestDrafts(
     drafts.flatMap((draft) => (draft.kind === 'split' ? [draft.definition] : [])),

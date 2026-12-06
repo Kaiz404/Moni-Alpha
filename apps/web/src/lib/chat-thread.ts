@@ -51,8 +51,11 @@ export type ChatMessage = Base &
     /** The card's numbers come from the ledger; `caption` is the model's reply, empty when it had none. */
     | { role: 'moni'; kind: 'card'; card: AnswerCard; caption: string; analysis: boolean }
     | { role: 'moni'; kind: 'draft'; intro: string; draft: CategoryDraft; state: DraftState }
-    /** Adding a spend from chat makes a capture on the phone; the web points to Add with the words. */
-    | { role: 'moni'; kind: 'add'; text: string }
+    /**
+     * Adding a spend from chat makes a capture on the phone; the web opens Add with the words. `by` is who
+     * read them as a spend: Moni mid-conversation (it offers the spend), or routing before Moni saw them.
+     */
+    | { role: 'moni'; kind: 'add'; text: string; by: 'moni' | 'router' }
     /** Suggest a budget (#139): which budget, then Moni's questions one at a time, then the amount. */
     | { role: 'moni'; kind: 'budget_pick'; text: string; targets: SuggestTarget[] }
     | { role: 'moni'; kind: 'budget_question'; text: string; choices: string[]; ask: BudgetAsk }

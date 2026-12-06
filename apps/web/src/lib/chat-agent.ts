@@ -185,3 +185,15 @@ export function choicesFor(reply: string, definition: SplitDefinition | null): s
   if (!definition || !reply.trim().endsWith('?')) return null;
   return [...definition.people.map((person) => person.name), 'Everyone'];
 }
+
+/** Moni's offer for a spend it handed to Add, from the user's words: "lunch 12" is "Add lunch RM12.00?". */
+export function addOffer(text: string, currency: string): string {
+  const words = text.trim();
+  const symbol = formatMoney(0, currency).replace(/[\d.,]/g, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const amount = String.raw`(?:${symbol}|${currency})?\s*(\d[\d,]*(?:\.\d{1,2})?)`;
+  const last = new RegExp(String.raw`^(.+?)\s+${amount}$`, 'i').exec(words);
+  const first = new RegExp(String.raw`^${amount}\s+(.+)$`, 'i').exec(words);
+  const [name, figure] = last ? [last[1]!, last[2]!] : first ? [first[2]!, first[1]!] : [null, null];
+  if (!name || !figure) return `Add ${words}?`;
+  return `Add ${name} ${formatMoney(Math.round(Number(figure.replace(/,/g, '')) * 100), currency)}?`;
+}

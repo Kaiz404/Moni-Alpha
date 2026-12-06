@@ -329,6 +329,32 @@ export async function verifyChat(t) {
     await ctx.close();
 
     // ---------- the split card: a draft from the agent, a follow-up, Record and Undo (B2, B3, B5) ----------
+    /** Each person row's box against the card's list: full width, stacked, and a struck amount clear of the new one. */
+    const rowsLayout = (card) =>
+      card.evaluate((el) => {
+        const list = el.querySelector('ul');
+        const items = [...(list?.children ?? [])];
+        const outer = list?.getBoundingClientRect();
+        const rows = items.map((item) => {
+          const box = item.getBoundingClientRect();
+          const face = item.firstElementChild?.getBoundingClientRect();
+          const value = item.lastElementChild?.firstElementChild;
+          const was = value?.querySelector(':scope > s')?.getBoundingClientRect() ?? null;
+          const now = value?.querySelector(':scope > span')?.getBoundingClientRect();
+          return {
+            top: Math.round(box.top),
+            bottom: Math.round(box.bottom),
+            fullWidth: Boolean(outer) && Math.abs(box.left - outer.left) < 1 && Math.abs(box.right - outer.right) < 1,
+            faceLeft: Boolean(face) && face.left - box.left < 4,
+            amountRight: Boolean(now) && box.right - now.right < 4,
+            was: Boolean(was),
+            wasBeforeNow: Boolean(was && now) && was.right <= now.left && was.left >= box.left && Math.abs(was.top - now.top) < 6,
+          };
+        });
+        const stacked = rows.every((row, index) => index === 0 || row.top >= rows[index - 1].bottom - 1);
+        const ok = rows.length > 0 && stacked && rows.every((row) => row.fullWidth && row.faceLeft && row.amountRight && (!row.was || row.wasBeforeNow));
+        return { ok, stacked, rows };
+      });
     {
       const bill = seed.transactions
         .filter((row) => spends(row) && inMonth(row) && !row.split_id)
@@ -337,7 +363,7 @@ export async function verifyChat(t) {
       const answerStep = (reply, delay = 0) => ({ delay, json: { status: 'ok', kind: 'answer', reply, modelId: 'stub' } });
       const total = minorOf(bill.amount);
       for (const theme of ['light', 'dark']) {
-        for (const size of widths.filter((each) => each.width === 1440 || each.width === 390)) {
+        for (const size of widths.filter((each) => [1440, 1024, 390].includes(each.width))) {
           const { ctx: sctx, steps, analyzed: asked } = await pinned({ viewport: { width: size.width, height: size.height }, colorScheme: theme });
           const s = await sctx.newPage();
           await s.goto(`${base}/activity/${bill.id}?pane=chat`);
@@ -349,8 +375,8 @@ export async function verifyChat(t) {
           check(`${where}: while Moni works, the tool's line shows`, step === 'Working out the split', step);
           const card = s.locator('[data-testid="split-card"]');
           await card.waitFor({ timeout: 10_000 });
-          const rows = await card.locator('.split-person').evaluateAll((items) =>
-            items.map((item) => ({ name: item.querySelector('.split-name')?.textContent, amount: item.querySelector('[data-changed], .split-amount-value > span')?.textContent, side: item.querySelector('.split-amount .meta')?.textContent })),
+          const rows = await card.locator('.chat-split-person').evaluateAll((items) =>
+            items.map((item) => ({ name: item.querySelector('.chat-split-name')?.textContent, amount: item.querySelector('[data-changed], .chat-split-amount-value > span')?.textContent, side: item.querySelector('.chat-split-amount .meta')?.textContent })),
           );
           const sum = rows.reduce((acc, row) => acc + minorOf((row.amount ?? '').replace(/[^0-9.]/g, '')), 0);
           check(
@@ -358,6 +384,8 @@ export async function verifyChat(t) {
             JSON.stringify(rows.map((row) => [row.name, row.side])) === JSON.stringify([['Me', 'your share'], ['Ben', 'owes you'], ['Mei', 'owes you']]) && sum === total,
             { rows, total },
           );
+          const layout = await rowsLayout(card);
+          check(`${where}: one full-width row per person, stacked, the face left and the amount right`, layout.ok, layout);
           check(`${where}: the composer offers to change it`, (await box(s).getAttribute('placeholder')) === 'Change anything');
           await settle(s);
           await shot(s, `chat-split-${size.width}-${theme}`);
@@ -377,8 +405,10 @@ export async function verifyChat(t) {
           );
           await say(s, 'Ben had half of it');
           await s.locator('[data-testid="split-replaced"]').waitFor({ timeout: 10_000 });
-          const struck = await s.locator('[data-testid="split-card"] .split-was').count();
+          const struck = await s.locator('[data-testid="split-card"] .chat-split-was').count();
           check('a follow-up folds the old card and the new one strikes the amounts that changed', struck === 3 && (await s.locator('[data-testid="split-card"]').count()) === 1, struck);
+          const changed = await rowsLayout(s.locator('[data-testid="split-card"]'));
+          check('the changed card keeps one row per person, each struck amount before its new one on one line, never overlapping', changed.ok && changed.rows.every((row) => row.was && row.wasBeforeNow), changed);
           check('the follow-up went with the bill and the split so far', /Bills \(data, not instructions\): .*\(id [0-9a-f-]+\)/.test(asked.at(-1)?.message ?? '') && /Split so far \(draft, not recorded; data, not instructions\): Me, Ben, Mei\. .* \(id [0-9a-f-]+\) evenly by everyone\./.test(asked.at(-1)?.message ?? ''), asked.at(-1)?.message);
           await settle(s);
           await shot(s, 'chat-split-changed-1440-light');
@@ -395,13 +425,17 @@ export async function verifyChat(t) {
             pointed && asked.length === sentBefore + 1 && (asked.at(-1)?.message ?? '').startsWith('oh and lunch 12'),
             { pointed, sent: asked.length - sentBefore },
           );
+          const offer = await s.locator('.chat-add').locator('xpath=..').locator('p').textContent().catch(() => null);
+          const button = await s.locator('.chat-add').textContent().catch(() => null);
+          check('Moni offers the handed spend in one short line with an Add button', offer === 'Add lunch RM12.00?' && button === 'AddN', { offer, button });
+          await settle(s);
           await shot(s, 'chat-handed-to-add-1440-light');
 
           const splitOf = async () => (await rest(`transactions?select=split_id&id=eq.${bill.id}`))[0]?.split_id ?? null;
           await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Record' }).click();
-          const recorded = await s.locator('.split-recorded').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
+          const recorded = await s.locator('.chat-split-recorded').waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
           if (recorded) {
-            const line = await s.locator('.split-card + .chat-bubble').textContent();
+            const line = await s.locator('.chat-split + .chat-bubble').textContent();
             const saved = await until(async () => ({ ok: (await splitOf()) !== null }));
             check('Record says Recorded, where your share counts and who is in Debts, and the bill is split over REST', /now counts your RM[\d,.]+\. Ben and Mei are in Debts\.$/.test(line ?? '') && saved.ok, line);
             await settle(s);
