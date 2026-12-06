@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // Drives the deployed delete-account and QR sign-in functions against the dev project.
-//   node supabase/functions/_check/live-check.mjs [--skip-rotation]
+//   node supabase/functions/_check/live-check.mjs [--skip-rotation] [--skip-langfuse] [--skip-qr]
 // Reads EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, E2E_EMAIL and
-// E2E_PASSWORD from apps/mobile/.env.e2e (this checkout's, then the main checkout's). It deletes only a
+// E2E_PASSWORD from apps/mobile/.env.e2e, the AI gateway's EXPO_PUBLIC_AI_API_URL from apps/mobile/.env and
+// the LANGFUSE_* keys from apps/backend/.env (this checkout's, then the main checkout's). FUNCTIONS_URL in the
+// environment points it at functions served elsewhere, such as `deno run` on this machine. It deletes only a
 // throwaway user it creates itself; the e2e user only approves a QR sign-in.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -16,12 +18,15 @@ function loadEnv() {
     execFileSync('git', ['-C', repo, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }),
   )?.[1];
   const env = {};
-  for (const root of [repo, main]) {
-    const file = root && join(root, 'apps/mobile/.env.e2e');
-    if (!file || !existsSync(file)) continue;
-    for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-      const match = /^\s*([A-Z_][A-Z0-9_]*)=(.*)$/.exec(line);
-      if (match && !(match[1] in env)) env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, '');
+  for (const name of ['apps/mobile/.env.e2e', 'apps/mobile/.env', 'apps/backend/.env']) {
+    for (const root of [repo, main]) {
+      const file = root && join(root, name);
+      if (!file || !existsSync(file)) continue;
+      for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+        const match = /^\s*([A-Z_][A-Z0-9_]*)=(.*)$/.exec(line);
+        const value = match?.[2].trim().replace(/^['"]|['"]$/g, '');
+        if (value && !(match[1] in env)) env[match[1]] = value;
+      }
     }
   }
   for (const key of ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_SECRET_KEY', 'E2E_EMAIL', 'E2E_PASSWORD']) {
@@ -47,8 +52,8 @@ function check(name, ok, detail) {
   if (!ok) failures++;
 }
 
-async function call(path, { method = 'POST', key = publishable, token, body, headers = {}, raw } = {}) {
-  const res = await fetch(`${base}${path}`, {
+async function call(path, { method = 'POST', key = publishable, token, body, headers = {}, raw, url = base } = {}) {
+  const res = await fetch(`${url}${path}`, {
     method,
     headers: {
       apikey: key,
@@ -68,7 +73,9 @@ async function call(path, { method = 'POST', key = publishable, token, body, hea
   return { status: res.status, json };
 }
 
-const fn = (name, options) => call(`/functions/v1/${name}`, options);
+const functionsUrl = process.env.FUNCTIONS_URL?.replace(/\/$/, '');
+const fn = (name, options) =>
+  functionsUrl ? call(`/${name}`, { ...options, url: functionsUrl }) : call(`/functions/v1/${name}`, options);
 const admin = (path, options = {}) => call(path, { ...options, key: secret });
 
 async function signIn(email, password) {
@@ -97,7 +104,40 @@ async function receiptNames(userId, folder = userId) {
   return names;
 }
 
-async function deleteAccountCheck() {
+const langfuse =
+  env.LANGFUSE_PUBLIC_KEY && env.LANGFUSE_SECRET_KEY && env.LANGFUSE_BASE_URL && env.EXPO_PUBLIC_AI_API_URL
+    ? {
+        url: env.LANGFUSE_BASE_URL.replace(/\/$/, ''),
+        auth: `Basic ${Buffer.from(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`).toString('base64')}`,
+      }
+    : null;
+
+/** The IDs of the traces Langfuse lists for the user, every page. */
+async function traceIdsOf(userId) {
+  const ids = new Set();
+  let cursor;
+  do {
+    const query = new URLSearchParams({ userId, fields: 'core', limit: '1000', ...(cursor ? { cursor } : {}) });
+    const res = await fetch(`${langfuse.url}/api/public/v2/observations?${query}`, { headers: { Authorization: langfuse.auth } });
+    if (!res.ok) throw new Error(`Langfuse listing answered ${res.status}`);
+    const page = await res.json();
+    for (const row of page.data) ids.add(row.traceId);
+    cursor = page.meta.cursor;
+  } while (cursor);
+  return [...ids];
+}
+
+/** Polls `traceIdsOf` until `done` holds or `minutes` pass, and returns the last IDs it saw. */
+async function waitForTraces(userId, done, minutes) {
+  const until = Date.now() + minutes * 60_000;
+  for (;;) {
+    const ids = await traceIdsOf(userId);
+    if (done(ids) || Date.now() > until) return ids;
+    await new Promise((resolve) => setTimeout(resolve, 15_000));
+  }
+}
+
+async function deleteAccountCheck({ withLangfuse }) {
   console.log('-- delete-account');
   const email = `fn-check-${Date.now()}@example.com`;
   if (email === env.E2E_EMAIL) throw new Error('refusing to delete the e2e user');
@@ -141,6 +181,22 @@ async function deleteAccountCheck() {
       });
       if (up.status !== 200) throw new Error(`upload ${path} failed: ${JSON.stringify(up.json)}`);
     }
+    if (withLangfuse) {
+      const extract = await fetch(`${env.EXPO_PUBLIC_AI_API_URL.replace(/\/$/, '')}/v1/extract/text`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: 'kopi 3',
+          wallets: [{ id: wallet.id, name: 'Cash' }],
+          clientNow: new Date().toISOString(),
+          timezone: 'Asia/Kuala_Lumpur',
+        }),
+      });
+      check('the AI gateway answers the throwaway user', extract.ok, extract.status);
+      const traced = await waitForTraces(userId, (ids) => ids.length > 0, 2);
+      check('the AI request left a Langfuse trace with the user ID', traced.length > 0, traced);
+      console.log(`langfuse traces before: ${traced.join(', ')}`);
+    }
     const before = await rowsOf(userId);
     console.log(`before: ${JSON.stringify(before)}, receipts ${(await receiptNames(userId)).length}`);
 
@@ -158,6 +214,14 @@ async function deleteAccountCheck() {
     check('no row of the user is left in any table', Object.values(left).every((n) => n === 0), left);
     const files = await receiptNames(userId);
     check('no receipt object is left under the user folder', files.length === 0, files);
+    if (withLangfuse) {
+      // Langfuse deletes traces asynchronously, usually within 15 minutes of the call.
+      console.log('waiting up to 20 min for Langfuse to finish deleting');
+      const started = Date.now();
+      const left = await waitForTraces(userId, (ids) => ids.length === 0, 20);
+      check('Langfuse lists no trace for the user', left.length === 0, left);
+      console.log(`langfuse traces gone after ${Math.round((Date.now() - started) / 1000)} s`);
+    }
   } finally {
     // A failed run must not leave the throwaway user behind. Never the e2e user: the guard above.
     await admin(`/auth/v1/admin/users/${userId}`, { method: 'DELETE' });
@@ -225,7 +289,9 @@ async function qrCheck({ rotation }) {
   check('the rotated code can be approved', fresh.json?.browser === 'Chrome on Windows', fresh);
 }
 
-await deleteAccountCheck();
-await qrCheck({ rotation: !process.argv.includes('--skip-rotation') });
+const withLangfuse = !!langfuse && !process.argv.includes('--skip-langfuse');
+if (!withLangfuse) console.log('skipping the Langfuse checks: --skip-langfuse, or no LANGFUSE_* keys or AI gateway URL');
+await deleteAccountCheck({ withLangfuse });
+if (!process.argv.includes('--skip-qr')) await qrCheck({ rotation: !process.argv.includes('--skip-rotation') });
 console.log(failures === 0 ? 'live check passed' : `live check FAILED: ${failures} checks`);
 process.exit(failures === 0 ? 0 : 1);
