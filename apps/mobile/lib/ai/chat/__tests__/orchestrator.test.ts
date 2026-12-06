@@ -192,7 +192,7 @@ describe('Ask Moni with the agent', () => {
     expect(mockRecordSplit).toHaveBeenCalledWith(EVENLY);
     expect(card()).toMatchObject({ state: 'recorded', splitId: 'split-1' });
 
-    await undoSplitMessage(card() as Extract<ChatMessage, { kind: 'assistant_split' }>);
+    await undoSplitMessage(card() as Extract<ChatMessage, { kind: 'assistant_split' }>, 'split-1');
     expect(mockUndoSplit).toHaveBeenCalledWith('split-1');
     expect(card()).toMatchObject({ state: 'draft' });
     expect(card()).not.toHaveProperty('splitId');

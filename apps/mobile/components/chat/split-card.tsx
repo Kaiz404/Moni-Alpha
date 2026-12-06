@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
 import type { ChatMessage } from '@/lib/ai/chat/messages';
-import { recordedLine, splitCardView, type SplitCardView } from '@/lib/ai/chat/split-card';
+import { recordedLine, recordedSplitId, splitCardView, type SplitCardView } from '@/lib/ai/chat/split-card';
 import { useAuth } from '@/lib/auth/auth-context';
 import { financeProjection$ } from '@/lib/finance/projection';
 import * as haptics from '@/lib/haptics';
@@ -216,7 +216,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
       setBusy(false);
     }
   };
-  const recorded = message.state === 'recorded';
+  const recordedAs = recordedSplitId(bills);
   const sameCategory = view.bills.every((bill) => bill.categoryId === firstCategoryId);
 
   return (
@@ -265,7 +265,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
           </Text>
         ) : null}
         <View className="mt-2 h-[52px]">
-          {recorded ? (
+          {recordedAs ? (
             <Animated.View
               key="recorded"
               {...SWAP}
@@ -285,7 +285,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
               <Press
                 testID={tid('chat', 'split', 'undo')}
                 accessibilityLabel="Undo the split"
-                onPress={() => void act(() => undoSplitMessage(message))}
+                onPress={() => void act(() => undoSplitMessage(message, recordedAs))}
                 radius={{ rest: 26, pressed: 16 }}
                 className="h-[52px] w-[120px] items-center justify-center bg-sand"
               >
@@ -324,7 +324,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
           )}
         </View>
       </View>
-      {recorded ? (
+      {recordedAs ? (
         <Animated.View entering={FadeIn.duration(220)}>
           <Text
             variant="body"

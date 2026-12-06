@@ -26,12 +26,13 @@ export async function recordSplitMessage(message: SplitMessage): Promise<void> {
   save({ ...now, state: 'recorded', splitId: result.splitId });
 }
 
-/** Undo on a Recorded card: the split comes off the bills and the card is a draft again. */
-export async function undoSplitMessage(message: SplitMessage): Promise<void> {
-  const now = current(message);
-  if (now.state !== 'recorded' || !now.splitId) return;
-  await undoSplit(now.splitId);
-  const { splitId: _gone, ...draft } = now;
+/**
+ * Undo on a Recorded card: the split the bills are in comes off them and the card is a draft again.
+ * The split may have been recorded on the split page after Edit, so the ledger names it, not the card.
+ */
+export async function undoSplitMessage(message: SplitMessage, splitId: string): Promise<void> {
+  await undoSplit(splitId);
+  const { splitId: _gone, ...draft } = current(message);
   save({ ...draft, state: 'draft' });
 }
 
