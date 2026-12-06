@@ -144,13 +144,13 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
   const preview = useMemo(() => previewSplit(draft), [draft]);
 
   // A receipt read here or on the transaction page lands on the bill; its items join the draft.
-  const receipts = bills.map((bill) => receiptDetails(bill));
+  const receipts = useMemo(() => bills.map((bill) => receiptDetails(bill)), [bills]);
   useEffect(() => {
     receipts.forEach((receipt, index) => {
       const bill = draft.bills[index];
-      if (receipt && bill && bill.items === null) dispatch({ type: 'receipt', bill: bill.transactionId, receipt });
+      if (receipt?.lines.length && bill?.items === null) dispatch({ type: 'receipt', bill: bill.transactionId, receipt });
     });
-  });
+  }, [receipts, draft.bills]);
 
   const debtLines = useDebtLines();
   const candidates = useMemo<Candidate[]>(() => {

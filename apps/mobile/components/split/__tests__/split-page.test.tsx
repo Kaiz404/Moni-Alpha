@@ -168,6 +168,13 @@ describe('Split page', () => {
     expect(screen.getByTestId('txn.split.your-share')).toHaveTextContent('RM44.16');
   });
 
+  it('treats a stored receipt with no lines as no receipt, and settles', () => {
+    seed(bill(DINNER, 'Kedai Laut', 12000, { receipt: { ...receipt, lines: [] } }));
+    render(<SplitScreen />);
+    press('txn.split-method.items');
+    expect(screen.getByTestId('txn.split.snap')).toHaveTextContent('Snap the receipt');
+  });
+
   it('offers the camera and photos for Items on a bill with no receipt', async () => {
     seed(bill(DINNER, 'Kedai Laut', 12000));
     render(<SplitScreen />);

@@ -54,10 +54,10 @@ export function receiptItemCount(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= MAX_RECEIPT_ITEMS ? value : null;
 }
 
-/** The reader's receipt lines in minor units; null when it read none or sent something the schema refuses. */
+/** The reader's receipt lines in minor units; null when it read no lines or sent something the schema refuses. */
 export function receiptFromExtraction(extraction: Pick<ExtractedTransaction, 'amount' | 'receipt'>): ReceiptDetails | null {
   const wire = extractedReceiptSchema.safeParse(extraction.receipt);
-  if (!wire.success) return null;
+  if (!wire.success || wire.data.lines.length === 0) return null;
   const minor = (amount: number | undefined) => (amount === undefined ? null : decimalToMinor(amount));
   try {
     const parsed = receiptDetailsSchema.safeParse({
@@ -81,8 +81,7 @@ export function receiptFromExtraction(extraction: Pick<ExtractedTransaction, 'am
  */
 export function receiptFromResult(result: ExtractResult): ReceiptDetails | null {
   if (result.status !== 'ok') return null;
-  const details = receiptFromExtraction(result.extraction);
-  return details && details.lines.length > 0 ? details : null;
+  return receiptFromExtraction(result.extraction);
 }
 
 /** "1 item", "6 items": the check page and the Added row both say it this way. */

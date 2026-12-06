@@ -176,6 +176,13 @@ describe('the split draft', () => {
     expect(splitReducer(read, { type: 'receipt', bill: DINNER, receipt: { ...A2, lines: [] } })).toEqual(read);
   });
 
+  it('keeps the same draft when a receipt changes nothing', () => {
+    const bare = run(fourAtKedaiLaut(null), { type: 'method', bill: DINNER, method: 'items' });
+    expect(splitReducer(bare, { type: 'receipt', bill: DINNER, receipt: { ...A2, lines: [] } })).toBe(bare);
+    const read = splitReducer(bare, { type: 'receipt', bill: DINNER, receipt: A2 });
+    expect(splitReducer(read, { type: 'receipt', bill: DINNER, receipt: A2 })).toBe(read);
+  });
+
   it('goes back to Evenly when the last item is removed', () => {
     const one = run(fourAtKedaiLaut(null), { type: 'method', bill: DINNER, method: 'items' }, { type: 'addItem', bill: DINNER, label: '', amountMinor: m(1000) });
     expect(one.bills[0]!.items).toEqual([{ label: 'Item', amountMinor: m(1000), people: null }]);
