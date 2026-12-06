@@ -39,10 +39,17 @@ export function reviewContext(userId: string): ReviewContext {
   };
 }
 
-/** What a review decision reads: the live wallets, and the auto-add rules as the store holds them now. */
-export function reviewView(view: Pick<LedgerView, 'walletsById'>): ReviewView {
+/**
+ * What a review decision reads: the live wallets, the transactions an attach can reach, and the
+ * auto-add rules as the store holds them now.
+ */
+export function reviewView(view: Pick<LedgerView, 'walletsById' | 'transactionsById'>): ReviewView {
   const rows = (moniStore().autoAddRules$.peek() ?? {}) as Record<string, StoredRow<'auto_add_rules'> | undefined>;
-  return { walletsById: view.walletsById, autoAddRules: Object.values(rows).filter((row): row is StoredRow<'auto_add_rules'> => Boolean(row)) };
+  return {
+    walletsById: view.walletsById,
+    transactionsById: view.transactionsById,
+    autoAddRules: Object.values(rows).filter((row): row is StoredRow<'auto_add_rules'> => Boolean(row)),
+  };
 }
 
 function snapshot(writes: RowWrites) {

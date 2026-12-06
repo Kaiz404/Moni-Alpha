@@ -2,6 +2,7 @@ import {
   capturePairingSchema,
   decimalToMinor,
   proposedTransactionStatusSchema,
+  receiptDetailsSchema,
   splitDefinitionSchema,
   type CurrencyCode,
 } from '@repo/types';
@@ -293,5 +294,6 @@ export function toProposal(row: RawRow): FinanceProposal | null {
     reviewedAt: nullableString(row.reviewed_at),
     transactionId: nullableString(row.transaction_id),
     pairing: capturePairingSchema.safeParse(row.pairing).data ?? null,
+    receipt: receiptDetailsSchema.safeParse(row.receipt).data ?? null,
   };
 }

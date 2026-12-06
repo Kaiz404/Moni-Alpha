@@ -39,7 +39,7 @@ import {
 import { resolveNotificationCandidates } from '@/lib/notifications/notification-routing';
 import type { AiWalletContext, ExtractResult, RawNotification } from '@repo/types';
 import { getDefaultWalletId } from '@/lib/wallets/default-wallet';
-import { alertKey, captureAlert } from '@repo/core';
+import { alertKey, captureAlert, receiptFromExtraction } from '@repo/core';
 import { FALLBACK_CURRENCY, finalizeProposalWallet } from '@/lib/wallets/proposal-wallet';
 
 export type TraceEvent = {
@@ -196,7 +196,17 @@ function proposalFromExtraction(
     transactionDate:
       source.notificationReceivedAt ?? resolveOccurredAt(extraction.occurredAt, source.capturedAt),
     status: 'pending',
+    ...receiptLines(source.sourceType, extraction),
   };
+}
+
+/** A scanned receipt keeps its lines on the capture, for Approve or an attach to a bank alert's payment. */
+function receiptLines(
+  sourceType: 'text' | 'image' | 'notification',
+  extraction: Extract<ExtractResult, { status: 'ok' }>['extraction'],
+): Pick<CreateProposedTransaction, 'receipt'> {
+  const receipt = sourceType === 'image' ? receiptFromExtraction(extraction) : null;
+  return receipt && receipt.lines.length > 0 ? { receipt } : {};
 }
 
 /**

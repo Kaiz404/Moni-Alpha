@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { transactionTypeSchema } from './transaction';
+import { receiptDetailsSchema, transactionTypeSchema } from './transaction';
 import { currencyCodeSchema, positiveMinorAmountSchema } from './money';
 
 /**
@@ -67,6 +67,8 @@ export const proposedTransactionSchema = capturedFieldsSchema.extend({
   transactionId: z.string().uuid().nullable().optional(),
   /** The capture this one absorbed, shown on the card and carried to the ledger row. */
   pairing: capturePairingSchema.nullable().optional(),
+  /** A scanned receipt's lines, which Approve or an attach to a bank alert's payment puts on `metadata.receipt`. */
+  receipt: receiptDetailsSchema.nullable().optional(),
 
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
