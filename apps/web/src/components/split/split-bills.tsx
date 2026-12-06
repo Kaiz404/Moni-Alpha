@@ -1,11 +1,10 @@
 'use client';
 
-import { dateLabel, formatMoney, merchantName, splitForTransaction, transactionRow, type FinanceDebt } from '@repo/core';
+import { dateLabel, formatMoney, merchantName, personByDebt, splitForTransaction, transactionRow, type FinanceDebt } from '@repo/core';
 import { ME } from '@repo/types';
 import Link from 'next/link';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import type { Ledger } from '@/lib/ledger/use-ledger';
-import { personByDebt } from '@/lib/split';
 import './split.css';
 
 /** R2: a debt a split made shows the bills it came from, each with this person's part, linking to the bill on Activity. */

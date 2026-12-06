@@ -1,5 +1,6 @@
 import { useValue } from '@legendapp/state/react';
-import { dateLabel, formatMoney, merchantName, splitForTransaction, type FinanceDebt } from '@repo/core';
+import { dateLabel, formatMoney, merchantName, personByDebt, splitForTransaction, type FinanceDebt } from '@repo/core';
+import { ME } from '@repo/types';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -16,8 +17,6 @@ import { categoriesForUser$ } from '@/lib/finance/selectors';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { tid } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
-
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** R2: the bills a split debt came from, with this person's part of each; a row opens its transaction. */
 export function SplitBills({ debt }: { debt: FinanceDebt }) {
@@ -38,11 +37,14 @@ export function SplitBills({ debt }: { debt: FinanceDebt }) {
       },
       first,
     );
-    const person = split.definition.people.find((each) => same(each.name, debt.counterpartyName));
-    if (!of?.plan || !person) return [];
-    return of.plan.perSource.flatMap((source) => {
+    const plan = of?.plan;
+    if (!plan) return [];
+    const owing = split.definition.people.filter((person) => person.key !== ME && (plan.totals[person.key] ?? 0) > 0);
+    const key = personByDebt(owing, of.debts).get(debt.id);
+    if (!key) return [];
+    return plan.perSource.flatMap((source) => {
       const transaction = financeProjection$.transactionsById[source.transactionId].peek();
-      const share = source.shares[person.key] ?? 0;
+      const share = source.shares[key] ?? 0;
       return transaction && share > 0 ? [{ transaction, share }] : [];
     });
   });
