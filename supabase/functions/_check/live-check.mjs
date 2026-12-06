@@ -306,31 +306,34 @@ async function seedTrace({ environment, userId, days }) {
     endTimeUnixNano: String(start + 1_000_000n),
     attributes,
   };
-  const res = await fetch(`${sweepLangfuse.url}/api/public/otel/v1/traces`, {
+  const res = await langfuseApi('/api/public/otel/v1/traces', {
     method: 'POST',
-    headers: { Authorization: sweepLangfuse.auth, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resourceSpans: [{ scopeSpans: [{ scope: { name: 'sweep-check' }, spans: [span] }] }] }),
+    body: { resourceSpans: [{ scopeSpans: [{ scope: { name: 'sweep-check' }, spans: [span] }] }] },
   });
   if (!res.ok) throw new Error(`Langfuse OTLP ingestion answered ${res.status}`);
   return traceId;
 }
 
-/** Which of `traceIds` Langfuse still lists, in one request, waiting out a rate limit. */
+/** One call to the Langfuse public API, waiting out a rate limit. */
+async function langfuseApi(path, { method = 'GET', body } = {}) {
+  for (;;) {
+    const res = await fetch(`${sweepLangfuse.url}${path}`, {
+      method,
+      headers: { Authorization: sweepLangfuse.auth, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (res.status !== 429) return res;
+    const wait = (await res.json()).details?.retryAfterSeconds ?? 30;
+    await new Promise((resolve) => setTimeout(resolve, (wait + 1) * 1000));
+  }
+}
+
+/** Which of `traceIds` Langfuse still lists, in one request. */
 async function listed(traceIds) {
   const filter = JSON.stringify([{ type: 'stringOptions', column: 'traceId', operator: 'any of', value: traceIds }]);
-  const query = new URLSearchParams({ filter, fields: 'core', limit: '100' });
-  for (;;) {
-    const res = await fetch(`${sweepLangfuse.url}/api/public/v2/observations?${query}`, {
-      headers: { Authorization: sweepLangfuse.auth },
-    });
-    if (res.status === 429) {
-      const wait = (await res.json()).details?.retryAfterSeconds ?? 30;
-      await new Promise((resolve) => setTimeout(resolve, (wait + 1) * 1000));
-      continue;
-    }
-    if (!res.ok) throw new Error(`Langfuse listing answered ${res.status}`);
-    return new Set((await res.json()).data.map((row) => row.traceId));
-  }
+  const res = await langfuseApi(`/api/public/v2/observations?${new URLSearchParams({ filter, fields: 'core', limit: '100' })}`);
+  if (!res.ok) throw new Error(`Langfuse listing answered ${res.status}`);
+  return new Set((await res.json()).data.map((row) => row.traceId));
 }
 
 async function pollListed(traceIds, done, minutes) {
@@ -372,11 +375,10 @@ async function sweepCheck() {
     check('the old production trace with a user is gone', !left.has(old));
     for (const [name, traceId] of Object.entries(kept)) check(`${name} is kept`, left.has(traceId));
   } finally {
-    if (all.length > 0) await fetch(`${sweepLangfuse.url}/api/public/traces`, {
-      method: 'DELETE',
-      headers: { Authorization: sweepLangfuse.auth, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ traceIds: all }),
-    });
+    if (all.length > 0) {
+      const res = await langfuseApi('/api/public/traces', { method: 'DELETE', body: { traceIds: all } });
+      check(`Langfuse takes the delete of the ${all.length} seeded traces`, res.ok, res.status);
+    }
   }
 }
 
