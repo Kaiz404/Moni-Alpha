@@ -29,7 +29,7 @@ Extraction responses are a discriminated union: `{ status: "ok", extraction }`, 
 - `PLACES_DAILY_CAP` (default 1000) limits each endpoint separately. The in-memory counter resets at midnight America/Los_Angeles, the same day as Google's quotas. It is global because Cloud Run runs one instance. Set the matching per-day quotas in Cloud Console as the hard cap ([docs/SETUP.md](../../docs/SETUP.md#places-search-backend)).
 - `PLACES_USER_DAILY_CAP` (default 100) limits each user's calls per endpoint on the same Pacific day, so one account cannot spend the global cap for everyone. A call refused by the allowance does not count against `PLACES_DAILY_CAP`.
 - Places routes have their own per-user rate limit (60 a minute, burst 20) and a 16 KB body limit, so search as you type does not spend the AI limit (20 a minute).
-- `/v1/chat/step` sits in its own route group without the AI limit middleware: the handler spends the AI limit (`RateLimiter.Admit`) only on a question's first step (empty `turns`), and follow-up steps spend a separate per-user cap (40 a minute, burst 16), both set in `newRouter`.
+- `/v1/chat/step` sits in its own route group without the AI limit middleware: the handler spends the AI limit (`RateLimiter.Admit`) only on a question's first step (empty `turns`), and that step grants `AGENT_MAX_ROUNDS` follow-up steps (`auth.Credits`) that later steps spend, both set in `newRouter`. A follow-up with no grant gets 429. The group caps bodies at 1 MiB.
 
 ## CORS
 
