@@ -6,7 +6,7 @@ type ImportTable = 'wallets' | 'categories' | 'category_budgets' | 'splits' | 'd
  * Rows an import creates, without the columns the server does not have yet: an unknown column
  * fails every later sync of its row. Without the place ID column, Google's coordinates could never
  * be refreshed, so they go too. Without the splits table, no split is written and each bill counts
- * in full.
+ * in full. A wallet from a file without a finish takes the column's default.
  */
 export function planImportRows<T extends ImportTable>(
   table: T,
@@ -18,6 +18,7 @@ export function planImportRows<T extends ImportTable>(
   const insert = rows.map((source) => {
     const row: Record<string, unknown> = { ...source };
     if (!ctx.isMigrated('merchant_aliases_and_wallet_location')) delete row.record_location;
+    if (table === 'wallets' && (row.finish == null || !ctx.isMigrated('wallet_finish'))) delete row.finish;
     if (table === 'transactions' && !ctx.isMigrated('transaction_place_ids')) {
       if (row.place_coords_at) {
         row.location_latitude = null;

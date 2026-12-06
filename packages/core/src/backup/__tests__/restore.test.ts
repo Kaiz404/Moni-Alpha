@@ -32,8 +32,8 @@ const NOW = new Date(Date.UTC(2026, 9, 14));
 
 const TABLES: BackupTables = {
   wallets: [
-    { id: MAYBANK, user_id: USER, name: 'Maybank', type: 'bank', currency: 'MYR', initial_balance: '100.00', is_active: true, display_order: 0 },
-    { id: WISE, user_id: USER, name: 'Wise', type: 'bank', currency: 'USD', initial_balance: 0, is_active: false, display_order: 1 },
+    { id: MAYBANK, user_id: USER, name: 'Maybank', type: 'bank', currency: 'MYR', initial_balance: '100.00', finish: 'holo', is_active: true, display_order: 0 },
+    { id: WISE, user_id: USER, name: 'Wise', type: 'bank', currency: 'USD', initial_balance: 0, finish: 'neon', is_active: false, display_order: 1 },
   ],
   categories: [
     { id: SYSTEM_FOOD, user_id: null, name: 'Food & Dining', type: 'expense', icon: 'silverware-fork-knife', color: '#F1A399', is_active: true, display_order: 1 },
@@ -252,6 +252,19 @@ describe('a Google place read back', () => {
       place_id: null,
       place_coords_at: null,
     });
+  });
+
+  it("keeps each wallet's card finish, one this version doesn't know as well", () => {
+    const plan = planRestore(exported(), SYSTEM_ONLY, USER);
+    expect(plan.writes.wallets.map((row) => row.finish)).toEqual(['holo', 'neon']);
+  });
+
+  it('reads a file from before finishes with none', () => {
+    const csv = [`Moni export,1,${USER},x`, '', 'Wallets', 'Id,Name,Type,Currency,Opening balance', `${MAYBANK},Maybank,bank,MYR,1.00`].join('\n');
+    const read = readMoniExport(csv);
+    if (read.kind !== 'moni') throw new Error('not a Moni export');
+    expect(read.file.problems).toEqual([]);
+    expect(read.file.rows.wallets[0]!.fields.finish).toBeNull();
   });
 
   it('restores a file from before place ids with none', () => {

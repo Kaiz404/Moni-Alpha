@@ -46,6 +46,7 @@ const walletSchema = z.object({
   type: z.string().min(1),
   currency,
   initial_balance: signedMoney,
+  finish: optionalText,
   is_active: flag,
   display_order: order,
 });

@@ -103,6 +103,7 @@ export function wallet(
     color: null,
     icon: null,
     cardStyleId: null,
+    finish: 'soft',
     isActive: true,
     displayOrder: 0,
     balanceConfirmedAt: STAMP,

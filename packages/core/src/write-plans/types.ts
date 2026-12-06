@@ -66,7 +66,8 @@ export type GatedColumns =
   | 'merchant_aliases_and_wallet_location'
   | 'recurring_override_bills'
   | 'splits'
-  | 'proposal_receipts';
+  | 'proposal_receipts'
+  | 'wallet_finish';
 
 /** What a plan needs beyond the ledger: who writes, when, fresh ids, and which columns exist. */
 export type PlanContext = {

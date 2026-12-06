@@ -42,7 +42,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { isMigrated } from '@/lib/store';
 import { walletBalanceMinor$ } from '@/lib/finance/selectors';
-import { createWallet, updateWallet } from '@/lib/supabase/wallets';
+import { createWallet, editWallet } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { parseBalanceInput } from '@repo/core';
 import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
@@ -150,7 +150,7 @@ export function WalletForm({
   const style = getWalletCardStyle(values.cardStyleId);
   const type = typeOption(values.type);
   const name = values.name.trim();
-  // Until the server has wallets.finish, a written finish would fail the wallet's sync.
+  // Edit wallet offers a finish once the server keeps one.
   const finishes = editing && isMigrated('wallet_finish');
 
   const pickType = async () => {
@@ -175,7 +175,6 @@ export function WalletForm({
     color: style.swatchHex,
     icon: getWalletTypeIcon(values.type),
     cardStyleId: style.id,
-    ...(finishes ? { finish: values.finish } : {}),
   });
 
   const save = async () => {
@@ -226,7 +225,7 @@ export function WalletForm({
     }
     setSaving(true);
     try {
-      await updateWallet(mode.wallet.id, parsed.data);
+      await editWallet(mode.wallet.id, { ...fields(), finish: values.finish });
       router.back();
     } catch (error) {
       setSaving(false);

@@ -18,6 +18,7 @@ import { applyToTables, type MemoryTables } from '../memory';
 import { undoWrites } from '../undo';
 import { createCalendar } from '../../calendar';
 import { groupPlaces } from '../../read-model/places';
+import { toFinanceWallet } from '../../read-model/rows';
 import {
   checkTransfer,
   planAddPlace,
@@ -54,6 +55,7 @@ const wallet = (id: string, currency: 'MYR' | 'SGD' = 'MYR'): FinanceWallet => (
   color: null,
   icon: null,
   cardStyleId: null,
+  finish: 'soft',
   isActive: true,
   displayOrder: 0,
   balanceConfirmedAt: null,
@@ -717,13 +719,26 @@ describe('planWalletDelete', () => {
 });
 
 describe('planWalletEdit', () => {
-  const edit = { name: 'Maybank Savings', type: 'bank' as const, color: '#8C5CF3', icon: 'bank', cardStyleId: 'violet-dusk' };
+  const edit = { name: 'Maybank Savings', type: 'bank' as const, color: '#8C5CF3', icon: 'bank', cardStyleId: 'violet-dusk', finish: 'soft' as const };
+  const fields = { name: 'Maybank Savings', type: 'bank', color: '#8C5CF3', icon: 'bank', card_style_id: 'violet-dusk' };
+  const patchOf = (plan: ReturnType<typeof planWalletEdit>) => (plan.kind === 'writes' ? plan.writes.patch[0]!.patch : plan);
 
-  it('writes the card finish when Edit wallet sets one', () => {
-    const plan = planWalletEdit('maybank', { ...edit, finish: 'holo' }, view(), context());
-    expect(plan.kind === 'writes' && plan.writes.patch[0]!.patch).toEqual({
-      name: 'Maybank Savings', type: 'bank', color: '#8C5CF3', icon: 'bank', card_style_id: 'violet-dusk', finish: 'holo', updated_at: NOW,
-    });
+  it('writes the card finish when the user picked another one', () => {
+    expect(patchOf(planWalletEdit('maybank', { ...edit, finish: 'holo' }, view(), context()))).toEqual({ ...fields, finish: 'holo', updated_at: NOW });
+  });
+
+  it('leaves the finish alone when the pick is the one the wallet shows', () => {
+    const holo = view({ walletsById: { maybank: { ...wallet('maybank'), finish: 'holo' } } });
+    expect(patchOf(planWalletEdit('maybank', { ...edit, finish: 'holo' }, holo, context()))).toEqual({ ...fields, updated_at: NOW });
+  });
+
+  it('keeps a finish a newer version wrote, which this one shows as Soft', () => {
+    const newer = view({ walletsById: { maybank: toFinanceWallet({ id: 'maybank', initial_balance: 0, finish: 'neon' })! } });
+    expect(patchOf(planWalletEdit('maybank', edit, newer, context()))).toEqual({ ...fields, updated_at: NOW });
+  });
+
+  it('writes no finish before the server has the column', () => {
+    expect(patchOf(planWalletEdit('maybank', { ...edit, finish: 'holo' }, view(), context(false)))).toEqual({ ...fields, updated_at: NOW });
   });
 
   it('patches the name, type and colour and leaves the currency and balance alone', () => {
@@ -731,13 +746,7 @@ describe('planWalletEdit', () => {
       kind: 'writes',
       writes: {
         insert: [],
-        patch: [
-          {
-            table: 'wallets',
-            id: 'maybank',
-            patch: { name: 'Maybank Savings', type: 'bank', color: '#8C5CF3', icon: 'bank', card_style_id: 'violet-dusk', updated_at: NOW },
-          },
-        ],
+        patch: [{ table: 'wallets', id: 'maybank', patch: { ...fields, updated_at: NOW } }],
         softDelete: [],
       },
       result: null,
@@ -799,6 +808,12 @@ describe('planImportRows', () => {
       patch: [],
       softDelete: [],
     });
+  });
+
+  it("writes a wallet's finish once the server has the column, and leaves a missing one to its default", () => {
+    expect(planImportRows('wallets', [{ id: 'w1', finish: 'holo' }], context(true)).insert).toEqual([{ table: 'wallets', row: { id: 'w1', finish: 'holo' } }]);
+    expect(planImportRows('wallets', [{ id: 'w1', finish: 'holo' }], context(false)).insert).toEqual([{ table: 'wallets', row: { id: 'w1' } }]);
+    expect(planImportRows('wallets', [{ id: 'w1', finish: null }], context(true)).insert).toEqual([{ table: 'wallets', row: { id: 'w1' } }]);
   });
 
   it('writes no split before the splits table is there, and keeps one once it is', () => {
@@ -874,6 +889,13 @@ describe('planWalletCreate', () => {
       },
       result: 'new-1',
     });
+  });
+
+  it('writes a finish only once the server has the column', () => {
+    const wallet = { name: 'Cash', type: 'cash' as const, currency: 'MYR', initialBalanceMinor: minor(0), color: '#F9D51F', icon: 'cash', cardStyleId: 'citrus-pop', finish: 'dots' as const };
+    const rowOf = (plan: ReturnType<typeof planWalletCreate>) => (plan.kind === 'writes' ? plan.writes.insert[0]!.row : plan);
+    expect(rowOf(planWalletCreate(wallet, context(true)))).toMatchObject({ finish: 'dots' });
+    expect(rowOf(planWalletCreate(wallet, context(false)))).not.toHaveProperty('finish');
   });
 });
 

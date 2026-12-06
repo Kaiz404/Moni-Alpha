@@ -91,6 +91,7 @@ export const TABLES: Record<TableName, { title: string; columns: Column[] }> = {
       text('Color', 'color'),
       text('Icon', 'icon'),
       text('Card style', 'card_style_id'),
+      text('Finish', 'finish'),
       bool('Active', 'is_active'),
       number('Order', 'display_order'),
       text('Banking app', 'notification_package'),

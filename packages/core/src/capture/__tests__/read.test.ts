@@ -16,6 +16,7 @@ const wallet = (id: string, name: string): FinanceWallet => ({
   color: null,
   icon: null,
   cardStyleId: null,
+  finish: 'soft',
   isActive: true,
   displayOrder: 0,
   balanceConfirmedAt: null,

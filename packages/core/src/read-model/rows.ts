@@ -4,6 +4,7 @@ import {
   proposedTransactionStatusSchema,
   receiptDetailsSchema,
   splitDefinitionSchema,
+  walletFinish,
   type CurrencyCode,
 } from '@repo/types';
 
@@ -109,7 +110,7 @@ export function toFinanceWallet(row: RawRow): FinanceWallet | null {
     color: nullableString(row.color),
     icon: nullableString(row.icon),
     cardStyleId: nullableString(row.card_style_id),
-    finish: nullableString(row.finish),
+    finish: walletFinish(row.finish),
     isActive: active(row.is_active),
     displayOrder: Number(row.display_order ?? 0) || 0,
     balanceConfirmedAt: isoDate(row.balance_confirmed_at) || null,

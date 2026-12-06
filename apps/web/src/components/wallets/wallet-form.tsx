@@ -1,7 +1,7 @@
 'use client';
 
 import { WALLET_COLOURS, WALLET_TYPES, walletColour, type FinanceWallet } from '@repo/core';
-import { DEFAULT_WALLET_FINISH, walletFinish, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
+import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 import type { WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useMemo, type CSSProperties } from 'react';
@@ -25,7 +25,7 @@ export function editWalletDraft(wallet: FinanceWallet): WalletDraft {
     currency: wallet.currency,
     balance: '',
     colourId: known ? wallet.cardStyleId! : WALLET_COLOURS[0].id,
-    finish: walletFinish(wallet.finish),
+    finish: wallet.finish,
   };
 }
 
@@ -159,22 +159,27 @@ export function WalletForm({
         ))}
       </div>
       {editing && finishes && (
-        <RadioGroup
-          aria-label="Finish"
-          className="wallet-finishes"
-          value={draft.finish}
-          onValueChange={(next) => next && set({ finish: next as WalletFinish })}
-          style={{ '--finish-colour': `var(--color-${colour.tint})` } as CSSProperties}
-        >
-          {walletFinishIds.map((id) => (
-            <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">
-              <span className="wallet-finish-swatch">
-                <FinishLayer finish={id} />
-              </span>
-              <span className="wallet-finish-name">{walletFinishes[id].name}</span>
-            </Radio>
-          ))}
-        </RadioGroup>
+        <div className="wallet-finish-group">
+          <span id="wallet-finish-label" className="label-text">
+            Finish
+          </span>
+          <RadioGroup
+            aria-labelledby="wallet-finish-label"
+            className="wallet-finishes"
+            value={draft.finish}
+            onValueChange={(next) => next && set({ finish: next as WalletFinish })}
+            style={{ '--finish-colour': `var(--color-${colour.tint})` } as CSSProperties}
+          >
+            {walletFinishIds.map((id) => (
+              <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">
+                <span className="wallet-finish-swatch">
+                  <FinishLayer finish={id} />
+                </span>
+                <span className="wallet-finish-name">{walletFinishes[id].name}</span>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </div>
       )}
       {editing && (
         <>

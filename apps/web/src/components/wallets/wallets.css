@@ -478,3 +478,14 @@ html[data-layout='phone'] .wallet-hero > .finish {
   padding: 16px 22px 16px 18px;
   border-radius: var(--radius-card);
 }
+
+.wallet-finish-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.wallet-finish-group > .label-text {
+  font-size: 14px;
+  color: var(--color-muted);
+}

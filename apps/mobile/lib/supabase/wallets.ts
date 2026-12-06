@@ -10,7 +10,7 @@ import { clearDefaultWalletIfDeleted } from '@/lib/wallets/default-wallet';
 import { DEFAULT_WALLET_CARD_STYLE_ID } from '@/constants/wallet-card-styles';
 import type { CreateWallet, UpdateWallet, MinorAmount } from '@repo/types';
 import { decimalToMinor, minorToDecimal } from '@repo/types';
-import { nextWalletOrder, planWalletCreate, planWalletDelete, planWalletOrder, toFinanceWallet } from '@repo/core';
+import { nextWalletOrder, planWalletCreate, planWalletDelete, planWalletEdit, planWalletOrder, toFinanceWallet, type WalletEdit } from '@repo/core';
 
 type WalletRow = StoredRow<'wallets'>;
 
@@ -73,6 +73,16 @@ export async function createWallet(data: CreateWallet) {
   return walletView(created);
 }
 
+/** Edit wallet's Save changes. */
+export async function editWallet(id: string, edit: WalletEdit) {
+  commit(planWalletEdit(id, edit, ledgerView(), await planContext()));
+
+  const updated = getRecordValues<WalletRow>(wallets$).find((w) => w.id === id);
+  if (!updated) throw new Error('Failed to update wallet');
+
+  return walletView(updated);
+}
+
 export async function updateWallet(id: string, data: UpdateWallet) {
   const now = new Date().toISOString();
   const patch: Record<string, unknown> = { updated_at: now };
@@ -83,11 +93,6 @@ export async function updateWallet(id: string, data: UpdateWallet) {
   if (data.color !== undefined) patch.color = data.color;
   if (data.icon !== undefined) patch.icon = data.icon;
   if (data.cardStyleId !== undefined) patch.card_style_id = data.cardStyleId;
-  if (data.finish !== undefined) {
-    // Before the migration, an unknown column would fail every later sync of this wallet row.
-    assertMigrated('wallet_finish');
-    patch.finish = data.finish;
-  }
   if (data.initialBalanceMinor !== undefined)
     patch.initial_balance = minorToDecimal(data.initialBalanceMinor);
   if (data.notificationPackage !== undefined) patch.notification_package = data.notificationPackage;

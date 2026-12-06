@@ -6,6 +6,18 @@ export const androidPackageSchema = z
   .string()
   .regex(/^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$/, 'Invalid Android package name');
 
+/** Wallet card finishes, set on Edit wallet only. Soft is the card as it was: two blobs. */
+export const walletFinishIds = ['soft', 'plain', 'glow', 'grain', 'stripes', 'dots', 'shine', 'holo'] as const;
+export const walletFinishSchema = z.enum(walletFinishIds);
+export type WalletFinish = z.infer<typeof walletFinishSchema>;
+export const DEFAULT_WALLET_FINISH: WalletFinish = 'soft';
+
+/** A stored finish the app doesn't know yet (a newer client wrote it) draws as Soft. */
+export function walletFinish(value: unknown): WalletFinish {
+  const parsed = walletFinishSchema.safeParse(value);
+  return parsed.success ? parsed.data : DEFAULT_WALLET_FINISH;
+}
+
 // Wallet type enum
 export const walletTypeSchema = z.enum([
   'bank',
@@ -30,7 +42,7 @@ export const walletSchema = z.object({
   icon: z.string(),
   /** Id of a gradient preset in apps/mobile/constants/wallet-card-styles.ts. */
   cardStyleId: z.string().min(1),
-  /** Id of a card finish in @repo/design walletFinishIds; an unknown one draws as Soft. */
+  /** As stored: a newer client may have written a finish this one doesn't know; read it through walletFinish(). */
   finish: z.string().min(1).optional(),
   isActive: z.boolean(),
   displayOrder: z.number().int().nonnegative(),
@@ -54,7 +66,7 @@ export const createWalletSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   icon: z.string(),
   cardStyleId: z.string().min(1).default('emerald-grain'),
-  finish: z.string().min(1).optional(),
+  finish: walletFinishSchema.optional(),
   notificationPackage: androidPackageSchema.nullable().optional(),
   notificationAppLabel: z.string().max(100).nullable().optional(),
   notificationAccountHint: z.string().max(100).nullable().optional(),
@@ -72,7 +84,6 @@ export const updateWalletSchema = z.object({
     .optional(),
   icon: z.string().optional(),
   cardStyleId: z.string().min(1).optional(),
-  finish: z.string().min(1).optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().int().nonnegative().optional(),
   notificationPackage: androidPackageSchema.nullable().optional(),

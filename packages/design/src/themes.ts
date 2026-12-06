@@ -1,3 +1,7 @@
+import type { WalletFinish } from '@repo/types';
+
+import { darkColors, lightColors } from './colors';
+
 /**
  * User customisation (canvas page Customisation, boards CU-C2, CU-Themes, CU-Textures, CU-Wallets;
  * owner, 6 Dec 2026). A theme recolours Home's field and the accent (the + button and other mint-key
@@ -10,8 +14,12 @@ export const themeIds = ['mint', 'moss', 'graphite', 'clay', 'berry', 'plum', 'p
 export type ThemeId = (typeof themeIds)[number];
 export const DEFAULT_THEME: ThemeId = 'mint';
 
-/** One theme in one mode. `key` fills the + button and other accent marks; `onKey` is its glyph. */
+/**
+ * One theme in one mode. `key` fills the + button and other accent marks; `onKey` is its glyph. A
+ * `pale` field (Peach, Oat in light mode) takes Ink text and draws its marks dark.
+ */
 export type ThemeColors = {
+  pale: boolean;
   fieldTop: string;
   fieldBottom: string;
   onField: string;
@@ -33,7 +41,8 @@ const c = (
   onKey: string,
   fieldGrainLight: string,
   fieldGrainDark: string,
-): ThemeColors => ({ fieldTop, fieldBottom, onField, onField2, key, onKey, fieldGrainLight, fieldGrainDark });
+  pale = false,
+): ThemeColors => ({ pale, fieldTop, fieldBottom, onField, onField2, key, onKey, fieldGrainLight, fieldGrainDark });
 
 export const themes: Record<ThemeId, Theme> = {
   mint: {
@@ -75,19 +84,55 @@ export const themes: Record<ThemeId, Theme> = {
   peach: {
     id: 'peach',
     name: 'Peach',
-    light: c('#f7c9a6', '#f1b68e', '#17181a', '#6a3a1d', '#a4532f', '#fffdf8', '#fcece1', '#9f7d64'),
+    light: c('#f7c9a6', '#f1b68e', '#17181a', '#6a3a1d', '#a4532f', '#fffdf8', '#fcece1', '#9f7d64', true),
     dark: c('#7e4526', '#341b0d', '#f6f3ed', '#ebc4ae', '#f5be98', '#17181a', '#b4a298', '#2c180d'),
   },
   oat: {
     id: 'oat',
     name: 'Oat',
-    light: c('#e8dec9', '#dccfb4', '#17181a', '#5e5340', '#17181a', '#fffdf8', '#f6f3ec', '#938b7c'),
+    light: c('#e8dec9', '#dccfb4', '#17181a', '#5e5340', '#17181a', '#fffdf8', '#f6f3ec', '#938b7c', true),
     dark: c('#4a4234', '#1c1914', '#f6f3ed', '#d7cdb9', '#e8dec9', '#17181a', '#a3a19c', '#1a1712'),
   },
 };
 
 export function isThemeId(value: unknown): value is ThemeId {
   return typeof value === 'string' && (themeIds as readonly string[]).includes(value);
+}
+
+function mixHex(from: string, to: string, by: number): string {
+  const a = parseInt(from.slice(1, 7), 16);
+  const b = parseInt(to.slice(1, 7), 16);
+  const channels = [16, 8, 0].map((shift) => {
+    const x = (a >> shift) & 255;
+    const y = (b >> shift) & 255;
+    return Math.round(x + (y - x) * by)
+      .toString(16)
+      .padStart(2, '0');
+  });
+  return `#${channels.join('')}`;
+}
+
+/**
+ * The CSS variables a theme sets in one mode, for the phone's Uniwind and the web's tokens.css alike.
+ * `field-line` is the tone a line texture draws in, and `field-mid` the field's middle. Mint's pressed
+ * key is its token; another theme's key presses 12% towards its glyph colour (tokens.md).
+ */
+export function themeCssVariables(id: ThemeId, mode: 'light' | 'dark'): Record<`--color-${string}`, string> {
+  const colors = themes[id][mode];
+  const tokens = mode === 'light' ? lightColors : darkColors;
+  return {
+    '--color-field-top': colors.fieldTop,
+    '--color-field-bottom': colors.fieldBottom,
+    '--color-field-mid': mixHex(colors.fieldTop, colors.fieldBottom, 0.5),
+    '--color-on-field': colors.onField,
+    '--color-on-field-2': colors.onField2,
+    '--color-field-grain-light': colors.fieldGrainLight,
+    '--color-field-grain-dark': colors.fieldGrainDark,
+    '--color-field-line': colors.pale ? colors.fieldGrainDark : colors.fieldGrainLight,
+    '--color-mint-key': colors.key,
+    '--color-on-mint-key': colors.onKey,
+    '--color-mint-key-pressed': id === DEFAULT_THEME ? tokens['mint-key-pressed'] : mixHex(colors.key, colors.onKey, 0.12),
+  };
 }
 
 /** Home field backgrounds: still ones, then moving ones. A moving one holds still under reduced motion. */
@@ -135,10 +180,7 @@ export function isBackgroundId(value: unknown): value is BackgroundId {
   return typeof value === 'string' && (backgroundIds as readonly string[]).includes(value);
 }
 
-/** Wallet card finishes, set on Edit wallet only. Soft is the card as it was: two blobs. */
-export const walletFinishIds = ['soft', 'plain', 'glow', 'grain', 'stripes', 'dots', 'shine', 'holo'] as const;
-export type WalletFinish = (typeof walletFinishIds)[number];
-export const DEFAULT_WALLET_FINISH: WalletFinish = 'soft';
+export { DEFAULT_WALLET_FINISH, walletFinish, walletFinishIds, type WalletFinish } from '@repo/types';
 
 export const walletFinishes: Record<WalletFinish, { name: string; moving: boolean }> = {
   soft: { name: 'Soft', moving: false },
@@ -150,8 +192,3 @@ export const walletFinishes: Record<WalletFinish, { name: string; moving: boolea
   shine: { name: 'Shine', moving: true },
   holo: { name: 'Holo', moving: true },
 };
-
-/** A stored finish the app doesn't know yet (a newer client wrote it) draws as Soft. */
-export function walletFinish(value: unknown): WalletFinish {
-  return typeof value === 'string' && (walletFinishIds as readonly string[]).includes(value) ? (value as WalletFinish) : DEFAULT_WALLET_FINISH;
-}

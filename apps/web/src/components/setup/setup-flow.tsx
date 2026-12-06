@@ -150,7 +150,7 @@ export function SetupFlow({ name, email }: { name: string; email: string }) {
         const { data } = await store.supabase.auth.getSession();
         const userId = data.session?.user.id;
         if (!userId) throw new Error('signed out');
-        const ctx = { userId, now: new Date().toISOString(), newId: () => crypto.randomUUID() };
+        const ctx = { userId, now: new Date().toISOString(), newId: () => crypto.randomUUID(), isMigrated: store.isMigrated };
         const plan = combine(walletsToCreate(state.wallets).map((wallet, index) => planWalletCreate(wallet, ctx, index)));
         if (plan.kind !== 'writes') throw new Error('no wallets');
         applyWrites(store, plan.writes);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { darkColors, lightColors } from '../colors';
-import { themeIds, themes, walletFinish } from '../themes';
+import { themeCssVariables, themeIds, themes } from '../themes';
 
 function luminance(hex: string) {
   const n = parseInt(hex.slice(1), 16);
@@ -35,9 +35,31 @@ describe('themes', () => {
     },
   );
 
-  it('reads an unknown stored finish as Soft', () => {
-    expect(walletFinish('holo')).toBe('holo');
-    expect(walletFinish('neon')).toBe('soft');
-    expect(walletFinish(null)).toBe('soft');
+  it('marks only light Peach and light Oat as pale fields', () => {
+    const pale = themeIds.flatMap((id) => (['light', 'dark'] as const).filter((mode) => themes[id][mode].pale).map((mode) => `${id} ${mode}`));
+    expect(pale).toEqual(['peach light', 'oat light']);
+  });
+
+  it("gives Mint today's token values, so the default look is unchanged", () => {
+    expect(themeCssVariables('mint', 'light')).toEqual({
+      '--color-field-top': '#2a724e',
+      '--color-field-bottom': '#236444',
+      '--color-field-mid': '#276b49',
+      '--color-on-field': '#fffdf8',
+      '--color-on-field-2': '#c4dfcf',
+      '--color-field-grain-light': '#9dbcad',
+      '--color-field-grain-dark': '#133624',
+      '--color-field-line': '#9dbcad',
+      '--color-mint-key': '#8ecf9d',
+      '--color-on-mint-key': '#17181a',
+      '--color-mint-key-pressed': '#7dc48d',
+    });
+    expect(themeCssVariables('mint', 'dark')['--color-mint-key-pressed']).toBe('#59c97d');
+  });
+
+  it("presses another theme's key 12% towards its glyph, and draws a pale field's lines dark", () => {
+    expect(themeCssVariables('berry', 'light')['--color-mint-key-pressed']).toBe('#d996af');
+    expect(themeCssVariables('peach', 'light')['--color-field-line']).toBe('#9f7d64');
+    expect(themeCssVariables('peach', 'dark')['--color-field-line']).toBe('#b4a298');
   });
 });

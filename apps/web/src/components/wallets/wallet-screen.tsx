@@ -18,7 +18,6 @@ import {
   type FinanceWallet,
 } from '@repo/core';
 import { moveDefaultWallet } from '@repo/data';
-import { walletFinish } from '@repo/design';
 import { minorToNumber } from '@repo/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -94,6 +93,12 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const editing = params.get('edit') === 'wallet';
   const close = useStepBack(editing, () => setParams({ edit: null }));
   const [draft, setDraft] = useState<WalletDraft>(() => editWalletDraft(wallet));
+  // Edit wallet starts from the wallet as saved each time it opens, by the button or the browser's Forward.
+  const [draftFor, setDraftFor] = useState(editing);
+  if (draftFor !== editing) {
+    setDraftFor(editing);
+    if (editing) setDraft(editWalletDraft(wallet));
+  }
   const [amount, setAmount] = useState<string | null>(params.get('edit') === 'balance' ? '' : null);
   const [confirming, setConfirming] = useState(false);
   const [page, setPage] = useState(1);
@@ -112,7 +117,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   /** The wallet's own colour, as its Home card wears it: the page's band (#177 decision 5). While
    * Edit wallet is open the band wears the unsaved colour and finish, so a pick shows before Save. */
   const tint = `var(--color-${walletTint(editing ? draft.colourId : wallet.cardStyleId, editing ? draft.type : wallet.type)})`;
-  const finish = editing ? draft.finish : walletFinish(wallet.finish);
+  const finish = editing ? draft.finish : wallet.finish;
 
   const amountRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -132,10 +137,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
       if (params.get('edit')) close();
     }
   };
-  const startEdit = () => {
-    setDraft(editWalletDraft(wallet));
-    setParams({ edit: 'wallet' }, 'push');
-  };
+  const startEdit = () => setParams({ edit: 'wallet' }, 'push');
   const saveEdit = () => {
     const colour = walletColour(draft.colourId);
     const saved = commit(
@@ -147,7 +149,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
           color: colour.hex,
           icon: typeIcon(draft.type),
           cardStyleId: colour.id,
-          ...(moniStore().isMigrated('wallet_finish') ? { finish: draft.finish } : {}),
+          finish: draft.finish,
         },
         projection,
         planContext(userId),
