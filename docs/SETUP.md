@@ -86,6 +86,22 @@ The e2e APK (`apps/mobile/scripts/device/build-apk.sh`), the e2e seed (`apps/mob
 
 `build-apk.sh --preview` signs the daily app with its EAS keystore, so the build installs over the copy on the phone. Download it once with `npx eas-cli credentials -p android` (from `apps/mobile`): pick the `preview` profile, then **credentials.json → Download**. Move `credentials/android/keystore.jks` to `~/.config/moni/signing/moni.jks`, write `~/.config/moni/signing/signing.properties` with `MONI_STORE_FILE`, `MONI_STORE_PASSWORD`, `MONI_KEY_ALIAS`, and `MONI_KEY_PASSWORD` from `credentials.json`, `chmod 600` both, and delete `credentials.json` and `credentials/`. Both are gitignored, but never commit them.
 
+The same key is the **Play upload key**: Play App Signing lets Google generate the key that signs what Play installs. Back up `moni.jks` and `signing.properties` off this machine (a password manager or an encrypted drive). Without them the daily app can't be updated in place, and a new Play upload key needs a reset request to Google.
+
+### Play upload bundle
+
+The Google Play upload is an AAB built on this machine, not on EAS, so the keys and `.env` stay local. From a worktree:
+
+```bash
+apps/mobile/scripts/device/build-apk.sh --release-aab
+# built <sha>-release-aab ~/.cache/moni-apk/<sha>-release-aab/app-release.aab in <n> s
+# versionCode <n>
+```
+
+It builds `com.monicat.android` from `.env` only, as `--preview` does, for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and signs it with the upload key. Sentry stays on with environment `production`. The versionCode is the minutes since 2026-01-01 UTC, so each new build is higher than every earlier upload; a cached build for the same commit keeps its code, which Play refuses a second time. The versionName comes from `version` in `app.json`. Upload the file to Play Console › Test and release › Internal testing › Create new release.
+
+After the first upload, copy every SHA-1 from Play Console › Test and release › App integrity › Play app signing (the app-signing key, and the upload key if missing) into the Android OAuth client for `com.monicat.android` and the Android Maps key restriction, or Google sign-in and the map fail for Play installs.
+
 ### `apps/web/.env`
 
 ```bash
@@ -280,7 +296,7 @@ After changing native config or env, rebuild: `npx expo run:android` locally or 
 
 The repository workflow is intentionally advisory. On every PR and `main` push it runs three jobs: `Lint and typecheck` (lint, typecheck, the mobile copy and testID lints, and `next build` for the web app), `Tests` (`pnpm test`: Jest, Vitest for the packages and web, and `go test ./...`), and `Android debug build`, which generates the Expo Android project and runs Gradle `assembleDebug`. A failed check does not block merging, but resolve it before the next release.
 
-Successful `main` and manually dispatched runs upload `app-debug.apk` as a seven-day Actions artifact. PR builds verify compilation but do not publish an APK. This is a development APK, so it needs Metro; a standalone tester build is deferred until the signed Google Play Internal Testing AAB exists.
+Successful `main` and manually dispatched runs upload `app-debug.apk` as a seven-day Actions artifact. PR builds verify compilation but do not publish an APK. This is a development APK, so it needs Metro. Testers get the Play build ([Play upload bundle](#play-upload-bundle)).
 
 ### GitHub configuration
 
@@ -311,7 +327,7 @@ Paste the clipboard content into **New repository secret**. GitHub does not prov
 
 In **Repository → Settings → General → Pull Requests**, enable merge commits and disable squash and rebase merging. Do not add a `main` branch protection rule: direct pushes and advisory CI are intentional while the project is solo-maintained.
 
-Do not add release keystores or Play credentials yet. When external testing begins, store them as secrets in a protected GitHub `production` environment and build a signed AAB for Google Play Internal Testing.
+Do not add release keystores or Play credentials to GitHub. The signed Play AAB is built locally ([Play upload bundle](#play-upload-bundle)).
 
 ## Android notification listener
 
