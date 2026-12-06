@@ -264,12 +264,12 @@ export function SplitCard({ message }: { message: SplitMessage }) {
             Tax and service shared by what each had
           </Text>
         ) : null}
-        <View className="h-[52px] flex-row items-center gap-2 pt-0">
+        <View className="mt-2 h-[52px]">
           {recorded ? (
             <Animated.View
               key="recorded"
               {...SWAP}
-              className="flex-1 flex-row items-center gap-2"
+              className="absolute inset-0 flex-row items-center gap-2"
             >
               <IconSymbol
                 name="check"
@@ -296,7 +296,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
             <Animated.View
               key="draft"
               {...SWAP}
-              className="flex-1 flex-row gap-2"
+              className="absolute inset-0 flex-row gap-2"
             >
               <Press
                 testID={tid('chat', 'split', 'record')}

@@ -92,12 +92,12 @@ export function CategoryChangeCard({ message }: { message: CategoryMessage }) {
           name={draft.to.name}
         />
       </View>
-      <View className="h-[52px] flex-row items-center">
+      <View className="h-[52px]">
         {applied ? (
           <Animated.View
             key="applied"
             {...SWAP}
-            className="flex-1 flex-row items-center gap-2"
+            className="absolute inset-0 flex-row items-center gap-2"
           >
             <IconSymbol
               name="check"
@@ -125,7 +125,7 @@ export function CategoryChangeCard({ message }: { message: CategoryMessage }) {
           <Animated.View
             key="draft"
             {...SWAP}
-            className="flex-1 flex-row"
+            className="absolute inset-0 flex-row"
           >
             <Press
               testID={tid('chat', 'category-change', 'confirm')}

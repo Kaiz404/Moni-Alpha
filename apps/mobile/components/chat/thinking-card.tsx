@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
-  FadeOut,
   LinearTransition,
   useAnimatedStyle,
   useReducedMotion,
@@ -68,7 +67,6 @@ export function ThinkingCard({ label }: { label: string }) {
       <Animated.View
         key={label}
         entering={FadeIn.duration(180)}
-        exiting={FadeOut.duration(100)}
       >
         <Text
           variant="body"
