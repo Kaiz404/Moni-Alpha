@@ -28,7 +28,12 @@ import { replanEvenings } from '@/lib/notifications/evening';
 import { proposedTransactions$, transactions$ } from '@/lib/store';
 import { ensureStoreSync, waitForSync } from '@/lib/store/headless-sync';
 import MoniAndroidApps from '@/modules/moni-android-apps';
-import { captureOutcome, captureSpan, type CaptureRanIn } from '@/lib/observability/capture-span';
+import {
+  captureOutcome,
+  captureSpan,
+  currentRuntime,
+  type CaptureRanIn,
+} from '@/lib/observability/capture-span';
 import { reportCaptureSpan, reportError } from '@/lib/observability/sentry';
 
 const TAG = '[Queue]';
@@ -60,7 +65,7 @@ let active: Promise<void> | null = null;
 let again = false;
 let heldResumed = false;
 /** Where the run in progress started: the first trigger, which later ones join. */
-let runFrom: CaptureRanIn = 'app';
+let runFrom: CaptureRanIn = currentRuntime();
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
@@ -253,7 +258,7 @@ function holdTimersForRun() {
  * One run at a time: a call during a run joins it, and the run reads the queue once more before it
  * ends, so a capture queued as it finishes is not left behind. Never rejects.
  */
-export function processQueue(ranIn: CaptureRanIn = 'app'): Promise<void> {
+export function processQueue(ranIn: CaptureRanIn = currentRuntime()): Promise<void> {
   if (active) {
     again = true;
     return active;

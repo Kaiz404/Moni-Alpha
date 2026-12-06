@@ -3,6 +3,21 @@ import { canonicalNotificationPackage } from '@/lib/notifications/notification-p
 /** Where the queue run that settled an alert started (#205). */
 export type CaptureRanIn = 'headless' | 'app' | 'evening_reply';
 
+let appMounted = false;
+
+/**
+ * The root layout calls it once it draws. index.js runs in every JS runtime, the app's and one
+ * Android starts only for a headless task, so a drawn screen is what tells them apart.
+ */
+export function markAppMounted(): void {
+  appMounted = true;
+}
+
+/** Where work runs when its caller names no trigger: a runtime that never drew a screen is headless. */
+export function currentRuntime(): CaptureRanIn {
+  return appMounted ? 'app' : 'headless';
+}
+
 /**
  * Why an alert that entered the queue never became a row. The AI's own reason is free text that can
  * quote the alert, so only these fixed names leave the phone.

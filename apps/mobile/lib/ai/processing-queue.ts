@@ -3,7 +3,7 @@ import { createMMKV } from 'react-native-mmkv';
 import type { RawNotification } from '@repo/types';
 import type { LocationSnapshot } from '@/lib/location/location-snapshot';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
-import { captureSpan, type CaptureRanIn } from '@/lib/observability/capture-span';
+import { captureSpan, currentRuntime, type CaptureRanIn } from '@/lib/observability/capture-span';
 import { reportCaptureSpan } from '@/lib/observability/sentry';
 
 const storage = createMMKV({ id: 'moni-processing' });
@@ -128,7 +128,7 @@ function evict(queue: ProcessingQueueItem[], ranIn: CaptureRanIn): ProcessingQue
 }
 
 /** `ranIn` names where an alert pushed out of a full queue gave up. */
-export function enqueue(item: ProcessingQueueItem, ranIn: CaptureRanIn = 'app') {
+export function enqueue(item: ProcessingQueueItem, ranIn: CaptureRanIn = currentRuntime()) {
   writeQueue(evict([...readQueue(), item], ranIn));
 }
 
@@ -215,7 +215,7 @@ export function markError(id: string) {
 export function markRetry(
   id: string,
   now = Date.now(),
-  ranIn: CaptureRanIn = 'app',
+  ranIn: CaptureRanIn = currentRuntime(),
 ): { retryInMs: number } {
   const failures = (Number(storage.getString(FAILURES_KEY)) || 0) + 1;
   storage.set(FAILURES_KEY, String(failures));

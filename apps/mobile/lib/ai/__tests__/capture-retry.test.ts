@@ -840,6 +840,7 @@ describe('capture health', () => {
 
   it('sends nothing while the backend is down, and one span once the alert is saved', async () => {
     const { queue, processor } = launch();
+    require('@/lib/observability/capture-span').markAppMounted();
     queue.enqueue(alert());
     mockExtract.mockResolvedValueOnce(UNAVAILABLE).mockResolvedValue(READ);
 
@@ -887,6 +888,76 @@ describe('capture health', () => {
     expect(spanAttributes().map((span) => [span.outcome, span.ran_in])).toEqual([
       ['waiting_for_review', 'evening_reply'],
     ]);
+  });
+
+  it('names a retry by its timer in a process that never drew a screen as headless', async () => {
+    const { queue, processor } = launch();
+    queue.enqueue(alert());
+    mockExtract.mockResolvedValueOnce(UNAVAILABLE).mockResolvedValue(READ);
+
+    await processor.processQueue('headless');
+    await jest.advanceTimersByTimeAsync(31_000);
+    await settle();
+    expect(spanAttributes().map((span) => [span.outcome, span.ran_in])).toEqual([
+      ['waiting_for_review', 'headless'],
+    ]);
+  });
+
+  it('names a run nobody named, and a capture that gives up there, by whether the app has drawn', async () => {
+    const stale = () => alert({ id: 'stale', createdAt: new Date(NOW - 8 * DAY).toISOString() });
+    const headless = launch();
+    headless.queue.enqueue(stale());
+    headless.queue.markRetry('stale', NOW);
+
+    const app = launch();
+    require('@/lib/observability/capture-span').markAppMounted();
+    app.queue.enqueue(alert({ id: 'fresh' }));
+    mockExtract.mockResolvedValue(READ);
+    await app.processor.processQueue();
+
+    expect(spanAttributes().map((span) => [span.outcome, span.ran_in])).toEqual([
+      ['failed:gave_up', 'headless'],
+      ['waiting_for_review', 'app'],
+    ]);
+  });
+});
+
+describe('with Sentry throwing on every call', () => {
+  it('still settles each capture, announces it, and writes the queue', async () => {
+    const [ROUTINE, REVIEW, STALE, DOWN] = [2, 3, 4, 5].map((n) => `${n}`.repeat(8) + '-1111-4111-8111-111111111111');
+    mockRules = [{ merchantKey: 'kedai abc', sourceApp: PACKAGE, walletId: 'w1', categoryId: 'c1' }];
+    const { queue, processor } = launch();
+    mockSentry.down = true;
+    const { postAutoAddedNotification, postReviewNotification } = jest.requireMock(
+      '@/lib/notifications/review-notification',
+    );
+    postAutoAddedNotification.mockClear();
+    postReviewNotification.mockClear();
+
+    const routine = alert({ id: ROUTINE });
+    logged(routine);
+    queue.enqueue(routine);
+    mockExtract.mockResolvedValue(READ);
+    await processor.processQueue();
+    expect(queueState(queue, ROUTINE)).toEqual({ status: 'done', attempts: 0 });
+    expect(logStatus(ROUTINE)).toBe('auto_added');
+    expect(postAutoAddedNotification.mock.calls).toEqual([[ROUTINE]]);
+
+    mockRules = [];
+    queue.enqueue(alert({ id: REVIEW, notification: { ...alert().notification, id: REVIEW, text: 'Paid RM9.00 at KEDAI XYZ' } }));
+    await processor.processQueue();
+    expect(queueState(queue, REVIEW)).toEqual({ status: 'done', attempts: 0 });
+    expect(postReviewNotification.mock.calls).toEqual([[REVIEW]]);
+
+    queue.enqueue(alert({ id: STALE, createdAt: new Date(NOW - 8 * DAY).toISOString() }));
+    queue.enqueue(alert({ id: DOWN }));
+    mockExtract.mockResolvedValue(UNAVAILABLE);
+    await processor.processQueue();
+    expect([queueState(queue, STALE), queueState(queue, DOWN)]).toEqual([
+      { status: 'gave_up', attempts: 1 },
+      { status: 'pending', attempts: 0 },
+    ]);
+    expect(mockSpans).toEqual([]);
   });
 });
 
