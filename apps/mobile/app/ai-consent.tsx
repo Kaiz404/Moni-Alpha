@@ -26,6 +26,7 @@ const SENT: { icon: IconSymbolName; title: string; meta: string }[] = [
   { icon: 'bell-outline', title: 'The text of a bank alert', meta: 'When your bank tells you about a payment' },
   { icon: 'receipt-text-outline', title: 'A receipt photo', meta: 'Only one you snap and send to Moni' },
   { icon: 'message-text-outline', title: 'What you type or say to Moni', meta: 'A line in Moni chat, or Say it' },
+  { icon: 'format-list-bulleted', title: 'The transactions a question needs', meta: 'In Moni chat, at most 20 at a time' },
 ];
 
 /**

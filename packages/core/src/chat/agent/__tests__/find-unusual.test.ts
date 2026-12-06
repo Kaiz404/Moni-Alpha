@@ -123,4 +123,34 @@ describe('find_unusual', () => {
       note: 'no spending before this range, so every merchant is new',
     });
   });
+
+  it('leaves a daily habit out, and sends two rows of a bill charged three times', () => {
+    const toll = (n: number, month: number, day: number) =>
+      row(n, [month, day], 2.1, 'PLUS Toll', { categoryId: TRANSPORT });
+    const tolls = [
+      ...Array.from({ length: 30 }, (_, i) => toll(100 + i, 11, i + 1)),
+      ...Array.from({ length: 6 }, (_, i) => toll(130 + i, 12, i + 1)),
+    ];
+    const shell = [1, 2, 3].map((n) =>
+      row(200 + n, [12, 5], 50, 'Shell', { categoryId: TRANSPORT }),
+    );
+    const habits: ToolContext = {
+      ...CTX,
+      projection: projectionOf([...tolls, ...shell], Object.values(PROJECTION.walletsById), {
+        categoriesById: PROJECTION.categoriesById,
+      }),
+    };
+    const tool = agentTool('find_unusual')!;
+    const { chargedTwice } = tool.run(habits, tool.input.parse({ period: 'this_month' }))
+      .result as {
+      chargedTwice: { merchant: string; times: number; rows: { id: string }[] }[];
+    };
+    expect(
+      chargedTwice.map(({ merchant, times, rows }) => ({
+        merchant,
+        times,
+        rows: rows.map((r) => r.id),
+      })),
+    ).toEqual([{ merchant: 'Shell', times: 3, rows: [id(203), id(202)] }]);
+  });
 });

@@ -1,12 +1,13 @@
 import { z } from 'zod/v4';
 
-import { daysBetween } from '../../calendar';
+import { addDays, daysBetween, type DayKey } from '../../calendar';
 import { countsAsSpending } from '../../ledger';
 import { median } from '../../money-month/recurring';
 import { merchantKey } from '../../read-model/merchants';
 import type { FinanceTransaction } from '../../read-model/types';
 import {
   agentLedger,
+  asRow,
   currencySchema,
   money,
   rangeFields,
@@ -23,6 +24,12 @@ const SHOWN = 5;
 const NEW_SHOWN = 10;
 /** Two charges this many days apart or closer, same merchant and amount, may be one paid twice. */
 const TWICE_WITHIN_DAYS = 3;
+/** More close charges than this in a row is a habit, not a mistake. */
+const MOST_TIMES = 3;
+/** How far before the range to look for the same close charges, which make them a habit. */
+const HABIT_DAYS = 90;
+/** Rows sent for each charge paid twice; `times` says how many there were. */
+const TWICE_ROWS = 2;
 /** A charge is unusual at this many times the merchant's middle charge, from at least MERCHANT_HISTORY of them. */
 const MERCHANT_TIMES = 2;
 const MERCHANT_HISTORY = 3;
@@ -52,10 +59,15 @@ function groupBy<T>(items: readonly T[], keyOf: (item: T) => string | null): Map
   return groups;
 }
 
-/** Runs of the same merchant and amount, each charge within a few days of the one before; oldest first. */
+/**
+ * Charges that look paid twice: 2 or 3 of the same merchant and amount, each within a few days of
+ * the one before, ending in the range. A longer run, or close charges that happened before too, is
+ * a habit (a daily toll, a weekly class), not a mistake. Newest first.
+ */
 function duplicates(
   ledger: AgentLedger,
   oldestFirst: readonly FinanceTransaction[],
+  from: DayKey | null,
   merchantOf: (tx: FinanceTransaction) => string,
 ): FinanceTransaction[][] {
   const runs: FinanceTransaction[][] = [];
@@ -63,16 +75,19 @@ function duplicates(
     oldestFirst,
     (tx) => `${merchantOf(tx)}|${tx.amountMinor}`,
   ).values()) {
+    const close: FinanceTransaction[][] = [];
     let run: FinanceTransaction[] = [];
-    for (const tx of group) {
+    for (const tx of [...group, null]) {
       const last = run.at(-1);
-      if (last && daysBetween(ledger.dayOf(last), ledger.dayOf(tx)) > TWICE_WITHIN_DAYS) {
-        if (run.length > 1) runs.push(run);
+      if (!tx || (last && daysBetween(ledger.dayOf(last), ledger.dayOf(tx)) > TWICE_WITHIN_DAYS)) {
+        if (run.length > 1) close.push(run);
         run = [];
       }
-      run.push(tx);
+      if (tx) run.push(tx);
     }
-    if (run.length > 1) runs.push(run);
+    const only = close.length === 1 ? close[0]! : null;
+    if (only && only.length <= MOST_TIMES && (!from || ledger.dayOf(only.at(-1)!) >= from))
+      runs.push(only);
   }
   return runs.sort((a, b) => b.at(-1)!.transactionDate.localeCompare(a.at(-1)!.transactionDate));
 }
@@ -141,7 +156,13 @@ export const findUnusual = defineTool({
       )
       .reverse();
     const merchantOf = merchantKeys(ledger);
-    const twice = duplicates(ledger, rows, merchantOf);
+    const lookback = range.from && addDays(range.from, -HABIT_DAYS);
+    const twice = duplicates(
+      ledger,
+      [...history.filter((tx) => lookback && ledger.dayOf(tx) >= lookback), ...rows],
+      range.from,
+      merchantOf,
+    );
     const unusual = unusualCharges(rows, [...history, ...rows], merchantOf);
     const seen = new Set(history.map(merchantOf));
     const fresh = groupBy(rows, (tx) => (seen.has(merchantOf(tx)) ? null : merchantOf(tx)));
@@ -154,13 +175,15 @@ export const findUnusual = defineTool({
           merchant: ledger.merchantOf(run[0]!),
           amount: m(Number(run[0]!.amountMinor)),
           times: run.length,
-          rows: run.map((tx) => rowView(ledger, tx)),
+          rows: run.slice(0, TWICE_ROWS).map((tx) => rowView(ledger, tx)),
         })),
-        unusualCharges: unusual.slice(0, SHOWN).map(({ tx, usualMinor, basis }) => ({
-          ...rowView(ledger, tx),
-          usual: m(usualMinor),
-          usualFor: basis === 'merchant' ? ledger.merchantOf(tx) : ledger.categoryOf(tx),
-        })),
+        unusualCharges: unusual.slice(0, SHOWN).map(({ tx, usualMinor, basis }) =>
+          asRow({
+            ...rowView(ledger, tx),
+            usual: m(usualMinor),
+            usualFor: basis === 'merchant' ? ledger.merchantOf(tx) : ledger.categoryOf(tx),
+          }),
+        ),
         newMerchants: history.length
           ? [...fresh.values()].slice(0, NEW_SHOWN).map((txs) => ({
               merchant: ledger.merchantOf(txs[0]!),

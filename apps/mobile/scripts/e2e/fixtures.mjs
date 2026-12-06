@@ -194,7 +194,7 @@ export function aiConsentRows(userId) {
     user_id: userId,
     use,
     granted: true,
-    notice_version: '2026-11-19',
+    notice_version: '2026-12-06',
   }));
 }
 

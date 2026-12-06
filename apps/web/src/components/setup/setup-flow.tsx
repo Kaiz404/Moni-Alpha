@@ -427,6 +427,7 @@ function AiExplainer() {
     ['message-text-outline', 'The text of a bank alert', 'When your bank tells you about a payment'],
     ['receipt-text-outline', 'A receipt photo', 'Only one you snap and send to Moni'],
     ['microphone', 'What you type or say to Moni', 'A line in Moni chat, or Say it'],
+    ['format-list-bulleted', 'The transactions a question needs', 'In Moni chat, at most 20 at a time'],
   ] as const;
   const still = [
     ['keyboard-outline', 'Typing a transaction'],

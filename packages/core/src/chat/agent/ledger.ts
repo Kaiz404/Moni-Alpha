@@ -195,6 +195,16 @@ export function agentLedger(ctx: ToolContext): AgentLedger {
   };
 }
 
+/** A short FNV-1a hash, in base 36. */
+export function shortHash(text: string): string {
+  let hash = 0x811c9dc5;
+  for (const char of text) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 export function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
@@ -310,9 +320,48 @@ export function percentChange(after: number, before: number): string | null {
   return `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)}%`;
 }
 
+const ROW = Symbol('row');
+
+/**
+ * Marks a transaction row, so `capRows` counts it wherever a tool puts it. The mark is hidden from
+ * JSON and from spreads: a row spread into a bigger object is marked again with `asRow`.
+ */
+export function asRow<T extends object>(view: T): T {
+  return Object.defineProperty(view, ROW, { value: true });
+}
+
+/**
+ * The result with at most MAX_ROWS transaction rows in all, the rest dropped and counted in
+ * `rowsNotSent`. The one place the model's row limit holds, whatever a tool returns.
+ */
+export function capRows(result: unknown): unknown {
+  let room = MAX_ROWS;
+  let dropped = 0;
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value))
+      return value.flatMap((item: unknown) => {
+        if (item && typeof item === 'object' && ROW in item) {
+          if (room === 0) {
+            dropped += 1;
+            return [];
+          }
+          room -= 1;
+        }
+        return [walk(item)];
+      });
+    if (value && typeof value === 'object')
+      return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, walk(v)]));
+    return value;
+  };
+  const capped = walk(result);
+  return dropped && capped && typeof capped === 'object' && !Array.isArray(capped)
+    ? { ...capped, rowsNotSent: dropped }
+    : capped;
+}
+
 /** A row as the model sees it: ids to pass to drafts, money already written out. */
 export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
-  return {
+  return asRow({
     id: tx.id,
     date: ledger.dayOf(tx),
     type: tx.type,
@@ -327,7 +376,7 @@ export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
       ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) }
       : {}),
     ...(tx.analysisExcluded || tx.debtActivityId ? { keptOutOfTotals: true } : {}),
-  };
+  });
 }
 
 export type Dimension = 'category' | 'merchant' | 'wallet' | 'day' | 'week' | 'month' | 'weekday';

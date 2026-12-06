@@ -36,12 +36,14 @@ import {
   resolveRange,
   rowFilterFields,
   rowView,
+  shortHash,
   selectRows,
   share,
   signedMoney,
   sumMinor,
   TIME_DIMENSIONS,
   txFilterSchema,
+  type TxFilter,
   type AgentLedger,
   type DayRange,
 } from './ledger';
@@ -100,6 +102,9 @@ export const getContext = defineTool({
   },
 });
 
+/** Money out, in and moved, kept apart: one total never mixes them. */
+const TYPE_TOTALS = { spent: 'expense', received: 'income', transferred: 'transfer' } as const;
+
 const groupBySchema = z.array(z.enum(DIMENSIONS)).min(1).max(2);
 
 type Sort = 'total' | 'count' | 'key';
@@ -117,7 +122,7 @@ function sortGroups(groups: Group[], sort: Sort): Group[] {
 export const aggregateTransactions = defineTool({
   name: 'aggregate_transactions',
   description:
-    'Totals for any filter, grouped by one or two of category, merchant, wallet, day, week, month or weekday. Gives each group its total, count, average and share, already worked out. Use it for "how much", "where", "which month" and "how many times".',
+    'Totals for any filter, grouped by one or two of category, merchant, wallet, day, week, month or weekday. Gives each group its total, count, average and share, already worked out. Type all gives spent, received and transferred apart. Use it for "how much", "where", "which month" and "how many times".',
   label: 'Adding up your spending',
   kind: 'read',
   input: z.strictObject({
@@ -139,25 +144,24 @@ export const aggregateTransactions = defineTool({
     const ledger = agentLedger(ctx);
     const range = resolveRange(filter, ledger.today);
     const currency = filter.currency ?? ledger.mainCurrency;
-    const rows = selectRows(ledger, filter, range, 'expense');
-    const totalMinor = sumMinor(rows);
-    const sort: Sort = sortBy ?? (groupBy[0] && TIME_DIMENSIONS.has(groupBy[0]) ? 'key' : 'total');
-    const groups = sortGroups(
-      groupRows(
-        rows,
-        groupBy.map((dimension) => dimensionOf(ledger, dimension)),
-        (tx) => Number(spendOf(tx)),
-      ),
-      sort,
-    );
-    const shown = groups.slice(0, top);
-    const rest = groups.slice(top);
-    const restMinor = rest.reduce((sum, group) => sum + group.totalMinor, 0);
-    return {
-      result: {
-        currency,
-        range: rangeLabel(range),
-        type: filter.type ?? 'expense',
+    const summary = (type: Exclude<TxFilter['type'], 'all' | undefined>) => {
+      const typed = { ...filter, type };
+      const rows = selectRows(ledger, typed, range, type);
+      const totalMinor = sumMinor(rows);
+      const sort: Sort =
+        sortBy ?? (groupBy[0] && TIME_DIMENSIONS.has(groupBy[0]) ? 'key' : 'total');
+      const groups = sortGroups(
+        groupRows(
+          rows,
+          groupBy.map((dimension) => dimensionOf(ledger, dimension)),
+          (tx) => Number(spendOf(tx)),
+        ),
+        sort,
+      );
+      const shown = groups.slice(0, top);
+      const rest = groups.slice(top);
+      const restMinor = rest.reduce((sum, group) => sum + group.totalMinor, 0);
+      return {
         total: money(totalMinor, currency),
         count: rows.length,
         average: rows.length ? money(Math.round(totalMinor / rows.length), currency) : null,
@@ -182,11 +186,16 @@ export const aggregateTransactions = defineTool({
                 : {}),
             }
           : {}),
-        alsoInOtherCurrencies: filter.currency
-          ? []
-          : otherCurrencies(ledger, filter, range, 'expense'),
-      },
+        alsoInOtherCurrencies: filter.currency ? [] : otherCurrencies(ledger, typed, range, type),
+      };
     };
+    const head = { currency, range: rangeLabel(range), type: filter.type ?? 'expense' };
+    if (filter.type !== 'all') return { result: { ...head, ...summary(filter.type ?? 'expense') } };
+    const byType = Object.entries(TYPE_TOTALS).flatMap(([key, type]) => {
+      const part = summary(type);
+      return part.count || part.alsoInOtherCurrencies.length ? [[key, part] as const] : [];
+    });
+    return { result: { ...head, ...Object.fromEntries(byType) } };
   },
 });
 
@@ -315,14 +324,9 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** A short FNV-1a hash of the search a cursor belongs to. */
+/** A short hash of the search a cursor belongs to. */
 function searchKey(filter: unknown, sort: string): string {
-  let hash = 0x811c9dc5;
-  for (const char of canonical({ filter, sort })) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(36);
+  return shortHash(canonical({ filter, sort }));
 }
 
 /** A cursor is the next row's offset and the search it pages, as "20.k3x9a1". */

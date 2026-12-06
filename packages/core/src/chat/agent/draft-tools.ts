@@ -16,6 +16,7 @@ import { itemsFromReceipt } from '../../split/receipt';
 import { draftAfter, type CategoryAfter, type CategoryDraft } from '../draft';
 import {
   agentLedger,
+  asRow,
   MAX_ROWS,
   money,
   moneyMonthOf,
@@ -24,6 +25,7 @@ import {
   rowFilterFields,
   rowView,
   selectRowsAnyCurrency,
+  shortHash,
   sumMinor,
   txFilterSchema,
   type AgentLedger,
@@ -38,12 +40,13 @@ type Picked = FinanceTransaction[] | { error: string; byCurrency?: CurrencyGroup
 type CurrencyGroup = { currency: string; count: number; total: string; bills: BillView[] };
 type BillView = { id: string; date: string; merchant: string; amount: string };
 
-const billView = (ledger: AgentLedger, tx: FinanceTransaction): BillView => ({
-  id: tx.id,
-  date: ledger.dayOf(tx),
-  merchant: ledger.merchantOf(tx),
-  amount: money(Number(tx.amountMinor), tx.currency),
-});
+const billView = (ledger: AgentLedger, tx: FinanceTransaction): BillView =>
+  asRow({
+    id: tx.id,
+    date: ledger.dayOf(tx),
+    merchant: ledger.merchantOf(tx),
+    amount: money(Number(tx.amountMinor), tx.currency),
+  });
 
 /**
  * Rows named by id, or picked by a filter; spending only, all in one currency. A filter without a
@@ -170,15 +173,21 @@ export const draftChangeCategory = defineTool({
 
 const ME_NAMES = new Set(['me', 'i', 'myself']);
 
-function slug(name: string): string {
-  return (
-    name
-      .normalize('NFKD')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 64) || 'person'
-  );
+/** Names that are the same person: "Ben" and " ben ". */
+const sameName = (name: string) => name.normalize('NFKC').trim().toLowerCase();
+
+/**
+ * A person's key in the split: a slug of the name, or for a name with no Latin letters (陈伟) or
+ * one whose slug is taken, the slug with a short hash of the name.
+ */
+function personKey(name: string, taken: ReadonlySet<string>): string {
+  const slug = name
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 54);
+  return slug && !taken.has(slug) ? slug : `${slug || 'p'}-${shortHash(sameName(name))}`;
 }
 
 const personList = z.array(z.string().trim().min(1).max(120)).min(1).max(20);
@@ -312,12 +321,14 @@ export const getReceipt = defineTool({
 
 export const draftSplit = defineTool({
   name: 'draft_split',
-  description: `Drafts splitting paid expenses with other people, by bill ids or a filter that finds them, such as {"period":"today"} or {"merchant":"Jumbo","period":"yesterday"}, so no search is needed first. Every bill is split evenly among the user and people unless shares says otherwise. Returns what each person owes. ${CONFIRM}`,
+  description: `Drafts splitting paid expenses with other people, by bill ids or a filter that finds them, such as {"period":"today"} or {"merchant":"Jumbo","period":"yesterday"}, so no search is needed first. Every bill is split evenly among the user and people unless shares says otherwise, with at most one share per bill. Needs the other people's names: when the user has not given them, ask before calling. Returns what each person owes. ${CONFIRM}`,
   label: 'Working out the split',
   kind: 'draft',
   input: z.strictObject({
     ...rowsFields,
-    people: personList.describe('The other people by name, not the user.'),
+    people: personList.describe(
+      'The other people by name, never the user: "me" is the user. When the user does not name them ("my 2 friends"), ask for their names first; never make names up.',
+    ),
     shares: z
       .array(billShareSchema)
       .max(MAX_ROWS)
@@ -342,19 +353,25 @@ export const draftSplit = defineTool({
     const currency = bills[0]!.currency;
 
     const people: SplitPerson[] = [{ key: ME, name: 'Me' }];
+    const keyByName = new Map<string, string>();
     for (const name of names) {
-      if (ME_NAMES.has(name.toLowerCase())) continue;
-      const key = slug(name);
-      if (key === ME || people.some((p) => p.key === key))
-        return { result: { error: `two people would be called "${name}"; give a fuller name` } };
+      if (ME_NAMES.has(sameName(name))) continue;
+      const known = keyByName.get(sameName(name));
+      if (known)
+        return {
+          result: {
+            error: `${people.find((p) => p.key === known)!.name} is named twice; give each person once`,
+          },
+        };
+      const key = personKey(name, new Set(people.map((p) => p.key)));
+      if (people.some((p) => p.key === key))
+        return { result: { error: `${name} and another name are too alike; give a fuller name` } };
+      keyByName.set(sameName(name), key);
       people.push({ key, name });
     }
     if (people.length < 2) return { result: { error: 'name at least one other person' } };
-    const keyOf = (name: string): string | null => {
-      if (ME_NAMES.has(name.trim().toLowerCase())) return ME;
-      const key = slug(name);
-      return people.some((p) => p.key === key) ? key : null;
-    };
+    const keyOf = (name: string): string | null =>
+      ME_NAMES.has(sameName(name)) ? ME : (keyByName.get(sameName(name)) ?? null);
     const keysOf = (list: readonly string[]): string[] | { error: string } => {
       const keys: string[] = [];
       for (const name of list) {
@@ -375,6 +392,13 @@ export const draftSplit = defineTool({
             ? `shares names ${stray.id}, which is not one of the bills`
             : 'the split has several bills; give each share the id of its bill',
         },
+      };
+    const twice = bills.find(
+      (bill) => shares.filter((share) => (share.id ?? only) === bill.id).length > 1,
+    );
+    if (twice)
+      return {
+        result: { error: `${ledger.merchantOf(twice)} has two shares; give each bill one` },
       };
     const sources: SplitSource[] = [];
     for (const bill of bills) {
@@ -431,6 +455,12 @@ export const draftSplit = defineTool({
           });
         }
         const itemsMinor = items.reduce((sum, item) => sum + item.amountMinor, 0);
+        if (itemsMinor > totalMinor)
+          return {
+            result: {
+              error: `the items for ${ledger.merchantOf(bill)} add up to ${money(itemsMinor, currency)}, the bill is ${money(totalMinor, currency)}`,
+            },
+          };
         sources.push({
           transactionId: bill.id,
           method: 'items',

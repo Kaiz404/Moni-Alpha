@@ -15,7 +15,7 @@
     "type": "function",
     "function": {
       "name": "aggregate_transactions",
-      "description": "Totals for any filter, grouped by one or two of category, merchant, wallet, day, week, month or weekday. Gives each group its total, count, average and share, already worked out. Use it for \"how much\", \"where\", \"which month\" and \"how many times\".",
+      "description": "Totals for any filter, grouped by one or two of category, merchant, wallet, day, week, month or weekday. Gives each group its total, count, average and share, already worked out. Type all gives spent, received and transferred apart. Use it for \"how much\", \"where\", \"which month\" and \"how many times\".",
       "parameters": {
         "type": "object",
         "properties": {
@@ -853,7 +853,7 @@
     "type": "function",
     "function": {
       "name": "draft_split",
-      "description": "Drafts splitting paid expenses with other people, by bill ids or a filter that finds them, such as {\"period\":\"today\"} or {\"merchant\":\"Jumbo\",\"period\":\"yesterday\"}, so no search is needed first. Every bill is split evenly among the user and people unless shares says otherwise. Returns what each person owes. Nothing is saved until the user confirms the card.",
+      "description": "Drafts splitting paid expenses with other people, by bill ids or a filter that finds them, such as {\"period\":\"today\"} or {\"merchant\":\"Jumbo\",\"period\":\"yesterday\"}, so no search is needed first. Every bill is split evenly among the user and people unless shares says otherwise, with at most one share per bill. Needs the other people's names: when the user has not given them, ask before calling. Returns what each person owes. Nothing is saved until the user confirms the card.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -973,7 +973,7 @@
             "additionalProperties": false
           },
           "people": {
-            "description": "The other people by name, not the user.",
+            "description": "The other people by name, never the user: \"me\" is the user. When the user does not name them (\"my 2 friends\"), ask for their names first; never make names up.",
             "minItems": 1,
             "maxItems": 20,
             "type": "array",
