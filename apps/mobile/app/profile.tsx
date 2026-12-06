@@ -230,7 +230,7 @@ export default function ProfileScreen() {
             testID={tid('profile', 'row', 'customise')}
             icon="palette-outline"
             tint="mint"
-            title="Theme and background"
+            title="Appearance"
             value={themes[homeLook.theme].name}
             chevron="right"
             onPress={() => {
