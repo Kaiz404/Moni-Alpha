@@ -2,11 +2,14 @@ import { AI_CONSENT_REASON } from '@repo/core';
 import {
   budgetSuggestResultSchema,
   chatAnalyzeResultSchema,
+  chatStepResultSchema,
   extractResultSchema,
   type BudgetSuggestRequest,
   type BudgetSuggestResult,
   type ChatAnalyzeRequest,
   type ChatAnalyzeResult,
+  type ChatStepRequest,
+  type ChatStepResult,
   type ExtractImageRequest,
   type ExtractImageWireRequest,
   type ExtractNotificationRequest,
@@ -23,6 +26,8 @@ export interface AiClient {
   extractFromImage(req: ExtractImageRequest): Promise<ExtractResult>;
   extractFromNotification(req: ExtractNotificationRequest): Promise<ExtractResult>;
   analyzeFinances(req: ChatAnalyzeRequest): Promise<ChatAnalyzeResult>;
+  /** One step of an agentic question: the model answers or asks for tools the app runs. */
+  chatStep(req: ChatStepRequest): Promise<ChatStepResult>;
   /** Moni's questions without answers, a monthly amount with them. */
   suggestBudget(req: BudgetSuggestRequest): Promise<BudgetSuggestResult>;
 }
@@ -68,6 +73,7 @@ function httpAiClient({ encodeImage, ...backend }: Omit<AiClientOptions, 'consen
     extractFromNotification: (req) =>
       call(backend, '/v1/extract/notification', req, extractResultSchema),
     analyzeFinances: (req) => call(backend, '/v1/chat/analyze', req, chatAnalyzeResultSchema),
+    chatStep: (req) => call(backend, '/v1/chat/step', req, chatStepResultSchema),
     suggestBudget: (req) => call(backend, '/v1/budget/suggest', req, budgetSuggestResultSchema),
   };
 }
@@ -82,6 +88,7 @@ export function withConsent(client: AiClient, allowed: () => Promise<boolean>): 
     extractFromNotification: async (req) =>
       (await allowed()) ? client.extractFromNotification(req) : OFF,
     analyzeFinances: async (req) => ((await allowed()) ? client.analyzeFinances(req) : OFF),
+    chatStep: async (req) => ((await allowed()) ? client.chatStep(req) : OFF),
     suggestBudget: async (req) => ((await allowed()) ? client.suggestBudget(req) : OFF),
   };
 }

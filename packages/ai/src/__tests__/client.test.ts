@@ -163,6 +163,39 @@ describe('what the client accepts back', () => {
   });
 });
 
+describe('chatStep', () => {
+  const step = {
+    message: 'split it with Ben',
+    snapshot: { schema: 'finance_assistant_tool_v4' as const, generatedAt: 'g', currencies: {} },
+    turns: [],
+  };
+
+  it('posts to /v1/chat/step and reads the tool calls', async () => {
+    const { client, fetch } = clientAnswering(
+      200,
+      '{"status":"ok","kind":"tools","calls":[{"id":"c1","name":"get_context","arguments":"{}"}],"modelId":"m"}',
+    );
+    await expect(client.chatStep(step)).resolves.toEqual({
+      status: 'ok',
+      kind: 'tools',
+      calls: [{ id: 'c1', name: 'get_context', arguments: '{}' }],
+      modelId: 'm',
+    });
+    expect([fetch.mock.calls[0]?.[0], JSON.parse(fetch.mock.calls[0]![1].body)]).toEqual([
+      'https://backend.test/v1/chat/step',
+      step,
+    ]);
+  });
+
+  it('reads a reply of the wrong shape as unavailable', async () => {
+    const { client } = clientAnswering(200, '{"status":"ok","kind":"tools","calls":[],"modelId":"m"}');
+    await expect(client.chatStep(step)).resolves.toEqual({
+      status: 'unavailable',
+      reason: 'Unexpected AI backend response',
+    });
+  });
+});
+
 describe('suggestBudget', () => {
   it('posts to /v1/budget/suggest and reads the suggestion', async () => {
     const { client, fetch } = clientAnswering(
@@ -199,8 +232,13 @@ describe("a call while that use of Moni's AI is off", () => {
         snapshot: { schema: 'finance_assistant_tool_v4', generatedAt: 'g', currencies: {} },
       }),
       client.suggestBudget({ category: null, currency: 'MYR', months: [], answers: [] }),
+      client.chatStep({
+        message: 'hi',
+        snapshot: { schema: 'finance_assistant_tool_v4', generatedAt: 'g', currencies: {} },
+        turns: [],
+      }),
     ];
-    await expect(Promise.all(calls)).resolves.toEqual([off, off, off, off, off]);
+    await expect(Promise.all(calls)).resolves.toEqual([off, off, off, off, off, off]);
     expect(fetch.mock.calls.length).toBe(0);
   });
 

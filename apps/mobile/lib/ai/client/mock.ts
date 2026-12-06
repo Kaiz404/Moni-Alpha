@@ -4,6 +4,8 @@ import type {
   BudgetSuggestResult,
   ChatAnalyzeRequest,
   ChatAnalyzeResult,
+  ChatStepRequest,
+  ChatStepResult,
   ExtractImageRequest,
   ExtractNotificationRequest,
   ExtractResult,
@@ -76,6 +78,12 @@ export const mockAiClient: AiClient = {
       messageLength: req.message.length,
       historyLength: req.history?.length ?? 0,
     });
+    return { status: 'unavailable', reason: AI_UNAVAILABLE_REASON };
+  },
+
+  async chatStep(req: ChatStepRequest): Promise<ChatStepResult> {
+    await simulateNetwork(300);
+    console.log(TAG, 'POST /v1/chat/step', { messageLength: req.message.length, turns: req.turns.length });
     return { status: 'unavailable', reason: AI_UNAVAILABLE_REASON };
   },
 
