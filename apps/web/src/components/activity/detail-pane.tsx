@@ -2,15 +2,20 @@
 
 import {
   dateLabel,
+  formatMoney,
+  itemsLabel,
   merchantName,
   planTransactionEdit,
+  receiptDetails,
+  receiptPath,
+  splitForTransaction,
   transactionRow,
   type FinanceTransaction,
   type PaymentBill,
 } from '@repo/core';
-import { decimalToMinor, type UpdateTransaction } from '@repo/types';
+import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
 import { DateField } from '@/components/controls/date-picker';
 import { Select } from '@/components/controls/select';
@@ -18,7 +23,11 @@ import { Icon } from '@/components/icon';
 import { FromTo } from '@/components/ledger/from-to';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { ReceiptRow } from '@/components/receipt/receipt-row';
+import { ReceiptUpload } from '@/components/receipt/receipt-upload';
+import { openSplit, SplitChoice } from '@/components/split';
+import { Face } from '@/components/split/faces';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
+import { splittable } from '@/lib/split-draft';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { SOURCE_ICONS, SOURCE_LABELS, clockTime, rowAmount, sourceOf } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
@@ -48,9 +57,12 @@ export function DetailPane({
   const [editing, setEditing] = useState<'merchant' | 'amount' | 'note' | null>(null);
   const [draft, setDraft] = useState('');
   const [creating, setCreating] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const splitButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     setEditing(null);
     setCreating(false);
+    setChoosing(false);
   }, [transaction.id]);
 
   const row = transactionRow({ ...transaction, merchant: merchantName(transaction.merchant, aliases) }, { categoriesById: projection.categoriesById, walletNames });
@@ -58,6 +70,13 @@ export function DetailPane({
   const source = sourceOf(transaction.metadata);
   const alert = transaction.metadata.alert as { text?: string } | undefined;
   const linked = transaction.debtActivityId !== null;
+  const split = splitForTransaction(projection, transaction.id);
+  const canSplit = splittable([transaction], userId).length === 1;
+  const myShare = split && transaction.myShareMinor !== null ? rowAmount({ kind: 'expense', amountMinor: transaction.myShareMinor, currency: transaction.currency }) : null;
+  const shares = split?.plan?.perSource.find((source) => source.transactionId === transaction.id)?.shares ?? {};
+  const owing = split ? split.split.definition.people.filter((person) => person.key !== ME && (shares[person.key] ?? 0) > 0) : [];
+  const debtOf = (name: string) => split?.debts.find((debt) => debt.counterpartyName.trim().toLowerCase() === name.trim().toLowerCase());
+  const receipt = receiptDetails(transaction);
   // The change's toast says it saved, with Undo, in the one bottom-left slot (#103); the field shows no note of its own.
   const save = (data: UpdateTransaction, done: string) => {
     setEditing(null);
@@ -146,7 +165,7 @@ export function DetailPane({
         ) : (
           <div className="pane-amount-row">
             <span className="pane-amount num" data-tone={amount.tone}>
-              {amount.text}
+              {(myShare ?? amount).text}
             </span>
             {!linked && (
               <button type="button" className="pencil press" aria-label="Edit amount" onClick={() => inPlace('amount', (Number(transaction.amountMinor) / 100).toFixed(2))}>
@@ -155,6 +174,7 @@ export function DetailPane({
             )}
           </div>
         )}
+        {myShare && <span className="meta pane-share">Your share of {formatMoney(transaction.amountMinor, transaction.currency)}</span>}
         <dl className="pane-fields">
           {transaction.type !== 'transfer' && (
             <div className="pane-field">
@@ -278,7 +298,46 @@ export function DetailPane({
             <blockquote>&ldquo;{alert.text}&rdquo;</blockquote>
           </figure>
         )}
-        <ReceiptRow stored={transaction.receiptImageUrl} name={row.title} />
+        {owing.length > 0 && (
+          <section className="pane-owes" aria-label="Owes you">
+            <span className="caps">Owes you</span>
+            {owing.map((person) => {
+              const debt = debtOf(person.name);
+              const inner = (
+                <>
+                  <Face people={split!.split.definition.people} person={person} size={32} />
+                  <span className="pane-owes-name">{person.name}</span>
+                  <b className="num">{formatMoney(shares[person.key]!, transaction.currency)}</b>
+                  {debt && <Glyph name="chevron-right" size={18} />}
+                </>
+              );
+              return debt ? (
+                <Link key={person.key} href={`/debts?person=${debt.id}`} className="pane-owes-row press">
+                  {inner}
+                </Link>
+              ) : (
+                <span key={person.key} className="pane-owes-row">
+                  {inner}
+                </span>
+              );
+            })}
+          </section>
+        )}
+        {receiptPath(transaction.receiptImageUrl) !== null ? (
+          <ReceiptRow stored={transaction.receiptImageUrl} name={row.title} items={receipt?.lines.length ?? null} />
+        ) : receipt ? (
+          <div className="receipt-row">
+            <span className="receipt-thumb">
+              <Glyph name="receipt-text-outline" size={20} />
+            </span>
+            <span className="receipt-row-text">
+              <b>Receipt</b>
+              <span>{itemsLabel(receipt.lines.length)}</span>
+            </span>
+          </div>
+        ) : transaction.type === 'expense' && !linked ? (
+          <ReceiptUpload ledger={ledger} transaction={transaction} look="row" />
+        ) : null}
         {bill?.kind === 'bill' ? (
           <Link href="/budget" className="pane-note pane-bill press">
             <Glyph name="repeat" size={20} />
@@ -301,6 +360,27 @@ export function DetailPane({
           </button>
         )}
         {linked && <p className="meta pane-linked">This row belongs to a debt. Change it on Debts.</p>}
+        {split ? (
+          <div className="split-foot">
+            <button
+              type="button"
+              className="btn btn-sand btn-lg press"
+              onClick={() => openSplit([transaction.id, ...split.split.definition.sources.map((source) => source.transactionId).filter((id) => id !== transaction.id)])}
+            >
+              Edit split
+            </button>
+          </div>
+        ) : canSplit ? (
+          <div className="split-foot">
+            <button ref={splitButton} type="button" className="btn btn-ink btn-lg press" aria-haspopup="menu" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
+              <Glyph name="account-multiple-outline" size={20} />
+              Split
+            </button>
+            {choosing && (
+              <SplitChoice anchor={splitButton} billIds={[transaction.id]} title={`Split ${formatMoney(transaction.amountMinor, transaction.currency)}`} side="top" onClose={() => setChoosing(false)} />
+            )}
+          </div>
+        ) : null}
       </div>
     </>
   );

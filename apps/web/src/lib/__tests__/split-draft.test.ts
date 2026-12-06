@@ -1,4 +1,4 @@
-import type { ReceiptDetails, SplitDefinition } from '@repo/types';
+import { receiptDetailsSchema, type ReceiptDetails, type SplitDefinition } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 import {
   addItem,
@@ -13,6 +13,7 @@ import {
   removePerson,
   setAmount,
   setMethod,
+  splittable,
   startDraft,
   toggleEvenly,
   toggleOnItem,
@@ -22,7 +23,7 @@ import {
 const BILL = '11111111-1111-4111-8111-111111111111';
 const PETROL = '22222222-2222-4222-8222-222222222222';
 
-const RECEIPT: ReceiptDetails = {
+const RECEIPT: ReceiptDetails = receiptDetailsSchema.parse({
   lines: [
     { name: 'Chilli crab', quantity: null, amountMinor: 7800 },
     { name: 'Butter prawns', quantity: null, amountMinor: 3200 },
@@ -36,7 +37,7 @@ const RECEIPT: ReceiptDetails = {
   serviceChargeMinor: 890,
   discountMinor: null,
   linesMatchTotal: true,
-};
+});
 
 function fourAtKedaiLaut(receipt: ReceiptDetails | null = null) {
   let draft = startDraft('MYR', [{ id: BILL, totalMinor: 18640, receipt }]);
@@ -91,7 +92,7 @@ describe('split draft', () => {
   });
 
   it('says the receipt total when it differs from what was paid, and what the items add up to when they miss', () => {
-    const draft = withReceipt(fourAtKedaiLaut(), BILL, { ...RECEIPT, totalMinor: 18000, taxMinor: null, serviceChargeMinor: null });
+    const draft = withReceipt(fourAtKedaiLaut(), BILL, receiptDetailsSchema.parse({ ...RECEIPT, totalMinor: 18000, taxMinor: null, serviceChargeMinor: null }));
     expect(draft.bills[0]!.method).toBe('items');
     expect(itemsFoot(draft.bills[0]!)).toEqual({ extrasMinor: 2390, itemsAddUpMinor: 16250, receiptSaysMinor: 18000 });
   });
@@ -152,5 +153,24 @@ describe('split draft', () => {
     expect(personKey('Ben', ['me', 'ben'])).toBe('ben-2');
     expect(personKey('Me', ['me'])).toBe('me-2');
     expect(personKey('Siew Ling', ['me'])).toBe('siew-ling');
+  });
+
+  it('splits only your own unsplit expenses in one currency', () => {
+    const row = { userId: 'u1', type: 'expense', currency: 'MYR', debtActivityId: null, analysisExcluded: false, splitId: null };
+    expect(
+      splittable(
+        [
+          { ...row, id: 'a' },
+          { ...row, id: 'b', type: 'income' },
+          { ...row, id: 'c', debtActivityId: 'd1' },
+          { ...row, id: 'd', splitId: 's1' },
+          { ...row, id: 'e', currency: 'SGD' },
+          { ...row, id: 'f', analysisExcluded: true },
+          { ...row, id: 'g', userId: 'u2' },
+          { ...row, id: 'h' },
+        ],
+        'u1',
+      ),
+    ).toEqual(['a', 'h']);
   });
 });

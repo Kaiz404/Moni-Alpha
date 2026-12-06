@@ -16,6 +16,7 @@ import { setNavFolded } from './use-layout';
 import { LAYOUT_QUERIES, NAV_FOLDED_ATTR } from '@/lib/layout';
 import { ShellContext, type Pane, type ShellAction, type ShellApi, type ShellUser } from './shell-context';
 import { SessionDialog } from '@/components/states/session-dialog';
+import { SplitRoute } from '@/components/split/split-route';
 import { moniStore } from '@/lib/moni-store';
 import { getShell, isSigningOut, setShell, showToast, signOut, undoToast, useShell } from './shell-store';
 
@@ -202,6 +203,7 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
         {overlay === 'shortcuts' && <ShortcutsDialog />}
         {overlay === 'account' && <AccountMenu anchor={anchor} />}
         {overlay === 'session' && <SessionDialog />}
+        <SplitRoute />
         <Toaster />
       </div>
     </ShellContext.Provider>

@@ -94,7 +94,7 @@ export function removePerson(draft: SplitDraft, key: string): SplitDraft {
     ...draft,
     people,
     bills: draft.bills.map((bill) => {
-      const { [key]: _gone, ...amounts } = bill.amounts;
+      const amounts = Object.fromEntries(Object.entries(bill.amounts).filter(([each]) => each !== key));
       return { ...bill, evenly: without(bill.evenly), amounts, items: bill.items?.map((item) => ({ ...item, people: without(item.people) })) ?? null };
     }),
   };
@@ -223,4 +223,14 @@ export function recordBlocker(draft: SplitDraft): string | null {
     if (bill.method === 'amounts' && amountsLeft(bill) !== 0) return `${formatMoney(Math.abs(amountsLeft(bill)), draft.currency)} ${amountsLeft(bill) > 0 ? 'left to split' : 'too much'}`;
   }
   return null;
+}
+
+type Splittable = { id: string; userId: string; type: string; currency: string; debtActivityId: string | null; analysisExcluded: boolean; splitId: string | null };
+
+/** The bills a selection can split together: the user's own expenses, not a debt's row, kept in spending, not split yet, in the first one's currency. */
+export function splittable(transactions: readonly Splittable[], userId: string): string[] {
+  const own = transactions.filter(
+    (transaction) => transaction.userId === userId && transaction.type === 'expense' && !transaction.debtActivityId && !transaction.analysisExcluded && !transaction.splitId,
+  );
+  return own.filter((transaction) => transaction.currency === own[0]?.currency).map((transaction) => transaction.id);
 }

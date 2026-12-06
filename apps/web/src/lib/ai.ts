@@ -74,7 +74,8 @@ export function webAiClient(use: AiUse): AiClient {
   return createAiClient({
     baseUrl: AI_API_URL,
     getAccessToken: async () => (await supabase.auth.getSession()).data.session?.access_token ?? null,
-    encodeImage: async () => null,
+    // The web reads a picked photo as a JPEG data URL (`lib/receipt-read.ts`); the backend takes it as it is.
+    encodeImage: async (uri) => (uri.startsWith('data:image/') ? { imageBase64: uri } : null),
     consent,
   });
 }
