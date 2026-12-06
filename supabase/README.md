@@ -87,7 +87,7 @@ npx supabase db query --remote --read-only "select status_code, content from net
 npx supabase db query --remote --read-only "select status, return_message, start_time from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'langfuse-sweep') order by start_time desc limit 5"
 ```
 
-A run is bounded to 100 s and safe to repeat; one that stops at a Langfuse error or rate limit is caught up the next day.
+A run is bounded to 100 s and safe to repeat; one that stops at a Langfuse error or rate limit is caught up the next day. To prove the filter end to end, run the live check with the secret in the environment (`LANGFUSE_SWEEP_SECRET=… node supabase/functions/_check/live-check.mjs --sweep-only`): it seeds four traces over OTLP, an old and a recent production trace with a user, an old production trace with none and an old `eval` trace with a user, runs the sweep, waits up to 20 minutes for only the first to go, then deletes the rest.
 
 The live check reads `apps/mobile/.env.e2e`, the AI gateway URL from `apps/mobile/.env` and the Langfuse keys from `apps/backend/.env`. It creates a throwaway user with rows in every table, two receipts and one AI request traced in Langfuse, deletes it through `delete-account`, and checks that nothing is left, waiting up to 20 minutes for Langfuse to drop the trace; then it runs a QR sign-in approved by the e2e user through to `verifyOtp`. It waits 61 s for a code to rotate. `--skip-rotation`, `--skip-langfuse` and `--skip-qr` skip those parts, and `FUNCTIONS_URL` points it at functions served on this machine (`deno run --allow-net --allow-env supabase/functions/delete-account/index.ts` with the function's environment set).
 

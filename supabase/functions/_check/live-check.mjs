@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// Drives the deployed delete-account and QR sign-in functions against the dev project.
-//   node supabase/functions/_check/live-check.mjs [--skip-rotation] [--skip-langfuse] [--skip-qr]
+// Drives the deployed delete-account, QR sign-in and langfuse-sweep functions against the dev project.
+//   node supabase/functions/_check/live-check.mjs [--skip-rotation] [--skip-langfuse] [--skip-qr] [--sweep-only]
 // Reads EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SECRET_KEY, E2E_EMAIL and
 // E2E_PASSWORD from apps/mobile/.env.e2e, the AI gateway's EXPO_PUBLIC_AI_API_URL from apps/mobile/.env and
 // the LANGFUSE_* keys from apps/backend/.env (this checkout's, then the main checkout's). FUNCTIONS_URL in the
 // environment points it at functions served elsewhere, such as `deno run` on this machine. It deletes only a
-// throwaway user it creates itself; the e2e user only approves a QR sign-in.
+// throwaway user it creates itself; the e2e user only approves a QR sign-in. With LANGFUSE_SWEEP_SECRET in the
+// environment it also seeds four backdated traces, runs the sweep and deletes whatever the sweep kept.
 import { execFileSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -289,9 +291,102 @@ async function qrCheck({ rotation }) {
   check('the rotated code can be approved', fresh.json?.browser === 'Chrome on Windows', fresh);
 }
 
-const withLangfuse = !!langfuse && !process.argv.includes('--skip-langfuse');
-if (!withLangfuse) console.log('skipping the Langfuse checks: --skip-langfuse, or no LANGFUSE_* keys or AI gateway URL');
-await deleteAccountCheck({ withLangfuse });
-if (!process.argv.includes('--skip-qr')) await qrCheck({ rotation: !process.argv.includes('--skip-rotation') });
+/** Sends one span, `days` old, as its own trace over OTLP, the way the AI gateway does. Returns the trace ID. */
+async function seedTrace({ environment, userId, days }) {
+  const traceId = randomBytes(16).toString('hex');
+  const start = BigInt(Date.now() - days * 86_400_000) * 1_000_000n;
+  const attributes = [{ key: 'langfuse.environment', value: { stringValue: environment } }];
+  if (userId) attributes.push({ key: 'user.id', value: { stringValue: userId } });
+  const span = {
+    traceId,
+    spanId: randomBytes(8).toString('hex'),
+    name: 'sweep-check',
+    kind: 1,
+    startTimeUnixNano: String(start),
+    endTimeUnixNano: String(start + 1_000_000n),
+    attributes,
+  };
+  const res = await fetch(`${sweepLangfuse.url}/api/public/otel/v1/traces`, {
+    method: 'POST',
+    headers: { Authorization: sweepLangfuse.auth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resourceSpans: [{ scopeSpans: [{ scope: { name: 'sweep-check' }, spans: [span] }] }] }),
+  });
+  if (!res.ok) throw new Error(`Langfuse OTLP ingestion answered ${res.status}`);
+  return traceId;
+}
+
+/** Which of `traceIds` Langfuse still lists. */
+async function listed(traceIds) {
+  const found = new Set();
+  for (const traceId of traceIds) {
+    const query = new URLSearchParams({ traceId, fields: 'core', limit: '1' });
+    const res = await fetch(`${sweepLangfuse.url}/api/public/v2/observations?${query}`, {
+      headers: { Authorization: sweepLangfuse.auth },
+    });
+    if (!res.ok) throw new Error(`Langfuse listing answered ${res.status}`);
+    if ((await res.json()).data.length > 0) found.add(traceId);
+  }
+  return found;
+}
+
+async function pollListed(traceIds, done, minutes) {
+  const until = Date.now() + minutes * 60_000;
+  for (;;) {
+    const found = await listed(traceIds);
+    if (done(found) || Date.now() > until) return found;
+    await new Promise((resolve) => setTimeout(resolve, 15_000));
+  }
+}
+
+async function sweepCheck() {
+  console.log('-- langfuse-sweep');
+  const userId = `sweep-check-${randomUUID()}`;
+  const old = await seedTrace({ environment: 'production', userId, days: 27 });
+  const kept = {
+    'a recent production trace': await seedTrace({ environment: 'production', userId, days: 2 }),
+    'an old production trace with no user': await seedTrace({ environment: 'production', days: 27 }),
+    'an old eval trace with a user': await seedTrace({ environment: 'eval', userId, days: 27 }),
+  };
+  const all = [old, ...Object.values(kept)];
+  const seeded = await pollListed(all, (found) => found.size === all.length, 3);
+  check('Langfuse lists the four seeded traces', seeded.size === all.length, seeded.size);
+  try {
+    const anonymous = await fn('langfuse-sweep', { body: {} });
+    check('langfuse-sweep refuses a call without the secret (401)', anonymous.status === 401, anonymous);
+    const wrong = await fn('langfuse-sweep', { body: {}, headers: { Authorization: 'Bearer not-the-secret' } });
+    check('langfuse-sweep refuses a wrong secret (401)', wrong.status === 401, wrong);
+    const swept = await fn('langfuse-sweep', { body: {}, headers: { Authorization: `Bearer ${sweepSecret}` } });
+    check('langfuse-sweep asks Langfuse to delete at least the old trace', swept.status === 200 && swept.json?.requested >= 1, swept);
+    console.log(`langfuse-sweep answered ${swept.status} ${JSON.stringify(swept.json)}`);
+    console.log('waiting up to 20 min for Langfuse to finish deleting');
+    const left = await pollListed(all, (found) => !found.has(old), 20);
+    check('the old production trace with a user is gone', !left.has(old));
+    for (const [name, traceId] of Object.entries(kept)) check(`${name} is kept`, left.has(traceId));
+  } finally {
+    await fetch(`${sweepLangfuse.url}/api/public/traces`, {
+      method: 'DELETE',
+      headers: { Authorization: sweepLangfuse.auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ traceIds: all }),
+    });
+  }
+}
+
+const sweepSecret = process.env.LANGFUSE_SWEEP_SECRET;
+const sweepLangfuse =
+  env.LANGFUSE_PUBLIC_KEY && env.LANGFUSE_SECRET_KEY && env.LANGFUSE_BASE_URL
+    ? {
+        url: env.LANGFUSE_BASE_URL.replace(/\/$/, ''),
+        auth: `Basic ${Buffer.from(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`).toString('base64')}`,
+      }
+    : null;
+
+if (!process.argv.includes('--sweep-only')) {
+  const withLangfuse = !!langfuse && !process.argv.includes('--skip-langfuse');
+  if (!withLangfuse) console.log('skipping the Langfuse checks: --skip-langfuse, or no LANGFUSE_* keys or AI gateway URL');
+  await deleteAccountCheck({ withLangfuse });
+  if (!process.argv.includes('--skip-qr')) await qrCheck({ rotation: !process.argv.includes('--skip-rotation') });
+}
+if (sweepSecret && sweepLangfuse) await sweepCheck();
+else console.log('skipping the langfuse-sweep check: no LANGFUSE_SWEEP_SECRET in the environment, or no LANGFUSE_* keys');
 console.log(failures === 0 ? 'live check passed' : `live check FAILED: ${failures} checks`);
 process.exit(failures === 0 ? 0 : 1);
