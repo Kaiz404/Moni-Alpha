@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  alertForReceipt,
   combine,
   editedProposal,
   formatMoney,
@@ -10,6 +11,7 @@ import {
   reviewStatus,
   timesFiled,
   type FinanceProposal,
+  type FinanceTransaction,
   type Planned,
   type ReviewChanges,
   type ReviewEdits,
@@ -189,6 +191,26 @@ function ReviewBody({
     moveOn(focus, new Set(ready.map((capture) => capture.id)));
   };
 
+  /** The payment the open capture's receipt is, when the user already has it; never while several are picked. */
+  const payment = open && !picked.length ? alertForReceipt(projection, open, calendar) : null;
+  /** Confirm on "Looks like your Maybank payment": the receipt's lines go on that payment and nothing new is added. */
+  const attach = (capture: FinanceProposal, to: FinanceTransaction) => {
+    const row = storedRow(capture.id);
+    const done = commit(
+      planReview(capture, { kind: 'attach', transactionId: to.id }, reviewView(projection), reviewContext(userId)),
+      'Receipt added',
+      (changes) => {
+        if (row) applyPlan(planReopen(row, changes, isLive(row.id), { now: new Date().toISOString() }));
+        openAt(capture.id);
+      },
+    );
+    if (done) moveOn(capture, new Set([capture.id]));
+  };
+  const primary = () => {
+    if (open && payment) attach(open, payment);
+    else decide('approve');
+  };
+
   useScreenKeys((key, event) => {
     if (view === 'recent') {
       if (key !== 'Escape') return false;
@@ -210,7 +232,7 @@ function ReviewBody({
         return true;
       }
       case 'a':
-        decide('approve');
+        primary();
         return true;
       case 'x':
         decide('notMine');
@@ -237,6 +259,8 @@ function ReviewBody({
       onMove={move}
       onApprove={() => decide('approve')}
       onNotMine={() => decide('notMine')}
+      payment={capture.id === open?.id ? payment : null}
+      onAttach={() => payment && attach(capture, payment)}
     />
   );
   const allState = picked.length === 0 ? 'false' : picked.length === queue.length ? 'true' : 'mixed';

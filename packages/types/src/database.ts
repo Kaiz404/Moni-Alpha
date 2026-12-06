@@ -353,6 +353,7 @@ export type Database = {
           notification_received_at: string | null;
           notification_title: string | null;
           pairing: Json | null;
+          receipt: Json | null;
           reviewed_at: string | null;
           snoozed_until: string | null;
           source_app: string | null;
@@ -387,6 +388,7 @@ export type Database = {
           notification_received_at?: string | null;
           notification_title?: string | null;
           pairing?: Json | null;
+          receipt?: Json | null;
           reviewed_at?: string | null;
           snoozed_until?: string | null;
           source_app?: string | null;
@@ -420,6 +422,7 @@ export type Database = {
           notification_received_at?: string | null;
           notification_title?: string | null;
           pairing?: Json | null;
+          receipt?: Json | null;
           reviewed_at?: string | null;
           snoozed_until?: string | null;
           source_app?: string | null;

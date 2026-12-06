@@ -57,12 +57,22 @@ import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } f
 import * as haptics from '@/lib/haptics';
 import { playCue } from '@/lib/sounds';
 import { springs } from '@repo/design';
-import { captureClues, guessCategory, retypeEdits, reviewStatus, timesFiled, type RejectedProposal } from '@repo/core';
+import {
+  alertForReceipt,
+  captureClues,
+  guessCategory,
+  retypeEdits,
+  reviewStatus,
+  timesFiled,
+  type FinanceTransaction,
+  type RejectedProposal,
+} from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { canPairInto, undoPairing } from '@/lib/proposals/pairing';
 import { captureSourceLabel, captureTime } from '@/lib/proposals/capture-source';
 import {
   approve,
+  attachReceipt,
   duplicateOf,
   moveBackToReview,
   notATransfer,
@@ -597,6 +607,16 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
 
   const placeOf = useCapturePlaces([top, under]);
 
+  const ledgerById = useMemo(
+    () => ({ transactionsById: Object.fromEntries(ledger.map((row: FinanceTransaction) => [row.id, row])) }),
+    [ledger],
+  );
+  /** The payment a scanned receipt is, when the user already has it: Confirm puts the lines on it. */
+  const receiptPaymentOf = useCallback(
+    (proposal: ProposedTransaction) => (proposal.pairing ? null : alertForReceipt(ledgerById, proposal, deviceCalendar)),
+    [ledgerById],
+  );
+
   const topEdits = top ? (edits[top.id] ?? {}) : {};
   const topWalletId = top ? walletIdOf(top, topEdits, wallets) : null;
   const canApprove = !!topWalletId;
@@ -724,7 +744,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       } else {
         // The restored card takes over x and y, so a card still flying never reports landing.
         if (flying) finishExit('flown');
-        const side = outcome.action === 'pair' ? null : DECISION_SIDE[outcome.action];
+        const side = outcome.action === 'pair' || outcome.action === 'attach' ? null : DECISION_SIDE[outcome.action];
         setArrival({ id, side });
         const landed = (finished?: boolean) => {
           'worklet';
@@ -753,6 +773,8 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       };
       if (outcome.action === 'pair') {
         showToast({ text: 'Counted once', icon: 'link-variant', undo: undoIt });
+      } else if (outcome.action === 'attach') {
+        showToast({ text: 'Receipt added', icon: 'receipt-text-outline', undo: undoIt });
       } else if (outcome.action === 'approve') {
         const name = displayName(outcome.proposal, {}, lookups);
         const amount = formatSignedMoney(
@@ -802,6 +824,19 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
   const pair = useCallback(async () => {
     if (!top || !canDrag(cardRef.current)) return;
     const proposal = top;
+    const payment = receiptPaymentOf(proposal);
+    if (payment) {
+      haptics.approve();
+      const result = await attachReceipt(proposal, payment.id);
+      if (result.status === 'done') {
+        decide(result.outcome);
+        toast(result.outcome);
+        remove(proposal.id);
+      } else if (result.status === 'error') {
+        showToast({ text: result.message, tone: 'removed' });
+      }
+      return;
+    }
     if (!proposal.pairing && !duplicates[proposal.id] && proposal.type === 'transfer') {
       notATransfer(proposal);
       return;
@@ -822,7 +857,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
     } else if (result.status === 'error') {
       showToast({ text: result.message, tone: 'removed' });
     }
-  }, [top, duplicates, edits, decide, toast, remove]);
+  }, [top, duplicates, edits, decide, toast, remove, receiptPaymentOf]);
 
   const onIntent = useCallback(
     (next: SwipeIntent) => {
@@ -935,6 +970,8 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       const destinationId =
         own.transferToWalletId !== undefined ? own.transferToWalletId : proposal.transferToWalletId;
       const capturedAt = proposal.notificationReceivedAt ?? proposal.createdAt;
+      const payment = receiptPaymentOf(proposal);
+      const paidFrom = payment ? walletLook(wallets, payment.walletId)?.name : undefined;
       return {
         proposal: proposal,
         type,
@@ -963,14 +1000,17 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
         wallet: walletLook(wallets, walletId),
         canApprove: !!walletId,
         destination: type === 'transfer' ? walletLook(wallets, destinationId) : undefined,
-        evidence:
-          countedOnceText(proposal) ?? (duplicate ? duplicateText(duplicate, proposal.currency) : null),
-        pair: pairControl(proposal, duplicate),
+        evidence: payment
+          ? paidFrom
+            ? `Looks like your ${paidFrom} payment`
+            : 'Looks like a payment you already have'
+          : (countedOnceText(proposal) ?? (duplicate ? duplicateText(duplicate, proposal.currency) : null)),
+        pair: payment ? { kind: 'attach', label: 'Confirm', hint: null } : pairControl(proposal, duplicate),
         // A likely duplicate is not a reason to stop asking about the merchant.
         similar: proposal.sourceType === 'notification' && !own.type && !duplicate ? !!own.similar : null,
       };
     },
-    [edits, categories, duplicates, wallets, lookups, ledger, placeOf],
+    [edits, categories, duplicates, wallets, lookups, ledger, placeOf, receiptPaymentOf],
   );
   const model = useMemo(() => (top ? modelOf(top) : null), [top, modelOf]);
   const underModel = useMemo(() => (under ? modelOf(under) : null), [under, modelOf]);
@@ -1036,7 +1076,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
     }
     const approved = results.filter((o) => o.action === 'approve');
     const notMineCount = results.filter((o) => o.action === 'notMine').length;
-    const pairedCount = results.filter((o) => o.action === 'pair').length;
+    const pairedCount = results.filter((o) => o.action === 'pair' || o.action === 'attach').length;
     const added = approved
       .filter((o) => o.proposal.currency === mainCurrency && o.proposal.type === 'expense')
       .reduce((sum, o) => sum + Number(o.proposal.amountMinor ?? 0), 0);

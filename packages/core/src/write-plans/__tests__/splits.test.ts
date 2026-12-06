@@ -6,8 +6,10 @@ import { splitForTransaction } from '../../read-model/splits';
 import { planDebtActivity } from '../debts';
 import { applyToTables, type MemoryTables } from '../memory';
 import { planSplitEdit, planSplitRecord, planSplitUndo } from '../splits';
+import { planTransactionEdit, planTransactionsDelete } from '../transactions';
 import type { LedgerView, PlanContext, Planned, RowWrites } from '../types';
 import { undoWrites } from '../undo';
+import { planWalletDelete } from '../wallets';
 
 const NOW = '2026-12-06T10:00:00.000Z';
 const DINNER = '00000000-0000-4000-8000-000000000001';
@@ -284,5 +286,88 @@ describe('splitForTransaction', () => {
       ['Aina', 'Ben', 'Chen'],
     ]);
     expect(splitForTransaction(view, 'salary')).toBeNull();
+  });
+});
+
+describe('a bill in a split changes', () => {
+  const principals = (view: LedgerView) => owed(view).map(({ name, principal }) => [name, principal[0]![0]]);
+
+  it('re-plans an even split in the same write when its bill amount changes', () => {
+    const { tables } = recorded();
+    const plan = planTransactionEdit(DINNER, { amountMinor: 20000 as MinorAmount }, viewOf(tables), context());
+    expect(plan.kind === 'writes' && plan.result).toEqual({ id: DINNER });
+    const after = viewOf(applyToTables(tables, writesOf(plan)));
+    expect(after.transactionsById[DINNER]!.amountMinor).toBe(20000);
+    expect(shares(after)).toEqual([
+      ['id-1', 5000],
+      ['id-1', 1000],
+    ]);
+    expect(principals(after)).toEqual([
+      ['Aina', 7000],
+      ['Ben', 5000],
+      ['Chen', 5000],
+    ]);
+    expect(splitForTransaction(after, DINNER)!.plan!.myShareMinor).toBe(6000);
+  });
+
+  it('keeps a split by amounts as it was, which then no longer adds up', () => {
+    const { tables } = recorded();
+    const plan = planTransactionEdit(LUNCH, { amountMinor: 3500 as MinorAmount }, viewOf(tables), context());
+    expect(writesOf(plan)).toEqual({
+      insert: [],
+      patch: [{ table: 'transactions', id: LUNCH, patch: { updated_at: NOW, amount: '35.00' } }],
+      softDelete: [],
+    });
+    const after = viewOf(applyToTables(tables, writesOf(plan)));
+    expect(shares(after)).toEqual([
+      ['id-1', 4660],
+      ['id-1', 1000],
+    ]);
+    expect(splitForTransaction(after, LUNCH)!.plan).toBeNull();
+  });
+
+  it('takes a deleted bill out of its split in the same write', () => {
+    const { tables } = recorded();
+    const plan = planTransactionsDelete([LUNCH], viewOf(tables), context());
+    const writes = writesOf(plan);
+    expect(writes.softDelete).toEqual([{ table: 'transactions', id: LUNCH, at: NOW }]);
+    expect(writes.patch).toContainEqual({ table: 'transactions', id: LUNCH, patch: { split_id: null, my_share: null, updated_at: NOW } });
+    const after = viewOf(applyToTables(tables, writes));
+    expect(after.transactionsById[LUNCH]).toBeUndefined();
+    expect(after.splitsById['id-1']!.definition.sources).toEqual([DEFINITION.sources[0]]);
+    expect(after.transactionsById[DINNER]!.myShareMinor).toBe(4660);
+    expect(principals(after)).toEqual([
+      ['Aina', 4660],
+      ['Ben', 4660],
+      ['Chen', 4660],
+    ]);
+  });
+
+  it('undoes the split when its only bill is deleted', () => {
+    const { tables } = recorded();
+    const after = viewOf(applyToTables(tables, writesOf(planTransactionsDelete([DINNER, LUNCH], viewOf(tables), context()))));
+    expect(after.splitsById).toEqual({});
+    expect(after.debtsById).toEqual({});
+    expect(after.transactionsById[DINNER]).toBeUndefined();
+    expect(after.transactionsById[LUNCH]).toBeUndefined();
+  });
+
+  it('undoes the split when the wallet that paid every bill is deleted', () => {
+    const { tables } = recorded();
+    const after = viewOf(applyToTables(tables, writesOf(planWalletDelete('maybank', viewOf(tables), context()))));
+    expect(after.walletsById).toEqual({});
+    expect(after.splitsById).toEqual({});
+    expect(after.debtsById).toEqual({});
+  });
+
+  it('refuses the delete while someone has paid back a split it would undo', () => {
+    const { tables } = recorded();
+    const view = viewOf(tables);
+    const aina = Object.values(view.debtsById).find((debt) => debt.counterpartyName === 'Aina')!;
+    const repaid = viewOf(applyToTables(tables, writesOf(planDebtActivity(aina, { kind: 'repayment', amountMinor: 5000 as MinorAmount }, view, context()))));
+    expect(planTransactionsDelete([DINNER, LUNCH], repaid, context())).toEqual({
+      kind: 'error',
+      message: 'Aina has paid some back. Remove their payment first.',
+    });
   });
 });

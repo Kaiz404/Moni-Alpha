@@ -121,6 +121,6 @@ export function reorderWallets(order: readonly string[]): void {
 }
 
 export async function deleteWallet(id: string) {
-  commit(planWalletDelete(id, ledgerView(), { now: new Date().toISOString() }));
+  commit(planWalletDelete(id, ledgerView(), await planContext()));
   await clearDefaultWalletIfDeleted(id);
 }

@@ -173,6 +173,8 @@ export async function createProposedTransaction(
     category_hint: data.categoryHint ?? null,
     transaction_date: data.transactionDate ?? null,
     status: data.status ?? 'pending',
+    // An unknown column fails the whole row's sync, so the lines wait for the migration.
+    ...(data.receipt && isMigrated('proposal_receipts') ? { receipt: data.receipt } : {}),
     deleted: false,
   });
 
@@ -184,10 +186,15 @@ export async function createProposedTransaction(
   return result;
 }
 
-/** What a review decision reads on the phone: the live wallets and the user's auto-add rules. */
+/**
+ * What a review decision reads on the phone: the live wallets, the transactions an attach can reach,
+ * and the user's auto-add rules.
+ */
 export function reviewView(): ReviewView {
+  const { walletsById, transactionsById } = ledgerView();
   return {
-    walletsById: ledgerView().walletsById,
+    walletsById,
+    transactionsById,
     autoAddRules: getRecordValues<StoredRow<'auto_add_rules'>>(autoAddRules$),
   };
 }

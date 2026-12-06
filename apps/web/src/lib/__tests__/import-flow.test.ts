@@ -28,8 +28,8 @@ const generic: ImportPlan = { kind: 'generic', fresh: [], here: [], problems: [{
 describe('importCounts', () => {
   it('counts a CSV by its rows and a restore by every table', () => {
     expect(importCounts({ ...generic, fresh: [{} as never, {} as never], here: [{} as never] })).toEqual({ fresh: 2, here: 1, problems: 1 });
-    const counts = { wallets: { fresh: 1, here: 2 }, categories: { fresh: 0, here: 11 }, budgets: { fresh: 0, here: 0 }, debts: { fresh: 0, here: 0 }, debtActivities: { fresh: 0, here: 0 }, transactions: { fresh: 3, here: 40 } };
-    expect(importCounts({ kind: 'restore', counts, problems: [], writes: { wallets: [], categories: [], budgets: [], debts: [], debtActivities: [], transactions: [] }, debtsToRefresh: [] })).toEqual({
+    const counts = { wallets: { fresh: 1, here: 2 }, categories: { fresh: 0, here: 11 }, budgets: { fresh: 0, here: 0 }, splits: { fresh: 0, here: 0 }, debts: { fresh: 0, here: 0 }, debtActivities: { fresh: 0, here: 0 }, transactions: { fresh: 3, here: 40 } };
+    expect(importCounts({ kind: 'restore', counts, problems: [], writes: { wallets: [], categories: [], budgets: [], splits: [], debts: [], debtActivities: [], transactions: [] }, debtsToRefresh: [] })).toEqual({
       fresh: 4,
       here: 53,
       problems: 0,
@@ -55,7 +55,7 @@ describe('writtenRows and undoImport', () => {
       kind: 'restore',
       counts: {} as never,
       problems: [],
-      writes: { wallets: [{ id: 'w-1' }], categories: [], budgets: [{ id: 'b-1' }], debts: [], debtActivities: [], transactions: [{ id: 't-1' }] },
+      writes: { wallets: [{ id: 'w-1' }], categories: [], budgets: [{ id: 'b-1' }], splits: [], debts: [], debtActivities: [], transactions: [{ id: 't-1' }] },
       debtsToRefresh: [],
     };
     expect(undoImport(writtenRows(plan, []), NOW).softDelete).toEqual([

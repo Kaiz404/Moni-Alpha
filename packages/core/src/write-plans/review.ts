@@ -14,7 +14,7 @@ import { isFiled } from '../ledger';
 import { receiptPath } from '../receipts';
 import { merchantKey } from '../read-model/merchants';
 import type { FinanceTransaction } from '../read-model/types';
-import { checkTransfer, planTransaction } from './transactions';
+import { checkTransfer, planReceiptDetails, planTransaction } from './transactions';
 import {
   planned,
   refused,
@@ -161,8 +161,10 @@ export function retypeEdits(proposal: Pick<ProposedTransaction, 'type'>, next: T
 }
 
 /**
- * A decision on one capture: Approve or Not mine, the only two (issue #69). `similar` is "Don't ask
- * about similar"; `automatically` marks a capture Moni completed without asking.
+ * A decision on one capture: Approve or Not mine (issue #69), or, for a scanned receipt that matches
+ * a payment already in the ledger, Attach: its lines go on that payment and no second spend is added
+ * (#215). `similar` is "Don't ask about similar"; `automatically` marks a capture Moni completed
+ * without asking.
  */
 export type ReviewDecision =
   | {
@@ -173,7 +175,8 @@ export type ReviewDecision =
       /** Where the phone was when the capture arrived, which only the phone knows. */
       place?: { latitude: number; longitude: number; name: string | null } | null;
     }
-  | { kind: 'notMine' };
+  | { kind: 'notMine' }
+  | { kind: 'attach'; transactionId: string };
 
 /**
  * A status for an entry in the phone's capture log, which lives on the device. The web has no log
@@ -186,11 +189,16 @@ export type CaptureMark = {
   pairedProposalId?: string;
 };
 
+/** A payment's receipt columns before an Attach changed them. */
+export type AttachedReceipt = { transactionId: string; metadata: Record<string, unknown>; receiptImageUrl: string | null };
+
 /** What a decision did, plain JSON so a notification's Undo can carry it. */
 export type ReviewChanges = {
   decision: ReviewDecision['kind'];
   /** The ledger row an Approve wrote. */
   transactionId: string | null;
+  /** The payment an Attach put the receipt on, as it was before, for Undo. */
+  attached?: AttachedReceipt;
   /** The auto-add rule "Don't ask about similar" saved, and whether this decision created it. */
   rule: { id: string; created: boolean } | null;
   captureMarks: CaptureMark[];
@@ -202,8 +210,11 @@ export type ReviewChanges = {
  */
 export type ReviewContext = PlanContext & { reviewHistory: boolean; autoAddRules: boolean };
 
-/** The ledger a decision reads: the wallets, and the live auto-add rules for "Don't ask about similar". */
-export type ReviewView = Pick<LedgerView, 'walletsById'> & {
+/**
+ * The ledger a decision reads: the wallets, the transactions an Attach can reach, and the live
+ * auto-add rules for "Don't ask about similar".
+ */
+export type ReviewView = Pick<LedgerView, 'walletsById' | 'transactionsById'> & {
   autoAddRules: readonly StoredRow<'auto_add_rules'>[];
 };
 
@@ -313,6 +324,7 @@ function approve(
       metadata: {
         ...(alert ? { alert } : {}),
         ...(next.pairing ? { pairing: next.pairing } : {}),
+        ...(next.receipt ? { receipt: next.receipt } : {}),
         ...(decision.automatically ? { ai_suggested: true } : {}),
       },
     },
@@ -346,6 +358,40 @@ function approve(
 }
 
 /**
+ * A scanned receipt that is a payment the user already has: the lines and the photo go on that
+ * payment, the capture closes as approved, and nothing new is added. A photo the payment already has
+ * stays.
+ */
+function attach(
+  proposal: ProposedTransaction,
+  decision: Extract<ReviewDecision, { kind: 'attach' }>,
+  view: ReviewView,
+  ctx: ReviewContext,
+): Planned<ReviewChanges> {
+  if (!proposal.receipt) return refused('Moni read no lines on this receipt.');
+  const payment = view.transactionsById[decision.transactionId];
+  if (!payment) return refused('That payment is gone');
+  if (payment.splitId) return refused('That payment is in a split. Add the receipt from the split.');
+  const lines = planReceiptDetails(payment.id, proposal.receipt, view, ctx);
+  if (lines.kind !== 'writes') return lines;
+  const photo = payment.receiptImageUrl ? null : receiptPath(proposal.sourceImageUri);
+  const patch = lines.writes.patch.map((write) =>
+    write.table === 'transactions' && photo ? { ...write, patch: { ...write.patch, receipt_image_url: photo } } : write,
+  );
+  const close = closeCapture(proposal.id, 'approved', payment.id, ctx);
+  return planned(
+    { patch: [...patch, ...(close.patch ?? [])], softDelete: close.softDelete ?? [] },
+    {
+      decision: 'attach',
+      transactionId: null,
+      attached: { transactionId: payment.id, metadata: payment.metadata, receiptImageUrl: payment.receiptImageUrl },
+      rule: null,
+      captureMarks: closeMarks(proposal, 'added', payment.id),
+    },
+  );
+}
+
+/**
  * One decision on one capture: the rows to write and the capture log statuses the phone records.
  * Approve writes the ledger row (with the bank alert and any pairing), closes the capture, and with
  * "Don't ask about similar" saves the rule; Not mine closes the capture. A decided capture refuses a
@@ -359,6 +405,7 @@ export function planReview(
 ): Planned<ReviewChanges> {
   if (proposal.status === 'approved' || proposal.status === 'rejected') return refused('This capture was already reviewed.');
   if (decision.kind === 'approve') return approve(proposal, decision, view, ctx);
+  if (decision.kind === 'attach') return attach(proposal, decision, view, ctx);
   return planned(closeCapture(proposal.id, 'rejected', null, ctx), {
     decision: 'notMine',
     transactionId: null,
@@ -369,13 +416,13 @@ export function planReview(
 
 /**
  * Undo of a decision: the capture back in Review, the ledger row and a rule the decision created gone,
- * and the capture log back to waiting. `before` is the capture's row as stored before the decision;
+ * a payment an Attach changed back as it was, and the capture log back to waiting. `before` is the capture's row as stored before the decision;
  * `live` says whether the store still holds it, since a capture soft-deleted on close is written again
  * whole. Every write sets values, so running it twice converges.
  */
 export function planReopen(
   before: StoredRow<'proposed_transactions'>,
-  changes: Pick<ReviewChanges, 'transactionId' | 'rule'>,
+  changes: Pick<ReviewChanges, 'transactionId' | 'rule' | 'attached'>,
   live: boolean,
   ctx: Pick<PlanContext, 'now'>,
 ): Planned<{ captureMarks: CaptureMark[] }> {
@@ -384,6 +431,10 @@ export function planReopen(
   if (live) writes.patch.push({ table: 'proposed_transactions', id: before.id, patch: pending });
   else writes.insert.push({ table: 'proposed_transactions', row: { ...before, ...pending, deleted: false } });
   if (changes.transactionId) writes.softDelete.push({ table: 'transactions', id: changes.transactionId, at: ctx.now });
+  if (changes.attached) {
+    const { transactionId, metadata, receiptImageUrl } = changes.attached;
+    writes.patch.push({ table: 'transactions', id: transactionId, patch: { metadata, receipt_image_url: receiptImageUrl, updated_at: ctx.now } });
+  }
   if (changes.rule?.created) writes.softDelete.push({ table: 'auto_add_rules', id: changes.rule.id, at: ctx.now });
   const captureMarks: CaptureMark[] = [];
   if (before.source_type === 'notification') captureMarks.push({ captureId: before.id, status: 'waiting_for_review' });

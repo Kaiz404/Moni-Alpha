@@ -7,6 +7,7 @@ import {
   render,
   renderHook,
   screen,
+  waitFor,
 } from '@testing-library/react-native';
 
 import {
@@ -148,7 +149,7 @@ describe('WalletHero balance correction', () => {
 
     act(() => undoToast());
 
-    expect(transactions$['correction-1'].deleted.peek()).toBe(true);
+    await waitFor(() => expect(transactions$['correction-1'].deleted.peek()).toBe(true));
     expect(wallets$.cash.balance_confirmed_at.peek()).toBe(
       '2026-09-04T02:00:00.000Z',
     );

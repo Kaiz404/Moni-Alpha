@@ -14,6 +14,7 @@ const EMPTY: BackupTables = {
   wallets: [],
   categories: [],
   budgets: [],
+  splits: [],
   debts: [],
   debtActivities: [],
   transactions: [],
@@ -122,7 +123,11 @@ describe('buildMoniExport', () => {
         ...EMPTY,
         categories: [{ id: FOOD, name: 'Yoga', user_id: 'kai', type: 'expense' }],
         budgets: [{ id: 'b1', category_id: FOOD, currency: 'MYR', amount: 200 }],
-        debts: [{ id: 'd1', counterparty_name: 'Mei', direction: 'i_owe', currency: 'MYR', status: 'open' }],
+        splits: [{ id: 's1', currency: 'MYR', definition: { currency: 'MYR' } }],
+        debts: [
+          { id: 'd1', counterparty_name: 'Mei', direction: 'i_owe', currency: 'MYR', status: 'open' },
+          { id: 'd2', counterparty_name: 'Ben', direction: 'owed_to_me', currency: 'MYR', status: 'open', split_id: 's1' },
+        ],
         debtActivities: [{ id: 'a1', debt_id: 'd1', kind: 'principal', amount: 40, activity_date: '2026-10-01' }],
       },
       'kai',
@@ -130,7 +135,8 @@ describe('buildMoniExport', () => {
       KL,
     );
     expect(section(csv, 'Budgets')).toEqual(['Id,Category,Category id,Currency,Amount', `b1,Yoga,${FOOD},MYR,200.00`]);
-    expect(section(csv, 'Debts')[1]).toBe('d1,Mei,i_owe,MYR,,,open');
+    expect(section(csv, 'Splits')).toEqual(['Id,Currency,Definition', 's1,MYR,"{""currency"":""MYR""}"']);
+    expect(section(csv, 'Debts').slice(1)).toEqual(['d1,Mei,i_owe,MYR,,,open,', 'd2,Ben,owed_to_me,MYR,,,open,s1']);
     expect(section(csv, 'Debt activity')[1]).toBe('a1,Mei,d1,principal,40.00,2026-10-01,,,,');
     expect(section(csv, 'Categories')[1]!.split(',').at(-1)).toBe('yes');
   });

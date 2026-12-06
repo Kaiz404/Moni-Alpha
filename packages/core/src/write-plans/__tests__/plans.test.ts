@@ -270,7 +270,7 @@ describe('planTransactionEdit', () => {
   });
 
   it('deletes many rows softly', () => {
-    expect(planTransactionsDelete(['t1', 't2'], context())).toEqual({
+    expect(planTransactionsDelete(['t1', 't2'], view({}), context())).toEqual({
       kind: 'writes',
       writes: {
         insert: [],
@@ -768,7 +768,16 @@ describe('planWalletOrder', () => {
 });
 
 describe('planImportRows', () => {
-  const row = { id: 't1', place_id: 'gplace', place_coords_at: NOW, location_latitude: 3.1, location_longitude: 101.6, record_location: false };
+  const row = {
+    id: 't1',
+    place_id: 'gplace',
+    place_coords_at: NOW,
+    location_latitude: 3.1,
+    location_longitude: 101.6,
+    record_location: false,
+    split_id: 's1',
+    my_share: '6.25',
+  };
 
   it.each([
     ['keeps every column once the migrations ran', true, row],
@@ -783,6 +792,13 @@ describe('planImportRows', () => {
       patch: [],
       softDelete: [],
     });
+  });
+
+  it('writes no split before the splits table is there, and keeps one once it is', () => {
+    const split = { id: 's1', currency: 'MYR', definition: {} };
+    expect(planImportRows('splits', [split], context(false)).insert).toEqual([]);
+    expect(planImportRows('splits', [split], context(true)).insert).toEqual([{ table: 'splits', row: split }]);
+    expect(planImportRows('debts', [{ id: 'd1', split_id: 's1' }], context(false)).insert).toEqual([{ table: 'debts', row: { id: 'd1' } }]);
   });
 });
 

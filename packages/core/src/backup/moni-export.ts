@@ -10,6 +10,7 @@ export type TableName =
   | 'wallets'
   | 'categories'
   | 'budgets'
+  | 'splits'
   | 'debts'
   | 'debtActivities'
   | 'transactions';
@@ -22,6 +23,7 @@ export const TABLE_ORDER: readonly TableName[] = [
   'wallets',
   'categories',
   'budgets',
+  'splits',
   'debts',
   'debtActivities',
   'transactions',
@@ -32,6 +34,7 @@ export const STORE_TABLE_NAMES = {
   wallets: 'wallets',
   categories: 'categories',
   budgets: 'category_budgets',
+  splits: 'splits',
   debts: 'debts',
   debtActivities: 'debt_activities',
   transactions: 'transactions',
@@ -65,8 +68,7 @@ const instant = of('instant');
 const nameIn = (names: Map<string, string>, id: unknown) =>
   typeof id === 'string' ? names.get(id) : undefined;
 
-function metadataOf(row: RawRow): Record<string, unknown> {
-  const raw = row.metadata;
+function jsonOf(raw: unknown): Record<string, unknown> {
   if (raw && typeof raw === 'object') return raw as Record<string, unknown>;
   if (typeof raw !== 'string' || !raw) return {};
   try {
@@ -121,6 +123,10 @@ export const TABLES: Record<TableName, { title: string; columns: Column[] }> = {
       money('Amount', 'amount'),
     ],
   },
+  splits: {
+    title: 'Splits',
+    columns: [text('Id', 'id'), text('Currency', 'currency'), { header: 'Definition', field: 'definition', kind: 'json' }],
+  },
   debts: {
     title: 'Debts',
     columns: [
@@ -131,6 +137,7 @@ export const TABLES: Record<TableName, { title: string; columns: Column[] }> = {
       text('Due date', 'due_date'),
       text('Note', 'note'),
       text('Status', 'status'),
+      text('Split id', 'split_id'),
     ],
   },
   debtActivities: {
@@ -176,7 +183,7 @@ export const TABLES: Record<TableName, { title: string; columns: Column[] }> = {
         header: 'Source',
         field: 'source',
         show: (row) => {
-          const source = metadataOf(row).source;
+          const source = jsonOf(row.metadata).source;
           return typeof source === 'string' ? source : 'manual';
         },
       },
@@ -189,6 +196,8 @@ export const TABLES: Record<TableName, { title: string; columns: Column[] }> = {
       text('Debt activity id', 'debt_activity_id'),
       text('Linked id', 'linked_transaction_id'),
       text('Receipt', 'receipt_image_url'),
+      text('Split id', 'split_id'),
+      money('Your share', 'my_share'),
       { header: 'Metadata', field: 'metadata', kind: 'json' },
     ],
   },
@@ -203,13 +212,13 @@ function cellFor(column: Column, row: RawRow, context: ShowContext): string {
   const value = row[column.field!];
   switch (column.kind) {
     case 'money':
-      return valueCell(minorToDecimal(decimalToMinor(plain(value))));
+      return value === null || value === undefined ? '' : valueCell(minorToDecimal(decimalToMinor(plain(value))));
     case 'bool':
       return value === null || value === undefined ? '' : value === true || value === 1 ? 'yes' : 'no';
     case 'number':
       return valueCell(plain(value));
     case 'json':
-      return valueCell(JSON.stringify(metadataOf(row)));
+      return valueCell(JSON.stringify(jsonOf(value)));
     default:
       return textCell(plain(value));
   }
@@ -265,6 +274,7 @@ export function backupTables(store: BackupTables, userId: string): BackupTables 
     wallets: live(store.wallets),
     categories: store.categories.filter((row) => !row.deleted && (row.user_id === userId || !row.user_id)),
     budgets: live(store.budgets),
+    splits: live(store.splits),
     debts: live(store.debts),
     debtActivities: live(store.debtActivities),
     transactions: live(store.transactions),

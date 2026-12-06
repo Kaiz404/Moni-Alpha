@@ -1,4 +1,4 @@
-import { decimalToMinor, minorToDecimal } from '@repo/types';
+import { decimalToMinor, minorToDecimal, splitDefinitionSchema } from '@repo/types';
 import { z } from 'zod';
 
 import { parseCsv, readTextCell, type CsvRow } from './csv';
@@ -35,6 +35,7 @@ const optionalUuid = uuid.nullable().optional();
 const currency = z.string().regex(/^[A-Z]{3}$/);
 const signedMoney = z.string().regex(/^-?\d{1,10}\.\d{2}$/);
 const positiveMoney = signedMoney.refine((value) => Number(value) > 0);
+const share = z.string().regex(/^\d{1,10}\.\d{2}$/);
 const instant = z.string().refine((value) => !Number.isNaN(Date.parse(value)));
 const flag = z.boolean().nullable().optional();
 const order = z.number().nullable().optional();
@@ -65,12 +66,17 @@ const budgetSchema = z.object({
   amount: positiveMoney,
 });
 
+const splitSchema = z
+  .object({ id: uuid, currency, definition: splitDefinitionSchema })
+  .refine((row) => row.definition.currency === row.currency, { path: ['definition'] });
+
 const debtSchema = z.object({
   id: uuid,
   counterparty_name: z.string().trim().min(1),
   direction: z.enum(['owed_to_me', 'i_owe']),
   currency,
   status: z.enum(['open', 'settled', 'written_off']),
+  split_id: optionalUuid,
 });
 
 const debtActivitySchema = z
@@ -108,15 +114,20 @@ const transactionSchema = z
     location_longitude: z.number().min(-180).max(180).nullable().optional(),
     place_id: optionalText,
     place_coords_at: instant.nullable().optional(),
+    split_id: optionalUuid,
+    my_share: share.nullable().optional(),
   })
   .refine((row) => row.type !== 'transfer' || Boolean(row.transfer_to_wallet_id), {
     path: ['transfer_to_wallet_id'],
-  });
+  })
+  // The table's own check: a bill in a split always has your share, and only then.
+  .refine((row) => !row.split_id === !row.my_share, { path: ['my_share'] });
 
 const SCHEMAS: Record<TableName, z.ZodTypeAny> = {
   wallets: walletSchema,
   categories: categorySchema,
   budgets: budgetSchema,
+  splits: splitSchema,
   debts: debtSchema,
   debtActivities: debtActivitySchema,
   transactions: transactionSchema,
@@ -201,6 +212,7 @@ export function readMoniExport(text: string): MoniFileRead {
       wallets: [],
       categories: [],
       budgets: [],
+      splits: [],
       debts: [],
       debtActivities: [],
       transactions: [],
