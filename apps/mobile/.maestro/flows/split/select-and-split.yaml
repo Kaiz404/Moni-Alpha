@@ -1,0 +1,62 @@
+# C1, C4: select two bills in Activity, Split it yourself, and record them together.
+# Run: scripts/device/run-flows.sh .maestro/flows/split/select-and-split.yaml
+appId: com.monicat.android.e2e
+name: S2 Select bills and split them
+tags:
+  - s2
+  - seed-full
+---
+- runFlow: ../../subflows/launch.yaml
+- tapOn:
+    id: nav.tab.activity
+- tapOn:
+    id: activity.filter.type
+- tapOn:
+    id: sheet.option.expense
+- extendedWaitUntil:
+    visible:
+      id: activity.select
+    timeout: 15000
+- tapOn:
+    id: activity.select
+- assertVisible:
+    id: activity.select.cancel
+- tapOn:
+    id: 'activity\.transaction\..*'
+    index: 0
+- tapOn:
+    id: 'activity\.transaction\..*'
+    index: 1
+- assertVisible: 2 selected
+- assertVisible:
+    id: activity.select.split
+- takeScreenshot: c1-selected
+- tapOn:
+    id: activity.select.split
+- assertVisible: Tell Moni who had what
+- tapOn:
+    id: sheet.way.self
+- assertVisible: 2 bills
+- tapOn:
+    id: txn.split.add-people
+- tapOn:
+    id: txn.split.who.name
+- inputText: Ben
+- pressKey: Enter
+- tapOn:
+    id: txn.split.who.done
+- assertVisible: 'Evenly, Me and Ben'
+- takeScreenshot: c4-many-bills
+- tapOn:
+    id: 'txn\.split\.bill\..*'
+    index: 0
+- assertVisible:
+    id: txn.split-method.evenly
+- tapOn:
+    id: txn.back
+- assertVisible: 2 bills
+- tapOn:
+    id: txn.split.record
+- assertVisible: Split recorded
+- takeScreenshot: c4-recorded
+- tapOn: Undo

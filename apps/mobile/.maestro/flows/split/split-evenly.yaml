@@ -1,0 +1,60 @@
+# S01, S02, A1, A5, R1: split Mamak Ali evenly with Aisyah, then the page leads with your share.
+# Run: scripts/device/run-flows.sh .maestro/flows/split/split-evenly.yaml
+appId: com.monicat.android.e2e
+name: S1 Split a bill evenly
+tags:
+  - s1
+  - seed-full
+---
+- runFlow: ../../subflows/launch.yaml
+- tapOn:
+    id: nav.tab.activity
+- extendedWaitUntil:
+    visible:
+      id: activity.search
+    timeout: 15000
+- tapOn:
+    id: activity.search
+- inputText: Mamak
+- hideKeyboard
+- tapOn:
+    id: 'activity\.transaction\..*'
+    index: 0
+- assertVisible:
+    id: txn.split
+- takeScreenshot: s01-split-bar
+- tapOn:
+    id: txn.split
+- assertVisible: 'Split RM.*'
+- assertVisible: Tell Moni who had what
+- takeScreenshot: s02-split-sheet
+- tapOn:
+    id: sheet.way.self
+- assertVisible: Evenly
+- tapOn:
+    id: txn.split.add-people
+- assertVisible: Who was there?
+- tapOn:
+    id: txn.split.who.name
+- inputText: Aisyah
+- pressKey: Enter
+- takeScreenshot: a5-who-was-there
+- tapOn:
+    id: txn.split.who.done
+- assertVisible: Aisyah
+- assertVisible: owes you
+- takeScreenshot: a1-split-evenly
+- tapOn:
+    id: txn.split.record
+- assertVisible: Split recorded
+- assertVisible:
+    id: txn.your-share
+- assertVisible: 'Your share of RM.*'
+- assertVisible: Owes you
+- assertVisible:
+    id: txn.edit-split
+- takeScreenshot: r1-your-share
+# Undo puts the bill back in full.
+- tapOn: Undo
+- assertVisible:
+    id: txn.split
