@@ -77,6 +77,13 @@ describe('field art', () => {
     }
   });
 
+  it('puts every still layer before the moving ones, so a renderer can draw them on separate surfaces', () => {
+    for (const id of backgroundIds) {
+      const moves = fieldArt(id, 390, 560).layers.map(layerMoves);
+      expect(moves).toEqual([...moves].sort((a, b) => Number(a) - Number(b)));
+    }
+  });
+
   it('has a spec for every background', () => {
     expect(Object.keys(backgroundSpecs).sort()).toEqual([...backgroundIds].sort());
   });
@@ -97,9 +104,9 @@ describe('motion', () => {
 });
 
 describe('wallet finishes', () => {
-  it('scales stripes, dots and the shine streak with the card, never under their floors', () => {
-    expect([stripeBand(148), stripeBand(390), stripeBand(60)]).toEqual([9, 24, 8]);
-    expect([dotGrid(148), dotGrid(390), dotGrid(60)]).toEqual([11, 29, 10]);
+  it('scales stripes, dots and the shine streak with the card, never under their floors nor past the phone’s band', () => {
+    expect([stripeBand(148), stripeBand(390), stripeBand(60), stripeBand(900)]).toEqual([9, 24, 8, 24]);
+    expect([dotGrid(148), dotGrid(390), dotGrid(60), dotGrid(900)]).toEqual([11, 29, 10, 29]);
     expect([streakWidth(148), streakWidth(60)]).toEqual([41, 28]);
   });
 });

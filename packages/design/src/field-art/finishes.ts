@@ -3,7 +3,7 @@ import { pingPong, type MotionSpec } from './motion';
 /**
  * What a wallet finish draws over the wallet's colour, the one spec the phone and the web draw from
  * (canvas CU-Wallets, ~/.local/share/moni-canvas/custom-r1/gen.py `finish_layer` and gen2.py).
- * Sizes are for the 148 by 96 Home card; a pattern scales with the card's width, with a floor.
+ * Sizes are for the 148 by 96 Home card; a pattern scales with the finish's width, with a floor and a cap.
  */
 export const WALLET_CARD = { width: 148, height: 96 } as const;
 
@@ -13,15 +13,20 @@ export const walletBlobs = {
   dark: { d: 'M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z', color: '#000000', opacity: 0.12 },
 } as const;
 
-/** Stripes: pale bands at 135°, `band` wide with a gap 4 wider, 9 on the card and never under 8. */
-export function stripeBand(width: number) {
-  return Math.max(8, Math.round((width / WALLET_CARD.width) * 9));
-}
-export const STRIPE_GAP = 4;
+/** Patterns scale with a finish's width up to the phone's widest, a wallet page's 390 band. */
+export const PATTERN_MAX_WIDTH = 390;
+const patternScale = (width: number) => Math.min(width, PATTERN_MAX_WIDTH) / WALLET_CARD.width;
 
-/** Dots: an Ink dot grid `grid` apart, 11 on the card and never under 10. */
+/** Stripes: pale bands at 135°, `band` wide on the card with a gap `gap` wider, never under `min`. */
+export const stripes = { band: 9, min: 8, gap: 4 } as const;
+export function stripeBand(width: number) {
+  return Math.max(stripes.min, Math.round(patternScale(width) * stripes.band));
+}
+
+/** Dots: an Ink dot grid `grid` apart on the card, never under `min`. */
+export const dots = { grid: 11, min: 10 } as const;
 export function dotGrid(width: number) {
-  return Math.max(10, Math.round((width / WALLET_CARD.width) * 11));
+  return Math.max(dots.min, Math.round(patternScale(width) * dots.grid));
 }
 
 /** Holo: the catalogue's Pink, Lemon, Mint, Sky and Lilac, back to Pink, at 115° over a box three times the card, sliding across it. */

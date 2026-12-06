@@ -120,6 +120,9 @@ export type MarkLayer =
         x: number;
         y: number;
         angle: number;
+        /** The blade's length from its base and its half width. */
+        length: number;
+        half: number;
         blade: string;
         veins: string;
         tone: FieldTone;
@@ -355,6 +358,8 @@ function leaves(w: number, h: number): MarkLayer[] {
         x: x > BOARD_WIDTH / 2 ? w - (BOARD_WIDTH - x) : x * Math.min(sx, 1),
         y: y * k,
         angle,
+        length: length * grow,
+        half: half * grow,
         ...leafPaths(length * grow, half * grow),
         tone,
         opacity,

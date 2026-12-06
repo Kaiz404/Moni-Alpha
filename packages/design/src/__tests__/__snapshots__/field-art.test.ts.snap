@@ -883,6 +883,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": -118,
             "blade": "69:aa74f1cc",
+            "half": 70,
+            "length": 270,
             "motion": {
               "delay": 0,
               "ease": "ease-in-out",
@@ -900,6 +902,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": -70,
             "blade": "69:dafe636a",
+            "half": 58,
+            "length": 230,
             "motion": {
               "delay": 1.3,
               "ease": "ease-in-out",
@@ -917,6 +921,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 62,
             "blade": "69:46073144",
+            "half": 62,
+            "length": 250,
             "motion": {
               "delay": 2.6,
               "ease": "ease-in-out",
@@ -934,6 +940,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 104,
             "blade": "69:7e72a6b2",
+            "half": 50,
+            "length": 210,
             "motion": {
               "delay": 3.9,
               "ease": "ease-in-out",
@@ -951,6 +959,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": -18,
             "blade": "69:fe4b4e30",
+            "half": 60,
+            "length": 250,
             "motion": {
               "delay": 5.2,
               "ease": "ease-in-out",
@@ -968,6 +978,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 24,
             "blade": "69:144dc15b",
+            "half": 48,
+            "length": 190,
             "motion": {
               "delay": 6.5,
               "ease": "ease-in-out",
@@ -985,6 +997,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 160,
             "blade": "69:90d2017a",
+            "half": 46,
+            "length": 180,
             "motion": {
               "delay": 7.8,
               "ease": "ease-in-out",
@@ -1038,6 +1052,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": -118,
             "blade": "69:57a483e9",
+            "half": 49,
+            "length": 189,
             "motion": {
               "delay": 0,
               "ease": "ease-in-out",
@@ -1055,6 +1071,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": -70,
             "blade": "69:39320365",
+            "half": 40.6,
+            "length": 161,
             "motion": {
               "delay": 1.3,
               "ease": "ease-in-out",
@@ -1072,6 +1090,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 62,
             "blade": "69:6e772f2c",
+            "half": 43.4,
+            "length": 175,
             "motion": {
               "delay": 2.6,
               "ease": "ease-in-out",
@@ -1089,6 +1109,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 104,
             "blade": "69:3c0753f5",
+            "half": 35,
+            "length": 147,
             "motion": {
               "delay": 3.9,
               "ease": "ease-in-out",
@@ -1106,6 +1128,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": -18,
             "blade": "69:311b7712",
+            "half": 42,
+            "length": 175,
             "motion": {
               "delay": 5.2,
               "ease": "ease-in-out",
@@ -1123,6 +1147,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 24,
             "blade": "67:9dbfa622",
+            "half": 33.6,
+            "length": 133,
             "motion": {
               "delay": 6.5,
               "ease": "ease-in-out",
@@ -1140,6 +1166,8 @@ exports[`field art > lays leaves out the same on the phone and the web (390 by 5
           {
             "angle": 160,
             "blade": "67:0e5ae91a",
+            "half": 32.2,
+            "length": 126,
             "motion": {
               "delay": 7.8,
               "ease": "ease-in-out",

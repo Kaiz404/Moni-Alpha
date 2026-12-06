@@ -16,7 +16,7 @@ import {
   dotGrid,
   holo,
   motionProgress,
-  STRIPE_GAP,
+  stripes,
   streakWidth,
   stripeBand,
   WALLET_CARD,
@@ -136,7 +136,7 @@ function CardGrain({ width, height }: { width: number; height: number }) {
 /** Pale diagonal bands at 135°, scaled with the card, with a gap 4 wider. */
 function Stripes({ color, width, height }: { color: string; width: number; height: number }) {
   const band = stripeBand(width);
-  const period = band * 2 + STRIPE_GAP;
+  const period = band * 2 + stripes.gap;
   const a = (135 * Math.PI) / 180;
   const [dx, dy] = [Math.sin(a), -Math.cos(a)];
   const tint = withAlpha(mixHex(color, '#ffffff', 0.6), 0.55);
