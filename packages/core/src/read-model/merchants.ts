@@ -1,5 +1,6 @@
 import type { MerchantAlias, MinorAmount } from '@repo/types';
 
+import { spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
 /**
@@ -55,7 +56,7 @@ export function topMerchants(
       wallets: new Map<string, number>(),
     };
     entry.payments += 1;
-    entry.spentMinor = (entry.spentMinor + Number(transaction.amountMinor)) as MinorAmount;
+    entry.spentMinor = (entry.spentMinor + Number(spendOf(transaction))) as MinorAmount;
     entry.wallets.set(transaction.walletId, (entry.wallets.get(transaction.walletId) ?? 0) + 1);
     byName.set(name, entry);
   }

@@ -1,6 +1,7 @@
 import type { MinorAmount } from '@repo/types';
 
 import type { Calendar } from '../calendar';
+import { spendOf } from '../ledger';
 import { topMerchants } from './merchants';
 import type { FinanceTransaction } from './types';
 
@@ -32,7 +33,7 @@ export function categoryBreakdown(
   const wallets = new Map<string, number>();
   let total = 0;
   for (const payment of payments) {
-    const amount = Number(payment.amountMinor);
+    const amount = Number(spendOf(payment));
     days.add(calendar.dayKey(payment.transactionDate));
     wallets.set(payment.walletId, (wallets.get(payment.walletId) ?? 0) + amount);
     total += amount;
