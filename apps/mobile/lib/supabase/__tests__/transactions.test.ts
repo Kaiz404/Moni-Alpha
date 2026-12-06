@@ -13,6 +13,7 @@ jest.mock('@/lib/store', () => {
     wallets$: observable({ w1: { id: 'w1', currency: 'MYR', deleted: false } }),
     debts$: observable({}),
     debtActivities$: observable({}),
+    splits$: observable({}),
     transactions$: observable({}),
     proposedTransactions$: observable({}),
     autoAddRules$: observable({}),
