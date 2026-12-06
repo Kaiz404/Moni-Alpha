@@ -9,7 +9,7 @@ import { Chip } from '@/components/ui/chip';
 import { Sheet, type SheetFrameProps } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { reportContext } from '@/lib/reports/context';
+import { gatherReportContext } from '@/lib/reports/context';
 import type { SheetRequestOf } from '@/lib/sheet/sheet-store';
 import { supabase } from '@/lib/supabase/client';
 import { tid } from '@/lib/test-ids';
@@ -42,7 +42,7 @@ export function ReportSheet({
     if (!ready || sending) return;
     setSending(true);
     setFailure(null);
-    const context = reportContext(route);
+    const context = await gatherReportContext(route);
     const report: NewReport =
       subject.kind === 'problem'
         ? { kind: 'problem', message: words, context }
@@ -68,11 +68,6 @@ export function ReportSheet({
       }}
       size="fit"
       title={subject.kind === 'problem' ? 'Report a problem' : 'Report this answer'}
-      note={
-        subject.kind === 'problem'
-          ? 'Your app version and phone model go with it.'
-          : 'Sends this answer and your question to us.'
-      }
       actions={
         <>
           <Button

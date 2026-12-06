@@ -2,7 +2,7 @@
 
 import { sendReport } from '@repo/data';
 import { PROBLEM_MAX_LENGTH, type AnswerReportReason, type NewReport } from '@repo/types';
-import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@ui-sdk/react/dialog';
+import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
 import { Textarea } from '@ui-sdk/react/textarea';
 import { Toggle, ToggleGroup } from '@ui-sdk/react/toggle';
 import { usePathname } from 'next/navigation';
@@ -57,9 +57,6 @@ export function ReportDialog({ subject, onClose }: { subject: ReportSubject; onC
       <DialogBackdrop className="scrim scrim-center" />
       <DialogContent className="dialog confirm-dialog report-dialog motion-pop" onKeyDown={(event) => event.stopPropagation()}>
         <DialogTitle className="dialog-title">{subject.kind === 'problem' ? 'Report a problem' : 'Report this answer'}</DialogTitle>
-        <DialogDescription className="confirm-line">
-          {subject.kind === 'problem' ? 'Your browser and the page you are on go with it.' : 'Sends this answer and your question to us.'}
-        </DialogDescription>
         <form
           className="report-form"
           onSubmit={(event) => {

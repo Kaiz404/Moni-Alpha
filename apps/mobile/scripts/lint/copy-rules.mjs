@@ -106,6 +106,12 @@ export const RULES = [
     anyString: true,
   },
   {
+    term: 'behind the scenes',
+    pattern:
+      /\b(go|goes) with (it|them)\b|\b(we|Moni) (attach|attaches|include|includes)\b|\b(app version|phone model|device model)\b|^sends? (this|your)\b.*\bto us\b/i,
+    reason: "don't tell users what the app attaches; ask only what they need to answer (owner, 6 Dec 2026)",
+  },
+  {
     term: 'curly apostrophe',
     pattern: /Touch ’n Go/,
     reason: "straight apostrophe: Touch 'n Go",

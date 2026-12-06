@@ -6,6 +6,26 @@ const FILE = 'app/sample.tsx';
 const terms = (source) =>
   copyHits(FILE, source).map(({ term, text }) => `${term}: ${text}`);
 
+test('copy telling users what the app attaches fails, and asking what went wrong passes', () => {
+  assert.deepEqual(
+    terms(`const A = ({ problem }) => (
+      <Sheet
+        title="Report a problem"
+        note={problem ? 'Your app version and phone model go with it.' : 'Sends this answer and your question to us.'}
+      >
+        <Text>What went wrong</Text>
+      </Sheet>
+    );`),
+    [
+      'behind the scenes: Your app version and phone model go with it.',
+      'behind the scenes: Sends this answer and your question to us.',
+    ],
+  );
+  assert.deepEqual(terms('const A = () => <p>Your browser and the page you are on go with it.</p>;'), [
+    'behind the scenes: Your browser and the page you are on go with it.',
+  ]);
+});
+
 test('JSX text Declined fails with term Decline', () => {
   assert.deepEqual(terms('const A = () => <Text>Declined</Text>;'), [
     'Decline: Declined',

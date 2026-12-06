@@ -20,7 +20,7 @@ When the owner gives new design feedback, add or sharpen a rule here in the same
 | Check | Rules it enforces | Run |
 | --- | --- | --- |
 | `apps/mobile/scripts/lint/check-taste.mjs` | sparkle icon, confirm dialog, text arrow, value in button (phone and web), native control (web) | `pnpm --filter moni lint:taste` (in `scripts/verify/gate.sh`) |
-| `apps/mobile/scripts/lint/copy-rules.mjs` | glossary words, Archive, gesture hints, money and date format, middle dot (phone, shared packages and web) | `pnpm --filter moni lint:copy` and `pnpm --filter web lint:copy` (both in the gate) |
+| `apps/mobile/scripts/lint/copy-rules.mjs` | glossary words, Archive, gesture hints, money and date format, middle dot, copy about what the app attaches (phone, shared packages and web) | `pnpm --filter moni lint:copy` and `pnpm --filter web lint:copy` (both in the gate) |
 | `~/.local/share/moni-canvas/tools/lint_terms.py` | the same words on canvas boards | before publishing boards |
 | Screenshot review | everything else below | `moni-verify` step 5 |
 
@@ -45,6 +45,10 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Don't: list the screens a setting affects, add footnotes, or explain how Moni works.
 - Example: the Main currency sheet's list of screens and "Only currencies you hold a wallet in…" footnote became "The whole app uses this currency." (#75). Delete your account went from six rows to one line (#74).
 - Owner: "It should just be simple. It should be not too verbose."
+- Do: ask only what the user needs to answer. What the app attaches or does behind the scenes stays behind the scenes.
+- Don't: tell users what goes with a report or a request (the app version, the phone, the page, logs), or what Moni does with it.
+- Example: Report a problem's "Your app version and phone model go with it." went, on the web "Your browser and the page you are on go with it." too, and Report this answer's "Sends this answer and your question to us."; each is now its title and the question (#195, 6 Dec 2026). The report still carries all of it, plus how capture stands on the phone. `copy-rules.mjs` fails on "go with it", "app version", "phone model" and "Sends this… to us".
+- Owner: "users don't need to be concerned with all that, they just need to answer 'What went wrong'"
 
 **3. The user's word, and labels that fit.**
 - Do: name the action by what it does for the user, and use a short generic verb when a specific one would truncate.
@@ -208,7 +212,7 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 
 For each screenshot of a changed screen, phone or web, answer each question. Report every "yes" as a finding with its rule number.
 
-1. Is any text restating something visible, a hint, a legend or a footnote? (1, 2)
+1. Is any text restating something visible, a hint, a legend, a footnote, or a line about what the app attaches or does behind the scenes? (1, 2)
 2. Is there a " · ", a "→", a sparkle, a robot or a dot-and-label chip? (4, 5, 6)
 3. Do controls in one group differ in shape, width or height? (8)
 4. Is a destructive action anywhere but the header's top right? (9)
