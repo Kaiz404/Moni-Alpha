@@ -100,10 +100,86 @@ Upload it unlisted to YouTube and paste the link in the declaration. Keep the pr
 
 **If Play rejects it,** remove `ACCESS_BACKGROUND_LOCATION` and record the place when the user next opens Moni, then reapply only if the precision loss hurts.
 
+## Countries and regions
+
+Play Console › Test and release › Production (and each testing track) › Countries / regions. Tick only the countries below. Play's default list is almost everywhere, and Moni cannot work in many of those countries (owner decisions, 7 Dec 2026; reasons in [`../research/worldwide-launch-2026-12.md`](../research/worldwide-launch-2026-12.md#countries-to-consider-excluding-at-launch)).
+
+- **Closed test:** Malaysia only, because the testers live there.
+- **Production:** the 53 countries and regions below. Keep the terms' `launchCountries` fact (`apps/web/src/lib/site-facts.ts`) true when this list changes. It names the regions and points to the Play listing, so a country added or removed here needs no text change unless it changes a region the fact names.
+
+The starting list is Google's [paid app availability](https://support.google.com/googleplay/answer/143779?hl=en) page, read 7 Dec 2026: 143 countries where Play users can buy apps. Moni has a hard paywall, so a country without Play purchases is left out. If Play Console offers a country that is on neither list below, leave it unticked until someone checks it the same way.
+
+### Tick these (53)
+
+| Region | Countries |
+| --- | --- |
+| Southeast and East Asia | Cambodia, Hong Kong, Japan, Laos, Malaysia, Myanmar, Philippines, Singapore, Taiwan, Thailand |
+| South Asia | Nepal, Pakistan, Sri Lanka |
+| Oceania | Australia, Fiji, New Zealand, Papua New Guinea |
+| North America | Canada, Mexico, United States (with Puerto Rico, American Samoa, Guam, the Marshall Islands, the Northern Mariana Islands, Palau and the US Virgin Islands) |
+| Latin America and the Caribbean | Antigua and Barbuda, Argentina, Aruba, Bahamas, Belize, Bolivia, Costa Rica, Dominican Republic, El Salvador, Guatemala, Haiti, Honduras, Nicaragua, Panama, Paraguay, Trinidad and Tobago, Venezuela |
+| Middle East | Iraq, Israel, Jordan, Kuwait, Lebanon, Oman, Qatar, United Arab Emirates, Yemen |
+| Europe and Central Asia | Armenia, Georgia, Kyrgyzstan, Tajikistan, Ukraine |
+| Africa | Guinea-Bissau, Namibia |
+
+Notes on the ticked ones, from a quick check of each country's privacy law on 7 Dec 2026 (law-firm summaries where the official text could not be read; a lawyer should confirm):
+
+- Thailand: the PDPA's local representative (s.37(5)) is not needed while Moni processes no sensitive data under s.26 and no "large volume" (s.38). Financial records and location are not s.26 data. Recheck when Thai users grow large.
+- Philippines: registration with the NPC starts at 250 staff or 1,000 people's sensitive personal information. Bank transactions are not sensitive personal information under the Data Privacy Act s.3(l).
+- Myanmar: platforms with 100,000 or more Myanmar users must incorporate there (Cybersecurity Law 2025).
+- Singapore: name a data protection officer. The policy names the owner (Contact us).
+- United States: the policy's "US state privacy rights" section covers the Connecticut rule that applies from the first user (research item 2.9).
+- Argentina, Lebanon, Nicaragua and Kyrgyzstan have a database or file registration whose reach to a foreign app is unclear. They stay ticked; recheck them first if a lawyer reviews the list.
+- Paraguay: the 2025 data protection law applies fully from about November 2027. Recheck before then.
+- Ukraine: Play blocks downloads in the occupied regions under sanctions; tick Ukraine.
+- Venezuela, Myanmar, Iraq, Yemen and Lebanon have targeted US sanctions only (named people and groups), not a trade embargo ([OFAC](https://ofac.treasury.gov/sanctions-programs-and-country-information)).
+
+### Leave these unticked (90)
+
+| Countries | Reason | Reopen when |
+| --- | --- | --- |
+| Russia, Belarus | Play billing is paused in Russia, and purchases fail in Belarus. A hard-paywalled app cannot be paid for | Google restores billing |
+| Chile, Colombia, Peru, Switzerland, Zimbabwe | The developer, not Google, must charge and remit VAT on Play sales there | Revenue justifies a tax registration |
+| The EU and EEA (Austria, Belgium, Bulgaria, Croatia, Cyprus, Czech Republic, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Italy, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Netherlands, Norway, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden), United Kingdom | GDPR Art. 27 representative in the EU and in the UK, a record of processing, a DPIA, and the UK subscription rules from January 2027 (#62) | Real demand; #62 done |
+| Indonesia | PSE registration with Komdigi | Registered with a local contact |
+| Vietnam | Cross-border transfer impact filing for any data on foreign cloud | A lawyer confirms the small-enterprise grace covers Moni |
+| Türkiye | VERBIS registration only through a local representative | Representative appointed |
+| Saudi Arabia | Controller registration with a representative and Ministry of Foreign Affairs verification | Representative appointed |
+| Brazil | ANPD standard clauses for every transfer abroad; ECA Digital age rules | Processors sign ANPD clauses |
+| South Korea | Play cancels a trial unless the user consents in the 30 days before it ends (owner: not worth it) | Owner decides |
+| India | DPDP parental consent under 18 from 2027 (owner: not worth it) | Owner decides |
+| Serbia, Albania, Bosnia and Herzegovina, North Macedonia, Moldova, Monaco, San Marino, Gibraltar | Each law copies GDPR Art. 27: a controller outside the country must appoint a local representative | Representative appointed |
+| Curaçao and Sint Maarten (Play's "Netherlands Antilles") | A controller abroad that uses local means must designate a local representative | Representative appointed |
+| Bahrain | A non-resident controller must appoint a representative and notify the Authority (PDPL, Law 30/2018) | Representative appointed |
+| Ecuador | A controller not established in Ecuador must appoint a special representative living there and register it with the SPDP | Representative appointed |
+| Jamaica | Every controller registers with the Information Commissioner; a foreign one also appoints a Jamaican representative (DPA 2020) | Registered |
+| Uruguay | Databases are registered with the URCDP, and Law 19.670 extends the law to foreign controllers serving Uruguay | Registered |
+| Kazakhstan | Personal databases must be stored in Kazakhstan (Personal Data Law Art. 12(2)) | Never planned |
+| Turkmenistan | Data sent abroad must also be stored in Turkmenistan | Never planned |
+| Azerbaijan | Personal data systems are registered with the Ministry, with local storage rules | A lawyer clears it |
+| Uzbekistan | Databases still appear to need the State Register before processing, though the 2026 change narrowed local storage | The 2026 rules settle |
+| Bangladesh | The 2025 Ordinance asks for local copies of "restricted" data and lets the regulator register data fiduciaries | Its rules are published |
+| Macau | Processing is notified to the Personal Data Protection Bureau (Law 8/2005), which appears to reach controllers abroad | A lawyer clears it |
+| Nigeria | Registration with the NDPC once a controller passes a low data-subject threshold (NDPA 2023, GAID 2025) | Registered |
+| Kenya | Registration with the ODPC above KES 5 million turnover, or at any size for listed purposes such as financial services | Registered |
+| Ghana | Every controller registers before processing, including one abroad that uses equipment in Ghana (Act 843) | Registered |
+| South Africa | The information officer registers with the Information Regulator, and POPIA arguably reaches an app used in South Africa | A lawyer clears it, or registered |
+| Egypt | A licence from the data protection centre, and another licence for transfers abroad (PDPL 151/2020) | Licensed |
+| Morocco, Tunisia, Algeria | Prior declaration to the regulator and its authorisation for transfers abroad; Morocco and Algeria also want a local representative | Declared and authorised |
+| Senegal, Côte d'Ivoire, Benin, Burkina Faso, Mali, Niger, Togo, Gabon, Cameroon | Prior declaration to or authorisation from the national regulator, and in most, authorisation for transfers abroad | Declared and authorised |
+| Cape Verde, Mauritius, Botswana | Registration or notice with the regulator and a local representative for a controller abroad | Representative appointed |
+| Angola | Notice to or authorisation from the APD, including for transfers | Authorised |
+| Rwanda | Registration with the NCSA and its certificate to store data outside Rwanda | Registered and certified |
+| Uganda, Tanzania | Every controller registers with the regulator, including one processing residents' data from abroad | Registered |
+| Zambia | Registration with the Data Protection Commissioner and storage in Zambia | Never planned |
+| Mozambique | Prior notice to INTIC, and foreign digital platforms register under Decree 59/2023 | A lawyer clears it |
+
+`monicat.app` is reachable from every country. Moni does not market to the countries above, and the terms say the EU, the EEA, the UK and Switzerland are not served.
+
 ## Store listing
 
 The full checklist (title, descriptions, graphics, no bank names or logos) is in [`play-policy-audit-2026-12.md`](play-policy-audit-2026-12.md#store-listing).
 
 
-- Privacy policy URL: `https://monicat.app/privacy` (English only).
+- Privacy policy URL: `https://monicat.app/privacy`. Its last line links the Malay copy at `/privacy/ms` (Malaysia PDPA s.7(3)).
 - The description should name notification capture and Moni's AI, so a reviewer expects them.
