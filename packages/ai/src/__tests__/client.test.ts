@@ -181,6 +181,45 @@ describe('suggestBudget', () => {
   });
 });
 
+const stepRequest = {
+  message: 'food this month?',
+  snapshot: { schema: 'finance_assistant_tool_v4', generatedAt: '2026-12-06T00:00:00Z', currencies: {} },
+  turns: [],
+} as const;
+
+describe('chatStep', () => {
+  it('posts to /v1/chat/step and reads the tools the model asks for', async () => {
+    const { client, fetch } = clientAnswering(
+      200,
+      '{"status":"ok","kind":"tools","calls":[{"id":"c1","name":"get_context","arguments":"{}"}],"modelId":"m"}',
+    );
+    await expect(client.chatStep({ ...stepRequest, turns: [] })).resolves.toEqual({
+      status: 'ok',
+      kind: 'tools',
+      calls: [{ id: 'c1', name: 'get_context', arguments: '{}' }],
+      modelId: 'm',
+    });
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://backend.test/v1/chat/step');
+  });
+
+  it('reads a step it cannot parse as unavailable', async () => {
+    const { client } = clientAnswering(200, '{"status":"ok","kind":"tools","calls":[]}');
+    await expect(client.chatStep({ ...stepRequest, turns: [] })).resolves.toEqual({
+      status: 'unavailable',
+      reason: 'Unexpected AI backend response',
+    });
+  });
+
+  it('answers unavailable for consent while chat is off, without the network', async () => {
+    const { client, fetch } = clientAnswering(200, '{}', { consent: async () => false });
+    await expect(client.chatStep({ ...stepRequest, turns: [] })).resolves.toEqual({
+      status: 'unavailable',
+      reason: 'consent',
+    });
+    expect(fetch.mock.calls.length).toBe(0);
+  });
+});
+
 describe("a call while that use of Moni's AI is off", () => {
   it('answers unavailable for consent and never reaches the backend', async () => {
     const { client, fetch } = clientAnswering(200, '{"status":"skipped","reason":"x"}', {
