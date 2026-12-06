@@ -56,7 +56,7 @@ const toMinor = (major: number) => Math.round(major * 100);
 export const getContext = defineTool({
   name: 'get_context',
   description:
-    'Today, the time zone, the main currency, the wallets with balances and the categories with their ids. Call it first when you need an id or a date.',
+    "The wallets with their balances and ids, the categories with their ids, and the main currency. Call it only for a wallet or category id or one wallet's balance, never just for today's date: the snapshot's calendar has today and the week before it.",
   label: 'Getting your accounts',
   kind: 'read',
   input: z.strictObject({}),

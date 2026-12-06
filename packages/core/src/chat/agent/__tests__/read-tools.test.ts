@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createCalendar } from '../../../calendar';
 import { tx, kl, DAY_MS } from '../../__tests__/synthetic-ledger';
 import { MYR, wallet } from '../../__tests__/chat-rows';
+import { periodRange } from '../ledger';
 import { agentTool } from '../tools';
 import type { ToolContext, ToolOutput } from '../types';
 import {
@@ -195,6 +196,7 @@ describe('search_transactions', () => {
         {
           id: id(8),
           date: '2026-11-25',
+          weekday: 'Wed',
           type: 'income',
           amount: '+RM5,000.00',
           merchant: 'Acme Sdn Bhd',
@@ -204,6 +206,7 @@ describe('search_transactions', () => {
         {
           id: id(7),
           date: '2026-11-20',
+          weekday: 'Fri',
           type: 'expense',
           amount: '−RM25.00',
           merchant: 'Grab',
@@ -237,6 +240,22 @@ describe('search_transactions', () => {
         { currency: 'SGD', count: 2, spent: 'S$78.40', received: 'S$1,000.00' },
       ],
     });
+  });
+
+  it('reads this and last weekend as Saturday and Sunday, and gives each row its weekday', () => {
+    expect(
+      call('search_transactions', { filter: { period: 'this_weekend' } }).result,
+    ).toMatchObject({
+      range: '2026-12-05 to 2026-12-06',
+      rows: [
+        { id: id(13), date: '2026-12-06', weekday: 'Sun' },
+        { id: id(14), date: '2026-12-06', weekday: 'Sun' },
+      ],
+    });
+    expect(
+      call('search_transactions', { filter: { period: 'last_weekend', includeExcluded: true } })
+        .result,
+    ).toMatchObject({ range: '2026-11-28 to 2026-11-29', found: 1, rows: [{ weekday: 'Sat' }] });
   });
 
   it('pages with a cursor only for the search that gave it', () => {
@@ -550,4 +569,29 @@ it('every money amount a tool returns is a formatted string, never a bare number
     'get_recurring_and_bills',
   ].flatMap((name) => amounts(call(name, {}).result));
   expect(bare).toEqual([]);
+});
+
+describe('weekend periods', () => {
+  it('end today on a weekend, and on a weekday this weekend is the one coming', () => {
+    expect(periodRange('this_weekend', '2026-12-06')).toEqual({
+      from: '2026-12-05',
+      to: '2026-12-06',
+    });
+    expect(periodRange('this_weekend', '2026-12-05')).toEqual({
+      from: '2026-12-05',
+      to: '2026-12-05',
+    });
+    expect(periodRange('this_weekend', '2026-12-09')).toEqual({
+      from: '2026-12-12',
+      to: '2026-12-13',
+    });
+    expect(periodRange('last_weekend', '2026-12-06')).toEqual({
+      from: '2026-11-28',
+      to: '2026-11-29',
+    });
+    expect(periodRange('last_weekend', '2026-12-09')).toEqual({
+      from: '2026-12-05',
+      to: '2026-12-06',
+    });
+  });
 });

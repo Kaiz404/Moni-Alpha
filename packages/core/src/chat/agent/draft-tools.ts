@@ -8,6 +8,7 @@ import {
 import { z } from 'zod/v4';
 
 import { monthOf } from '../../calendar';
+import { weekdayShort } from '../../glossary';
 import { countsAsSpending } from '../../ledger';
 import type { FinanceTransaction } from '../../read-model/types';
 import { receiptDetails, receiptMismatch } from '../../receipts';
@@ -38,11 +39,12 @@ const CONFIRM = 'Nothing is saved until the user confirms the card.';
 
 type Picked = FinanceTransaction[] | { error: string; byCurrency?: CurrencyGroup[] };
 type CurrencyGroup = { currency: string; count: number; total: string; bills: BillView[] };
-type BillView = RowShape & { merchant: string };
+type BillView = RowShape & { weekday: string; merchant: string };
 
 const billView = (ledger: AgentLedger, tx: FinanceTransaction): BillView => ({
   id: tx.id,
   date: ledger.dayOf(tx),
+  weekday: weekdayShort(ledger.dayOf(tx)),
   merchant: ledger.merchantOf(tx),
   amount: money(Number(tx.amountMinor), tx.currency),
 });

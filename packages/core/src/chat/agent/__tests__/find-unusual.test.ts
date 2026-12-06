@@ -54,6 +54,7 @@ describe('find_unusual', () => {
             {
               id: id(5),
               date: '2026-12-03',
+              weekday: 'Thu',
               type: 'expense',
               amount: '−RM17.90',
               merchant: 'Spotify',
@@ -63,6 +64,7 @@ describe('find_unusual', () => {
             {
               id: id(4),
               date: '2026-12-03',
+              weekday: 'Thu',
               type: 'expense',
               amount: '−RM17.90',
               merchant: 'SPOTIFY P2F81',
@@ -76,6 +78,7 @@ describe('find_unusual', () => {
         {
           id: id(10),
           date: '2026-12-02',
+          weekday: 'Wed',
           type: 'expense',
           amount: '−RM62.00',
           merchant: 'Grab',
@@ -87,6 +90,7 @@ describe('find_unusual', () => {
         {
           id: id(17),
           date: '2026-12-05',
+          weekday: 'Sat',
           type: 'expense',
           amount: '−RM260.00',
           merchant: 'Village Grocer',

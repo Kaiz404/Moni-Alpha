@@ -37,6 +37,8 @@ export const PERIODS = [
   'yesterday',
   'this_week',
   'last_week',
+  'this_weekend',
+  'last_weekend',
   'this_month',
   'last_month',
   'last_7d',
@@ -49,7 +51,7 @@ export const PERIODS = [
 export const periodSchema = z
   .union([z.enum(PERIODS), monthKeySchema])
   .describe(
-    'A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.',
+    "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
   );
 
 export const rangeFields = {
@@ -112,6 +114,12 @@ export function periodRange(period: Period, today: DayKey): { from: DayKey; to: 
       return { from: monday, to: today };
     case 'last_week':
       return { from: addDays(monday, -7), to: addDays(monday, -1) };
+    case 'this_weekend': {
+      const saturday = addDays(monday, 5);
+      return { from: saturday, to: today >= saturday ? today : addDays(saturday, 1) };
+    }
+    case 'last_weekend':
+      return { from: addDays(monday, -2), to: addDays(monday, -1) };
     case 'this_month':
       return { from: firstDayOf(month), to: today };
     case 'last_month':
@@ -399,6 +407,7 @@ export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
   const view = {
     id: tx.id,
     date: ledger.dayOf(tx),
+    weekday: weekdayShort(ledger.dayOf(tx)),
     type: tx.type,
     amount: formatSignedMoney(tx.type, Number(tx.amountMinor), tx.currency),
     merchant: ledger.merchantOf(tx),

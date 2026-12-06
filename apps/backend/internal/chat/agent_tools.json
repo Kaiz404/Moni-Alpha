@@ -3,7 +3,7 @@
     "type": "function",
     "function": {
       "name": "get_context",
-      "description": "Today, the time zone, the main currency, the wallets with balances and the categories with their ids. Call it first when you need an id or a date.",
+      "description": "The wallets with their balances and ids, the categories with their ids, and the main currency. Call it only for a wallet or category id or one wallet's balance, never just for today's date: the snapshot's calendar has today and the week before it.",
       "parameters": {
         "type": "object",
         "properties": {},
@@ -23,7 +23,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -32,6 +32,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -245,7 +247,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -254,6 +256,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -287,7 +291,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -296,6 +300,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -352,7 +358,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -361,6 +367,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -487,7 +495,7 @@
         "type": "object",
         "properties": {
           "period": {
-            "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+            "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
             "anyOf": [
               {
                 "type": "string",
@@ -496,6 +504,8 @@
                   "yesterday",
                   "this_week",
                   "last_week",
+                  "this_weekend",
+                  "last_weekend",
                   "this_month",
                   "last_month",
                   "last_7d",
@@ -667,7 +677,7 @@
                 "maxLength": 80
               },
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -676,6 +686,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -736,7 +748,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -745,6 +757,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",
@@ -871,7 +885,7 @@
             "type": "object",
             "properties": {
               "period": {
-                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today. A weekend is Saturday and Sunday: this_weekend is this week's (on a Sunday, yesterday and today), last_weekend the one before.",
                 "anyOf": [
                   {
                     "type": "string",
@@ -880,6 +894,8 @@
                       "yesterday",
                       "this_week",
                       "last_week",
+                      "this_weekend",
+                      "last_weekend",
                       "this_month",
                       "last_month",
                       "last_7d",

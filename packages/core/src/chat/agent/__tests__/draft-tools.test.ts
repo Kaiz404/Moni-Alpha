@@ -37,8 +37,14 @@ describe('draft_split', () => {
     expect(result).toEqual({
       currency: 'MYR',
       bills: [
-        { id: id(13), date: '2026-12-06', merchant: 'Nasi Kandar Pelita', amount: 'RM45.90' },
-        { id: id(14), date: '2026-12-06', merchant: 'Grab', amount: 'RM20.00' },
+        {
+          id: id(13),
+          date: '2026-12-06',
+          weekday: 'Sun',
+          merchant: 'Nasi Kandar Pelita',
+          amount: 'RM45.90',
+        },
+        { id: id(14), date: '2026-12-06', weekday: 'Sun', merchant: 'Grab', amount: 'RM20.00' },
       ],
       billsTotal: 'RM65.90',
       perPerson: [
@@ -210,14 +216,28 @@ describe('draft_split', () => {
             currency: 'MYR',
             count: 1,
             total: 'RM88.80',
-            bills: [{ id: id(12), date: '2026-12-04', merchant: 'Tesco', amount: 'RM88.80' }],
+            bills: [
+              {
+                id: id(12),
+                date: '2026-12-04',
+                weekday: 'Fri',
+                merchant: 'Tesco',
+                amount: 'RM88.80',
+              },
+            ],
           },
           {
             currency: 'SGD',
             count: 1,
             total: 'S$78.40',
             bills: [
-              { id: id(16), date: '2026-12-03', merchant: 'Din Tai Fung', amount: 'S$78.40' },
+              {
+                id: id(16),
+                date: '2026-12-03',
+                weekday: 'Thu',
+                merchant: 'Din Tai Fung',
+                amount: 'S$78.40',
+              },
             ],
           },
         ],
@@ -350,7 +370,13 @@ describe('receipts', () => {
 
   it('reads the lines with their numbers, tax and service', () => {
     expect(run(withReceipt(), 'get_receipt', { id: id(13) }).result).toEqual({
-      bill: { id: id(13), date: '2026-12-06', merchant: 'Nasi Kandar Pelita', amount: 'RM45.90' },
+      bill: {
+        id: id(13),
+        date: '2026-12-06',
+        weekday: 'Sun',
+        merchant: 'Nasi Kandar Pelita',
+        amount: 'RM45.90',
+      },
       lines: [
         { line: 1, name: 'Nasi kandar', amount: 'RM20.00' },
         { line: 2, name: 'Teh tarik', amount: 'RM4.50' },
@@ -417,8 +443,14 @@ describe('receipts', () => {
     expect(run(ctx, 'get_receipt', { filter: { period: 'this_month' } }).result).toEqual({
       error: '2 bills with a receipt match; call again with one id',
       bills: [
-        { id: id(13), date: '2026-12-06', merchant: 'Nasi Kandar Pelita', amount: 'RM45.90' },
-        { id: id(12), date: '2026-12-04', merchant: 'Tesco', amount: 'RM88.80' },
+        {
+          id: id(13),
+          date: '2026-12-06',
+          weekday: 'Sun',
+          merchant: 'Nasi Kandar Pelita',
+          amount: 'RM45.90',
+        },
+        { id: id(12), date: '2026-12-04', weekday: 'Fri', merchant: 'Tesco', amount: 'RM88.80' },
       ],
     });
   });
