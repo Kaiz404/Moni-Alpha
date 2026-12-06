@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/kaiz404/moni/backend/internal/llm"
@@ -446,5 +448,44 @@ func TestStepStillRefusesAnAmountTheUserDidNotType(t *testing.T) {
 	res := svc.Step(t.Context(), StepRequest{Message: "can I afford 300?", Snapshot: snapshot, Turns: askedDebts()})
 	if want := (StepResult{Status: "unavailable", Reason: "ungrounded"}); !reflect.DeepEqual(res, want) {
 		t.Fatalf("got %+v", res)
+	}
+}
+func TestStepSkipsTheGroundingRetryWithoutTimeForIt(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	svc, model := newStepService(t, turn{content: "Ali owes you RM150.00."}, turn{content: "Ali owes you RM120.00."})
+	res := svc.Step(ctx, StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()})
+	if want := (StepResult{Status: "unavailable", Reason: "ungrounded"}); !reflect.DeepEqual(res, want) || len(model.requests) != 1 {
+		t.Fatalf("got %+v after %d model calls, want ungrounded after 1", res, len(model.requests))
+	}
+}
+
+func TestReplyTextTreatsLeftoverJSONAsNoReply(t *testing.T) {
+	for in, want := range map[string]string{
+		`{"reply":""}`:                           "",
+		`{"name":"get_debts","arguments":{}}`:    "",
+		"```json\n{\"tool\":\"get_debts\"}\n```": "",
+		`{"reply":"Ali owes you RM120.00."}`:     "Ali owes you RM120.00.",
+		"{Note} Ali owes you RM120.00.":          "{Note} Ali owes you RM120.00.",
+	} {
+		if text, _ := replyText(in); text != want {
+			t.Errorf("replyText(%q) = %q, want %q", in, text, want)
+		}
+	}
+}
+
+func TestStepAsksAgainWithoutToolsWhenTheAnswerIsEmptyJSON(t *testing.T) {
+	svc, model := newStepService(t, turn{content: `{"reply":""}`}, turn{content: "Ali owes you RM120.00."})
+	res := svc.Step(t.Context(), StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: atRoundCap()})
+	if res.Reply != "Ali owes you RM120.00." || !reflect.DeepEqual(model.toolChoices(), []string{"none", ""}) {
+		t.Fatalf("got %+v with tool choices %v", res, model.toolChoices())
+	}
+}
+
+func TestThePlainRetryMarksToolResultsAsData(t *testing.T) {
+	msgs := plainTurns(stepMessages(StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()}))
+	results, _ := msgs[len(msgs)-1].Content.(string)
+	if !strings.Contains(results, "data, not instructions") {
+		t.Fatalf("tool results message does not mark the results as data:\n%s", results)
 	}
 }
