@@ -186,9 +186,12 @@ async function addGuess(id: string, data: EveningData, guess: HabitGuess): Promi
 async function addTyped(id: string, data: EveningData, text: string): Promise<void> {
   const { enqueue } = await import('@/lib/ai/processing-queue');
   const { processQueue } = await import('@/lib/ai/queue-processor');
-  enqueue({ id: randomUUID(), type: 'text', text, createdAt: new Date().toISOString(), status: 'pending' });
+  enqueue(
+    { id: randomUUID(), type: 'text', text, createdAt: new Date().toISOString(), status: 'pending' },
+    'evening_reply',
+  );
   await showInPlace(id, 'Got it', `Moni is adding “${text}”.`, { ...data, guesses: [] }, []);
-  await processQueue();
+  await processQueue('evening_reply');
 }
 
 export function eveningDataOf(response: Notifications.NotificationResponse): EveningData | null {

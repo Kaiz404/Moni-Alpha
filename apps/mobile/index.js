@@ -103,7 +103,7 @@ if (Platform.OS === 'android') {
           createdAt: enriched.receivedAt,
           status: 'pending',
           locationSnapshot: null,
-        });
+        }, 'headless');
       }
 
       appendToList(notificationStorage, ALL_NOTIFICATIONS_KEY, enriched, MAX_STORED);
@@ -179,7 +179,7 @@ if (Platform.OS === 'android') {
   async function readCaptures(queued) {
     if (!queued.length) return;
     for (const capture of queued) await attachLocation(capture);
-    await require('./lib/ai/queue-processor').processQueue();
+    await require('./lib/ai/queue-processor').processQueue('headless');
   }
 
   AppRegistry.registerHeadlessTask(CAPTURE_TASK, () => async ({ notification }) => {
@@ -202,7 +202,7 @@ if (Platform.OS === 'android') {
 
   try {
     const { defineQueueTask, registerQueueTask } = require('./lib/ai/queue-task');
-    defineQueueTask(() => require('./lib/ai/queue-processor').processQueue());
+    defineQueueTask(() => require('./lib/ai/queue-processor').processQueue('headless'));
     registerQueueTask().catch((e) => {
       console.error('[Queue] periodic task not registered:', e?.message ?? e);
       reportError(e, 'queue_task_register');

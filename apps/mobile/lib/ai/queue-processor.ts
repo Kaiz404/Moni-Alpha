@@ -28,6 +28,8 @@ import { replanEvenings } from '@/lib/notifications/evening';
 import { proposedTransactions$, transactions$ } from '@/lib/store';
 import { ensureStoreSync, waitForSync } from '@/lib/store/headless-sync';
 import MoniAndroidApps from '@/modules/moni-android-apps';
+import { captureOutcome, captureSpan, type CaptureRanIn } from '@/lib/observability/capture-span';
+import { reportCaptureSpan, reportError } from '@/lib/observability/sentry';
 
 const TAG = '[Queue]';
 const NOTIF_TAG = '[NotifProc]';
@@ -57,6 +59,8 @@ let active: Promise<void> | null = null;
 /** A trigger that arrived during a run: the run looks at the queue once more before it ends. */
 let again = false;
 let heldResumed = false;
+/** Where the run in progress started: the first trigger, which later ones join. */
+let runFrom: CaptureRanIn = 'app';
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
 /**
@@ -70,24 +74,44 @@ function isSaved(result: RunExtractionResult): Promise<boolean> {
   });
 }
 
+/** The attempt that settles an alert: when it started, and how long the AI read took, if it ran. */
+type Attempt = { startedAt: number; aiReadMs?: number };
+
 /**
  * Records what became of an attempt. Returns the wait before the next run, if it has to retry.
  * A row only on this phone is not done: the process may be frozen or killed before it uploads,
  * and the retry finds the row and waits for it again.
  */
-async function settle(item: ProcessingQueueItem, result: RunExtractionResult): Promise<number | null> {
+async function settle(
+  item: ProcessingQueueItem,
+  result: RunExtractionResult,
+  attempt: Attempt,
+): Promise<number | null> {
   if (!result.created && !result.skipped && result.reason === AI_CONSENT_REASON) {
     markNeedsAi(item.id);
     return null;
   }
-  if (!result.created && !result.skipped) return markRetry(item.id).retryInMs;
+  if (!result.created && !result.skipped) return markRetry(item.id, Date.now(), runFrom).retryInMs;
   if (result.created && !(await isSaved(result))) {
     console.log(TAG, `\u{2502}  Not saved to Supabase yet, will retry id=${item.id}`);
-    return markRetry(item.id).retryInMs;
+    return markRetry(item.id, Date.now(), runFrom).retryInMs;
   }
 
   if (result.created) markDone(item.id);
   else markError(item.id);
+  if (item.type === 'notification' && !item.spanSent) {
+    reportCaptureSpan(
+      captureSpan({
+        receivedAt: item.notification.receivedAt,
+        packageName: item.notification.packageName,
+        outcome: captureOutcome(result),
+        ranIn: runFrom,
+        settledAt: Date.now(),
+        attemptStartedAt: attempt.startedAt,
+        aiReadMs: attempt.aiReadMs,
+      }),
+    );
+  }
   if (item.type === 'notification') {
     // A paired alert already has its status: pairCapture wrote it.
     if (!result.paired) {
@@ -158,14 +182,19 @@ async function drain(): Promise<void> {
     console.log(TAG, `\u{2502}  id: ${item.id}`);
 
     const itemStart = Date.now();
+    const attempt: Attempt = { startedAt: itemStart };
     try {
       const result = await runExtraction(item, {
         trace: (event) => {
           console.log(TAG, formatTraceEvent(event));
+          // The first answer from the AI client ends its read.
+          if (event.stage === 'extractor' && attempt.aiReadMs === undefined) {
+            attempt.aiReadMs = Date.now() - itemStart;
+          }
         },
       });
       const elapsed = Date.now() - itemStart;
-      retryInMs = await settle(item, result);
+      retryInMs = await settle(item, result, attempt);
 
       if (result.created) {
         console.log(
@@ -178,7 +207,7 @@ async function drain(): Promise<void> {
       }
     } catch (e) {
       console.error(TAG, `\u{2502}  \u{274C} Error (${Date.now() - itemStart}ms):`, e);
-      retryInMs = markRetry(item.id).retryInMs;
+      retryInMs = markRetry(item.id, Date.now(), runFrom).retryInMs;
     }
 
     // The backend is out. Everything else would only fail the same way.
@@ -224,11 +253,12 @@ function holdTimersForRun() {
  * One run at a time: a call during a run joins it, and the run reads the queue once more before it
  * ends, so a capture queued as it finishes is not left behind. Never rejects.
  */
-export function processQueue(): Promise<void> {
+export function processQueue(ranIn: CaptureRanIn = 'app'): Promise<void> {
   if (active) {
     again = true;
     return active;
   }
+  runFrom = ranIn;
   const run = (async () => {
     try {
       do {
@@ -237,6 +267,7 @@ export function processQueue(): Promise<void> {
       } while (again);
     } catch (e) {
       console.error(TAG, 'Run failed:', e);
+      reportError(e, 'queue_run');
     } finally {
       active = null;
     }
