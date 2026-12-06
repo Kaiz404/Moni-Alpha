@@ -178,6 +178,7 @@ export type ItemPick = { label: string; amountMinor: number; people: string[] };
  */
 export function ItemSheet({
   open,
+  which,
   onDismiss,
   item,
   people,
@@ -186,6 +187,8 @@ export function ItemSheet({
   onDone,
 }: {
   open: boolean;
+  /** Which item is open: the sheet starts over only when it opens or this changes. */
+  which: string;
   onDismiss: () => void;
   item: ItemPick | null;
   people: SplitPerson[];
@@ -197,12 +200,16 @@ export function ItemSheet({
   const [picked, setPicked] = useState<string[]>([]);
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
-  useEffect(() => {
-    if (!open) return;
-    setPicked(item?.people ?? people.map((person) => person.key));
-    setLabel(item?.label ?? '');
-    setAmount(item ? minorToDecimal(item.amountMinor) : '');
-  }, [open, item, people]);
+  const session = open ? which : null;
+  const [started, setStarted] = useState<string | null>(null);
+  if (session !== started) {
+    setStarted(session);
+    if (session !== null) {
+      setPicked(item?.people ?? people.map((person) => person.key));
+      setLabel(item?.label ?? '');
+      setAmount(item ? minorToDecimal(item.amountMinor) : '');
+    }
+  }
   const parsed = (() => {
     try {
       const minor = decimalToMinor(amount.replace(/,/g, ''));

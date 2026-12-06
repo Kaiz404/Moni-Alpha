@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createAiClient, type AiClientOptions } from '../index';
+import { createAiClient, ROUTE_MISSING_REASON, type AiClientOptions } from '../index';
 
 type FetchStandIn = (url: string, init: { headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<unknown>;
 
@@ -94,6 +94,14 @@ describe('what the backend being down looks like to the queue', () => {
     await expect(client.extractFromText(request)).resolves.toEqual({
       status: 'unavailable',
       reason: 'AI backend error (503)',
+    });
+  });
+
+  it('names an older backend with no such route, so the app can fall back', async () => {
+    const { client } = clientAnswering(404, '404 page not found');
+    await expect(client.chatStep({ message: 'hi' } as never)).resolves.toEqual({
+      status: 'unavailable',
+      reason: ROUTE_MISSING_REASON,
     });
   });
 

@@ -5,6 +5,8 @@ import type { CurrencyCode, SplitDefinition } from '@repo/types';
 import { SplitCard } from '@/components/chat/split-card';
 import { appendMessage, deleteThread, readTodayThread, type ChatMessage } from '@/lib/ai/chat/messages';
 import { todayThreadDay } from '@/lib/ai/chat/sessions';
+import { financeProjection$ } from '@/lib/finance/projection';
+import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
 import { recordSplit, undoSplit } from '@/lib/supabase/splits';
 
 const BILL = '6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b';
@@ -16,11 +18,21 @@ jest.mock('uniwind', () => ({
 }));
 jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'user_1' } }) }));
 jest.mock('@/lib/supabase/merchant-aliases', () => ({ listMerchantAliases: () => [] }));
-jest.mock('@/lib/supabase/splits', () => ({
-  recordSplit: jest.fn(async () => ({ result: { splitId: 'split-1' }, undo: () => {} })),
-  undoSplit: jest.fn(async () => () => {}),
-}));
+jest.mock('@/lib/supabase/splits', () => {
+  const bill = () => jest.requireMock('@/lib/finance/projection').financeProjection$.transactionsById['6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b'];
+  return {
+    recordSplit: jest.fn(async () => {
+      bill().splitId.set('split-1');
+      return { result: { splitId: 'split-1' }, undo: () => {} };
+    }),
+    undoSplit: jest.fn(async () => {
+      bill().splitId.set(null);
+      return () => {};
+    }),
+  };
+});
 jest.mock('@/lib/toast/toast-store', () => ({ showToast: jest.fn() }));
+jest.mock('@/lib/ai/chat/orchestrator', () => ({ sendChatMessage: jest.fn(async () => {}) }));
 jest.mock('@/lib/finance/projection', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   const at = '2026-12-06T04:00:00.000Z';
@@ -98,6 +110,8 @@ function renderStored() {
 beforeEach(() => {
   jest.clearAllMocks();
   deleteThread(day);
+  financeProjection$.transactionsById[BILL].splitId.set(null);
+  financeProjection$.transactionsById[BILL].amountMinor.set(18640);
 });
 afterAll(() => deleteThread(day));
 
@@ -136,6 +150,50 @@ describe("Moni's split card", () => {
     await waitFor(() => expect(undoSplit).toHaveBeenCalledWith('split-1'));
     refresh();
     expect(screen.getByTestId('chat.split.record')).toBeTruthy();
+  });
+
+  it('shows Recorded once the split page recorded it after Edit, and its Undo takes that split back', async () => {
+    appendMessage({
+      id: 'split',
+      role: 'assistant',
+      kind: 'assistant_split',
+      createdAt: new Date().toISOString(),
+      definition: DEFINITION,
+      state: 'draft',
+    });
+    financeProjection$.transactionsById[BILL].splitId.set('split-from-page');
+    const refresh = renderStored();
+    expect(screen.getByText('Recorded')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('chat.split.undo'));
+    await waitFor(() => expect(undoSplit).toHaveBeenCalledWith('split-from-page'));
+    refresh();
+    expect(screen.getByTestId('chat.split.record')).toBeTruthy();
+  });
+
+  it('says the bill changed when its amount no longer fits the split, and asks Moni again', async () => {
+    appendMessage({
+      id: 'asked',
+      role: 'user',
+      kind: 'user_text',
+      createdAt: new Date().toISOString(),
+      content: 'Aisyah and Ben had the prawns, Ben the beers',
+    });
+    appendMessage({
+      id: 'split',
+      role: 'assistant',
+      kind: 'assistant_split',
+      createdAt: new Date().toISOString(),
+      definition: DEFINITION,
+      state: 'draft',
+    });
+    financeProjection$.transactionsById[BILL].amountMinor.set(20000);
+    renderStored();
+    expect(screen.getByText("This split's bill changed")).toBeTruthy();
+    expect(screen.queryByText("This split's bill is gone")).toBeNull();
+    fireEvent.press(screen.getByTestId('chat.split.ask-again'));
+    await waitFor(() =>
+      expect(sendChatMessage).toHaveBeenCalledWith({ text: 'Aisyah and Ben had the prawns, Ben the beers', bills: [BILL] }),
+    );
   });
 
   it('folds to one line once a follow-up replaced it (B3)', () => {

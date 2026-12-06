@@ -76,6 +76,22 @@ export function keepProposalReceipt(
   void drainImageUploadQueue().catch(() => {});
 }
 
+/** Undo of `keepProposalReceipt`: a photo still queued for the transaction goes back to its capture. */
+export function returnProposalReceipt(
+  proposal: Pick<ProposedTransaction, 'id' | 'sourceImageUri'>,
+  transactionId: string,
+): void {
+  const uri = proposal.sourceImageUri;
+  if (!uri || receiptPath(uri)) return;
+  writeQueue(
+    readQueue().map((item) =>
+      item.target === 'transaction' && item.id === transactionId && item.localUri === uri
+        ? { ...item, target: 'proposal', id: proposal.id }
+        : item,
+    ),
+  );
+}
+
 export async function keepScannedReceipt(imageUri: string, transactionId: string): Promise<void> {
   const userId = await getUserId();
   if (!userId) return;
@@ -110,11 +126,16 @@ export async function drainImageUploadQueue(): Promise<number> {
     if (item.userId !== authenticatedUserID) continue;
     try {
       const path = await uploadReceiptImage(item.localUri, item.userId, item.id);
-      if (path && (await link(item, path))) done.add(item);
+      // An Undo may have sent the photo back to its capture while it uploaded: the next drain links it there.
+      if (path && stillQueued(item) && (await link(item, path))) done.add(item);
     } catch {}
   }
   removeUploaded(done);
   return done.size;
+}
+
+function stillQueued(item: PendingUpload): boolean {
+  return readQueue().some((each) => uploadKey(each) === uploadKey(item));
 }
 
 /** Re-reads the queue, so items queued or retargeted during a drain survive it. */

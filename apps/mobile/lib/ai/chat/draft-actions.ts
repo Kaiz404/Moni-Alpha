@@ -4,6 +4,7 @@ import { recordSplit, undoSplit } from '@/lib/supabase/splits';
 import { commit, ledgerView, planContext } from '@/lib/store/writes';
 
 import { readThread, replaceMessage, type ChatMessage } from './messages';
+import { sendChatMessage } from './orchestrator';
 import { threadDay } from './sessions';
 
 type SplitMessage = Extract<ChatMessage, { kind: 'assistant_split' }>;
@@ -26,13 +27,27 @@ export async function recordSplitMessage(message: SplitMessage): Promise<void> {
   save({ ...now, state: 'recorded', splitId: result.splitId });
 }
 
-/** Undo on a Recorded card: the split comes off the bills and the card is a draft again. */
-export async function undoSplitMessage(message: SplitMessage): Promise<void> {
-  const now = current(message);
-  if (now.state !== 'recorded' || !now.splitId) return;
-  await undoSplit(now.splitId);
-  const { splitId: _gone, ...draft } = now;
+/**
+ * Undo on a Recorded card: the split the bills are in comes off them and the card is a draft again.
+ * The split may have been recorded on the split page after Edit, so the ledger names it, not the card.
+ */
+export async function undoSplitMessage(message: SplitMessage, splitId: string): Promise<void> {
+  await undoSplit(splitId);
+  const { splitId: _gone, ...draft } = current(message);
   save({ ...draft, state: 'draft' });
+}
+
+/** Ask again on a split whose bill changed: the question that made it goes to Moni again with its bills. */
+export async function askSplitAgain(message: SplitMessage): Promise<void> {
+  const thread = readThread(threadDay(message.createdAt)).messages;
+  const asked = thread
+    .slice(0, thread.findIndex((each) => each.id === message.id))
+    .reverse()
+    .find((each) => each.role === 'user' && each.content.trim());
+  await sendChatMessage({
+    text: asked?.role === 'user' ? asked.content : 'Split this again',
+    bills: message.definition.sources.map((source) => source.transactionId),
+  });
 }
 
 /** Where Edit goes: the split page of the first bill, holding this draft. */

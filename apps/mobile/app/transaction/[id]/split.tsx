@@ -23,9 +23,9 @@ import {
   type SplitPreview,
 } from '@repo/core';
 import { decimalToMinor, ME, minorToDecimal, type SplitDefinition } from '@repo/types';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { useDebtLines } from '@/components/debts/use-debts';
@@ -46,6 +46,7 @@ import { useAiGate } from '@/lib/ai/consent/use-ai-gate';
 import { useAuth } from '@/lib/auth/auth-context';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { financeProjection$ } from '@/lib/finance/projection';
+import { OFFLINE_TRY_AGAIN } from '@/lib/network/offline';
 import { categoriesForUser$ } from '@/lib/finance/selectors';
 import { saveImageLocally } from '@/lib/receipts/images';
 import { pickReceiptImage, readReceiptFor, useReceiptReading, type ReceiptWay } from '@/lib/receipts/read-receipt';
@@ -144,13 +145,13 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
   const preview = useMemo(() => previewSplit(draft), [draft]);
 
   // A receipt read here or on the transaction page lands on the bill; its items join the draft.
-  const receipts = bills.map((bill) => receiptDetails(bill));
+  const receipts = useMemo(() => bills.map((bill) => receiptDetails(bill)), [bills]);
   useEffect(() => {
     receipts.forEach((receipt, index) => {
       const bill = draft.bills[index];
-      if (receipt && bill && bill.items === null) dispatch({ type: 'receipt', bill: bill.transactionId, receipt });
+      if (receipt?.lines.length && bill?.items === null) dispatch({ type: 'receipt', bill: bill.transactionId, receipt });
     });
-  });
+  }, [receipts, draft.bills]);
 
   const debtLines = useDebtLines();
   const candidates = useMemo<Candidate[]>(() => {
@@ -189,6 +190,21 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
       setSaving(false);
     }
   };
+
+  // Android back steps out of a turn, then out of an open bill, before it leaves the page.
+  const stepBack = useRef<() => boolean>(() => false);
+  stepBack.current = () => {
+    if (draft.turn) dispatch({ type: 'endTurn' });
+    else if (bills.length > 1 && focus) setFocus(null);
+    else return false;
+    return true;
+  };
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => stepBack.current());
+      return () => subscription.remove();
+    }, []),
+  );
 
   const focused = focus ? draft.bills.find((bill) => bill.transactionId === focus) : undefined;
   const focusedTx = focus ? bills.find((bill) => bill.id === focus) : undefined;
@@ -767,6 +783,7 @@ function ItemsView({
       </View>
       <ItemSheet
         open={editing !== null}
+        which={`${bill.transactionId}:${editing}`}
         onDismiss={closeItem}
         item={pick}
         people={draft.people}
@@ -824,7 +841,7 @@ function SnapReceipt({ transactionId, onEvenly }: { transactionId: string; onEve
         </Text>
       </Animated.View>
     );
-  if (reading === 'unreadable')
+  if (reading === 'unreadable' || reading === 'offline')
     return (
       <Animated.View
         {...swap}
@@ -834,7 +851,7 @@ function SnapReceipt({ transactionId, onEvenly }: { transactionId: string; onEve
           variant="rowTitle"
           className="px-1 text-foreground"
         >
-          {"Moni couldn't read this receipt"}
+          {reading === 'offline' ? OFFLINE_TRY_AGAIN : "Moni couldn't read this receipt"}
         </Text>
         <View className="flex-row gap-2">
           <Button

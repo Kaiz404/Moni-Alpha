@@ -16,6 +16,7 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { aiUseAllowedNow } from '@/lib/ai/consent/state';
+import { OFFLINE_TRY_AGAIN } from '@/lib/network/offline';
 import { saveImageLocally, uploadReceiptImage } from '@/lib/receipts/images';
 import { receiptPhoto, useReceiptPhoto } from '@/lib/receipts/photo';
 import { chooseReceiptWay, pickReceiptImage, readReceiptFor, useReceiptReading } from '@/lib/receipts/read-receipt';
@@ -137,7 +138,9 @@ export function useReceiptLink(
             ? itemsLabel(lines)
             : reading === 'unreadable'
               ? "Moni couldn't read this receipt"
-              : 'Open the slip',
+              : reading === 'offline'
+                ? OFFLINE_TRY_AGAIN
+                : 'Open the slip',
       icon: 'receipt-text-outline',
       trailing: 'chevron-right',
       bubble: photo ? <Image source={{ uri: photo }} style={{ width: 42, height: 42 }} contentFit="cover" /> : undefined,

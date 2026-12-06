@@ -2,7 +2,7 @@ import type { ChatStepRequest, ChatStepResult, CurrencyCode, MinorAmount, SplitD
 import { readSplitDraftParam, type FinanceTransaction } from '@repo/core';
 
 import { recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
-import { deleteThread, readTodayThread, type ChatMessage } from '@/lib/ai/chat/messages';
+import { appendMessage, deleteThread, readTodayThread, type ChatMessage } from '@/lib/ai/chat/messages';
 import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
 import { todayThreadDay } from '@/lib/ai/chat/sessions';
 
@@ -47,13 +47,15 @@ function bill(over: Partial<FinanceTransaction> = {}): FinanceTransaction {
 
 const mockStep = jest.fn<Promise<ChatStepResult>, [ChatStepRequest]>();
 const mockExtract = jest.fn();
+const mockExtractImage = jest.fn();
 const mockRecordSplit = jest.fn();
 const mockUndoSplit = jest.fn();
 
 let mockNextId = 0;
+jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: false, isInternetReachable: false }) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockNextId}` }));
 jest.mock('@/lib/ai/client', () => ({
-  getAiClient: () => ({ chatStep: mockStep, analyzeFinances: jest.fn() }),
+  getAiClient: () => ({ chatStep: mockStep, analyzeFinances: jest.fn(), extractFromImage: mockExtractImage }),
 }));
 jest.mock('@/lib/supabase/client', () => ({ getUserId: async () => 'user-1' }));
 jest.mock('@/lib/supabase/recurring-overrides', () => ({ listRecurringOverrides: () => [] }));
@@ -192,7 +194,7 @@ describe('Ask Moni with the agent', () => {
     expect(mockRecordSplit).toHaveBeenCalledWith(EVENLY);
     expect(card()).toMatchObject({ state: 'recorded', splitId: 'split-1' });
 
-    await undoSplitMessage(card() as Extract<ChatMessage, { kind: 'assistant_split' }>);
+    await undoSplitMessage(card() as Extract<ChatMessage, { kind: 'assistant_split' }>, 'split-1');
     expect(mockUndoSplit).toHaveBeenCalledWith('split-1');
     expect(card()).toMatchObject({ state: 'draft' });
     expect(card()).not.toHaveProperty('splitId');
@@ -231,6 +233,24 @@ describe('Ask Moni with the agent', () => {
     });
   });
 
+  it('sends words with bills to Moni even while a budget question is open', async () => {
+    appendMessage({
+      id: 'pick',
+      role: 'assistant',
+      kind: 'assistant_budget_pick',
+      content: 'Which budget should I suggest?',
+      targets: [{ kind: 'total' }],
+      into: 'save',
+      createdAt: new Date().toISOString(),
+    });
+    mockStep.mockResolvedValueOnce(answer('That was RM186.40 at Kedai Laut.'));
+
+    await sendChatMessage({ text: 'What was this?', bills: [BILL] });
+
+    expect(mockStep).toHaveBeenCalledTimes(1);
+    expect(thread().at(-1)).toMatchObject({ kind: 'assistant_text', content: 'That was RM186.40 at Kedai Laut.' });
+  });
+
   it('ends with the reason when the gateway is unavailable', async () => {
     mockStep.mockResolvedValueOnce({ status: 'unavailable', reason: 'rate limit' });
 
@@ -240,6 +260,20 @@ describe('Ask Moni with the agent', () => {
       kind: 'assistant_text',
       status: 'error',
       content: 'Moni is busy right now. Try again in a minute.',
+    });
+  });
+});
+
+describe('A receipt photo sent with its bill', () => {
+  it("says the phone is offline when Moni can't be reached", async () => {
+    mockExtractImage.mockResolvedValueOnce({ status: 'unavailable', reason: 'Network request failed' });
+
+    await sendChatMessage({ text: '', imageUri: 'file:///receipt.jpg', bills: [BILL] });
+
+    expect(thread().at(-1)).toMatchObject({
+      kind: 'assistant_text',
+      status: 'error',
+      content: "You're offline. Try again when you're back online.",
     });
   });
 });

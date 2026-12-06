@@ -162,6 +162,7 @@ describe('the receipt lines', () => {
   it.each([
     ['an older backend that leaves it out', 'null'],
     ['lines that are not an array', '{"lines":"see receipt","linesMatchTotal":true}'],
+    ['no lines, only the tax', '{"lines":[],"tax":1.2,"linesMatchTotal":false}'],
     ['a price with more than two decimals', '{"lines":[{"name":"Laksa","amount":7.505}],"linesMatchTotal":false}'],
     ['a line with no price', '{"lines":[{"name":"Laksa"}],"linesMatchTotal":false}'],
     ['no match flag', '{"lines":[{"name":"Laksa","amount":7.5}]}'],

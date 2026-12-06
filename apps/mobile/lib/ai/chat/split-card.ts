@@ -49,6 +49,12 @@ export function splitBill(tx: FinanceTransaction, aliases: Aliases): SplitBill {
   };
 }
 
+/** The split every bill is in, when they are all in the same one: the card is Recorded with it. */
+export function recordedSplitId(bills: readonly (Pick<FinanceTransaction, 'splitId'> | undefined)[]): string | null {
+  const splitId = bills[0]?.splitId ?? null;
+  return splitId && bills.every((bill) => bill?.splitId === splitId) ? splitId : null;
+}
+
 /** Each person's total under `definition`, or null when a bill is gone or the split no longer adds up. */
 export function splitTotals(
   definition: SplitDefinition,

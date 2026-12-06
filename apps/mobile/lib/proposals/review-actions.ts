@@ -14,7 +14,7 @@ import {
 } from '@repo/core';
 import { canPairInto, pairCapture, toAbsorbedCapture, undoPairing } from '@/lib/proposals/pairing';
 import { emitProposedTransactionsChanged } from '@/lib/proposals/proposed-transactions-events';
-import { keepProposalReceipt } from '@/lib/receipts/upload-queue';
+import { keepProposalReceipt, returnProposalReceipt } from '@/lib/receipts/upload-queue';
 import { proposedTransactions$ } from '@/lib/store';
 import { hasRow } from '@/lib/store/helpers';
 import { commit } from '@/lib/store/writes';
@@ -187,12 +187,14 @@ export async function undo(outcome: ReviewOutcome): Promise<void> {
   switch (outcome.action) {
     case 'approve':
       reopen(outcome.row, { transactionId: outcome.transactionId, rule: outcome.rule });
+      returnProposalReceipt(outcome.proposal, outcome.transactionId);
       return;
     case 'notMine':
       reopen(outcome.row, { transactionId: null, rule: null });
       return;
     case 'attach':
       reopen(outcome.row, { transactionId: null, rule: null, attached: outcome.attached });
+      returnProposalReceipt(outcome.proposal, outcome.attached.transactionId);
       return;
     case 'pair':
       await undoPairing(outcome.proposal.id);

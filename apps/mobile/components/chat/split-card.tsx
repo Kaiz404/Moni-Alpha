@@ -9,9 +9,9 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
+import { askSplitAgain, recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
 import type { ChatMessage } from '@/lib/ai/chat/messages';
-import { recordedLine, splitCardView, type SplitCardView } from '@/lib/ai/chat/split-card';
+import { recordedLine, recordedSplitId, splitCardView, type SplitCardView } from '@/lib/ai/chat/split-card';
 import { useAuth } from '@/lib/auth/auth-context';
 import { financeProjection$ } from '@/lib/finance/projection';
 import * as haptics from '@/lib/haptics';
@@ -46,6 +46,38 @@ function FoldedLine({ text, id }: { text: string; id: string }) {
       >
         {text}
       </Text>
+    </Animated.View>
+  );
+}
+
+/** A split whose bill's amount changed since Moni drew it: Ask again sends the question once more. */
+function ChangedLine({ message }: { message: SplitMessage }) {
+  const [asked, setAsked] = useState(false);
+  return (
+    <Animated.View
+      entering={FadeIn.duration(180)}
+      className="flex-row items-center gap-3 rounded-tile bg-sand py-2 pl-4 pr-2"
+    >
+      <Text
+        testID={tid('chat', 'split', 'folded', message.id)}
+        variant="meta"
+        className="flex-1 text-ink-2"
+      >
+        {"This split's bill changed"}
+      </Text>
+      <Press
+        testID={tid('chat', 'split', 'ask-again')}
+        accessibilityLabel="Ask Moni again"
+        disabled={asked}
+        onPress={() => {
+          setAsked(true);
+          void askSplitAgain(message).catch(failed);
+        }}
+        radius={{ rest: 20, pressed: 14 }}
+        className="h-10 items-center justify-center bg-card px-4"
+      >
+        <Text className="text-[14px] font-display-semibold text-foreground">Ask again</Text>
+      </Press>
     </Animated.View>
   );
 }
@@ -197,13 +229,14 @@ export function SplitCard({ message }: { message: SplitMessage }) {
         text="Earlier split, changed below"
       />
     );
-  if (!view)
+  if (!view && bills.some((bill) => !bill))
     return (
       <FoldedLine
         id={message.id}
         text="This split's bill is gone"
       />
     );
+  if (!view) return <ChangedLine message={message} />;
 
   const act = async (run: () => Promise<void>) => {
     if (busy) return;
@@ -216,7 +249,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
       setBusy(false);
     }
   };
-  const recorded = message.state === 'recorded';
+  const recordedAs = recordedSplitId(bills);
   const sameCategory = view.bills.every((bill) => bill.categoryId === firstCategoryId);
 
   return (
@@ -265,7 +298,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
           </Text>
         ) : null}
         <View className="mt-2 h-[52px]">
-          {recorded ? (
+          {recordedAs ? (
             <Animated.View
               key="recorded"
               {...SWAP}
@@ -285,7 +318,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
               <Press
                 testID={tid('chat', 'split', 'undo')}
                 accessibilityLabel="Undo the split"
-                onPress={() => void act(() => undoSplitMessage(message))}
+                onPress={() => void act(() => undoSplitMessage(message, recordedAs))}
                 radius={{ rest: 26, pressed: 16 }}
                 className="h-[52px] w-[120px] items-center justify-center bg-sand"
               >
@@ -324,7 +357,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
           )}
         </View>
       </View>
-      {recorded ? (
+      {recordedAs ? (
         <Animated.View entering={FadeIn.duration(220)}>
           <Text
             variant="body"

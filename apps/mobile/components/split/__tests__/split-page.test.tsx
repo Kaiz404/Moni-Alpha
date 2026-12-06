@@ -1,6 +1,7 @@
 import 'react-native-gesture-handler/jestSetup';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { BackHandler } from 'react-native';
 
 import SplitScreen from '@/app/transaction/[id]/split';
 import { financeProjection$ } from '@/lib/finance/projection';
@@ -28,7 +29,7 @@ jest.mock('moni-document-scanner', () => ({ scanDocument: () => new Promise(() =
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
   useLocalSearchParams: () => mockParams,
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
 }));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
@@ -105,6 +106,23 @@ function seed(...transactions: FinanceTransaction[]) {
 
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
 
+let backHandlers: (() => boolean | null | undefined)[] = [];
+beforeEach(() => {
+  backHandlers = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, handler) => {
+    backHandlers.push(handler);
+    return { remove: () => void backHandlers.splice(backHandlers.indexOf(handler), 1) };
+  });
+});
+/** Android back: the newest handler first, as React Native runs them; true when one took it. */
+function androidBack(): boolean {
+  let taken = false;
+  act(() => {
+    taken = [...backHandlers].reverse().some((handler) => handler() === true);
+  });
+  return taken;
+}
+
 async function addPeople(...names: string[]) {
   press('txn.split.add-people');
   for (const name of names) {
@@ -168,6 +186,26 @@ describe('Split page', () => {
     expect(screen.getByTestId('txn.split.your-share')).toHaveTextContent('RM44.16');
   });
 
+  it('treats a stored receipt with no lines as no receipt, and settles', () => {
+    seed(bill(DINNER, 'Kedai Laut', 12000, { receipt: { ...receipt, lines: [] } }));
+    render(<SplitScreen />);
+    press('txn.split-method.items');
+    expect(screen.getByTestId('txn.split.snap')).toHaveTextContent('Snap the receipt');
+  });
+
+  it("keeps the item sheet's ticks while the page behind it redraws", async () => {
+    seed(bill(DINNER, 'Kedai Laut', 12000, { receipt }));
+    render(<SplitScreen />);
+    await addPeople('Ben');
+    press('txn.split-method.items');
+    press('txn.split.item.1');
+    press('txn.split.item.face.me');
+    const meTicked = () => screen.getByTestId('txn.split.item.face.me').props.accessibilityState.checked;
+    expect(meTicked()).toBe(false);
+    act(() => financeProjection$.transactionsById[DINNER].notes.set('Dinner with Ben'));
+    expect(meTicked()).toBe(false);
+  });
+
   it('offers the camera and photos for Items on a bill with no receipt', async () => {
     seed(bill(DINNER, 'Kedai Laut', 12000));
     render(<SplitScreen />);
@@ -189,6 +227,30 @@ describe('Split page', () => {
     press('txn.back');
     expect(screen.getByText('Evenly, 1 person')).toBeTruthy();
     expect(screen.getByTestId('txn.split.total.ben')).toHaveTextContent(/RM240\.00/);
+  });
+
+  it("ends a person's turn, then leaves, on Android back", async () => {
+    seed(bill(DINNER, 'Kedai Laut', 12000, { receipt }));
+    render(<SplitScreen />);
+    await addPeople('Ben');
+    press('txn.split-method.items');
+    press('txn.split.face.ben');
+    expect(screen.getByText("Ben's turn")).toBeTruthy();
+    expect(androidBack()).toBe(true);
+    expect(screen.queryByText("Ben's turn")).toBeNull();
+    expect(screen.getByTestId('txn.split.your-share')).toBeTruthy();
+    expect(androidBack()).toBe(false);
+  });
+
+  it('goes from an open bill back to the list of bills on Android back', () => {
+    mockParams = { id: DINNER, bills: `${DINNER},${PETROL}` };
+    seed(bill(DINNER, 'Airbnb Georgetown', 48000), bill(PETROL, 'Petron', 9640));
+    render(<SplitScreen />);
+    press(`txn.split.bill.${PETROL}`);
+    expect(screen.queryByText('2 bills')).toBeNull();
+    expect(androidBack()).toBe(true);
+    expect(screen.getByText('2 bills')).toBeTruthy();
+    expect(androidBack()).toBe(false);
   });
 
   it('edits the split a bill is already in', async () => {

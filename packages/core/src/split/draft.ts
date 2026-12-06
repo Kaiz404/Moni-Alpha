@@ -132,7 +132,8 @@ export type SplitAction =
   | { type: 'removeItem'; bill: string; index: number };
 
 function onBill(draft: SplitDraft, id: string, change: (bill: BillDraft) => BillDraft): SplitDraft {
-  return { ...draft, bills: draft.bills.map((bill) => (bill.transactionId === id ? change(bill) : bill)) };
+  const bills = draft.bills.map((bill) => (bill.transactionId === id ? change(bill) : bill));
+  return bills.every((bill, at) => bill === draft.bills[at]) ? draft : { ...draft, bills };
 }
 
 function onItem(bill: BillDraft, index: number, change: (item: DraftItem) => DraftItem): BillDraft {
@@ -204,7 +205,9 @@ export function splitReducer(draft: SplitDraft, action: SplitAction): SplitDraft
       }));
     case 'receipt':
       return onBill(draft, action.bill, (bill) =>
-        bill.items ? bill : { ...bill, receipt: action.receipt, items: receiptItems(action.receipt, bill.totalMinor) },
+        bill.items || action.receipt.lines.length === 0
+          ? bill
+          : { ...bill, receipt: action.receipt, items: receiptItems(action.receipt, bill.totalMinor) },
       );
     case 'itemPeople':
       return onBill(draft, action.bill, (bill) => onItem(bill, action.index, (item) => ({ ...item, people: holders(action.people, keys) })));
