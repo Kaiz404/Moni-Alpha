@@ -49,7 +49,7 @@ export function assistantCalendar(now: Date, calendar: Calendar): AssistantCalen
   return {
     today: day(today),
     timeZone: calendar.zone,
-    lastWeek: Array.from({ length: 7 }, (_, i) => day(addDays(today, -(i + 1)))),
+    daysBefore: Array.from({ length: 7 }, (_, i) => day(addDays(today, -(i + 1)))),
   };
 }
 

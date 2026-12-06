@@ -64,7 +64,7 @@ describe('runAgentTurn', () => {
     const kl = {
       today: 'Sun 2026-12-06',
       timeZone: 'Asia/Kuala_Lumpur',
-      lastWeek: [
+      daysBefore: [
         'Sat 2026-12-05',
         'Fri 2026-12-04',
         'Thu 2026-12-03',
@@ -85,7 +85,7 @@ describe('runAgentTurn', () => {
     expect(la.requests[0]!.snapshot.calendar).toMatchObject({
       today: 'Sat 2026-12-05',
       timeZone: 'America/Los_Angeles',
-      lastWeek: expect.arrayContaining(['Fri 2026-12-04', 'Sat 2026-11-28']),
+      daysBefore: expect.arrayContaining(['Fri 2026-12-04', 'Sat 2026-11-28']),
     });
   });
 

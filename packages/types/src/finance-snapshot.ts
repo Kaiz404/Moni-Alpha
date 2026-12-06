@@ -191,7 +191,7 @@ export const assistantCalendarSchema = z.object({
   today: z.string().max(20),
   timeZone: z.string().max(64),
   /** The seven days before today, newest first. */
-  lastWeek: z.array(z.string().max(20)).max(7),
+  daysBefore: z.array(z.string().max(20)).max(7),
 });
 
 /** Every metric is scoped to exactly one currency; nothing sums across keys. */
