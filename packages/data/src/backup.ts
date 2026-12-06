@@ -48,6 +48,7 @@ export function readStoreSnapshot(store: Tables): StoreSnapshot {
     wallets: storeRows(store, 'wallets'),
     categories: storeRows(store, 'categories'),
     budgets: storeRows(store, 'budgets'),
+    splits: storeRows(store, 'splits'),
     debts: storeRows(store, 'debts'),
     debtActivities: storeRows(store, 'debtActivities'),
     transactions: storeRows(store, 'transactions'),
@@ -57,10 +58,13 @@ export function readStoreSnapshot(store: Tables): StoreSnapshot {
 /**
  * True once every table has pulled from the server since the app opened. Until then the store may
  * be missing rows the server holds, and an import would take them for new. `lastSync` can't say
- * this: `enableStoreSync` stamps it even when the pull failed with no signal.
+ * this: `enableStoreSync` stamps it even when the pull failed with no signal. The splits table
+ * never pulls before its migration, and holds nothing then.
  */
-export function storeHasPulled(store: Tables): boolean {
-  return TABLE_ORDER.every((table) => syncState(tableOf(store, table)).isLoaded.get());
+export function storeHasPulled(store: Pick<MoniStore, 'tables' | 'isMigrated'>): boolean {
+  return TABLE_ORDER.every(
+    (table) => (table === 'splits' && !store.isMigrated('splits')) || syncState(tableOf(store, table)).isLoaded.get(),
+  );
 }
 
 /** Waits for a table's sets to reach the server, so children do not race their parents. */

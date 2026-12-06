@@ -53,6 +53,7 @@ const emptyTables = (): BackupTables => ({
   wallets: [],
   categories: [],
   budgets: [],
+  splits: [],
   debts: [],
   debtActivities: [],
   transactions: [],
@@ -180,6 +181,20 @@ export function planRestore(file: MoniFile, store: StoreSnapshot, userId: string
     }
   }
 
+  // A split's bills come later in the file; one whose split is not here keeps its full amount.
+  const splitIds = new Set(known.splits);
+  for (const { fields } of uniqueRows('splits')) {
+    const id = String(fields.id);
+    if (known.splits.has(id)) {
+      counts.splits.here += 1;
+      continue;
+    }
+    splitIds.add(id);
+    counts.splits.fresh += 1;
+    writes.splits.push(owned(fields));
+  }
+  const inSplit = (splitId: unknown) => typeof splitId === 'string' && splitIds.has(splitId);
+
   const debtIds = new Set(known.debts);
   const freshDebts = new Set<string>();
   for (const { fields } of uniqueRows('debts')) {
@@ -191,7 +206,7 @@ export function planRestore(file: MoniFile, store: StoreSnapshot, userId: string
     debtIds.add(id);
     freshDebts.add(id);
     counts.debts.fresh += 1;
-    writes.debts.push(owned(fields));
+    writes.debts.push({ ...owned(fields), split_id: inSplit(fields.split_id) ? fields.split_id : null });
   }
 
   const debtsToRefresh = new Set<string>();
@@ -237,6 +252,7 @@ export function planRestore(file: MoniFile, store: StoreSnapshot, userId: string
         fields.analysis_excluded === true ||
         Boolean(fields.debt_activity_id) ||
         metadata.kind === 'balance_correction',
+      ...(inSplit(fields.split_id) ? {} : { split_id: null, my_share: null }),
       linked_transaction_id:
         fields.linked_transaction_id && known.transactions.has(String(fields.linked_transaction_id))
           ? fields.linked_transaction_id

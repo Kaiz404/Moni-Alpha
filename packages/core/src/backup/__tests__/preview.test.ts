@@ -13,6 +13,7 @@ const EMPTY: StoreSnapshot = {
   wallets: [],
   categories: [],
   budgets: [],
+  splits: [],
   debts: [],
   debtActivities: [],
   transactions: [],

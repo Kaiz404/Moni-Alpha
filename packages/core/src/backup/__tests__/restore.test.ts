@@ -40,6 +40,7 @@ const TABLES: BackupTables = {
     { id: YOGA, user_id: USER, name: 'Yoga', type: 'expense', icon: 'gift-outline', color: '#C3B2EF', is_active: true, display_order: 101 },
   ],
   budgets: [{ id: BUDGET, user_id: USER, category_id: SYSTEM_FOOD, currency: 'MYR', amount: '200.00' }],
+  splits: [],
   debts: [{ id: DEBT, user_id: USER, counterparty_name: 'Mei', direction: 'owed_to_me', currency: 'MYR', due_date: null, note: null, status: 'open' }],
   debtActivities: [
     { id: LENT, user_id: USER, debt_id: DEBT, kind: 'principal', amount: '40.00', activity_date: '2026-10-01T00:00:00.000Z', wallet_id: MAYBANK, cash_transaction_id: LENT_CASH, note: null },
@@ -58,6 +59,7 @@ const SYSTEM_ONLY: StoreSnapshot = {
   wallets: [],
   categories: [TABLES.categories[0]!],
   budgets: [],
+  splits: [],
   debts: [],
   debtActivities: [],
   transactions: [],
@@ -116,6 +118,8 @@ describe('a Moni export read back', () => {
       place_id: null,
       place_coords_at: null,
       receipt_image_url: null,
+      split_id: null,
+      my_share: null,
       metadata: {
         source: 'notification',
         alert: { text: 'RM12.50 at GRAB', amountMinor: 1250, currency: 'MYR' },
@@ -284,6 +288,7 @@ describe('planRestore: the idempotence rule', () => {
       wallets: { fresh: 2, here: 0 },
       categories: { fresh: 1, here: 0 },
       budgets: { fresh: 1, here: 0 },
+      splits: { fresh: 0, here: 0 },
       debts: { fresh: 1, here: 0 },
       debtActivities: { fresh: 1, here: 0 },
       transactions: { fresh: 6, here: 0 },
@@ -604,5 +609,50 @@ describe('readImportFile', () => {
     const read = readImportFile('bank.csv', bytes('Date,Amount\n14/10/2026,-1\n'), USER);
     if (read.kind !== 'ok') throw new Error('expected a session');
     expect(planImport(read.session, SYSTEM_ONLY, { userId: USER, aliases: [], calendar: KL })).toBeNull();
+  });
+});
+
+describe('a split in a Moni export', () => {
+  const SPLIT = uuid(50);
+  const BEN = uuid(51);
+  const definition = {
+    currency: 'MYR',
+    people: [
+      { key: 'me', name: 'Me' },
+      { key: 'ben', name: 'Ben' },
+    ],
+    sources: [{ transactionId: LUNCH, method: 'evenly', people: ['me', 'ben'] }],
+  };
+  const lunch = { ...TABLES.transactions[1]!, split_id: SPLIT, my_share: '6.25' };
+  const split: BackupTables = {
+    ...TABLES,
+    splits: [{ id: SPLIT, user_id: USER, currency: 'MYR', definition }],
+    debts: [...TABLES.debts, { id: BEN, user_id: USER, counterparty_name: 'Ben', direction: 'owed_to_me', currency: 'MYR', due_date: null, note: null, status: 'open', split_id: SPLIT }],
+    transactions: TABLES.transactions.map((row) => (row.id === LUNCH ? lunch : row)),
+  };
+
+  it('restores the split, your share on its bill and the debt it made', () => {
+    const plan = planRestore(exported(split), SYSTEM_ONLY, USER);
+    expect(plan.problems).toEqual([]);
+    expect(plan.writes.splits).toEqual([{ id: SPLIT, user_id: USER, currency: 'MYR', definition, deleted: false }]);
+    expect(plan.writes.transactions.find((row) => row.id === LUNCH)).toMatchObject({ split_id: SPLIT, my_share: '6.25', amount: '12.50' });
+    expect(plan.writes.debts.find((row) => row.id === BEN)).toMatchObject({ split_id: SPLIT });
+    expect(plan.counts.splits).toEqual({ fresh: 1, here: 0 });
+    expect(planRestore(exported(split), afterWrite(SYSTEM_ONLY, plan.writes), USER).counts.splits).toEqual({ fresh: 0, here: 1 });
+  });
+
+  it('counts a bill in full when its split is not in the file or in Moni', () => {
+    const plan = planRestore(exported({ ...split, splits: [] }), SYSTEM_ONLY, USER);
+    expect(plan.writes.transactions.find((row) => row.id === LUNCH)).toMatchObject({ split_id: null, my_share: null });
+    expect(plan.writes.debts.find((row) => row.id === BEN)).toMatchObject({ split_id: null });
+  });
+
+  it('names a split bill with no share, and a split whose definition it can not read', () => {
+    const file = exported({
+      ...split,
+      splits: [{ id: SPLIT, user_id: USER, currency: 'MYR', definition: { currency: 'MYR' } }],
+      transactions: [{ ...lunch, my_share: null }],
+    });
+    expect(file.problems.map((problem) => problem.reason)).toEqual(["Definition can't be read", "Your share can't be read"]);
   });
 });

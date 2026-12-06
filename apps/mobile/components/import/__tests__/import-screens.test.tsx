@@ -77,7 +77,7 @@ describe('Import data', () => {
       name: 'moni.csv',
       bytes: bytes(
         buildMoniExport(
-          { wallets: [], categories: [], budgets: [], debts: [], debtActivities: [], transactions: [] },
+          { wallets: [], categories: [], budgets: [], splits: [], debts: [], debtActivities: [], transactions: [] },
           USER,
           new Date(),
           deviceCalendar,
@@ -169,7 +169,7 @@ describe('Check the file', () => {
 
   it('writes nothing for a file with nothing new, and goes back to Profile', () => {
     setImportSession(session(buildMoniExport(
-      { wallets: [], categories: [], budgets: [], debts: [], debtActivities: [], transactions: [] },
+      { wallets: [], categories: [], budgets: [], splits: [], debts: [], debtActivities: [], transactions: [] },
       USER,
       new Date(),
       deviceCalendar,
