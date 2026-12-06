@@ -169,6 +169,9 @@ describe('draft_split', () => {
     ).toEqual({
       result: { error: 'Chloe is not in people' },
     });
+    expect(call('draft_split', { people: ['Ben'] })).toEqual({
+      result: { error: 'give ids or a filter; a bill id is in get_receipt or search_transactions' },
+    });
     expect(call('draft_split', { ids: [id(15)], people: ['Ben'] })).toEqual({
       result: { error: 'no spending matches; only expenses can be changed or split' },
     });

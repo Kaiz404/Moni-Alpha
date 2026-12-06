@@ -74,7 +74,7 @@ function pickSpending(
   } else if (filter) {
     rows = selectRowsAnyCurrency(ledger, filter, resolveRange(filter, ledger.today), 'expense');
   } else {
-    return { error: 'give ids or a filter' };
+    return { error: 'give ids or a filter; a bill id is in get_receipt or search_transactions' };
   }
   rows = rows.filter(countsAsSpending);
   if (!rows.length) return { error: 'no spending matches; only expenses can be changed or split' };
