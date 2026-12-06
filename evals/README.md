@@ -27,7 +27,7 @@ Compare runs in Langfuse under **Experiments**: pick the baseline run, add the n
 
 ## Scores
 
-Extraction suites score each labelled field on its own, as 1 or 0: `status` (transaction or skipped), `amount` (within 1 cent), `currency`, `type`, `merchant` (fuzzy: shared words, company suffixes ignored), `date`, `wallet`, `to_wallet`, `item_count`. `exact` is 1 when every labelled field is right. A field missing from `expected` is not scored.
+Extraction suites score each labelled field on its own, as 1 or 0: `status` (transaction or skipped), `amount` (within 1 cent), `currency`, `type`, `merchant` (fuzzy: shared words, company suffixes ignored), `date`, `wallet`, `to_wallet`, `item_count`, and for receipts with labelled lines `lines` (the line prices, sorted, match to the cent; names are not scored) and `lines_add_up` (lines + tax + service charge - discount land within max(0.10, 1%) of the labelled total, as the backend checks). `exact` is 1 when every labelled field is right. A field missing from `expected` is not scored.
 
 Chat scores reuse the chat bench's checks (`apps/mobile/lib/ai/chat/bench/grounding.ts`): `grounded` (every number comes from the snapshot or the question), `facts_quoted` (the pinned facts appear), `concise` (90 words or fewer), `no_internal_names`, `declined` (only for items the app should refuse), and `pass` when all hold.
 

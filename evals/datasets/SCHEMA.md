@@ -36,6 +36,7 @@ Each suite is one folder with `items.jsonl`: one JSON object per line, sorted by
 | `date` | `YYYY-MM-DD`, only when the input states or implies a date and `input.clientNow` is set |
 | `walletId` / `toWalletId` | ids from the shared wallets when the input names one |
 | `itemCount` | receipts only: number of purchased items |
+| `lines` | receipts only: every priced line as `{ name, quantity, amount }`, `amount` the line total as printed |
 
 Inputs, matching the backend's wire contract (`apps/backend/internal/extract/types.go`):
 
