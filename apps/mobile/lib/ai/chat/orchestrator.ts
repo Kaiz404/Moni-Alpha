@@ -3,10 +3,16 @@ import { randomUUID } from 'expo-crypto';
 import { processQueue } from '@/lib/ai/queue-processor';
 import {
   AI_CONSENT_REASON,
+  buildChatSnapshot,
   pickAnswerCard,
   resolveRoute,
+  runAgentTurn,
+  type AgentDraft,
   type ForcedIntent,
 } from '@repo/core';
+import { getAiClient } from '@/lib/ai/client';
+import { financeProjection$ } from '@/lib/finance/projection';
+import { profilePreferences$ } from '@/lib/store';
 import { enqueue, type ProcessingQueueItem } from '@/lib/ai/processing-queue';
 import { runExtraction } from '@/lib/ai/run-extraction';
 import { captureLocationSnapshot } from '@/lib/location/location-snapshot';
@@ -15,17 +21,33 @@ import { saveImageLocally } from '@/lib/receipts/images';
 import { enqueueImageUpload } from '@/lib/receipts/upload-queue';
 import { getUserId } from '@/lib/supabase/client';
 
+import { AGENT_CHAT_ON, peekToolContext } from './agent-context';
 import { analyzeUserFinances } from './analyze';
 import { peekAnswerSnapshot } from './answer-snapshot';
+import { readBillReceipt } from './bill-receipt';
 import { answerBudgetStep, openBudgetStep } from './budget-ask';
-import { appendMessage, readTodayThread, type QuickReplyOption } from './messages';
+import {
+  appendMessage,
+  exportHistoryForApi,
+  readTodayThread,
+  replaceMessage,
+  type ChatMessage,
+  type QuickReplyOption,
+} from './messages';
+import { threadDay } from './sessions';
+import { billsLine, splitTotals } from './split-card';
 import { startTurn, type Turn } from './turn';
 
 export type SendChatInput = {
   text: string;
   imageUri?: string | null;
   forcedIntent?: ForcedIntent;
+  /** Bills attached as chips: Moni gets their ids, and a photo sent with one is its receipt. */
+  bills?: readonly string[];
 };
+
+/** `chatStepRequestSchema`'s cap on the message. */
+const MESSAGE_MAX = 2000;
 
 const CLARIFY_TEXT = 'Did you want to add a transaction or ask about your money?';
 
@@ -42,14 +64,71 @@ export async function sendChatMessage(input: SendChatInput): Promise<void> {
   if (step) return answerBudgetStep(step, text);
 
   const createdAt = new Date().toISOString();
+  const bills = await attachedBills(input.bills ?? []);
   appendMessage(
     imageUri
-      ? { id: randomUUID(), role: 'user', kind: 'user_image', content: text, imageUri, createdAt }
-      : { id: randomUUID(), role: 'user', kind: 'user_text', content: text, createdAt },
+      ? { id: randomUUID(), role: 'user', kind: 'user_image', content: text, imageUri, createdAt, ...bills.note }
+      : { id: randomUUID(), role: 'user', kind: 'user_text', content: text, createdAt, ...bills.note },
   );
 
+  if (bills.ids.length) return respondAboutBills(text, imageUri, bills.ids, bills.note.bills);
   const route = resolveRoute(text, !!imageUri, input.forcedIntent);
   await respond(text, imageUri, route, input.forcedIntent === 'extract');
+}
+
+async function attachedBills(ids: readonly string[]) {
+  const userId = ids.length ? await getUserId() : null;
+  if (!userId) return { ids: [] as string[], note: {} };
+  const { transactionsById } = financeProjection$.peek();
+  const own = ids.filter((id) => transactionsById[id]?.userId === userId);
+  const line = billsLine(own, transactionsById, peekToolContext(userId).aliases ?? []);
+  return { ids: own, note: line ? { bills: line } : {} };
+}
+
+/** With bills attached it is always a question for Moni, never a new capture (B1, C2, #215). */
+async function respondAboutBills(text: string, imageUri: string | null, ids: string[], line: string | undefined) {
+  const withBills = (said: string) => (line ? `${said}\n\n${line}` : said).slice(0, MESSAGE_MAX);
+  if (!imageUri) {
+    const turn = startTurn('Looking at your bills');
+    try {
+      await answer(text, turn, withBills(text));
+    } catch (e) {
+      turn.fail(e instanceof Error ? e.message : String(e));
+    }
+    return;
+  }
+  const turn = startTurn('Reading the receipt');
+  try {
+    if (ids.length > 1)
+      return turn.finish({
+        role: 'assistant',
+        kind: 'assistant_text',
+        content: 'Send the receipt with only its bill attached.',
+        status: 'done',
+      });
+    const read = await readBillReceipt(ids[0]!, imageUri);
+    if (!read.ok) {
+      if (read.reason === 'receipt')
+        return turn.finish({
+          role: 'assistant',
+          kind: 'assistant_text',
+          content: "Moni couldn't read this receipt. Try another photo.",
+          status: 'error',
+        });
+      return turn.fail(read.reason);
+    }
+    if (!text)
+      return turn.finish({
+        role: 'assistant',
+        kind: 'assistant_text',
+        content: `Moni read ${read.items} ${read.items === 1 ? 'item' : 'items'}. Who had what?`,
+        status: 'done',
+        analysis: true,
+      });
+    await answer(text, turn, withBills(text));
+  } catch (e) {
+    turn.fail(e instanceof Error ? e.message : String(e));
+  }
 }
 
 async function respond(
@@ -142,12 +221,91 @@ async function extractText(text: string, turn: Turn, answerIfSkipped: boolean) {
   turn.fail(result.reason);
 }
 
-/** The card's numbers come from the ledger; the model's reply is its caption. */
-async function answer(text: string, turn: Turn) {
+/**
+ * The card's numbers come from the ledger; the model's reply is its caption. `asked` is what the
+ * model reads, the words plus any attached bills.
+ */
+async function answer(text: string, turn: Turn, asked: string = text) {
   const userId = await getUserId();
   const card = userId ? pickAnswerCard(text, peekAnswerSnapshot(userId)) : null;
   if (card?.kind === 'captures')
     return turn.finish({ role: 'assistant', kind: 'assistant_card', card, content: '', analysis: false });
+  if (!AGENT_CHAT_ON || !userId) return answerOnce(text, turn, card);
+
+  const ctx = peekToolContext(userId);
+  const outcome = await runAgentTurn({
+    request: {
+      message: asked,
+      snapshot: buildChatSnapshot({
+        projection: ctx.projection,
+        userId,
+        overrides: ctx.overrides ?? [],
+        message: text,
+        now: ctx.now,
+        calendar: ctx.calendar,
+      }),
+      history: exportHistoryForApi(),
+      tone: profilePreferences$.peek()?.moni_tone,
+    },
+    step: (request) => getAiClient('chat').chatStep(request),
+    ctx,
+    onStep: (label) => turn.update(label),
+  });
+  if (!outcome.ok) return turn.fail(outcome.reason);
+
+  const { reply, drafts, cards, toolsUsed } = outcome;
+  if (drafts.length) {
+    const [first, ...rest] = drafts.map(draftMessage);
+    if (reply) {
+      turn.finish({ role: 'assistant', kind: 'assistant_text', content: reply, status: 'done', analysis: true });
+      [first!, ...rest].forEach(appendDraft);
+    } else {
+      turn.finish(supersede(first!));
+      rest.forEach(appendDraft);
+    }
+    return;
+  }
+  const shown = toolsUsed.length ? (cards[0] ?? null) : card;
+  if (shown)
+    return turn.finish({ role: 'assistant', kind: 'assistant_card', card: shown, content: reply, analysis: reply.length > 0 });
+  if (!reply) return turn.fail('empty reply');
+  turn.finish({ role: 'assistant', kind: 'assistant_text', content: reply, status: 'done', analysis: true });
+}
+
+type NewMessage = DistributiveOmit<Extract<ChatMessage, { kind: 'assistant_split' | 'assistant_category_change' }>, 'id' | 'createdAt'>;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+function draftMessage(draft: AgentDraft): NewMessage {
+  return draft.kind === 'split'
+    ? { role: 'assistant', kind: 'assistant_split', definition: draft.definition, state: 'draft' }
+    : { role: 'assistant', kind: 'assistant_category_change', draft: draft.draft, applied: false };
+}
+
+function appendDraft(message: NewMessage) {
+  appendMessage({ ...supersede(message), id: randomUUID(), createdAt: new Date().toISOString() } as ChatMessage);
+}
+
+/**
+ * A new split of bills an open draft already splits replaces it (B3): the old card folds to one
+ * line, and the new one keeps the old amounts to strike through.
+ */
+function supersede(message: NewMessage): NewMessage {
+  if (message.kind !== 'assistant_split') return message;
+  const bills = new Set(message.definition.sources.map((source) => source.transactionId));
+  const { transactionsById } = financeProjection$.peek();
+  let before: ChatMessage | undefined;
+  for (const old of readTodayThread().messages) {
+    if (old.kind !== 'assistant_split' || old.state !== 'draft') continue;
+    if (!old.definition.sources.some((source) => bills.has(source.transactionId))) continue;
+    replaceMessage(threadDay(old.createdAt), old.id, { ...old, state: 'changed' });
+    before = old;
+  }
+  const totals = before?.kind === 'assistant_split' ? splitTotals(before.definition, transactionsById) : null;
+  return totals ? { ...message, before: totals } : message;
+}
+
+/** The one-call answer from before the agent, while AGENT_CHAT_ON is off. */
+async function answerOnce(text: string, turn: Turn, card: ReturnType<typeof pickAnswerCard>) {
   const analysis = await analyzeUserFinances(text);
   if (card)
     return turn.finish({

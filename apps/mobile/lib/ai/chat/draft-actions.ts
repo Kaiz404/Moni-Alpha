@@ -1,0 +1,62 @@
+import { planTransactionsEdit, splitDraftParam } from '@repo/core';
+
+import { recordSplit, undoSplit } from '@/lib/supabase/splits';
+import { commit, ledgerView, planContext } from '@/lib/store/writes';
+
+import { readThread, replaceMessage, type ChatMessage } from './messages';
+import { threadDay } from './sessions';
+
+type SplitMessage = Extract<ChatMessage, { kind: 'assistant_split' }>;
+type CategoryMessage = Extract<ChatMessage, { kind: 'assistant_category_change' }>;
+
+/** The message as stored now: a tap acts on what the thread holds, not on a stale render. */
+function current<M extends ChatMessage>(message: M): M {
+  return (readThread(threadDay(message.createdAt)).messages.find((m) => m.id === message.id) as M | undefined) ?? message;
+}
+
+function save(message: ChatMessage) {
+  replaceMessage(threadDay(message.createdAt), message.id, message);
+}
+
+/** Record (B5): the split goes through the core write plan; the card turns to Recorded. */
+export async function recordSplitMessage(message: SplitMessage): Promise<void> {
+  const now = current(message);
+  if (now.state !== 'draft') return;
+  const { result } = await recordSplit(now.definition);
+  save({ ...now, state: 'recorded', splitId: result.splitId });
+}
+
+/** Undo on a Recorded card: the split comes off the bills and the card is a draft again. */
+export async function undoSplitMessage(message: SplitMessage): Promise<void> {
+  const now = current(message);
+  if (now.state !== 'recorded' || !now.splitId) return;
+  await undoSplit(now.splitId);
+  const { splitId: _gone, ...draft } = now;
+  save({ ...draft, state: 'draft' });
+}
+
+/** Where Edit goes: the split page of the first bill, holding this draft. */
+export function splitEditHref(message: SplitMessage): string {
+  const first = message.definition.sources[0]!.transactionId;
+  return `/transaction/${first}/split?draft=${splitDraftParam(message.definition)}`;
+}
+
+/** Confirm on a category draft: every row moves to the new category. */
+export async function applyCategoryChange(message: CategoryMessage): Promise<void> {
+  const now = current(message);
+  if (now.applied) return;
+  const ids = now.draft.rows.map((row) => row.id);
+  commit(planTransactionsEdit(ids, { categoryId: now.draft.to.id }, ledgerView(), await planContext()));
+  save({ ...now, applied: true });
+}
+
+/** Undo: each row goes back to the category it came from. */
+export async function undoCategoryChange(message: CategoryMessage): Promise<void> {
+  const now = current(message);
+  if (!now.applied) return;
+  const byCategory = new Map<string | null, string[]>();
+  for (const row of now.draft.rows) byCategory.set(row.categoryId, [...(byCategory.get(row.categoryId) ?? []), row.id]);
+  const ctx = await planContext();
+  for (const [categoryId, ids] of byCategory) commit(planTransactionsEdit(ids, { categoryId }, ledgerView(), ctx));
+  save({ ...now, applied: false });
+}

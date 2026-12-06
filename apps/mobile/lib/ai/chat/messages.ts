@@ -3,7 +3,8 @@ import { createMMKV } from 'react-native-mmkv';
 
 import type { SoftTint } from '@/components/chat/ink-card';
 
-import type { AnswerCard, BudgetAsk, SuggestTarget } from '@repo/core';
+import type { AnswerCard, BudgetAsk, CategoryDraft, SuggestTarget } from '@repo/core';
+import type { SplitDefinition, SplitShares } from '@repo/types';
 import { threadDay, todayThreadDay } from './sessions';
 
 const storage = createMMKV({ id: 'moni-chat' });
@@ -36,10 +37,19 @@ export type BudgetInto = 'save' | 'edit';
 
 type Base = { id: string; createdAt: string };
 
+/**
+ * A split Moni drafted. `draft` shows Record and Edit; `recorded` shows Recorded and Undo; `changed`
+ * is a draft a later one replaced, folded to one line.
+ */
+export type SplitCardState = 'draft' | 'recorded' | 'changed';
+
+/** The bills attached to a message, as the line the model reads: "Bills: <id> (Kedai Laut, RM186.40)". */
+type Attached = { bills?: string };
+
 export type ChatMessage = Base &
   (
-    | { role: 'user'; kind: 'user_text'; content: string }
-    | { role: 'user'; kind: 'user_image'; content: string; imageUri: string }
+    | ({ role: 'user'; kind: 'user_text'; content: string } & Attached)
+    | ({ role: 'user'; kind: 'user_image'; content: string; imageUri: string } & Attached)
     /** The thinking card while Moni works. */
     | { role: 'assistant'; kind: 'assistant_status'; content: string }
     | {
@@ -62,6 +72,18 @@ export type ChatMessage = Base &
     /** `content` is the model's caption; empty when the model could not answer. */
     | { role: 'assistant'; kind: 'assistant_card'; card: AnswerCard; content: string; analysis: boolean }
     | { role: 'assistant'; kind: 'assistant_noticed'; items: NoticedItem[] }
+    | {
+        role: 'assistant';
+        kind: 'assistant_split';
+        definition: SplitDefinition;
+        state: SplitCardState;
+        /** Set once recorded, for Undo. */
+        splitId?: string;
+        /** Each person's amount on the draft this one replaced, struck through where it changed. */
+        before?: SplitShares;
+      }
+    /** Moni's draft of moving expenses to another category; `applied` once confirmed. */
+    | { role: 'assistant'; kind: 'assistant_category_change'; draft: CategoryDraft; applied: boolean }
     /** "Which budget should I suggest?", with each budget as a choice. */
     | { role: 'assistant'; kind: 'assistant_budget_pick'; content: string; targets: SuggestTarget[]; into: BudgetInto }
     /** One of Moni's budget questions; `content` is `ask.questions[ask.answers.length].text`. */
@@ -224,7 +246,8 @@ export function exportHistoryForApi(maxPairs = 6, now: Date = new Date()): ChatH
       (m.kind === 'assistant_text' && m.analysis && m.status === 'done') ||
       (m.kind === 'assistant_card' && m.analysis && m.content.length > 0);
     if (answered && question && 'content' in m) {
-      const text = question.content || '[Receipt photo attached]';
+      const said = question.content || '[Receipt photo attached]';
+      const text = 'bills' in question && question.bills ? `${said}\n${question.bills}` : said;
       history.push(
         { role: 'user', content: timePrefix(question.createdAt) + text },
         { role: 'assistant', content: timePrefix(m.createdAt) + m.content },
