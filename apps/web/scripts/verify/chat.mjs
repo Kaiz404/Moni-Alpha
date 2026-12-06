@@ -425,6 +425,10 @@ export async function verifyChat(t) {
             pointed && asked.length === sentBefore + 1 && (asked.at(-1)?.message ?? '').startsWith('oh and lunch 12'),
             { pointed, sent: asked.length - sentBefore },
           );
+          const offer = await s.locator('.chat-add').locator('xpath=..').locator('p').textContent().catch(() => null);
+          const button = await s.locator('.chat-add').textContent().catch(() => null);
+          check('Moni offers the handed spend in one short line with an Add button', offer === 'Add lunch RM12.00?' && button === 'AddN', { offer, button });
+          await settle(s);
           await shot(s, 'chat-handed-to-add-1440-light');
 
           const splitOf = async () => (await rest(`transactions?select=split_id&id=eq.${bill.id}`))[0]?.split_id ?? null;

@@ -1,6 +1,6 @@
 import type { SplitDefinition } from '@repo/types';
 import { describe, expect, it } from 'vitest';
-import { agentMessage, agentOn, choicesFor, recordedLine, splitByChat, splitCardView, type BillRef } from '../chat-agent';
+import { addOffer, agentMessage, agentOn, choicesFor, recordedLine, splitByChat, splitCardView, type BillRef } from '../chat-agent';
 
 const DINNER = '00000000-0000-4000-8000-000000000001';
 const ROOM = '00000000-0000-4000-8000-000000000002';
@@ -155,5 +155,18 @@ describe('choicesFor', () => {
     expect(choicesFor('Who had the satay, RM18.00?', DINNER_SPLIT)).toEqual(['Me', 'Aisyah', 'Ben', 'Everyone']);
     expect(choicesFor('Recorded.', DINNER_SPLIT)).toBeNull();
     expect(choicesFor('Who had the satay?', null)).toBeNull();
+  });
+});
+
+describe('addOffer', () => {
+  it('offers the spend Moni handed over in one line, the amount in the glossary form', () => {
+    expect(addOffer('lunch 12', 'MYR')).toBe('Add lunch RM12.00?');
+    expect(addOffer('RM 8.50 teh tarik', 'MYR')).toBe('Add teh tarik RM8.50?');
+    expect(addOffer('Mamak Ali rm1,250', 'MYR')).toBe('Add Mamak Ali RM1,250.00?');
+  });
+
+  it('offers the words as they are when they hold no amount at the end or the start', () => {
+    expect(addOffer('lunch with Ben', 'MYR')).toBe('Add lunch with Ben?');
+    expect(addOffer('12', 'MYR')).toBe('Add 12?');
   });
 });

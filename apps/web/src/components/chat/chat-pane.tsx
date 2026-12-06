@@ -12,7 +12,7 @@ import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { activityItems } from '@/lib/activity-items';
 import { parseActivityQuery } from '@/lib/activity-query';
-import { recordedSplit } from '@/lib/chat-agent';
+import { addOffer, recordedSplit } from '@/lib/chat-agent';
 import { chatStarters } from '@/lib/chat-starters';
 import { lookingAt, questionBefore, reportableAnswer, type ChatMessage } from '@/lib/chat-thread';
 import { destinationOf } from '@/lib/nav';
@@ -138,7 +138,9 @@ function Message({ message, from, open, onReport }: { message: ChatMessage; from
       return (
         <MoniTurn id={message.id}>
           <div className="chat-bubble chat-bubble-moni">
-            <p style={{ margin: 0 }}>Moni chat on the web answers questions and changes rows. To add a spend, use Add.</p>
+            <p style={{ margin: 0 }}>
+              {message.by === 'moni' ? addOffer(message.text, from.ledger.currency) : 'Moni chat on the web answers questions and changes rows. To add a spend, use Add.'}
+            </p>
             <button
               type="button"
               className="btn btn-sand press chat-add"
@@ -147,7 +149,7 @@ function Message({ message, from, open, onReport }: { message: ChatMessage; from
                 run({ kind: 'add', mode: 'ask' });
               }}
             >
-              Open Add with this
+              {message.by === 'moni' ? 'Add' : 'Open Add with this'}
               <span className="kbd">N</span>
             </button>
           </div>
