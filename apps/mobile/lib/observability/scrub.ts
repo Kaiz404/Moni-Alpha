@@ -1,17 +1,31 @@
-import type { Breadcrumb, ErrorEvent } from '@sentry/react-native';
+import type { Breadcrumb, ErrorEvent, Event } from '@sentry/react-native';
 
 /**
  * The privacy line (#202): no amounts, merchant or wallet names, notification or chat text, or
  * location leave the phone. Request URLs lose their query (Supabase filters carry ids and names),
- * breadcrumbs keep only their kind and the request's method, status and path, and console lines,
- * which Moni writes freely, never go.
+ * breadcrumbs keep only their kind and the request's method, status and path, console lines and
+ * `extra` never go, and error text loses every number, quoted string and Postgres value tuple.
  */
 
-const AMOUNT = /(?:\b(?:RM|MYR|USD|SGD|IDR|EUR|GBP)|[$€£¥])\s?-?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*\.\d{2}\b/gi;
+/** Postgres's `Key (user_id, name)=(…, Maybank Savings)`, to the end of the line, parentheses inside included. */
+const VALUE_TUPLE = /=\s*\([^\n]*\)/g;
+/** An opening single quote after a letter is an apostrophe; a closing one is not followed by a letter. */
+const QUOTED = /(^|[^A-Za-z0-9])'(?:[^'\n]|'(?=[A-Za-z]))*'|"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/g;
+const CURRENCY_SYMBOL = '[$€£¥₹₱฿₩₫₦₺₽¢]';
+/** Digits with . and , in any grouping, with a currency code or symbol on either side. */
+const NUMBER = new RegExp(
+  `(?:(?:\\b(?:[A-Z]{3}|RM|Rp|Rs|kr|[A-Z]{1,3}\\$)|${CURRENCY_SYMBOL})\\s?)?-?\\d(?:[\\d.,]*\\d)?(?:\\s?(?:[A-Z]{3}\\b|${CURRENCY_SYMBOL}))?`,
+  'g',
+);
 
 export function scrubText(text: string): string {
-  return text.replace(AMOUNT, '[amount]');
+  return text
+    .replace(VALUE_TUPLE, '=([values])')
+    .replace(QUOTED, (match, before: string | undefined) => `${before ?? ''}[text]`)
+    .replace(NUMBER, '[n]');
 }
+
+const scrubOptional = (text: string | undefined) => (text === undefined ? undefined : scrubText(text));
 
 /** Scheme, host and path. */
 export function scrubUrl(url: string): string {
@@ -29,7 +43,7 @@ export function scrubBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (typeof breadcrumb.data?.url === 'string') data.url = scrubUrl(breadcrumb.data.url);
   return {
     ...breadcrumb,
-    message: breadcrumb.message === undefined ? undefined : scrubText(breadcrumb.message),
+    message: scrubOptional(breadcrumb.message),
     data: Object.keys(data).length ? data : undefined,
   };
 }
@@ -52,23 +66,46 @@ export function isNetworkNoise(event: ErrorEvent): boolean {
   });
 }
 
+/** What Sentry needs to group a crash by device, OS, build and engine, and to tie a span to its trace. */
+const KEPT_CONTEXTS = new Set(['app', 'device', 'os', 'runtime', 'trace']);
+
+function keptContexts(contexts: Event['contexts']): Event['contexts'] {
+  return contexts && Object.fromEntries(Object.entries(contexts).filter(([key]) => KEPT_CONTEXTS.has(key)));
+}
+
 export function scrubEvent(event: ErrorEvent): ErrorEvent | null {
   if (isNetworkNoise(event)) return null;
   const id = event.user?.id;
   return {
     ...event,
-    message: event.message === undefined ? undefined : scrubText(event.message),
+    message: scrubOptional(event.message),
+    transaction: scrubOptional(event.transaction),
     user: id === undefined ? undefined : { id },
     request: event.request?.url ? { url: scrubUrl(event.request.url) } : undefined,
+    extra: undefined,
+    contexts: keptContexts(event.contexts),
     exception: event.exception && {
       ...event.exception,
       values: event.exception.values?.map((exception) => ({
         ...exception,
-        value: exception.value === undefined ? undefined : scrubText(exception.value),
+        value: scrubOptional(exception.value),
       })),
     },
     breadcrumbs: event.breadcrumbs
       ?.map(scrubBreadcrumb)
       .filter((breadcrumb): breadcrumb is Breadcrumb => breadcrumb !== null),
+  };
+}
+
+/** The capture span: Moni sets its name and attributes, so only what the SDK adds is cut. */
+export function scrubTransaction<T extends Event>(event: T): T {
+  return {
+    ...event,
+    transaction: scrubOptional(event.transaction),
+    breadcrumbs: undefined,
+    request: undefined,
+    extra: undefined,
+    contexts: keptContexts(event.contexts),
+    user: event.user?.id === undefined ? undefined : { id: event.user.id },
   };
 }

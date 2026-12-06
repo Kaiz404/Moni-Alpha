@@ -3,7 +3,7 @@ import type * as SentrySdk from '@sentry/react-native';
 
 import { canonicalNotificationPackage } from '@/lib/notifications/notification-package-aliases';
 import type { CaptureSpan } from './capture-span';
-import { scrubBreadcrumb, scrubEvent } from './scrub';
+import { scrubBreadcrumb, scrubEvent, scrubTransaction } from './scrub';
 import type { SentryRuntimeConfig } from './sentry-build.js';
 
 /**
@@ -32,12 +32,7 @@ export function sentryOptions(config: SentryRuntimeConfig): SentrySdk.ReactNativ
     attachViewHierarchy: false,
     beforeSend: scrubEvent,
     beforeBreadcrumb: scrubBreadcrumb,
-    beforeSendTransaction: (event) => ({
-      ...event,
-      breadcrumbs: undefined,
-      request: undefined,
-      user: event.user?.id === undefined ? undefined : { id: event.user.id },
-    }),
+    beforeSendTransaction: scrubTransaction,
   };
 }
 
