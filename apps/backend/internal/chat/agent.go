@@ -157,7 +157,7 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 		retry := append(messages,
 			llm.Message{Role: "assistant", Content: reply},
 			llm.Message{Role: "user", Content: "Your answer quoted " + strings.Join(missing, ", ") +
-				", which neither the snapshot, a tool result nor an earlier reply states. Answer again, quoting only figures exactly as they are written there. Drop those figures; don't say you dropped them."},
+				", which neither the snapshot, a tool result nor an earlier reply states. Answer again, quoting only figures exactly as they are written there. Drop those figures; don't say you dropped them. If the question needs a figure none of them gives, say you can't work it out here."},
 		)
 		var err error
 		if reply, err = s.answer(ctx, retry); err != nil {

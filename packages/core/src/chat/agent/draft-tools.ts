@@ -358,7 +358,8 @@ export const draftSplit = defineTool({
   }),
   run(ctx, { ids, filter, people: names, shares = [] }) {
     const ledger = agentLedger(ctx);
-    const bills = pickSpending(ledger, ids, filter);
+    const shareIds = shares.flatMap((share) => (share.id ? [share.id] : []));
+    const bills = pickSpending(ledger, ids ?? (filter ? undefined : shareIds), filter);
     if ('error' in bills) return { result: bills };
     const split = bills.find((bill) => bill.splitId);
     if (split)
@@ -525,7 +526,7 @@ function sourceFor(
     const given = Object.values(amounts).reduce((sum, v) => sum + v, 0);
     if (given !== totalMinor)
       return {
-        error: `the amounts for ${ledger.merchantOf(bill)} add up to ${money(given, currency)}, the bill is ${money(totalMinor, currency)}`,
+        error: `the amounts for ${ledger.merchantOf(bill)} add up to ${money(given, currency)}, the bill is ${money(totalMinor, currency)}: ask the user for the right amounts, never pick them yourself`,
       };
     return { transactionId: bill.id, method: 'amounts', amounts };
   }
