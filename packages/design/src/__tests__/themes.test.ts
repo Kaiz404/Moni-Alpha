@@ -23,6 +23,8 @@ describe('themes', () => {
     expect(themes.mint.dark.fieldBottom).toBe(darkColors['field-bottom']);
     expect(themes.mint.light.key).toBe(lightColors['mint-key']);
     expect(themes.mint.dark.onKey).toBe(darkColors['on-mint-key']);
+    expect(themes.mint.light.keyPressed).toBe(lightColors['mint-key-pressed']);
+    expect(themes.mint.dark.keyPressed).toBe(darkColors['mint-key-pressed']);
   });
 
   it.each(themeIds.flatMap((id) => (['light', 'dark'] as const).map((mode) => [id, mode] as const)))(

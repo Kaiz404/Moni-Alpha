@@ -1,6 +1,5 @@
 import type { WalletFinish } from '@repo/types';
 
-import { darkColors, lightColors } from './colors';
 
 /**
  * User customisation (canvas page Customisation, boards CU-C2, CU-Themes, CU-Textures, CU-Wallets;
@@ -20,6 +19,8 @@ export const DEFAULT_THEME: ThemeId = 'mint';
  */
 export type ThemeColors = {
   pale: boolean;
+  /** The pressed key when the theme has its own (Mint's token); otherwise 12% towards `onKey`. */
+  keyPressed?: string;
   fieldTop: string;
   fieldBottom: string;
   onField: string;
@@ -48,8 +49,8 @@ export const themes: Record<ThemeId, Theme> = {
   mint: {
     id: 'mint',
     name: 'Mint',
-    light: c('#2a724e', '#236444', '#fffdf8', '#c4dfcf', '#8ecf9d', '#17181a', '#9dbcad', '#133624'),
-    dark: c('#23553c', '#1b4631', '#f6f3ed', '#aec4b5', '#66d68a', '#0b2416', '#9aafa5', '#10271b'),
+    light: { ...c('#2a724e', '#236444', '#fffdf8', '#c4dfcf', '#8ecf9d', '#17181a', '#9dbcad', '#133624'), keyPressed: '#7dc48d' },
+    dark: { ...c('#23553c', '#1b4631', '#f6f3ed', '#aec4b5', '#66d68a', '#0b2416', '#9aafa5', '#10271b'), keyPressed: '#59c97d' },
   },
   moss: {
     id: 'moss',
@@ -115,11 +116,10 @@ function mixHex(from: string, to: string, by: number): string {
 /**
  * The CSS variables a theme sets in one mode, for the phone's Uniwind and the web's tokens.css alike.
  * `field-line` is the tone a line texture draws in, and `field-mid` the field's middle. Mint's pressed
- * key is its token; another theme's key presses 12% towards its glyph colour (tokens.md).
+ * key is its token (`keyPressed`); another theme's key presses 12% towards its glyph colour (tokens.md).
  */
 export function themeCssVariables(id: ThemeId, mode: 'light' | 'dark'): Record<`--color-${string}`, string> {
   const colors = themes[id][mode];
-  const tokens = mode === 'light' ? lightColors : darkColors;
   return {
     '--color-field-top': colors.fieldTop,
     '--color-field-bottom': colors.fieldBottom,
@@ -131,7 +131,7 @@ export function themeCssVariables(id: ThemeId, mode: 'light' | 'dark'): Record<`
     '--color-field-line': colors.pale ? colors.fieldGrainDark : colors.fieldGrainLight,
     '--color-mint-key': colors.key,
     '--color-on-mint-key': colors.onKey,
-    '--color-mint-key-pressed': id === DEFAULT_THEME ? tokens['mint-key-pressed'] : mixHex(colors.key, colors.onKey, 0.12),
+    '--color-mint-key-pressed': colors.keyPressed ?? mixHex(colors.key, colors.onKey, 0.12),
   };
 }
 
@@ -179,8 +179,6 @@ export const backgrounds: Record<BackgroundId, { name: string; moving: boolean }
 export function isBackgroundId(value: unknown): value is BackgroundId {
   return typeof value === 'string' && (backgroundIds as readonly string[]).includes(value);
 }
-
-export { DEFAULT_WALLET_FINISH, walletFinish, walletFinishIds, type WalletFinish } from '@repo/types';
 
 export const walletFinishes: Record<WalletFinish, { name: string; moving: boolean }> = {
   soft: { name: 'Soft', moving: false },
