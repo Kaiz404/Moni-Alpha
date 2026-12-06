@@ -23,9 +23,9 @@ import {
   type SplitPreview,
 } from '@repo/core';
 import { decimalToMinor, ME, minorToDecimal, type SplitDefinition } from '@repo/types';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { ActivityIndicator, BackHandler, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { useDebtLines } from '@/components/debts/use-debts';
@@ -189,6 +189,21 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
       setSaving(false);
     }
   };
+
+  // Android back steps out of a turn, then out of an open bill, before it leaves the page.
+  const stepBack = useRef<() => boolean>(() => false);
+  stepBack.current = () => {
+    if (draft.turn) dispatch({ type: 'endTurn' });
+    else if (bills.length > 1 && focus) setFocus(null);
+    else return false;
+    return true;
+  };
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => stepBack.current());
+      return () => subscription.remove();
+    }, []),
+  );
 
   const focused = focus ? draft.bills.find((bill) => bill.transactionId === focus) : undefined;
   const focusedTx = focus ? bills.find((bill) => bill.id === focus) : undefined;
