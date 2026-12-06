@@ -1,10 +1,11 @@
-// The public site in web-verify (`--only site`): the landing page, the privacy policy and the terms, at
-// every width in both themes, signed out; their links reachable without a session; every [CONFIRM]
-// placeholder still marked; and a signed-in visitor's way into the app.
+// The public site in web-verify (`--only site`): the landing page, the privacy policy (and its Malay
+// copy) and the terms, at every width in both themes, signed out; their links reachable without a
+// session; every [CONFIRM] placeholder still marked; and a signed-in visitor's way into the app.
 
 const LEGAL = [
-  { path: '/privacy', title: 'Privacy policy' },
-  { path: '/terms', title: 'Terms of service' },
+  { path: '/privacy', title: 'Privacy policy', lang: 'en', updated: 'Last updated' },
+  { path: '/privacy/ms', title: 'Dasar privasi', lang: 'ms', updated: 'Kemas kini terakhir' },
+  { path: '/terms', title: 'Terms of service', lang: 'en', updated: 'Last updated' },
 ];
 const HERO = 'See where you spend.';
 
@@ -68,16 +69,18 @@ export async function verifySite(t) {
         const title = await p.locator('h1').first().textContent();
         const updated = await p.locator('.legal-head time').first().getAttribute('datetime').catch(() => null);
         const updatedLine = await p.locator('.legal-head .site-small').first().textContent().catch(() => '');
+        const lang = await p.locator('article.legal').getAttribute('lang');
         check(
-          `${doc.path} ${where}: signed out, its title, its last-updated date, the ${theme} ground, no sideways scroll`,
+          `${doc.path} ${where}: signed out, its title, ${doc.lang}, its last-updated date, the ${theme} ground, no sideways scroll`,
           r?.status() === 200 &&
             new URL(p.url()).pathname === doc.path &&
             title === doc.title &&
+            lang === doc.lang &&
             /^\d{4}-\d{2}-\d{2}$/.test(updated ?? '') &&
-            (updatedLine ?? '').startsWith('Last updated') &&
+            (updatedLine ?? '').startsWith(doc.updated) &&
             (await ground(p)) === background[theme] &&
             (await fitsWidth(p)),
-          { status: r?.status(), url: p.url(), title, updated, updatedLine, ground: await ground(p), wide: await fitsWidth(p) },
+          { status: r?.status(), url: p.url(), title, lang, updated, updatedLine, ground: await ground(p), wide: await fitsWidth(p) },
         );
         if (size.width === 1440 || size.width === 390) await shot(p, `site${doc.path.replaceAll('/', '-')}-${size.width}-${theme}`);
       }
@@ -95,6 +98,27 @@ export async function verifySite(t) {
     await first.click();
     const top = await p.locator(target).evaluate((el) => Math.round(el.getBoundingClientRect().top));
     check(`/privacy at ${width}: a contents link scrolls its section to the top`, top >= 0 && top <= 40, { target, top });
+
+    // The Malay copy is one quiet line under the last section, never a switch at the top.
+    const below = await p.evaluate(() => {
+      const link = document.querySelector('.legal-translation a');
+      const last = [...document.querySelectorAll('.legal-body section')].at(-1);
+      return Boolean(link && last && last.compareDocumentPosition(link) & link.DOCUMENT_POSITION_FOLLOWING);
+    });
+    await p.locator('.legal-translation a').click();
+    await p.waitForURL(`${base}/privacy/ms`);
+    const ms = await p.locator('article.legal').getAttribute('lang');
+    await p.locator('.legal-translation a').click();
+    await p.waitForURL(`${base}/privacy`);
+    const en = await p.locator('article.legal').getAttribute('lang');
+    await p.goto(`${base}/terms`);
+    const onTerms = await p.locator('.legal-translation').count();
+    check(`/privacy at ${width}: Bahasa Melayu sits under the last section and leads to /privacy/ms and back; the terms have no such link`, below && ms === 'ms' && en === 'en' && onTerms === 0, {
+      below,
+      ms,
+      en,
+      onTerms,
+    });
     await ctx.close();
   }
 
@@ -108,7 +132,7 @@ export async function verifySite(t) {
       ['/privacy', '/terms', '/delete-account'].filter((h) => [...document.querySelectorAll(`a[href="${h}"]`)].some((a) => a.getClientRects().length > 0)),
     );
     check('the landing page shows no Privacy policy, Terms or Delete your account link while Moni is unreleased', shownLegal.length === 0, shownLegal);
-    for (const path of ['/privacy', '/terms', '/delete-account']) {
+    for (const path of ['/privacy', '/privacy/ms', '/terms', '/delete-account']) {
       const res = await ctx.request.get(`${base}${path}`, { maxRedirects: 0 });
       check(`${path} still answers 200 signed out`, res.status() === 200, res.status());
     }

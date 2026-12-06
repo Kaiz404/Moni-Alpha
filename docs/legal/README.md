@@ -5,9 +5,12 @@ This folder holds the source text of Moni's privacy policy and terms of service.
 | File | Page |
 | --- | --- |
 | `privacy.en.md` | `/privacy` |
+| `privacy.ms.md` | `/privacy/ms` |
 | `terms.en.md` | `/terms` |
 
-The texts are in English only (owner, 6 December 2026). The Malay versions were removed. `apps/web/src/lib/__tests__/legal.test.tsx` checks each file's section ids, so update its lists when you add, remove or rename a section.
+The privacy policy is in English and Malay, because Malaysia's Personal Data Protection Act s.7(3) asks for the notice in both. The terms are English only. The Malay policy is a translation of the English one: same sections, same ids, same facts, same `updated` date. Change both files in the same commit. `/privacy` links it with one small "Bahasa Melayu" line under the last section, and it links back with "English". The site has no language switch (owner, 7 December 2026).
+
+`apps/web/src/lib/__tests__/legal.test.tsx` checks each file's section ids, so update its lists when you add, remove or rename a section.
 
 ## Format
 
@@ -18,7 +21,7 @@ The texts are in English only (owner, 6 December 2026). The Malay versions were 
 - Sections as `## Heading {#id}`. Inside a section: paragraphs, `### ` subheadings, `- ` lists and pipe tables.
 - Inline: `[text](href)` links and `{{name}}` facts.
 
-A fact is a value such as the legal entity or a retention period, kept in one place so the landing page and both texts agree. Facts live in `apps/web/src/lib/site-facts.ts`. Until a fact is confirmed, the page shows it as a marked `[CONFIRM: …]`. To confirm one, change its `confirm(…)` to `fact('…')`. When you copy text into a store listing, replace each `{{name}}` with the fact's value.
+A fact is a value such as the legal entity or a retention period, kept in one place so the landing page and both texts agree. Facts live in `apps/web/src/lib/site-facts.ts`. Until a fact is confirmed, the page shows it as a marked `[CONFIRM: …]`. To confirm one, change its `confirm(…)` to `fact('…')`. If the Malay policy needs other words, give them second: `fact('30 days', '30 hari')`. When you copy text into a store listing, replace each `{{name}}` with the fact's value.
 
 ## Before launch
 

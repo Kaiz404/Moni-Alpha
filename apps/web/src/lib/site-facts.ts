@@ -1,16 +1,19 @@
 /**
  * Every fact on the public site that the owner still has to confirm, in one place. The landing page, the
  * privacy policy and the terms read them from here, so confirming one is one edit: replace its `confirm(…)`
- * with `fact('…')`.
+ * with `fact('…')`, or `fact('English', 'Malay')` when the Malay privacy policy needs other words.
  */
 
+/** The privacy policy is also in Malay (Malaysia's PDPA s.7(3)); everything else on the site is English. */
+export type Lang = 'en' | 'ms';
+
 export type SiteFact =
-  | { readonly confirmed: true; readonly text: string }
+  | { readonly confirmed: true; readonly text: Readonly<Record<Lang, string>> }
   /** Shown on the page as a marked "[CONFIRM: …]" placeholder until the owner fills it in. */
   | { readonly confirmed: false; readonly label: string };
 
-export function fact(text: string): SiteFact {
-  return { confirmed: true, text };
+export function fact(en: string, ms: string = en): SiteFact {
+  return { confirmed: true, text: { en, ms } };
 }
 
 function confirm(label: string): SiteFact {
@@ -19,17 +22,25 @@ function confirm(label: string): SiteFact {
 
 export const SITE_FACTS = {
   /** The Supabase project's region, where the database and receipt photos live: `ap-southeast-1` (`supabase projects list`, 28 Nov 2026). */
-  dataRegion: fact('Singapore'),
+  dataRegion: fact('Singapore', 'Singapura'),
   price: confirm('price'),
-  launchCountries: confirm('launch countries'),
+  /**
+   * The terms' "Moni is offered in …". Play Console's production list is the source of truth
+   * (docs/launch/play-console.md, Countries and regions); this names its regions and points to it.
+   */
+  launchCountries: fact(
+    'the countries and regions where it is listed on Google Play, among them the United States, Canada, Australia, New Zealand, Japan and most of Southeast Asia',
+  ),
   /** The banking apps whose alerts Moni has been tested on. */
   testedBankingApps: confirm('tested banking apps'),
-  /** The owner's own address for now (owner, 6 Dec 2026); in-app reports carry most support. */
+  /** The owner's own address for now (owner, 6 Dec 2026); in-app reports carry most support. Replies within 3 business days (Play's rule for paid apps). */
   supportEmail: fact('kaizhe6565@gmail.com'),
   /** The public site's host, shown in the landing page's address bar. */
   domain: fact('monicat.app'),
   /** The company or person that runs Moni and is the data controller. */
   legalEntity: fact('Chang Kai Zhe'),
+  /** The address on Moni's Google Play trader page (owner, 7 Dec 2026); the policy and terms show the same one. */
+  postalAddress: fact('No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia'),
   /** The Play Store listing, https://play.google.com/store/apps/details?id=<package>; the package is still a placeholder. */
   googlePlayUrl: confirm('Google Play link'),
   /** The public status page the 404, 500 and maintenance pages link to as Moni status. */
@@ -37,13 +48,13 @@ export const SITE_FACTS = {
   /** The AI providers' retention terms, as OpenRouter's zero-data-retention routing promises them. */
   aiNoRetention: confirm('AI providers keep nothing and never train on it'),
   /** The AI gateway's request logs: Cloud Logging's `_Default` bucket keeps 30 days (`gcloud logging buckets describe _Default`, 7 Dec 2026). */
-  requestLogRetention: fact('30 days'),
+  requestLogRetention: fact('30 days', '30 hari'),
   /**
    * The longest a deleted account's data can stay in a database backup. The project is on Supabase's free plan, which
    * makes no automatic backups (Management API: plan `free`, `backups: []`, 7 Dec 2026). Pro keeps 7 days, Team 14,
    * Enterprise up to 30, so this stays true on any plan.
    */
-  backupRetention: fact('30 days'),
+  backupRetention: fact('30 days', '30 hari'),
   /**
    * How long Langfuse keeps the AI gateway's traces. Account deletion asks Langfuse to delete the user's traces, gone
    * within about 15 minutes, but it finds only those inside the Hobby plan's 30-day data access window. The project
@@ -65,9 +76,9 @@ export type SiteFactName = keyof typeof SITE_FACTS;
 export const TAGLINE = 'Money, sorted kindly.';
 
 /** The words a fact reads as, or its "[CONFIRM: …]" placeholder. */
-export function factText(name: SiteFactName): string {
+export function factText(name: SiteFactName, lang: Lang = 'en'): string {
   const value: SiteFact = SITE_FACTS[name];
-  return value.confirmed ? value.text : `[CONFIRM: ${value.label}]`;
+  return value.confirmed ? value.text[lang] : `[CONFIRM: ${value.label}]`;
 }
 
 /** Every fact still waiting for the owner. */

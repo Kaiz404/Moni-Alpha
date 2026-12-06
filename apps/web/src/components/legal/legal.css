@@ -127,6 +127,10 @@
   font-weight: 700;
 }
 
+.legal-translation a {
+  color: inherit;
+}
+
 @media (max-width: 899px) {
   .legal-columns {
     grid-template-columns: minmax(0, 1fr);

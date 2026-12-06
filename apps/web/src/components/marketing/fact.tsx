@@ -1,12 +1,12 @@
 import './fact.css';
-import { SITE_FACTS, factText, type SiteFactName } from '@/lib/site-facts';
+import { SITE_FACTS, factText, type Lang, type SiteFactName } from '@/lib/site-facts';
 
 /** A fact from site-facts: its words once confirmed, a marked "[CONFIRM: …]" placeholder until then. */
-export function Fact({ name }: { name: SiteFactName }) {
-  if (SITE_FACTS[name].confirmed) return <>{factText(name)}</>;
+export function Fact({ name, lang = 'en' }: { name: SiteFactName; lang?: Lang }) {
+  if (SITE_FACTS[name].confirmed) return <>{factText(name, lang)}</>;
   return (
     <mark className="confirm" data-confirm={name}>
-      {factText(name)}
+      {factText(name, lang)}
     </mark>
   );
 }

@@ -21,7 +21,7 @@ Not processors of user data: Expo (EAS builds only; no updates or push service),
 
 ## Record of cross-border transfers (PDPA s.129)
 
-The Personal Data Protection (Amendment) Act 2024 removed the whitelist from 1 April 2025. Since then, a transfer needs one basis, written notice to users, a contract with the recipient, secure transfer, and a record. This table is the record. Each row holds for every user; Moni's users are in Malaysia first, so a transfer is any data leaving Malaysia.
+The Personal Data Protection (Amendment) Act 2024 removed the whitelist from 1 April 2025. Since then, a transfer needs one basis, written notice to users, a contract with the recipient, secure transfer, and a record. This table is the record. Each row holds for every user. Moni is run from Malaysia, so the PDPA covers all of its processing, and a transfer is any data leaving Malaysia.
 
 | Recipient | Country | Data | Purpose | Basis relied on | Safeguards and evidence |
 | --- | --- | --- | --- | --- | --- |

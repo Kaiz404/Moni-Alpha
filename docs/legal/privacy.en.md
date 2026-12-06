@@ -8,7 +8,7 @@ What Moni collects, why, where it is kept, who helps us run it, and how you can 
 
 ## Who we are {#who}
 
-Moni is run by {{legalEntity}}, an individual developer. In this policy, "Moni", "we" and "us" mean {{legalEntity}}. "You" means the person who uses Moni.
+Moni is run by {{legalEntity}}, an individual developer at {{postalAddress}}. In this policy, "Moni", "we" and "us" mean {{legalEntity}}. "You" means the person who uses Moni.
 
 We decide how your personal data is used, so we are its data controller. This policy covers the Moni app for Android, the Moni web app and this website. It is written to meet Malaysia's Personal Data Protection Act 2010, the EU and UK General Data Protection Regulation, and US state privacy laws.
 
@@ -189,7 +189,7 @@ You can:
 - Object to or ask us to limit how we use your data, including crash reports.
 - Ask us how your data has been used and who received it.
 
-These rights apply wherever you live, including in US states with their own privacy laws.
+These rights apply wherever you live. If you live in a US state with its own privacy law, section 15 adds how to appeal.
 
 To use a right, email {{supportEmail}} or use Report a problem in the app. We will answer within the time the law sets. We may need to check that the request comes from you.
 
@@ -230,13 +230,30 @@ We do not sell your personal data and we do not share it for advertising. Moni h
 
 The website and web app use only the cookies needed to keep you signed in. They need no consent. If we ever add other cookies, we will ask you first.
 
+## US state privacy rights {#us-states}
+
+Some US states, such as California, Connecticut, Colorado and Virginia, give their residents privacy rights by law. Moni gives these rights to every US user, whatever state you live in.
+
+- What we collect is in section 2, why we use it in section 6, and who processes it for us in section 7.
+- You can ask to know what data we hold about you, get a copy, correct it and delete it, as section 10 explains.
+- We do not sell your personal data, share it for targeted advertising, or use it for profiling that leads to legal or similarly significant decisions about you. There is nothing to opt out of.
+- Moni treats your precise location as sensitive data. Moni records it only after you allow location access in Moni and in Android, and you can turn it off at any time. Moni does not ask for other sensitive data, such as health data, and never asks for your bank login or card number.
+- We will not charge you more or give you a worse service because you use these rights.
+
+To make a request, email {{supportEmail}} or use Report a problem in the app. Someone you authorise can ask for you, with your signed permission. We answer within 45 days. If we need more time, we tell you why, and we can extend this by up to 45 more days where the law allows. We may need to check that the request comes from you.
+
+If we turn down your request, you can appeal. Reply to our answer, or email {{supportEmail}} with "Appeal" in the subject. We decide within 60 days and tell you why. If you still disagree, you can complain to your state's attorney general.
+
 ## Changes to this policy {#changes}
 
 If we change this policy, we will post the new version here with its date. If a change affects how we use your data, we will tell you in the app or by email before it takes effect, and ask for your consent again where the law requires it.
 
 ## Contact us {#contact}
 
-For questions about this policy or your data, contact {{legalEntity}}:
+For questions about this policy or your data, contact {{legalEntity}}. {{legalEntity}} is also Moni's data protection officer.
 
 - Email: {{supportEmail}}
 - In the app: Report a problem, in Profile on your phone or in Settings on the web.
+- Post: {{postalAddress}}
+
+We reply to support requests within 3 business days.

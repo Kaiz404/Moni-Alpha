@@ -2,26 +2,33 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SiteFrame } from '@/components/account/site-frame';
 import { Fact, SupportEmail } from '@/components/marketing/fact';
-import type { Block, Inline, LegalKind } from './doc';
-import { legalDoc } from './docs';
+import type { Lang } from '@/lib/site-facts';
+import type { Block, Inline } from './doc';
+import { legalPage, type LegalPageId } from './docs';
 import './legal.css';
 
-export function legalMetadata(kind: LegalKind): Metadata {
-  return { title: `${legalDoc(kind).title} | Moni`, alternates: { canonical: `/${kind}` } };
+const WORDS: Record<Lang, { updated: string; contents: string; locale: string }> = {
+  en: { updated: 'Last updated', contents: 'Contents', locale: 'en-GB' },
+  ms: { updated: 'Kemas kini terakhir', contents: 'Kandungan', locale: 'ms-MY' },
+};
+
+export function legalMetadata(id: LegalPageId): Metadata {
+  const page = legalPage(id);
+  return { title: `${page.doc.title} | Moni`, alternates: { canonical: page.path } };
 }
 
-/** `2026-11-28` as "28 November 2026". */
-export function formatUpdated(day: string): string {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+/** `2026-11-28` as "28 November 2026", or the same in Malay. */
+export function formatUpdated(day: string, lang: Lang = 'en'): string {
+  return new Intl.DateTimeFormat(WORDS[lang].locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(`${day}T00:00:00Z`),
   );
 }
 
-function Runs({ runs }: { runs: readonly Inline[] }) {
+function Runs({ runs, lang }: { runs: readonly Inline[]; lang: Lang }) {
   return runs.map((run, index) => {
     if (run.kind === 'text') return run.text;
     if (run.kind === 'fact') {
-      return run.name === 'supportEmail' ? <SupportEmail key={index} /> : <Fact key={index} name={run.name} />;
+      return run.name === 'supportEmail' ? <SupportEmail key={index} /> : <Fact key={index} name={run.name} lang={lang} />;
     }
     if (!run.href.startsWith('/')) {
       return (
@@ -38,18 +45,18 @@ function Runs({ runs }: { runs: readonly Inline[] }) {
   });
 }
 
-function LegalBlock({ block }: { block: Block }) {
+function LegalBlock({ block, lang }: { block: Block; lang: Lang }) {
   switch (block.kind) {
     case 'p':
       return (
         <p>
-          <Runs runs={block.content} />
+          <Runs runs={block.content} lang={lang} />
         </p>
       );
     case 'h3':
       return (
         <h3>
-          <Runs runs={block.content} />
+          <Runs runs={block.content} lang={lang} />
         </h3>
       );
     case 'ul':
@@ -57,7 +64,7 @@ function LegalBlock({ block }: { block: Block }) {
         <ul>
           {block.items.map((item, index) => (
             <li key={index}>
-              <Runs runs={item} />
+              <Runs runs={item} lang={lang} />
             </li>
           ))}
         </ul>
@@ -69,7 +76,7 @@ function LegalBlock({ block }: { block: Block }) {
             <tr>
               {block.head.map((cell, index) => (
                 <th key={index}>
-                  <Runs runs={cell} />
+                  <Runs runs={cell} lang={lang} />
                 </th>
               ))}
             </tr>
@@ -79,7 +86,7 @@ function LegalBlock({ block }: { block: Block }) {
               <tr key={rowIndex}>
                 {row.map((cell, index) => (
                   <td key={index}>
-                    <Runs runs={cell} />
+                    <Runs runs={cell} lang={lang} />
                   </td>
                 ))}
               </tr>
@@ -90,24 +97,25 @@ function LegalBlock({ block }: { block: Block }) {
   }
 }
 
-/** The privacy policy or the terms, from `docs/legal`. */
-export function LegalPage({ kind }: { kind: LegalKind }) {
-  const doc = legalDoc(kind);
+/** The privacy policy (English or Malay) or the terms, from `docs/legal`. */
+export function LegalPage({ id }: { id: LegalPageId }) {
+  const { doc, lang, translation } = legalPage(id);
+  const words = WORDS[lang];
   return (
     <SiteFrame>
-      <article className="legal">
+      <article className="legal" lang={lang}>
         <header className="legal-head">
           <h1 className="site-title">{doc.title}</h1>
           <p className="site-lede">
-            <Runs runs={doc.summary} />
+            <Runs runs={doc.summary} lang={lang} />
           </p>
           <p className="site-small">
-            Last updated: <time dateTime={doc.updated}>{formatUpdated(doc.updated)}</time>
+            {words.updated}: <time dateTime={doc.updated}>{formatUpdated(doc.updated, lang)}</time>
           </p>
         </header>
         <div className="legal-columns">
-          <nav className="legal-toc" aria-label="Contents">
-            <span className="caps">Contents</span>
+          <nav className="legal-toc" aria-label={words.contents}>
+            <span className="caps">{words.contents}</span>
             <ol>
               {doc.sections.map((section) => (
                 <li key={section.id}>
@@ -123,10 +131,17 @@ export function LegalPage({ kind }: { kind: LegalKind }) {
                   <span className="legal-num">{index + 1}.</span> {section.heading}
                 </h2>
                 {section.blocks.map((block, blockIndex) => (
-                  <LegalBlock key={blockIndex} block={block} />
+                  <LegalBlock key={blockIndex} block={block} lang={lang} />
                 ))}
               </section>
             ))}
+            {translation && (
+              <p className="site-small legal-translation">
+                <Link href={translation.href} hrefLang={translation.lang} lang={translation.lang}>
+                  {translation.label}
+                </Link>
+              </p>
+            )}
           </div>
         </div>
       </article>

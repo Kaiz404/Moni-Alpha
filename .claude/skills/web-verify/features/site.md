@@ -2,11 +2,11 @@
 
 ## Sub-features
 
-The landing page `/` (W2-LandingFinal and W2-LandingFinalPhone): the hero with the web window and the phone, the bento of five moments, the map with pins lit from the list, "Your data stays yours." with the working AI switch, Questions, the closing and the footer. Every fact the owner hasn't confirmed shows as a marked "[CONFIRM: …]" (`data-confirm` names it). Signed out the header has Sign in and Open the web app; signed in it has Open Moni, and `/` no longer redirects. The privacy policy and the terms at `/privacy` and `/terms`, English only, with the contents list and the last-updated date (text from `docs/legal/`). Sign in, the landing footer and Settings link both.
+The landing page `/` (W2-LandingFinal and W2-LandingFinalPhone): the hero with the web window and the phone, the bento of five moments, the map with pins lit from the list, "Your data stays yours." with the working AI switch, Questions, the closing and the footer. Every fact the owner hasn't confirmed shows as a marked "[CONFIRM: …]" (`data-confirm` names it). Signed out the header has Sign in and Open the web app; signed in it has Open Moni, and `/` no longer redirects. The privacy policy and the terms at `/privacy` and `/terms`, with the contents list and the last-updated date (text from `docs/legal/`). Sign in, the landing footer and Settings link both.
 
 ## How to get to it (user POV)
 
-Open the site's root. The footer's Privacy policy and Terms, the privacy block's "Read the privacy policy", sign in's Terms and Privacy Policy, and Settings' Privacy policy and Terms rows open the documents.
+Open the site's root. The footer's Privacy policy and Terms, the privacy block's "Read the privacy policy", sign in's Terms and Privacy Policy, and Settings' Privacy policy and Terms rows open the documents. The privacy policy ends with one small "Bahasa Melayu" line that opens its Malay copy at `/privacy/ms` (Malaysia PDPA s.7(3)), which links back with "English"; there is no language switch, and the terms are English only.
 
 ## Driving it with Playwright
 

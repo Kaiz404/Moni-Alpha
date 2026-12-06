@@ -1,6 +1,4 @@
-import type { SiteFactName } from '@/lib/site-facts';
-
-export type LegalKind = 'privacy' | 'terms';
+import type { Lang, SiteFactName } from '@/lib/site-facts';
 
 /** A run of text inside a paragraph, list item or table cell. A fact is a `{{name}}` in the markdown. */
 export type Inline =
@@ -28,4 +26,13 @@ export type LegalDoc = {
   /** The day the text last changed, `YYYY-MM-DD`. */
   readonly updated: string;
   readonly sections: readonly LegalSection[];
+};
+
+/** One legal page on the site: its path, its language and its text. */
+export type LegalPageEntry = {
+  readonly path: string;
+  readonly lang: Lang;
+  readonly doc: LegalDoc;
+  /** The same document in the other language, as one quiet line under the text. */
+  readonly translation?: { readonly href: string; readonly lang: Lang; readonly label: string };
 };

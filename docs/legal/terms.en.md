@@ -8,7 +8,7 @@ The rules for using Moni. Moni helps you keep track of your money. It is not a b
 
 ## These terms {#agreement}
 
-These terms are an agreement between you and {{legalEntity}}, the individual developer who runs Moni. In these terms, "Moni", "we" and "us" mean {{legalEntity}}. They cover the Moni app for Android, the Moni web app and this website.
+These terms are an agreement between you and {{legalEntity}}, the individual developer who runs Moni, at {{postalAddress}}. In these terms, "Moni", "we" and "us" mean {{legalEntity}}. They cover the Moni app for Android, the Moni web app and this website.
 
 By creating an account or using Moni, you agree to these terms. Our [privacy policy](/privacy) explains what we do with your data. If you do not agree to these terms, do not use Moni.
 
@@ -81,7 +81,7 @@ Moni is free to download. To keep using it, you need a subscription, which you b
 
 ## Where Moni works {#availability}
 
-Moni is available as an Android app and as a web app. There is no iPhone app. Moni is offered in {{launchCountries}}.
+Moni is available as an Android app and as a web app. There is no iPhone app. We offer Moni in {{launchCountries}}. We do not offer it in the European Union, the European Economic Area, the United Kingdom or Switzerland.
 
 Reading payment alerts depends on Android and on how each bank or e-wallet writes its alerts, so it may miss some. We have tested it with {{testedBankingApps}}.
 
@@ -115,7 +115,10 @@ If we change these terms, we will post the new version here with its date. If a 
 
 ## Contact us {#contact}
 
-For questions about these terms, contact {{legalEntity}}:
+For questions about these terms or for help with Moni, contact {{legalEntity}}:
 
 - Email: {{supportEmail}}
 - In the app: Report a problem, in Profile on your phone or in Settings on the web.
+- Post: {{postalAddress}}
+
+We reply to support requests within 3 business days.

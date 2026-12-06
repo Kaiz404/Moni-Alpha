@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { legalDoc } from '@/components/legal/docs';
+import { legalPage } from '@/components/legal/docs';
 import { parseLegalMarkdown } from '@/components/legal/markdown';
 import { LegalPage, formatUpdated } from '@/components/legal/legal-page';
 import { factText, unconfirmedFacts } from '../site-facts';
@@ -20,6 +20,7 @@ const PRIVACY_IDS = [
   'security',
   'age',
   'selling',
+  'us-states',
   'changes',
   'contact',
 ];
@@ -45,28 +46,54 @@ const TERMS_IDS = [
 describe('legal documents', () => {
   it.each([
     ['privacy', PRIVACY_IDS],
+    ['privacy-ms', PRIVACY_IDS],
     ['terms', TERMS_IDS],
-  ] as const)('%s has its sections in order', (kind, ids) => {
-    expect(legalDoc(kind).sections.map((section) => section.id)).toEqual(ids);
+  ] as const)('%s has its sections in order', (id, ids) => {
+    expect(legalPage(id).doc.sections.map((section) => section.id)).toEqual(ids);
   });
 
-  it('the privacy policy shows its last-updated date, its contact and no language switch', () => {
-    const html = renderToStaticMarkup(<LegalPage kind="privacy" />);
-    const updated = legalDoc('privacy').updated;
+  it('the privacy policy shows its date, its contact and address, and the Malay link only after the last section', () => {
+    const html = renderToStaticMarkup(<LegalPage id="privacy" />);
+    const updated = legalPage('privacy').doc.updated;
     expect(html).toContain(`Last updated: <time dateTime="${updated}">${formatUpdated(updated)}</time>`);
     expect(html).toContain('<a href="mailto:kaizhe6565@gmail.com">kaizhe6565@gmail.com</a>');
+    expect(html).toContain('Post: No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia');
+    expect(html).toContain('We reply to support requests within 3 business days.');
     expect(html).toContain('<mark class="confirm" data-confirm="traceRetention">[CONFIRM: AI trace retention]</mark>');
-    expect(html).not.toContain('Bahasa Melayu');
+    const link = '<p class="site-small legal-translation"><a hrefLang="ms" lang="ms" href="/privacy/ms">Bahasa Melayu</a></p>';
+    expect(html.split('Bahasa Melayu')).toHaveLength(2);
+    expect(html.indexOf(link)).toBeGreaterThan(html.indexOf('id="contact"'));
   });
 
-  it.each(['privacy', 'terms'] as const)('%s says 13 and older, with no birth month check or postal address', (kind) => {
-    const html = renderToStaticMarkup(<LegalPage kind={kind} />);
+  it('the Malay privacy policy is in Malay, with Malay facts and one link back to English', () => {
+    const html = renderToStaticMarkup(<LegalPage id="privacy-ms" />);
+    const updated = legalPage('privacy-ms').doc.updated;
+    expect(html).toContain('<article class="legal" lang="ms">');
+    expect(html).toContain('<h1 class="site-title">Dasar privasi</h1>');
+    expect(html).toContain(`Kemas kini terakhir: <time dateTime="${updated}">${formatUpdated(updated, 'ms')}</time>`);
+    expect(html).toContain('Akaun dan rekod anda disimpan dengan Supabase, di Singapura.');
+    expect(html).toContain('hilang dalam masa 30 hari.');
+    expect(html).toContain('Pos: No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia');
+    expect(html).toContain('<p class="site-small legal-translation"><a hrefLang="en" lang="en" href="/privacy">English</a></p>');
+  });
+
+  it('the Malay privacy policy carries the English one\'s date', () => {
+    expect(legalPage('privacy-ms').doc.updated).toBe(legalPage('privacy').doc.updated);
+  });
+
+  it.each(['privacy', 'terms'] as const)('%s says 13 and older, with no birth month check', (id) => {
+    const html = renderToStaticMarkup(<LegalPage id={id} />);
     expect(html).toContain('13 or older');
-    expect(html).not.toMatch(/18 or older|month and year of birth|Post:/);
+    expect(html).not.toMatch(/18 or older|month and year of birth/);
   });
 
-  it('the terms name Malaysian law', () => {
-    expect(renderToStaticMarkup(<LegalPage kind="terms" />)).toContain('These terms are governed by the laws of Malaysia.');
+  it('the terms name Malaysian law, where Moni is offered, the address, and no Malay link', () => {
+    const html = renderToStaticMarkup(<LegalPage id="terms" />);
+    expect(html).toContain('These terms are governed by the laws of Malaysia.');
+    expect(html).toContain('We offer Moni in the countries and regions where it is listed on Google Play, among them the United States');
+    expect(html).toContain('We do not offer it in the European Union, the European Economic Area, the United Kingdom or Switzerland.');
+    expect(html).toContain('Post: No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia');
+    expect(html).not.toContain('Bahasa Melayu');
   });
 });
 
@@ -122,12 +149,13 @@ describe('site facts', () => {
   it('an unconfirmed fact reads as its placeholder', () => {
     expect(factText('traceRetention')).toBe('[CONFIRM: AI trace retention]');
     expect(factText('requestLogRetention')).toBe('30 days');
+    expect(factText('dataRegion', 'ms')).toBe('Singapura');
+    expect(factText('legalEntity', 'ms')).toBe('Chang Kai Zhe');
   });
 
   it('lists every fact the owner still has to confirm', () => {
     expect(unconfirmedFacts()).toEqual([
       'price',
-      'launchCountries',
       'testedBankingApps',
       'googlePlayUrl',
       'statusPage',
