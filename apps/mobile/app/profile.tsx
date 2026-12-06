@@ -37,7 +37,6 @@ import { openReport } from '@/lib/reports/open-report';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { categoriesForUser$, walletsForUser$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
-import { openCustomise } from '@/lib/theme/customise';
 import { useHomeLook } from '@/lib/theme/home-look';
 import { switchTheme } from '@/lib/theme/reveal';
 import { showToast } from '@/lib/toast/toast-store';
@@ -227,14 +226,14 @@ export default function ProfileScreen() {
 
         <Section label="APP">
           <ProfileRow
-            testID={tid('profile', 'row', 'customise')}
+            testID={tid('profile', 'row', 'appearance')}
             icon="palette-outline"
             tint="mint"
             title="Appearance"
             value={themes[homeLook.theme].name}
             chevron="right"
             onPress={() => {
-              openCustomise();
+              void openSheet({ kind: 'appearance' });
               router.dismissTo('/');
             }}
           />

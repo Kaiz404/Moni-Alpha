@@ -1,23 +1,11 @@
 import { Canvas, Circle, Group, LinearGradient, Rect, RoundedRect, rect, rrect, vec } from '@shopify/react-native-skia';
-import { useEffect, useState, type ReactNode } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  FadeIn,
-  LinearTransition,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { scheduleOnRN } from 'react-native-worklets';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useUniwind } from 'uniwind';
 import {
   backgroundIds,
   backgrounds,
-  springs,
   themeIds,
   themes,
   type BackgroundId,
@@ -30,19 +18,16 @@ import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Segmented } from '@/components/ui/segmented';
+import { Sheet, type SheetFrameProps } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
-import { closeCustomise, useCustomiseOpen } from '@/lib/theme/customise';
 import { setHomeBackground, setHomeTheme, useHomeLook } from '@/lib/theme/home-look';
 import { switchTheme } from '@/lib/theme/reveal';
 
 const SWATCH = 60;
 /** A swatch, its 14 gap to the next one. */
 const STEP = SWATCH + 14;
-/** A drag past this pulls the drawer away. */
-const CLOSE_DRAG = 80;
-const OFFSCREEN = 700;
 
 type Tab = 'theme' | 'background';
 const TABS = [
@@ -54,112 +39,77 @@ const STILL = backgroundIds.filter((id) => !backgrounds[id].moving);
 const MOVING = backgroundIds.filter((id) => backgrounds[id].moving);
 
 /**
- * CU-C2: the Customise drawer, low over Home so the page above it changes as the user picks. Theme
- * recolours the field and the accent; Background picks the field's texture; the moon flips dark mode.
- * Nothing dims the page. Done, Back, or a drag down puts it away.
+ * CU-C2: Appearance, the app's sheet with no scrim, low over Home so the page above it changes as the
+ * user picks. Theme recolours the field and the accent; Background picks the field's texture; the moon
+ * flips dark mode. Done, Back, or a drag down puts it away. Both tabs keep one height, the Background
+ * tab's, so the sheet never jumps as they swap.
  */
-export function CustomiseDrawer() {
-  const open = useCustomiseOpen();
-  const [shown, setShown] = useState(open);
-  if (open && !shown) setShown(true);
-  if (!shown) return null;
-  return (
-    <Drawer
-      open={open}
-      onGone={() => setShown(false)}
-    />
-  );
-}
-
-function Drawer({ open, onGone }: { open: boolean; onGone: () => void }) {
-  const insets = useSafeAreaInsets();
+export function AppearanceDrawer(frame: SheetFrameProps) {
   const reduceMotion = useReducedMotion();
   const [tab, setTab] = useState<Tab>('theme');
-  const y = useSharedValue(reduceMotion ? 0 : OFFSCREEN);
-  const fade = useSharedValue(reduceMotion ? 0 : 1);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      fade.set(withTiming(open ? 1 : 0, { duration: 180 }, (done) => {
-        if (done && !open) scheduleOnRN(onGone);
-      }));
-      return;
-    }
-    y.set(
-      withSpring(open ? 0 : OFFSCREEN, springs.sheet, (done) => {
-        if (done && !open) scheduleOnRN(onGone);
-      }),
-    );
-  }, [open, reduceMotion, y, fade, onGone]);
-
-  useEffect(() => {
-    if (!open) return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      closeCustomise();
-      return true;
-    });
-    return () => sub.remove();
-  }, [open]);
-
-  const drag = Gesture.Pan()
-    .activeOffsetY(8)
-    .onUpdate((event) => {
-      y.set(Math.max(0, event.translationY));
-    })
-    .onEnd((event) => {
-      if (event.translationY > CLOSE_DRAG || event.velocityY > 800) scheduleOnRN(closeCustomise);
-      else y.set(withSpring(0, springs.sheet));
-    });
-
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateY: y.get() }],
-    opacity: fade.get(),
-  }));
+  /** 0 shows Theme, 1 shows Background; the two cross-fade. */
+  const onBackground = useSharedValue(0);
+  const pick = (next: Tab) => {
+    setTab(next);
+    const to = next === 'background' ? 1 : 0;
+    onBackground.set(reduceMotion ? to : withTiming(to, { duration: 180 }));
+  };
+  const themeStyle = useAnimatedStyle(() => ({ opacity: 1 - onBackground.get() }));
+  const backgroundStyle = useAnimatedStyle(() => ({ opacity: onBackground.get() }));
 
   return (
-    <Animated.View
-      testID={tid('home', 'customise')}
-      accessibilityLabel="Customise"
-      layout={reduceMotion ? undefined : LinearTransition.springify()}
-      className="absolute bottom-0 left-0 right-0 rounded-t-[36px] bg-card px-5 pt-2.5"
-      style={[
-        style,
-        { paddingBottom: insets.bottom + 26, boxShadow: '0 -12px 40px rgba(0,0,0,0.22)' },
-      ]}
-    >
-      <GestureDetector gesture={drag}>
-        <View>
-          <View className="mx-auto mb-3.5 h-[5px] w-10 rounded-full bg-hairline" />
-          <View className="flex-row items-center gap-2.5">
-            <View className="min-w-0 flex-1">
-              <Segmented
-                screen="home"
-                name="customise-tab"
-                options={TABS}
-                value={tab}
-                onChange={setTab}
-                accessibilityLabel="Customise"
-              />
-            </View>
-            <MoonButton />
+    <Sheet
+      {...frame}
+      size="fit"
+      scrim={false}
+      title="Appearance"
+      header={
+        <View
+          testID={tid('home', 'appearance')}
+          className="flex-row items-center gap-2.5"
+        >
+          <View className="min-w-0 flex-1">
+            <Segmented
+              screen="home"
+              name="appearance-tab"
+              options={TABS}
+              value={tab}
+              onChange={pick}
+              accessibilityLabel="Appearance"
+            />
           </View>
+          <MoonButton />
         </View>
-      </GestureDetector>
-      <Animated.View
-        key={tab}
-        entering={reduceMotion ? undefined : FadeIn.duration(180)}
-        className="mt-[18px]"
-      >
-        {tab === 'theme' ? <ThemeRail /> : <BackgroundRails />}
-      </Animated.View>
-      <Button
-        testID={tid('home', 'customise', 'done')}
-        className="mt-6"
-        pinned
-        label="Done"
-        onPress={closeCustomise}
-      />
-    </Animated.View>
+      }
+      actions={
+        <Button
+          testID={tid('home', 'appearance', 'done')}
+          className="flex-1"
+          pinned
+          label="Done"
+          onPress={frame.onDismiss}
+        />
+      }
+    >
+      <View className="mt-1.5">
+        <Animated.View
+          style={backgroundStyle}
+          pointerEvents={tab === 'background' ? 'auto' : 'none'}
+          importantForAccessibility={tab === 'background' ? 'auto' : 'no-hide-descendants'}
+          accessibilityElementsHidden={tab !== 'background'}
+        >
+          <BackgroundRails />
+        </Animated.View>
+        <Animated.View
+          style={[StyleSheet.absoluteFill, themeStyle]}
+          pointerEvents={tab === 'theme' ? 'auto' : 'none'}
+          importantForAccessibility={tab === 'theme' ? 'auto' : 'no-hide-descendants'}
+          accessibilityElementsHidden={tab !== 'theme'}
+        >
+          <ThemeRail />
+        </Animated.View>
+      </View>
+    </Sheet>
   );
 }
 
@@ -169,7 +119,7 @@ function MoonButton() {
   const dark = theme === 'dark';
   return (
     <Press
-      testID={tid('home', 'customise', 'dark')}
+      testID={tid('home', 'appearance', 'dark')}
       accessibilityRole="switch"
       accessibilityLabel="Dark mode"
       accessibilityState={{ checked: dark }}
@@ -242,7 +192,7 @@ function SwatchName({ name, selected }: { name: string; selected: boolean }) {
   );
 }
 
-/** A theme as a small Home: its field over the page's colour, its key colour as a dot. */
+/** A theme as a small Home: its field over a card, so it stands off the Cream sheet, and its key colour as a dot. */
 function ThemeOrb({ id, selected }: { id: ThemeId; selected: boolean }) {
   const { theme } = useUniwind();
   const tokens = useThemeTokens();
@@ -251,7 +201,7 @@ function ThemeOrb({ id, selected }: { id: ThemeId; selected: boolean }) {
   const dot = SWATCH * 0.18;
   return (
     <Press
-      testID={tid('home', 'customise', 'theme', id)}
+      testID={tid('home', 'appearance', 'theme', id)}
       accessibilityRole="radio"
       accessibilityLabel={themes[id].name}
       accessibilityState={{ selected }}
@@ -273,7 +223,7 @@ function ThemeOrb({ id, selected }: { id: ThemeId; selected: boolean }) {
                   colors={[colors.fieldTop, colors.fieldBottom]}
                 />
               </Rect>
-              <Rect x={0} y={split} width={SWATCH} height={SWATCH - split} color={tokens.canvas} />
+              <Rect x={0} y={split} width={SWATCH} height={SWATCH - split} color={tokens.card} />
               <Circle
                 cx={SWATCH / 2}
                 cy={SWATCH - SWATCH * 0.12 - dot / 2}
@@ -344,7 +294,7 @@ function BackgroundTile({ id, selected }: { id: BackgroundId; selected: boolean 
   const moving = backgrounds[id].moving;
   return (
     <Press
-      testID={tid('home', 'customise', 'background', id)}
+      testID={tid('home', 'appearance', 'background', id)}
       accessibilityRole="radio"
       accessibilityLabel={moving ? `${backgrounds[id].name}, moving` : backgrounds[id].name}
       accessibilityState={{ selected }}

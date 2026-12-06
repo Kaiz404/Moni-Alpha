@@ -179,6 +179,13 @@ export type SheetProps = {
   gap?: 12 | 16;
   /** False when the body holds a map: the header and the body's `SheetDragArea` drag the sheet, the map does not. */
   bodyDrags?: boolean;
+  /**
+   * Controls in place of the title row, such as Appearance's Theme | Background; `title` then only
+   * names the sheet for screen readers.
+   */
+  header?: ReactNode;
+  /** False leaves the page above the sheet lit and live, for a sheet that changes that page as you pick. */
+  scrim?: boolean;
   children?: ReactNode;
 };
 
@@ -190,7 +197,7 @@ export type SheetFrameProps = Pick<
 
 /**
  * The one sheet surface from tokens.md: Cream, top radius 32, a 36 × 5
- * grabber, a 22/26 title, and a scrim over the page and the tab bar. It rises
+ * grabber, a 22/26 title, and a scrim over the page and the tab bar (or none, `scrim={false}`). It rises
  * on the `sheet` spring, follows the finger 1:1 from its header, or from its body
  * when the body's list is at its top, and closes when a release projects past
  * 40% of its height.
@@ -208,6 +215,8 @@ export function Sheet({
   actions,
   gap = 12,
   bodyDrags = true,
+  header: controls,
+  scrim = true,
   children,
 }: SheetProps) {
   const insets = useSafeAreaInsets();
@@ -355,22 +364,27 @@ export function Sheet({
   });
 
   return (
-    <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: SCRIM },
-          scrimStyle,
-        ]}
-      >
-        <Pressable
-          testID={tid('sheet', 'scrim')}
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={onDismiss}
-          style={StyleSheet.absoluteFill}
-        />
-      </Animated.View>
+    <GestureHandlerRootView
+      style={StyleSheet.absoluteFill}
+      pointerEvents={scrim ? 'auto' : 'box-none'}
+    >
+      {scrim ? (
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: SCRIM },
+            scrimStyle,
+          ]}
+        >
+          <Pressable
+            testID={tid('sheet', 'scrim')}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            onPress={onDismiss}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
+      ) : null}
       <Animated.View
         pointerEvents="box-none"
         style={[
@@ -380,7 +394,8 @@ export function Sheet({
         ]}
       >
         <Animated.View
-          accessibilityViewIsModal
+          accessibilityViewIsModal={scrim}
+          accessibilityLabel={controls ? title : undefined}
           className="rounded-t-sheet bg-canvas px-5 pt-2"
           style={[
             styles.sheet,
@@ -411,6 +426,7 @@ export function Sheet({
             <View style={{ gap, paddingBottom: gap }}>
               <View className="h-[5px] w-9 self-center rounded-full bg-hairline" />
               {icon}
+              {controls ?? (
               <View className="min-h-11 flex-row items-start gap-3">
                 <View className="flex-1 gap-0.5 pt-[9px]">
                   <Text
@@ -447,6 +463,7 @@ export function Sheet({
                   </Press>
                 ) : null}
               </View>
+              )}
             </View>
           </GestureDetector>
           {bodyDrags ? (

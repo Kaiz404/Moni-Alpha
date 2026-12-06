@@ -113,3 +113,39 @@ describe('Sheet body drag', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('Sheet over a live page', () => {
+  it('draws no scrim, lets touches past it reach the page, and shows its controls in place of the title', () => {
+    render(
+      <Sheet
+        open
+        onDismiss={jest.fn()}
+        onExited={jest.fn()}
+        title="Appearance"
+        size="fit"
+        scrim={false}
+        header={<Text>Theme</Text>}
+      />,
+    );
+    expect(screen.queryByTestId('sheet.scrim')).toBeNull();
+    expect(screen.queryByRole('header')).toBeNull();
+    expect(screen.getByText('Theme')).toBeTruthy();
+    const surface = screen.getByLabelText('Appearance');
+    expect(surface.props.accessibilityViewIsModal).toBe(false);
+    expect(screen.root.props.pointerEvents).toBe('box-none');
+  });
+
+  it('keeps the scrim and the title by default', () => {
+    render(
+      <Sheet
+        open
+        onDismiss={jest.fn()}
+        onExited={jest.fn()}
+        title="Wallet"
+        size="fit"
+      />,
+    );
+    expect(screen.getByTestId('sheet.scrim')).toBeTruthy();
+    expect(screen.getByRole('header').props.children).toBe('Wallet');
+  });
+});

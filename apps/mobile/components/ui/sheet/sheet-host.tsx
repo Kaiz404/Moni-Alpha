@@ -3,6 +3,7 @@ import { BackHandler, StyleSheet, View } from 'react-native';
 
 import { RangeSheet } from '@/components/activity/range-sheet';
 import { PlaceSheet } from '@/components/capture/place-sheet';
+import { AppearanceDrawer } from '@/components/home/appearance-drawer';
 import { DeleteAccountSheet } from '@/components/profile/delete-account-sheet';
 import { CaptureChooserSheet } from '@/components/nav/capture-chooser';
 import { BackgroundLocationSheet } from '@/components/sheets/background-location-sheet';
@@ -37,7 +38,9 @@ import {
  * Sheets that drop away under the page they open (V2A-CaptureFlow-VA): the
  * tabs layout hosts them, so a pushed page slides in above the falling sheet.
  */
-const UNDER_PAGES: ReadonlySet<SheetKind> = new Set(['chooser']);
+const UNDER_PAGES: ReadonlySet<SheetKind> = new Set(['chooser', 'appearance']);
+/** Sheets with no scrim: the page above them stays live, so touches outside the sheet reach it. */
+const PAGE_STAYS_LIVE: ReadonlySet<SheetKind> = new Set(['appearance']);
 
 function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
   switch (sheet.kind) {
@@ -221,6 +224,8 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
           onPick={sheet.settle}
         />
       );
+    case 'appearance':
+      return <AppearanceDrawer {...frame} />;
     case 'confirm':
       return (
         <ConfirmSheet
@@ -270,11 +275,12 @@ export function SheetHost({
   }, [open]);
 
   if (!shown) return null;
+  const live = PAGE_STAYS_LIVE.has(shown.kind);
 
   return (
     <View
       style={StyleSheet.absoluteFill}
-      pointerEvents={open ? 'auto' : 'none'}
+      pointerEvents={open ? (live ? 'box-none' : 'auto') : 'none'}
       // Without this, Fabric flattens the View while it is 'auto' and builds it for 'none', which
       // moves the closing sheet to a new parent. A Google MapView re-attached that way builds new
       // map renderers that are never destroyed, about 10 MB each.
@@ -283,6 +289,7 @@ export function SheetHost({
       <View
         key={shown.id}
         style={StyleSheet.absoluteFill}
+        pointerEvents={live ? 'box-none' : 'auto'}
       >
         {renderSheet(shown, {
           open: shown === open,

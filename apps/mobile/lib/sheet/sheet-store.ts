@@ -162,6 +162,8 @@ type Sheets = {
     };
     result: string;
   };
+  /** Appearance over Home: theme, background and dark mode, each applied as it is picked. */
+  appearance: { request: object; result: true };
   confirm: {
     request: {
       title: string;
