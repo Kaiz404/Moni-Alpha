@@ -45,8 +45,9 @@ export const SITE_FACTS = {
    */
   backupRetention: fact('30 days'),
   /**
-   * How long Langfuse keeps the AI gateway's traces. The project sets no retention (the public projects API returns no
-   * `retentionDays`, 7 Dec 2026), and without one Langfuse Cloud deletes nothing. Setting one needs the Pro plan.
+   * How long Langfuse keeps the AI gateway's traces. Account deletion asks Langfuse to delete the user's traces, gone
+   * within about 15 minutes, but it finds only those inside the Hobby plan's 30-day data access window. The project
+   * sets no retention (Pro only), so from 20 Dec 2026 older traces stay with no end date (docs/launch/retention.md).
    */
   traceRetention: confirm('AI trace retention'),
   /**

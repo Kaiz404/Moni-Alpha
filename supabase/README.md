@@ -61,15 +61,17 @@ Bucket `receipts` — receipt images at `{userId}/{proposalId}.jpg`, policies re
 
 ## Edge Functions
 
-`functions/` holds the operations that need the secret key: `delete-account`, and `qr-start`, `qr-approve` and `qr-poll` for QR sign-in (contract: [docs/ARCHITECTURE.md § Auth](../docs/ARCHITECTURE.md#auth)). They read the key from the runtime's `SUPABASE_SECRET_KEYS`, so nothing needs setting. `config.toml` turns off the gateway's JWT check for each, because they check the caller themselves. Folders starting with `_` are not functions: `_shared/` holds the code they share.
+`functions/` holds the operations that need the secret key: `delete-account`, and `qr-start`, `qr-approve` and `qr-poll` for QR sign-in (contract: [docs/ARCHITECTURE.md § Auth](../docs/ARCHITECTURE.md#auth)). They read the key from the runtime's `SUPABASE_SECRET_KEYS`. `delete-account` also needs the backend's Langfuse keys to delete the user's AI traces; without them it deletes the account and logs that the traces were kept. `config.toml` turns off the gateway's JWT check for each, because they check the caller themselves. Folders starting with `_` are not functions: `_shared/` holds the code they share.
 
 ```bash
+grep -E '^LANGFUSE_(PUBLIC_KEY|SECRET_KEY|BASE_URL)=' apps/backend/.env > /tmp/langfuse.env
+npx supabase secrets set --env-file /tmp/langfuse.env && rm /tmp/langfuse.env
 npx supabase functions deploy delete-account qr-start qr-approve qr-poll --use-api
-deno test supabase/functions/_shared/          # code rotation, expiry, single use, receipt deletion
+deno test supabase/functions/_shared/          # code rotation, expiry, single use, receipt and trace deletion
 node supabase/functions/_check/live-check.mjs  # the deployed functions on the dev project
 ```
 
-The live check reads `apps/mobile/.env.e2e`. It creates a throwaway user with rows in every table and two receipts, deletes it through `delete-account`, and checks that nothing is left; then it runs a QR sign-in approved by the e2e user through to `verifyOtp`. It waits 61 s for a code to rotate; `--skip-rotation` skips that part.
+The live check reads `apps/mobile/.env.e2e`, the AI gateway URL from `apps/mobile/.env` and the Langfuse keys from `apps/backend/.env`. It creates a throwaway user with rows in every table, two receipts and one AI request traced in Langfuse, deletes it through `delete-account`, and checks that nothing is left, waiting up to 20 minutes for Langfuse to drop the trace; then it runs a QR sign-in approved by the e2e user through to `verifyOtp`. It waits 61 s for a code to rotate. `--skip-rotation`, `--skip-langfuse` and `--skip-qr` skip those parts, and `FUNCTIONS_URL` points it at functions served on this machine (`deno run --allow-net --allow-env supabase/functions/delete-account/index.ts` with the function's environment set).
 
 ## Seeded data
 
