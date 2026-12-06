@@ -47,7 +47,7 @@ func TestEvalServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	unlimited := auth.NewRateLimiter(1_000_000, 1_000_000)
-	followUpRate.perMinute, followUpRate.burst = 1_000_000, 1_000_000
+	followUpCap = 1_000_000
 	client := llm.NewClient(key, liveBaseURL())
 	if model := os.Getenv("MONI_EVAL_MODEL"); model != "" {
 		client = client.WithModel(model, os.Getenv("MONI_EVAL_REASONING"))

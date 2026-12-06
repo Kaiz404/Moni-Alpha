@@ -613,16 +613,37 @@ func TestChatStepCountsAQuestionOnceAgainstTheAILimit(t *testing.T) {
 	}
 }
 
-func TestChatStepFollowUpsHaveTheirOwnCap(t *testing.T) {
-	s := newTestServer(t, nil)
-	alice := s.token("alice")
-	limited := false
-	for i := 0; i < 40 && !limited; i++ {
-		code, _, _ := s.call(t, http.MethodPost, "/v1/chat/step", alice, stepFollowUp)
-		limited = code == http.StatusTooManyRequests
+func TestChatStepRefusesAFollowUpNoQuestionPaidFor(t *testing.T) {
+	s := newTestServer(t, nil, ok("Nobody owes you anything."))
+	code, headers, _ := s.call(t, http.MethodPost, "/v1/chat/step", s.token("alice"), stepFollowUp)
+	if code != http.StatusTooManyRequests || headers.Get("Retry-After") != "10" {
+		t.Fatalf("forged follow-up: got %d", code)
 	}
-	if !limited {
-		t.Fatal("40 follow-up steps in a row were never limited")
+	if len(s.llm.requests) != 0 {
+		t.Fatalf("%d model calls for a refused step", len(s.llm.requests))
+	}
+}
+
+func TestChatStepFollowUpsSpendOnlyWhatAQuestionGranted(t *testing.T) {
+	replies := make([]llmReply, 5)
+	for i := range replies {
+		replies[i] = ok("Nobody owes you anything.")
+	}
+	s := newTestServer(t, nil, replies...)
+	alice, bob := s.token("alice"), s.token("bob")
+	if code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", alice, `{"message":"who owes me?","snapshot":{},"turns":[]}`); code != http.StatusOK {
+		t.Fatalf("question: got %d %v", code, res)
+	}
+	if code, _, _ := s.call(t, http.MethodPost, "/v1/chat/step", bob, stepFollowUp); code != http.StatusTooManyRequests {
+		t.Fatalf("bob spent alice's follow-ups: got %d", code)
+	}
+	for i := 0; i < 3; i++ {
+		if code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", alice, stepFollowUp); code != http.StatusOK {
+			t.Fatalf("follow-up %d: got %d %v", i+1, code, res)
+		}
+	}
+	if code, _, _ := s.call(t, http.MethodPost, "/v1/chat/step", alice, stepFollowUp); code != http.StatusTooManyRequests {
+		t.Fatalf("a fourth follow-up: got %d", code)
 	}
 }
 

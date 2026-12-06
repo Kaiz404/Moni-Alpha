@@ -200,7 +200,11 @@ func TestTraceparentJoinsTheCallersTraceOnlyWhenAccepted(t *testing.T) {
 // backend embeds.
 func TestChatStepIsAnAgentTraceWithAGeneration(t *testing.T) {
 	exporter := recordSpans(t, false)
-	s := newTestServer(t, nil, ok("Nobody owes you anything."))
+	s := newTestServer(t, nil, ok("Nobody owes you anything."), ok("Nobody owes you anything."))
+	if code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", s.token("user-1"), `{"message":"who owes me?","snapshot":{},"turns":[]}`); code != http.StatusOK {
+		t.Fatalf("question: got %d %v", code, res)
+	}
+	exporter.Reset()
 
 	turns := make([]string, 0, 2*chat.AgentMaxRounds)
 	for i := range chat.AgentMaxRounds {
@@ -221,7 +225,7 @@ func TestChatStepIsAnAgentTraceWithAGeneration(t *testing.T) {
 	if gen["langfuse.observation.type"] != "generation" {
 		t.Errorf("model call type %q", gen["langfuse.observation.type"])
 	}
-	if len(s.llm.requests) != 1 {
-		t.Errorf("%d model calls, want the one forced answer", len(s.llm.requests))
+	if len(s.llm.requests) != 2 {
+		t.Errorf("%d model calls, want the question's and the one forced answer", len(s.llm.requests))
 	}
 }

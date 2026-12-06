@@ -73,11 +73,17 @@ func (rl *RateLimiter) Middleware() gin.HandlerFunc {
 // Admit spends one request from the caller's per-user budget. Over it, Admit writes the 429 and
 // returns false. For handlers that decide from the body whether a request counts.
 func (rl *RateLimiter) Admit(c *gin.Context) bool {
-	key := UserID(c)
-	if key == "" {
-		key = c.ClientIP()
+	return rl.admit(c, callerKey(c), aiLimitMessage)
+}
+
+const aiLimitMessage = "Too many AI requests — try again shortly"
+
+// callerKey is the signed-in user, or the client IP before auth.
+func callerKey(c *gin.Context) string {
+	if key := UserID(c); key != "" {
+		return key
 	}
-	return rl.admit(c, key, "Too many AI requests — try again shortly")
+	return c.ClientIP()
 }
 
 // MiddlewareBy rejects requests over the budget of key(c) with 429 and message.
@@ -93,7 +99,11 @@ func (rl *RateLimiter) admit(c *gin.Context, key, message string) bool {
 	if rl.allow(key) {
 		return true
 	}
+	refuse(c, message)
+	return false
+}
+
+func refuse(c *gin.Context, message string) {
 	c.Header("Retry-After", "10")
 	c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": message})
-	return false
 }

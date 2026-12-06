@@ -2,6 +2,7 @@ package main
 
 import (
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/kaiz404/moni/backend/internal/auth"
@@ -41,9 +42,9 @@ var traceNames = map[string]string{
 	"/v1/budget/suggest":       "budget-suggest",
 }
 
-// followUpRate caps a user's follow-up steps (per minute, burst). The eval server lifts it, since
-// every eval item asks as the same user.
-var followUpRate = struct{ perMinute, burst int }{60, 24}
+// followUpCap is the most follow-up steps a user may hold unspent: a full burst of questions at
+// AGENT_MAX_ROUNDS each. The eval server lifts it, since every eval item asks as the same user.
+var followUpCap = 8 * chat.AgentMaxRounds
 
 // newRouter wires every route behind its middleware. main and the endpoint tests share it.
 func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, llmClient *llm.Client, placesHandler *places.Handler, allowedOrigins []string) *gin.Engine {
@@ -70,12 +71,13 @@ func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, ll
 	chatHandler.Register(v1)
 	budget.NewHandler(budget.NewService(llmClient)).Register(v1)
 	// A question costs one request of the AI limit however many steps it takes, so the step route
-	// spends it in the handler, on the first step only. Follow-up steps (at most AGENT_MAX_ROUNDS a
-	// question) draw on their own cap: 3 per question at the full AI rate.
-	followUpLimiter := auth.NewRateLimiter(followUpRate.perMinute, followUpRate.burst)
+	// spends it in the handler, on the first step only. That step grants the user's follow-up steps
+	// (tool results), at most AGENT_MAX_ROUNDS a question, and a follow-up spends one: a step that
+	// only claims to follow a question is refused.
+	followUps := auth.NewCredits(followUpCap, 10*time.Minute)
 	steps := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limitBody(maxBodyBytes),
 		tracing.Middleware(traceNames, auth.UserID))
-	chatHandler.RegisterStep(steps, chat.StepLimits{Question: limiter.Admit, FollowUp: followUpLimiter.Admit})
+	chatHandler.RegisterStep(steps, chat.StepLimits{Question: limiter.Admit, FollowUps: followUps})
 	// Search as you type sends a call every few keystrokes, which the AI limit would throttle.
 	placesLimiter := auth.NewRateLimiter(60, 20)
 	placesV1 := r.Group("/v1", ipLimit, verifier.Middleware(), placesLimiter.Middleware(), limitBody(placesBodyBytes))
