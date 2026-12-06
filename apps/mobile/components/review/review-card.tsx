@@ -53,7 +53,7 @@ export type ReviewCardModel = {
   evidence: string | null;
   /** What the user can do about a likely duplicate, or a pair Moni already counted once. */
   pair: {
-    kind: 'same-payment' | 'its-a-transfer' | 'not-same-payment' | 'not-a-transfer';
+    kind: 'same-payment' | 'its-a-transfer' | 'not-same-payment' | 'not-a-transfer' | 'attach';
     label: string;
     hint: string | null;
   } | null;
@@ -114,6 +114,14 @@ function SourceIcon({ proposal }: { proposal: ProposedTransaction }) {
   );
 }
 
+const PAIR_ICON: Record<NonNullable<ReviewCardModel['pair']>['kind'], IconSymbolName> = {
+  'same-payment': 'link-variant',
+  'not-same-payment': 'link-variant',
+  'its-a-transfer': 'swap-horizontal',
+  'not-a-transfer': 'swap-horizontal',
+  attach: 'receipt-text-outline',
+};
+
 function moneyDirection(type: TransactionType | null) {
   return type === 'income' || type === 'transfer' ? type : 'expense';
 }
@@ -152,6 +160,8 @@ export const ReviewCard = memo(function ReviewCard({
     fontScale,
   );
   const evidence = fit.evidenceLines > 0 ? model.evidence : null;
+  // A scanned receipt that is a payment already in the ledger: Confirm is this card's main action.
+  const attach = model.pair?.kind === 'attach';
   const similar = fit.similar ? model.similar : null;
   // A screen reader can't swipe, so the swipe's two decisions are this row's actions.
   const decisions: { name: ReviewDecision; label: string }[] = canDecide
@@ -368,20 +378,16 @@ export const ReviewCard = memo(function ReviewCard({
                 accessibilityHint={model.pair.hint ?? undefined}
                 hitSlop={4}
                 radius={{ rest: 20, pressed: 14 }}
-                pressedClassName="bg-hairline"
-                className="h-10 flex-row items-center gap-1.5 bg-sand px-3.5"
+                pressedClassName={attach ? 'bg-primary-pressed' : 'bg-hairline'}
+                className={`h-10 flex-row items-center gap-1.5 px-3.5 ${attach ? 'bg-primary' : 'bg-sand'}`}
               >
                 <IconSymbol
-                  name={
-                    model.pair.kind === 'its-a-transfer' || model.pair.kind === 'not-a-transfer'
-                      ? 'swap-horizontal'
-                      : 'link-variant'
-                  }
+                  name={PAIR_ICON[model.pair.kind]}
                   size={18}
-                  color={tokens.foreground}
+                  color={attach ? tokens.primaryForeground : tokens.foreground}
                 />
                 <Text
-                  className="text-[14px] leading-[19px] font-display-semibold text-foreground"
+                  className={`text-[14px] leading-[19px] font-display-semibold ${attach ? 'text-primary-foreground' : 'text-foreground'}`}
                   numberOfLines={1}
                 >
                   {model.pair.label}

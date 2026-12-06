@@ -6,6 +6,7 @@ import {
   planNotATransfer,
   planReopen,
   planSimilarRule,
+  type AttachedReceipt,
   type RejectedProposal,
   type ReviewChanges,
   type ReviewEdits as EditsOnCapture,
@@ -50,6 +51,8 @@ export type ReviewOutcome =
       rule: ReviewChanges['rule'];
     }
   | { action: 'notMine'; proposal: ProposedTransaction; row: ProposalRowSnapshot }
+  /** A scanned receipt put on a payment the user already had. */
+  | { action: 'attach'; proposal: ProposedTransaction; row: ProposalRowSnapshot; attached: AttachedReceipt }
   | { action: 'pair'; proposal: ProposedTransaction };
 
 export type ReviewField = 'wallet' | 'destination';
@@ -125,6 +128,23 @@ export async function notMine(proposal: ProposedTransaction): Promise<ReviewResu
   }
 }
 
+/** The card's Confirm on "Looks like your Maybank payment": the receipt's lines go on that payment. */
+export async function attachReceipt(proposal: ProposedTransaction, transactionId: string): Promise<ReviewResult> {
+  const row = openRow(proposal.id);
+  if (!row) return { status: 'error', message: 'This capture was already reviewed.' };
+  const plan = await planDecision(proposal, { kind: 'attach', transactionId });
+  if (plan.kind === 'needsInput') return { status: 'needsInput', field: plan.field };
+  if (plan.kind === 'error') return { status: 'error', message: plan.message };
+  try {
+    const { attached } = applyReview(proposal.id, plan);
+    if (!attached) return { status: 'error', message: "Couldn't save. Try again." };
+    if (!attached.receiptImageUrl) keepProposalReceipt(proposal, attached.transactionId);
+    return { status: 'done', outcome: { action: 'attach', proposal, row, attached } };
+  } catch (error) {
+    return { status: 'error', message: messageOf(error, "Couldn't save. Try again.") };
+  }
+}
+
 /** The card's Same payment or It's a transfer: this capture counts once with what it matched. */
 export async function samePayment(
   proposal: ProposedTransaction,
@@ -151,7 +171,7 @@ export function notATransfer(proposal: ProposedTransaction): void {
   emitProposedTransactionsChanged();
 }
 
-function reopen(row: ProposalRowSnapshot, changes: Pick<ReviewChanges, 'transactionId' | 'rule'>): void {
+function reopen(row: ProposalRowSnapshot, changes: Pick<ReviewChanges, 'transactionId' | 'rule' | 'attached'>): void {
   const plan = planReopen(row, changes, hasRow(proposedTransactions$, row.id), { now: new Date().toISOString() });
   markCaptures(commit(plan).captureMarks);
   emitProposedTransactionsChanged();
@@ -170,6 +190,9 @@ export async function undo(outcome: ReviewOutcome): Promise<void> {
       return;
     case 'notMine':
       reopen(outcome.row, { transactionId: null, rule: null });
+      return;
+    case 'attach':
+      reopen(outcome.row, { transactionId: null, rule: null, attached: outcome.attached });
       return;
     case 'pair':
       await undoPairing(outcome.proposal.id);

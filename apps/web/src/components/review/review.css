@@ -681,6 +681,16 @@ html[data-layout='phone'] .drawer-head .icon-round {
   font-size: 15px;
 }
 
+.capture-match {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
 .capture-actions {
   display: flex;
   align-items: center;

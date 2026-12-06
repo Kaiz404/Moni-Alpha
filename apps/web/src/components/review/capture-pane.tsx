@@ -64,6 +64,8 @@ export function CapturePane({
   onMove,
   onApprove,
   onNotMine,
+  payment,
+  onAttach,
 }: {
   ledger: Ledger;
   capture: FinanceProposal;
@@ -76,6 +78,9 @@ export function CapturePane({
   onMove: (by: 1 | -1) => void;
   onApprove: () => void;
   onNotMine: () => void;
+  /** The payment this scanned receipt is, when the user already has it: Confirm puts the lines on it. */
+  payment: FinanceTransaction | null;
+  onAttach: () => void;
 }) {
   const { projection, calendar, now, wallets } = ledger;
   const [editing, setEditing] = useState<'merchant' | 'amount' | null>(null);
@@ -114,6 +119,8 @@ export function CapturePane({
     ? sameCurrency.find((each) => each.name.toLowerCase().includes(capture.walletHint!.toLowerCase()) || capture.walletHint!.toLowerCase().includes(each.name.toLowerCase()))
     : undefined;
   const needsWallet = !next.walletId;
+  const paidFrom = payment ? projection.walletsById[payment.walletId]?.name : undefined;
+  const match = paidFrom ? `Looks like your ${paidFrom} payment` : 'Looks like a payment you already have';
   const filedAs = (categoryId: string | null, walletId: string | null) => {
     const filed = categoryId ? projection.categoriesById[categoryId] : undefined;
     const into = walletId ? projection.walletsById[walletId] : undefined;
@@ -337,6 +344,12 @@ export function CapturePane({
                 { tone: to ? undefined : 'lemon' },
               )}
           </div>
+          {payment && (
+            <p className="capture-match rise">
+              <Glyph name="receipt-text-outline" size={18} />
+              {match}
+            </p>
+          )}
           {needsWallet && capture.walletHint && (
             <div className="capture-hint">
               <span>{capture.walletHint}</span>
@@ -438,13 +451,28 @@ export function CapturePane({
           </span>
         </button>
         <span className="capture-note">{rule && !picked ? 'Saves the rule too' : ''}</span>
-        <button type="button" className="btn btn-mint approve-btn press" disabled={needsWallet && !picked} onClick={onApprove}>
-          <Glyph name="check" size={22} />
-          {needsWallet && !picked ? 'Pick a wallet' : 'Approve'}
-          <span className="kbd" data-only="sidebar rail rail-one-column">
-            A
-          </span>
-        </button>
+        {payment ? (
+          <>
+            <button type="button" className="btn btn-sand press" disabled={needsWallet} onClick={onApprove}>
+              Add as new
+            </button>
+            <button type="button" className="btn btn-mint approve-btn press" onClick={onAttach}>
+              <Glyph name="check" size={22} />
+              Confirm
+              <span className="kbd" data-only="sidebar rail rail-one-column">
+                A
+              </span>
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn btn-mint approve-btn press" disabled={needsWallet && !picked} onClick={onApprove}>
+            <Glyph name="check" size={22} />
+            {needsWallet && !picked ? 'Pick a wallet' : 'Approve'}
+            <span className="kbd" data-only="sidebar rail rail-one-column">
+              A
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );
