@@ -30,7 +30,7 @@ async function mount(
   server.clock = () => new Date(Date.now() + serverAheadMs).toISOString();
   server.realtimeLag = realtimeLag;
   server.foreignKeys.set('proposed_transactions.transaction_id', 'transactions');
-  const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => crypto.randomUUID() });
+  const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => crypto.randomUUID(), platform: 'android' });
   stores.push(store);
   store.all.forEach((obs$) => observe(() => obs$.get()));
   store.authReady$.set(true);

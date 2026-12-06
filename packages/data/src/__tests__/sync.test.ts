@@ -7,7 +7,7 @@ import { fakeSupabase } from './fake-supabase';
 
 const { server, supabase } = fakeSupabase();
 const persist = memoryPersist();
-const store = createMoniStore({ supabase, persist, uuid: () => 'generated-id' });
+const store = createMoniStore({ supabase, persist, uuid: () => 'generated-id', platform: 'android' });
 
 const RULE = {
   id: 'rule-1',

@@ -13,6 +13,7 @@ export const store = createMoniStore({
   supabase,
   persist: { plugin: legendPersistPlugin, flags: legendMMKV },
   uuid: randomUUID,
+  platform: 'android',
 });
 
 export const {
