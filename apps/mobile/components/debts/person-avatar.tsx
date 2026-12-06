@@ -12,7 +12,7 @@ const TINTS = [
 ] as const;
 
 /** The same person always gets the same chart colour, solid with an Ink initial. */
-function tintFor(name: string): string {
+export function tintFor(name: string): string {
   let hash = 0;
   for (const char of name.trim().toLowerCase())
     hash = (hash * 31 + char.charCodeAt(0)) >>> 0;

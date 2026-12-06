@@ -1,6 +1,5 @@
-import { receiptPath } from '@repo/core';
+import { itemsLabel, receiptPath } from '@repo/core';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 
@@ -16,8 +15,10 @@ import { ListCard } from '@/components/ui/list-card';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { aiUseAllowedNow } from '@/lib/ai/consent/state';
 import { saveImageLocally, uploadReceiptImage } from '@/lib/receipts/images';
 import { receiptPhoto, useReceiptPhoto } from '@/lib/receipts/photo';
+import { chooseReceiptWay, pickReceiptImage, readReceiptFor, useReceiptReading } from '@/lib/receipts/read-receipt';
 import { setTransactionReceipt } from '@/lib/supabase/transactions';
 import { tid } from '@/lib/test-ids';
 
@@ -109,20 +110,34 @@ export function DetailLinks({ links }: { links: DetailLink[] }) {
   );
 }
 
+/**
+ * The receipt row. Adding one asks camera or photos, and Moni reads the photo straight away: the row
+ * says Reading, then how many items it kept (#215).
+ */
 export function useReceiptLink(
   transactionId: string,
   userId: string | null,
   stored: string | null,
+  /** How many lines Moni kept from the receipt; null before it has read one. */
+  lines: number | null,
 ): DetailLink {
   const tokens = useThemeTokens();
   const [saving, setSaving] = useState(false);
+  const reading = useReceiptReading(transactionId);
   const photo = useReceiptPhoto(stored);
   const [open, setOpen] = useState<{ uri: string; from: WindowFrame } | null>(null);
   if (receiptPath(stored))
     return {
       name: 'receipt',
       title: 'Receipt photo',
-      meta: 'Open the slip',
+      meta:
+        reading === 'reading'
+          ? 'Reading'
+          : lines !== null
+            ? itemsLabel(lines)
+            : reading === 'unreadable'
+              ? "Moni couldn't read this receipt"
+              : 'Open the slip',
       icon: 'receipt-text-outline',
       trailing: 'chevron-right',
       bubble: photo ? <Image source={{ uri: photo }} style={{ width: 42, height: 42 }} contentFit="cover" /> : undefined,
@@ -140,18 +155,16 @@ export function useReceiptLink(
     };
   const add = async () => {
     if (!userId || saving) return;
-    const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.8,
-    });
-    const asset = picked.canceled ? null : picked.assets[0];
-    if (!asset) return;
+    const way = await chooseReceiptWay();
+    const picked = way ? await pickReceiptImage(way) : null;
+    if (!picked) return;
     setSaving(true);
     try {
-      const local = await saveImageLocally(asset.uri);
+      const local = await saveImageLocally(picked);
       const path = await uploadReceiptImage(local, userId, transactionId);
       if (!path) throw new Error('upload');
       setTransactionReceipt(transactionId, path);
+      if (await aiUseAllowedNow('receipts')) void readReceiptFor(transactionId, local);
     } catch {
       Alert.alert('Photo not saved', 'Moni needs a connection to keep the photo. Try again when you are online.');
     } finally {

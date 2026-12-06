@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { TextTile } from '@/components/amount/text-tile';
 import { DebtHistory } from '@/components/debt/debt-history';
+import { SplitBills } from '@/components/debt/split-bills';
 import {
   OpenStanding,
   SquareCard,
@@ -348,6 +349,8 @@ function DebtPage({
               />
             </ListCard>
           ) : null}
+
+          {debt.splitId ? <SplitBills debt={debt} /> : null}
 
           <DebtHistory
             debt={debt}

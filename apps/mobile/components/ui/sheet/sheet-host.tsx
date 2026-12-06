@@ -12,6 +12,7 @@ import { ConfirmSheet } from '@/components/sheets/confirm-sheet';
 import { GridPickerSheet } from '@/components/sheets/grid-picker-sheet';
 import { NotificationAccessSheet } from '@/components/sheets/notification-access-sheet';
 import { ReportSheet } from '@/components/sheets/report-sheet';
+import { WaysSheet } from '@/components/sheets/ways-sheet';
 import {
   ActivityKindSheet,
   ChoicesSheet,
@@ -210,6 +211,14 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
           {...frame}
           request={sheet.request}
           onSent={() => sheet.settle(true)}
+        />
+      );
+    case 'ways':
+      return (
+        <WaysSheet
+          {...frame}
+          request={sheet.request}
+          onPick={sheet.settle}
         />
       );
     case 'confirm':

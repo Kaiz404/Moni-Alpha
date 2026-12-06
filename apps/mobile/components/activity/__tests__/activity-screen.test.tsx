@@ -5,6 +5,7 @@ import { ScrollView } from 'react-native';
 import ActivityScreen from '@/app/(tabs)/activity';
 import { PAGE_HEADER_HEIGHT } from '@/components/ui/page';
 import type { FinanceTransaction } from '@repo/core';
+import { useTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { dismissSheet, getOpenSheet } from '@/lib/sheet/sheet-store';
 
 function mockRow(
@@ -60,6 +61,7 @@ mockRows.push(
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn() },
   useScrollToTop: jest.fn(),
+  useFocusEffect: (effect: () => void | (() => void)) => jest.requireActual('react').useEffect(effect, [effect]),
 }));
 jest.mock('@/components/ui/page', () => ({
   ...jest.requireActual('@/components/ui/page'),
@@ -290,5 +292,54 @@ describe('Activity dates', () => {
     fireEvent.press(capsule());
     await settleSheet(null);
     expect(capsule()).toHaveTextContent('All time');
+  });
+});
+
+/** The tab bar as the layout draws it: whatever Activity hands it while selecting. */
+function TabBarProbe() {
+  return <>{useTabBarTakeover()}</>;
+}
+
+describe('Activity select', () => {
+  it('ticks the bills to split, counts them in the Ink bar, and Split asks which way', () => {
+    render(
+      <>
+        <ActivityScreen />
+        <TabBarProbe />
+      </>,
+    );
+    fireEvent.press(screen.getByTestId('activity.select'));
+    expect(screen.getByText('Select')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('activity.transaction.r1'));
+    fireEvent.press(screen.getByTestId('activity.transaction.r2'));
+    expect(screen.getAllByText('2 selected')).toHaveLength(2);
+    expect(screen.getByTestId('activity.transaction.r1')).toHaveProp('accessibilityState', { checked: true, disabled: false });
+    expect(screen.getByTestId('activity.transaction.r3')).toHaveProp('accessibilityState', { checked: false, disabled: false });
+    expect(screen.getByText('RM20.00')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('activity.select.split'));
+    const sheet = getOpenSheet();
+    expect(sheet?.kind === 'ways' && sheet.request.title).toBe('Split RM20.00');
+  });
+
+  it("shows income it can't split without a tick to press", () => {
+    render(<ActivityScreen />);
+    fireEvent.changeText(screen.getByTestId('activity.search'), 'Salary');
+    fireEvent.press(screen.getByTestId('activity.select'));
+    expect(screen.getByTestId('activity.transaction.salary')).toHaveProp('accessibilityState', { checked: false, disabled: true });
+  });
+
+  it('leaves select mode on Cancel and gives the tab bar back', () => {
+    render(
+      <>
+        <ActivityScreen />
+        <TabBarProbe />
+      </>,
+    );
+    fireEvent.press(screen.getByTestId('activity.select'));
+    fireEvent.press(screen.getByTestId('activity.transaction.r1'));
+    fireEvent.press(screen.getByTestId('activity.select.cancel'));
+    expect(screen.getByText('Activity')).toBeTruthy();
+    expect(screen.queryByTestId('activity.select.split')).toBeNull();
+    expect(screen.getByTestId('activity.transaction.r1')).not.toHaveProp('accessibilityRole', 'checkbox');
   });
 });

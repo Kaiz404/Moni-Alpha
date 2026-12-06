@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openCaptureChooser } from '@/components/nav/capture-chooser';
+import { useTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import {
   PlusButton,
   TAB_BAR_HEIGHT,
@@ -71,6 +73,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const tokens = useThemeTokens();
   const keyboardUp = useKeyboardUp();
+  const takeover = useTabBarTakeover();
   const bottom = tabBarBottom(insets.bottom);
 
   // V2F-Components "Hidden when": the bar leaves while the keyboard is up.
@@ -150,12 +153,27 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           boxShadow: '0 12px 32px rgba(23,24,26,0.18)',
         }}
       />
-      <View
-        pointerEvents="box-none"
-        className="flex-1 flex-row items-end"
-      >
-        {cells}
-      </View>
+      {takeover ? (
+        <Animated.View
+          key="takeover"
+          entering={FadeIn.duration(180)}
+          exiting={FadeOut.duration(120)}
+          className="absolute inset-x-0 bottom-0 flex-row items-center"
+          style={{ height: TAB_BAR_HEIGHT }}
+        >
+          {takeover}
+        </Animated.View>
+      ) : (
+        <Animated.View
+          key="tabs"
+          entering={FadeIn.duration(180)}
+          exiting={FadeOut.duration(120)}
+          pointerEvents="box-none"
+          className="flex-1 flex-row items-end"
+        >
+          {cells}
+        </Animated.View>
+      )}
     </View>
   );
 }

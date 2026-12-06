@@ -1,14 +1,19 @@
 import { syncState } from '@legendapp/state';
 import { useSelector, useValue } from '@legendapp/state/react';
-import { router, useScrollToTop } from 'expo-router';
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { router, useFocusEffect, useScrollToTop } from 'expo-router';
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { BackHandler, ScrollView, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { FilterRow } from '@/components/activity/filter-row';
 import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { ReviewStrip } from '@/components/activity/review-strip';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
+import { setTabBarTakeover } from '@/components/nav/tab-bar-takeover';
+import { Press } from '@/components/ui/press';
+import { Text } from '@/components/ui/text';
+import { chooseSplit } from '@/lib/split/open-split';
+import { splittable } from '@/lib/split/splittable';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
@@ -60,7 +65,11 @@ export default function ActivityScreen() {
   const loaded = useSelector(
     () => syncState(transactionTable$).get().isPersistLoaded,
   );
-  const hold = useTransactionHold('activity');
+  const [selected, setSelected] = useState<string[] | null>(null);
+  const pickable = (transaction: FinanceTransaction) => splittable(transaction, userId) && !transaction.splitId;
+  const hold = useTransactionHold('activity', (transaction) =>
+    setSelected(pickable(transaction) ? [transaction.id] : []),
+  );
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<ActivityKind>('all');
   const [walletIds, setWalletIds] = useState<readonly string[]>([]);
@@ -152,8 +161,19 @@ export default function ActivityScreen() {
     if (picked) setWalletIds(picked.walletIds);
   };
 
+  const toggle = (transaction: FinanceTransaction) =>
+    setSelected((now) =>
+      now === null
+        ? now
+        : now.includes(transaction.id)
+          ? now.filter((id) => id !== transaction.id)
+          : [...now, transaction.id],
+    );
+
   const open = (transaction: FinanceTransaction) =>
-    transaction.debtActivityId
+    selected
+      ? toggle(transaction)
+      : transaction.debtActivityId
       ? router.navigate('/debts')
       : router.push({
           pathname: '/transaction/[id]',
@@ -165,6 +185,40 @@ export default function ActivityScreen() {
     if (picked) setRange(picked.range);
   };
 
+  const selectedTotal = useMemo(
+    () =>
+      (selected ?? []).reduce(
+        (sum, id) => sum + Number(all.find((transaction) => transaction.id === id)?.amountMinor ?? 0),
+        0,
+      ),
+    [selected, all],
+  );
+  const canSelect = loaded && inCurrency.some(pickable);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!selected) return;
+      const split = async () => {
+        if (await chooseSplit(selected, selectedTotal, currency)) setSelected(null);
+      };
+      setTabBarTakeover(
+        <SelectionBar
+          count={selected.length}
+          total={formatMoney(selectedTotal, currency)}
+          onSplit={() => void split()}
+        />,
+      );
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        setSelected(null);
+        return true;
+      });
+      return () => {
+        back.remove();
+        setTabBarTakeover(null);
+      };
+    }, [selected, selectedTotal, currency]),
+  );
+
   const turnPage = (next: number) => {
     setPage(next);
     scroll.current?.scrollTo({ y: contentTop + listTop.current, animated: !reduceMotion });
@@ -175,21 +229,38 @@ export default function ActivityScreen() {
       headerScrolls
       screen="activity"
       kind="tabRoot"
-      title="Activity"
+      title={selected ? (selected.length ? `${selected.length} selected` : 'Select') : 'Activity'}
       trailing={
-        proposals.length ? (
-          <ReviewStrip
-            count={proposals.length}
-            amount={
-              reviewTotal > 0 ? formatMoney(reviewTotal, currency) : null
-            }
-            onPress={() =>
-              router.push({
-                pathname: '/review',
-                params: { id: proposals[0].id },
-              })
-            }
+        selected ? (
+          <HeaderCapsule
+            testID={tid('activity', 'select', 'cancel')}
+            label="Cancel"
+            onPress={() => setSelected(null)}
           />
+        ) : proposals.length || canSelect ? (
+          <>
+            {proposals.length ? (
+              <ReviewStrip
+                count={proposals.length}
+                amount={
+                  reviewTotal > 0 ? formatMoney(reviewTotal, currency) : null
+                }
+                onPress={() =>
+                  router.push({
+                    pathname: '/review',
+                    params: { id: proposals[0].id },
+                  })
+                }
+              />
+            ) : null}
+            {canSelect ? (
+              <HeaderCapsule
+                testID={tid('activity', 'select')}
+                label="Select"
+                onPress={() => setSelected([])}
+              />
+            ) : null}
+          </>
         ) : null
       }
     >
@@ -280,7 +351,8 @@ export default function ActivityScreen() {
                   page={page}
                   onPage={turnPage}
                   onOpen={open}
-                  holdFor={hold.holdFor}
+                  holdFor={selected ? undefined : hold.holdFor}
+                  selectedFor={selected ? (transaction) => (pickable(transaction) ? selected.includes(transaction.id) : null) : undefined}
                 />
               )}
             </View>
@@ -290,5 +362,52 @@ export default function ActivityScreen() {
 
       {hold.menu}
     </Page>
+  );
+}
+
+function HeaderCapsule({ testID, label, onPress }: { testID: ReturnType<typeof tid>; label: string; onPress: () => void }) {
+  return (
+    <Press
+      testID={testID}
+      accessibilityLabel={label}
+      onPress={onPress}
+      radius={{ rest: 22, pressed: 16 }}
+      pressedClassName="bg-hairline"
+      className="h-11 items-center justify-center bg-card px-[18px]"
+    >
+      <Text className="text-[15px] leading-[21px] font-display-semibold text-foreground">{label}</Text>
+    </Press>
+  );
+}
+
+/** C1: the Ink bar while selecting, the count and total, then Split. */
+function SelectionBar({ count, total, onSplit }: { count: number; total: string; onSplit: () => void }) {
+  return (
+    <View className="flex-1 flex-row items-center gap-3 pl-6 pr-2">
+      <View
+        accessible
+        className="min-w-0 flex-1"
+      >
+        <Text className="text-[13px] leading-[18px] text-on-tab-bar/70">{`${count} selected`}</Text>
+        <Text
+          className="text-[17px] leading-[22px] font-display-bold text-on-tab-bar"
+          style={{ fontVariant: ['tabular-nums'] }}
+          numberOfLines={1}
+        >
+          {total}
+        </Text>
+      </View>
+      <Press
+        testID={tid('activity', 'select', 'split')}
+        accessibilityLabel="Split"
+        accessibilityState={{ disabled: count === 0 }}
+        disabled={count === 0}
+        onPress={onSplit}
+        radius={{ rest: 24, pressed: 16 }}
+        className={`h-12 items-center justify-center bg-lemon px-7 ${count === 0 ? 'opacity-40' : ''}`}
+      >
+        <Text className="text-[16px] leading-[21px] font-display-bold text-on-category">Split</Text>
+      </Press>
+    </View>
   );
 }

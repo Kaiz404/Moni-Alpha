@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { useHold, type HoldAnchor } from '@/components/ui/hold-menu';
@@ -25,6 +25,8 @@ export type TransactionRowProps = {
   onPress: () => void;
   onHold?: (anchor: HoldAnchor) => void;
   now?: Date;
+  /** Activity's select mode (C1): ticked or not, or null for a row that can't be picked. */
+  selected?: boolean | null;
 };
 
 export function rowMeta(
@@ -67,6 +69,7 @@ export function TransactionRow({
   onPress,
   onHold,
   now,
+  selected,
 }: TransactionRowProps) {
   const hold = useHold(onHold);
   const meta = rowMeta(row, metaLead, now);
@@ -81,6 +84,9 @@ export function TransactionRow({
         accessibilityLabel={[row.title, rowPill(row), meta, amount]
           .filter(Boolean)
           .join(', ')}
+        accessibilityRole={selected === undefined ? undefined : 'checkbox'}
+        accessibilityState={selected === undefined ? undefined : { checked: selected === true, disabled: selected === null }}
+        disabled={selected === null}
         accessibilityActions={
           hold
             ? [{ name: 'quickActions', label: 'Quick actions' }]
@@ -105,6 +111,7 @@ export function TransactionRow({
           row={row}
           meta={meta}
           amount={amount}
+          selected={selected}
         />
       </Press>
     </View>
@@ -115,13 +122,16 @@ export function TransactionRowBody({
   row,
   meta,
   amount,
+  selected,
 }: {
   row: TransactionRowData;
   meta: string;
   amount: string;
+  selected?: boolean | null;
 }) {
   return (
-    <View className="min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3">
+    <View className={selected === null ? 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3 opacity-40' : 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3'}>
+      {selected === undefined ? null : <Tick on={selected === true} />}
       <RowBubble row={row} />
       <View className="min-w-0 flex-1">
         <Text
@@ -167,6 +177,26 @@ export function TransactionRowBody({
         {amount}
       </Text>
     </View>
+  );
+}
+
+/** Select mode's tick, growing in where the row starts. A row that can't be picked keeps the space. */
+function Tick({ on }: { on: boolean | null }) {
+  const tokens = useThemeTokens();
+  return (
+    <Animated.View
+      entering={FadeIn.duration(180)}
+      exiting={FadeOut.duration(120)}
+      className={`h-6 w-6 items-center justify-center rounded-[7px] ${on ? 'bg-foreground' : 'border-2 border-hairline'}`}
+    >
+      {on ? (
+        <IconSymbol
+          name="check"
+          size={18}
+          color={tokens.canvas}
+        />
+      ) : null}
+    </Animated.View>
   );
 }
 

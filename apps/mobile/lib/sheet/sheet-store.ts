@@ -153,6 +153,15 @@ type Sheets = {
   deleteAccount: { request: { userId: string | null; onDeleted: () => Promise<void> }; result: true };
   /** Report a problem, or Report this answer on a Moni chat answer. Resolves once the report is sent. */
   report: { request: { subject: ReportSubject }; result: true };
+  /** A title, one short line and a few ways to go on (Split's two ways, how to add a receipt); resolves to the way's id. */
+  ways: {
+    request: {
+      title: string;
+      message?: string;
+      ways: { id: string; label: string; icon: IconSymbolName | 'moni' }[];
+    };
+    result: string;
+  };
   confirm: {
     request: {
       title: string;
