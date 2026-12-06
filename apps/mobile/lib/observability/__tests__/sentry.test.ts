@@ -9,6 +9,7 @@ const mockSdk = {
   captureException: jest.fn(),
   captureMessage: jest.fn(),
   startInactiveSpan: jest.fn(() => ({ end: mockSpanEnd })),
+  lastEventId: jest.fn(() => 'f2c1e0b5a3d84c4e9d8f7a6b5c4d3e2f'),
 };
 jest.mock('@sentry/react-native', () => mockSdk);
 
@@ -50,6 +51,7 @@ describe('a build without a DSN', () => {
     const adapter = freshAdapter();
     expect(adapter.initSentry()).toBe(false);
     exerciseEveryCall(adapter);
+    expect(adapter.lastSentryEventId()).toBeNull();
     expect(
       [mockSdk.init, mockSdk.setUser, mockSdk.captureException, mockSdk.captureMessage, mockSdk.startInactiveSpan].map(
         (fn) => fn.mock.calls.length,
@@ -135,5 +137,6 @@ describe('a build with a DSN', () => {
       attributes: { outcome: 'auto_added', bank_package: 'com.pbb.mypb', ran_in: 'headless', total_ms: 2_500 },
     });
     expect(mockSpanEnd).toHaveBeenCalledWith(3.5);
+    expect(adapter.lastSentryEventId()).toBe('f2c1e0b5a3d84c4e9d8f7a6b5c4d3e2f');
   });
 });

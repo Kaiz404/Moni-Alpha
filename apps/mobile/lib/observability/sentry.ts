@@ -82,6 +82,11 @@ export function reportCaptureSpan(span: CaptureSpan): void {
     .end(span.endMs / 1000);
 }
 
+/** The last error this process sent, for a report to point at (#195). */
+export function lastSentryEventId(): string | null {
+  return sentry?.lastEventId() ?? null;
+}
+
 /** One issue per bank app: the report carries the package and nothing about the payment. */
 export function reportMissedTransaction(packageName: string): void {
   const bankPackage = canonicalNotificationPackage(packageName);
