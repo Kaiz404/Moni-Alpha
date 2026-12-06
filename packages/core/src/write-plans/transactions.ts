@@ -10,6 +10,7 @@ import {
 } from '@repo/types';
 
 import { placeLocation, type Place } from '../read-model/places';
+import { planSplitEdit, planSplitUndo } from './splits';
 import {
   combine,
   planned,
@@ -113,11 +114,28 @@ export function planTransfer(
   );
 }
 
+/**
+ * A new amount on a bill shared evenly re-plans its split in the same write: everyone's part follows
+ * the bill. A bill split by amounts or items keeps its split, which then no longer adds up
+ * (`splitForTransaction` gives `plan: null`) until the user fixes it. So does an even split the
+ * re-plan can't write, such as one where someone already paid back more than their new part.
+ */
+function evenSplitFollows(id: string, amountMinor: MinorAmount, view: LedgerView, ctx: PlanContext): Planned<unknown> | null {
+  const bill = view.transactionsById[id];
+  const split = bill?.splitId ? view.splitsById[bill.splitId] : undefined;
+  if (!bill || !split || bill.amountMinor === amountMinor) return null;
+  const source = split.definition.sources.find((s) => s.transactionId === id);
+  if (source?.method !== 'evenly') return null;
+  const after = { ...view, transactionsById: { ...view.transactionsById, [id]: { ...bill, amountMinor } } };
+  const plan = planSplitEdit(split.id, split.definition, after, ctx);
+  return plan.kind === 'writes' ? plan : null;
+}
+
 /** Debt-linked rows change only through their debt activity, which keeps the mirror and the debt in step. */
 export function planTransactionEdit(
   id: string,
   data: UpdateTransaction,
-  view: Pick<LedgerView, 'walletsById' | 'transactionsById'>,
+  view: LedgerView,
   ctx: PlanContext,
 ): Planned<{ id: string }> {
   if (view.transactionsById[id]?.debtActivityId) {
@@ -149,14 +167,18 @@ export function planTransactionEdit(
     if (!wallet) return refused('Wallet not found');
     patch.currency = wallet.currency;
   }
-  return planned({ patch: [{ table: 'transactions', id, patch }] }, { id });
+  const own = planned({ patch: [{ table: 'transactions', id, patch }] }, { id });
+  const split = p.amountMinor === undefined ? null : evenSplitFollows(id, p.amountMinor, view, ctx);
+  if (!split) return own;
+  const both = combine<unknown>([own, split]);
+  return both.kind === 'writes' ? planned(both.writes, { id }) : both;
 }
 
 /** One edit, such as a new category, across many rows: all of them or none. */
 export function planTransactionsEdit(
   ids: readonly string[],
   data: UpdateTransaction,
-  view: Pick<LedgerView, 'walletsById' | 'transactionsById'>,
+  view: LedgerView,
   ctx: PlanContext,
 ): Planned<{ id: string }[]> {
   return combine(ids.map((id) => planTransactionEdit(id, data, view, ctx)));
@@ -166,7 +188,7 @@ export function planTransactionsEdit(
 export function planAddPlace(
   ids: readonly string[],
   place: Place,
-  view: Pick<LedgerView, 'walletsById' | 'transactionsById'>,
+  view: LedgerView,
   ctx: PlanContext,
 ): Planned<{ id: string }[]> {
   if (!ids.length) return refused('Pick an expense first.');
@@ -179,8 +201,23 @@ export function planAddPlace(
   );
 }
 
-export function planTransactionsDelete(ids: readonly string[], ctx: Pick<PlanContext, 'now'>): Planned<null> {
-  return planned({ softDelete: ids.map((id) => ({ table: 'transactions' as const, id, at: ctx.now })) }, null);
+/**
+ * Deletes rows. A deleted bill leaves its split in the same write: the split is re-planned without it,
+ * or undone when it was the split's only bill. Refused when that can't be written, such as someone
+ * having paid back a part only the deleted bill held.
+ */
+export function planTransactionsDelete(ids: readonly string[], view: LedgerView, ctx: PlanContext): Planned<null> {
+  const gone = new Set(ids);
+  const splitIds = new Set(ids.flatMap((id) => view.transactionsById[id]?.splitId ?? []));
+  const splits = [...splitIds].map((splitId) => {
+    const split = view.splitsById[splitId];
+    if (!split) return planned({}, null);
+    const sources = split.definition.sources.filter((source) => !gone.has(source.transactionId));
+    return sources.length ? planSplitEdit(splitId, { ...split.definition, sources }, view, ctx) : planSplitUndo(splitId, view, ctx);
+  });
+  const own = planned({ softDelete: ids.map((id) => ({ table: 'transactions' as const, id, at: ctx.now })) }, null);
+  const all = combine<unknown>([...splits, own]);
+  return all.kind === 'writes' ? planned(all.writes, null) : all;
 }
 
 /**

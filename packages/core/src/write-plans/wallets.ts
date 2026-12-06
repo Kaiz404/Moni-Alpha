@@ -1,5 +1,6 @@
 import { minorToDecimal, type CreateWallet } from '@repo/types';
 
+import { planTransactionsDelete } from './transactions';
 import { planned, refused, type LedgerView, type PlanContext, type Planned } from './types';
 
 /**
@@ -42,22 +43,17 @@ export function planWalletCreate(
   );
 }
 
-/** A wallet goes with every transaction it holds; a transfer into it from another wallet stays. */
-export function planWalletDelete(
-  walletId: string,
-  view: Pick<LedgerView, 'transactionsById'>,
-  ctx: Pick<PlanContext, 'now'>,
-): Planned<null> {
-  const transactions = Object.values(view.transactionsById).filter((row) => row.walletId === walletId);
-  return planned(
-    {
-      softDelete: [
-        ...transactions.map((row) => ({ table: 'transactions' as const, id: row.id, at: ctx.now })),
-        { table: 'wallets', id: walletId, at: ctx.now },
-      ],
-    },
-    null,
-  );
+/**
+ * A wallet goes with every transaction it holds, and each bill leaves its split as a deleted bill does;
+ * a transfer into it from another wallet stays.
+ */
+export function planWalletDelete(walletId: string, view: LedgerView, ctx: PlanContext): Planned<null> {
+  const ids = Object.values(view.transactionsById)
+    .filter((row) => row.walletId === walletId)
+    .map((row) => row.id);
+  const rows = planTransactionsDelete(ids, view, ctx);
+  if (rows.kind !== 'writes') return rows;
+  return planned({ ...rows.writes, softDelete: [...rows.writes.softDelete, { table: 'wallets', id: walletId, at: ctx.now }] }, null);
 }
 
 export type WalletEdit = { name: string; type: CreateWallet['type']; color: string; icon: string; cardStyleId: string };

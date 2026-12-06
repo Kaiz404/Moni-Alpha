@@ -229,7 +229,7 @@ export function ActivityScreen() {
     if (!confirming) return;
     const { ids, label } = confirming;
     setConfirming(null);
-    if (commit(planTransactionsDelete(ids, { now: new Date().toISOString() }), label) === null) return;
+    if (commit(planTransactionsDelete(ids, ledger.projection, planContext(ledger.userId)), label) === null) return;
     setSelected(new Set());
     if (openId && ids.includes(openId)) close();
   };

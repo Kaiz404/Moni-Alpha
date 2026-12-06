@@ -383,7 +383,7 @@ describe('undoWrites', () => {
     const plan = planTransactionsEdit(
       ['t-1', 't-2'],
       { categoryId: '11111111-1111-4111-8111-111111111111' },
-      { walletsById: {}, transactionsById: {} },
+      { walletsById: {}, transactionsById: {}, debtsById: {}, debtActivitiesById: {}, splitsById: {} },
       ctx(),
     );
     if (plan.kind !== 'writes') throw new Error(plan.kind);
@@ -395,7 +395,7 @@ describe('undoWrites', () => {
 
   it('brings soft-deleted rows back live', () => {
     const state = tables();
-    const plan = planTransactionsDelete(['t-1'], { now: NOW });
+    const plan = planTransactionsDelete(['t-1'], { walletsById: {}, transactionsById: {}, debtsById: {}, debtActivitiesById: {}, splitsById: {} }, ctx());
     if (plan.kind !== 'writes') throw new Error(plan.kind);
     const undo = undoWrites(plan.writes, beforeOf(state), LATER);
     expect(undo.insert).toEqual([

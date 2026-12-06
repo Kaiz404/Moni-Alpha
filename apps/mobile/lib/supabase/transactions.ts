@@ -98,7 +98,7 @@ export async function createBalanceCorrection(walletId: string, correction: Bala
 }
 
 export async function deleteTransaction(id: string) {
-  commit(planTransactionsDelete([id], { now: new Date().toISOString() }));
+  commit(planTransactionsDelete([id], ledgerView(), await planContext()));
 }
 
 /** `path` is where the photo sits in the `receipts` bucket. */

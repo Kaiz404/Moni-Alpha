@@ -270,7 +270,7 @@ describe('planTransactionEdit', () => {
   });
 
   it('deletes many rows softly', () => {
-    expect(planTransactionsDelete(['t1', 't2'], context())).toEqual({
+    expect(planTransactionsDelete(['t1', 't2'], view({}), context())).toEqual({
       kind: 'writes',
       writes: {
         insert: [],
