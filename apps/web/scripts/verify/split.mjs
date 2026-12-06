@@ -6,7 +6,20 @@
 const money = (minor) => `RM${(minor / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export async function verifySplit(t) {
-  const { browser, storage, base, check, shot, settle, seed, query } = t;
+  const { browser, storage, base, check, shot, settle, seed, query, supabaseUrl, publishable, token } = t;
+  const rest = async (path) => {
+    const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, { headers: { apikey: publishable, Authorization: `Bearer ${token}` } });
+    if (!res.ok) throw new Error(`GET ${path.split('?')[0]}: ${res.status} ${await res.text()}`);
+    return res.json();
+  };
+  const until = async (test, ms = 20_000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      if (await test().catch(() => false)) return true;
+      if (Date.now() > end) return false;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  };
   const expenses = query('expenses').filter((row) => !row.analysis_excluded && !row.debt_activity_id && row.currency === 'MYR');
   const [bill, second] = expenses;
   check('the web seed has two MYR expenses to split', Boolean(bill && second), expenses.length);
@@ -83,11 +96,18 @@ export async function verifySplit(t) {
           const after = p.getByRole('complementary', { name: 'Transaction' });
           await after.getByText(`Your share of ${money(total)}`).waitFor({ timeout: 5000 }).catch(() => {});
           check('the pane then leads with your share and lists who owes you', (await after.getByText(`Your share of ${money(total)}`).isVisible().catch(() => false)) && (await after.getByRole('link', { name: /Aisyah/ }).isVisible().catch(() => false)));
+          const splitOf = async () => (await rest(`transactions?select=split_id&id=eq.${bill.id}`))[0]?.split_id ?? null;
+          let splitId = null;
+          check('the bill is split over REST', await until(async () => (splitId = await splitOf()) !== null));
           await settle(p);
           await shot(p, 'split-recorded-1440-light');
           await p.keyboard.press('Control+z');
           await after.getByRole('button', { name: 'Split', exact: true }).waitFor({ timeout: 5000 }).catch(() => {});
           check('Ctrl Z takes the split back', await after.getByRole('button', { name: 'Split', exact: true }).isVisible().catch(() => false));
+          check(
+            'Ctrl Z takes it back over REST: the bill, the split and its debts',
+            await until(async () => (await splitOf()) === null && (await rest(`debts?select=id&deleted=eq.false&split_id=eq.${splitId}`)).length === 0),
+          );
         }
       }
       await ctx.close();

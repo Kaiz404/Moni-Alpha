@@ -912,7 +912,7 @@ try {
   await keepSignedIn();
   if (runs('receipts')) await verifyReceipts({ browser, base, storage, check, shot, settle, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
   await keepSignedIn();
-  if (runs('split')) await verifySplit({ browser, base, storage, check, shot, settle, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
+  if (runs('split')) await verifySplit({ browser, base, storage, check, shot, settle, seed, supabaseUrl, publishable, token: await userToken(), query: (name) => JSON.parse(webSeed('--query', name)) });
   await keepSignedIn();
   if (runs('places')) await verifyPlaces({ browser, base, storage, check, shot, pair, settle, open, out: OUT, widths: WIDTHS, background: BACKGROUND, navFor: NAV_FOR, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
   await keepSignedIn();
