@@ -90,7 +90,7 @@ export async function verifyAppearance(t) {
 
   await p.reload();
   const atLoad = await p.evaluate(() => ({ attribute: document.documentElement.dataset.fieldTheme, top: getComputedStyle(document.documentElement).getPropertyValue('--color-field-top').trim() }));
-  await p.locator('.panel-field svg').waitFor();
+  await p.locator('.panel-field .field-paint').waitFor();
   check(
     'a reload keeps Graphite and Aurora, set before the first paint',
     atLoad.attribute === 'graphite' && atLoad.top === themes.graphite.light.fieldTop && (await fieldBackground(p)) === 'aurora',
