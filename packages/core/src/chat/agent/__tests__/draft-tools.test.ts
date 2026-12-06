@@ -139,6 +139,66 @@ describe('draft_split', () => {
     });
   });
 
+  it('keys people by name in any script, and refuses only the same name twice', () => {
+    const { result, draft } = call('draft_split', {
+      ids: [id(14)],
+      people: ['陈伟', '李娜'],
+      shares: [
+        {
+          method: 'amounts',
+          amounts: [
+            { person: 'me', amount: 5 },
+            { person: '陈伟', amount: 7 },
+            { person: '李娜', amount: 8 },
+          ],
+        },
+      ],
+    });
+    expect(result).toMatchObject({
+      perPerson: [
+        { name: 'Me', share: 'RM5.00' },
+        { name: '陈伟', share: 'RM7.00' },
+        { name: '李娜', share: 'RM8.00' },
+      ],
+    });
+    const keys = (draft as { definition: SplitDefinition }).definition.people.map((p) => p.key);
+    expect(new Set(keys).size).toBe(3);
+    expect(call('draft_split', { ids: [id(14)], people: ['Ben', ' ben '] })).toEqual({
+      result: { error: 'Ben is named twice; give each person once' },
+    });
+    expect(call('draft_split', { ids: [id(14)], people: ['Ben', 'Ben.'] }).draft).toMatchObject({
+      definition: { people: [{ name: 'Me' }, { name: 'Ben' }, { name: 'Ben.' }] },
+    });
+  });
+
+  it('refuses items that add up to more than the bill, and two shares for one bill', () => {
+    expect(
+      call('draft_split', {
+        ids: [id(14)],
+        people: ['Ben'],
+        shares: [
+          {
+            method: 'items',
+            items: [
+              { label: 'Ride', amount: 30, people: ['Ben'] },
+              { label: 'Toll', amount: 20, people: ['me'] },
+            ],
+          },
+        ],
+      }),
+    ).toEqual({ result: { error: 'the items for Grab add up to RM50.00, the bill is RM20.00' } });
+    expect(
+      call('draft_split', {
+        ids: [id(14)],
+        people: ['Ben'],
+        shares: [
+          { method: 'evenly' },
+          { id: id(14), method: 'amounts', amounts: [{ person: 'Ben', amount: 20 }] },
+        ],
+      }),
+    ).toEqual({ result: { error: 'Grab has two shares; give each bill one' } });
+  });
+
   it('lists bills in other currencies instead of leaving them out, and splits one currency when asked', () => {
     const weekend = { from: '2026-12-03', to: '2026-12-04' };
     expect(call('draft_split', { filter: weekend, people: ['Jun'] })).toEqual({

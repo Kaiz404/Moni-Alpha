@@ -36,6 +36,7 @@ import {
   resolveRange,
   rowFilterFields,
   rowView,
+  shortHash,
   selectRows,
   share,
   signedMoney,
@@ -315,14 +316,9 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** A short FNV-1a hash of the search a cursor belongs to. */
+/** A short hash of the search a cursor belongs to. */
 function searchKey(filter: unknown, sort: string): string {
-  let hash = 0x811c9dc5;
-  for (const char of canonical({ filter, sort })) {
-    hash ^= char.charCodeAt(0);
-    hash = Math.imul(hash, 0x01000193);
-  }
-  return (hash >>> 0).toString(36);
+  return shortHash(canonical({ filter, sort }));
 }
 
 /** A cursor is the next row's offset and the search it pages, as "20.k3x9a1". */
