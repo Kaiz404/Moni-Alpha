@@ -51,7 +51,7 @@ import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { SOURCE_ICONS, SOURCE_LABELS, rowAmount } from '@/lib/ledger/format';
 import { useLedger } from '@/lib/ledger/use-ledger';
-import { splittable } from '@/lib/split-draft';
+import { splittable } from '@/lib/split';
 import { reviewHref } from '@/lib/review-view';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { ResizeHandle } from '@/components/ledger/resize-handle';

@@ -1,16 +1,28 @@
 'use client';
 
 import {
+  amountsLeft,
   dateLabel,
+  definitionOf,
   formatMoney,
+  holdersOf,
+  itemsFoot,
   merchantName,
+  previewSplit,
   receiptDetails,
   splitForTransaction,
+  splitReducer,
+  startDraft,
   transactionRow,
+  type BillDraft,
   type FinanceTransaction,
+  type SplitAction,
+  type SplitDraft,
+  type SplitMethod,
+  type SplitPreview,
 } from '@repo/core';
-import { ME, type SplitDefinition, type SplitPerson, type SplitPlan } from '@repo/types';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { ME, minorToDecimal, type SplitDefinition, type SplitPerson } from '@repo/types';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { Floating } from '@/components/controls/floating';
 import { useDebts } from '@/components/debts/use-debts';
 import { Icon } from '@/components/icon';
@@ -19,30 +31,8 @@ import { ReceiptUpload } from '@/components/receipt/receipt-upload';
 import { clockTime } from '@/lib/ledger/format';
 import { editSplit, recordSplit } from '@/lib/ledger/splits';
 import type { Ledger } from '@/lib/ledger/use-ledger';
-import {
-  addItem,
-  addPerson,
-  amountsLeft,
-  definitionOf,
-  editItem,
-  hadInTurn,
-  itemsFoot,
-  methodLine,
-  previewOf,
-  recordBlocker,
-  removeItem,
-  removePerson,
-  setAmount,
-  setMethod,
-  startDraft,
-  tapInTurn,
-  toggleEvenly,
-  toggleOnItem,
-  withReceipt,
-  type BillSplit,
-  type SplitDraft,
-  type SplitMethod,
-} from '@/lib/split-draft';
+import { parseAmountDraft } from '@/lib/budget-view';
+import { methodLine, recordBlocker } from '@/lib/split';
 import { Face, FaceStack } from './faces';
 import './split.css';
 
@@ -74,7 +64,7 @@ export function SplitView({
   const { projection, currency, userId } = ledger;
   const bills = billIds.map((id) => projection.transactionsById[id]).filter((bill): bill is FinanceTransaction => Boolean(bill));
   const existing = bills[0] ? splitForTransaction(projection, bills[0].id) : null;
-  const [draft, setDraft] = useState<SplitDraft>(() =>
+  const [draft, dispatch] = useReducer(splitReducer, null, () =>
     startDraft(
       bills[0]?.currency ?? currency,
       bills.map((bill) => ({ id: bill.id, totalMinor: bill.amountMinor, receipt: receiptDetails(bill) })),
@@ -82,11 +72,11 @@ export function SplitView({
     ),
   );
   const [openBill, setOpenBill] = useState<string | null>(bills.length === 1 ? (bills[0]?.id ?? null) : null);
-  const [turn, setTurn] = useState<string | null>(null);
-  const plan = previewOf(draft);
+  const preview = previewSplit(draft);
+  const plan = preview.recordable ? preview : null;
   const blocker = recordBlocker(draft);
   const money = (minor: number) => formatMoney(minor, draft.currency);
-  const shown = draft.bills.find((bill) => bill.id === openBill) ?? null;
+  const shown = draft.bills.find((bill) => bill.transactionId === openBill) ?? null;
 
   const record = () => {
     const made = definitionOf(draft);
@@ -108,46 +98,45 @@ export function SplitView({
         Split
       </h2>
       {shown && bills.length > 1 && (
-        <button type="button" className="split-up press" onClick={() => (setOpenBill(null), setTurn(null))}>
+        <button type="button" className="split-up press" onClick={() => (setOpenBill(null), dispatch({ type: 'endTurn' }))}>
           <Glyph name="chevron-left" size={18} />
           {bills.length} bills
         </button>
       )}
-      {shown && <BillCard ledger={ledger} bill={bills.find((bill) => bill.id === shown.id)!} />}
+      {shown && <BillCard ledger={ledger} bill={bills.find((bill) => bill.id === shown.transactionId)!} />}
       <People
         ledger={ledger}
         draft={draft}
-        turn={shown?.method === 'items' && shown.items?.length ? turn : null}
+        turn={shown?.method === 'items' && shown.items?.length ? draft.turn : null}
         canTurn={shown?.method === 'items' && Boolean(shown.items?.length)}
-        onTurn={(key) => setTurn(turn === key ? null : key)}
-        onAdd={(name) => setDraft((current) => addPerson(current, name))}
-        onRemove={(key) => setDraft((current) => removePerson(current, key))}
+        onTurn={(person) => dispatch({ type: 'turn', person })}
+        onAdd={(name) => dispatch({ type: 'addPerson', name })}
+        onRemove={(person) => dispatch({ type: 'removePerson', person })}
       />
       {shown ? (
         <BillEditor
-          key={shown.id}
+          key={shown.transactionId}
           ledger={ledger}
-          transaction={bills.find((bill) => bill.id === shown.id)!}
+          transaction={bills.find((bill) => bill.id === shown.transactionId)!}
           bill={shown}
           draft={draft}
+          preview={preview}
           plan={plan}
-          turn={turn}
-          onTurnEnd={() => setTurn(null)}
-          onDraft={setDraft}
+          dispatch={dispatch}
         />
       ) : (
         <div key="bills" className="split-section rise">
           <span className="caps">{bills.length} bills</span>
           <div className="split-rows">
             {draft.bills.map((bill) => {
-              const transaction = bills.find((each) => each.id === bill.id)!;
+              const transaction = bills.find((each) => each.id === bill.transactionId)!;
               const row = transactionRow({ ...transaction, merchant: merchantName(transaction.merchant, ledger.aliases) }, { categoriesById: projection.categoriesById, walletNames: ledger.walletNames });
               return (
-                <button key={bill.id} type="button" className="split-row press" onClick={() => setOpenBill(bill.id)}>
+                <button key={bill.transactionId} type="button" className="split-row press" onClick={() => setOpenBill(bill.transactionId)}>
                   <Bubble icon={row.icon} color={row.color} size={40} glyph={19} />
                   <span className="split-row-text">
                     <b>{row.title}</b>
-                    <span>{methodLine(bill, draft.people)}</span>
+                    <span>{methodLine(bill, draft)}</span>
                   </span>
                   <span className="num split-row-amount">{money(bill.totalMinor)}</span>
                   <Glyph name="chevron-right" size={18} />
@@ -343,23 +332,21 @@ function BillEditor({
   transaction,
   bill,
   draft,
+  preview,
   plan,
-  turn,
-  onTurnEnd,
-  onDraft,
+  dispatch,
 }: {
   ledger: Ledger;
   transaction: FinanceTransaction;
-  bill: BillSplit;
+  bill: BillDraft;
   draft: SplitDraft;
-  plan: SplitPlan | null;
-  turn: string | null;
-  onTurnEnd: () => void;
-  onDraft: (change: (draft: SplitDraft) => SplitDraft) => void;
+  preview: SplitPreview;
+  plan: SplitPreview | null;
+  dispatch: (action: SplitAction) => void;
 }) {
   const money = (minor: number) => formatMoney(minor, draft.currency);
-  const shares = plan?.perSource.find((source) => source.transactionId === bill.id)?.shares ?? {};
-  const change = (next: (current: SplitDraft) => SplitDraft) => onDraft(next);
+  const shares = draft.people.length > 1 ? (preview.bills.find((each) => each.transactionId === bill.transactionId)?.shares ?? {}) : {};
+  const sharing = holdersOf(bill.evenly, draft);
   return (
     <>
       <div className="seg-tabs split-tabs" role="radiogroup" aria-label="How to split">
@@ -369,7 +356,7 @@ function BillEditor({
             type="button"
             role="radio"
             aria-checked={bill.method === method.value}
-            onClick={() => (onTurnEnd(), change((current) => setMethod(current, bill.id, method.value)))}
+            onClick={() => dispatch({ type: 'method', bill: bill.transactionId, method: method.value })}
           >
             {method.label}
           </button>
@@ -379,9 +366,9 @@ function BillEditor({
         {bill.method === 'evenly' && (
           <div className="split-rows">
             {draft.people.map((person) => {
-              const included = bill.evenly.includes(person.key);
+              const included = sharing.includes(person.key);
               return (
-                <button key={person.key} type="button" role="checkbox" aria-checked={included} className="split-row press" onClick={() => change((current) => toggleEvenly(current, bill.id, person.key))}>
+                <button key={person.key} type="button" role="checkbox" aria-checked={included} className="split-row press" onClick={() => dispatch({ type: 'toggleEvenly', bill: bill.transactionId, person: person.key })}>
                   <Face people={draft.people} person={person} size={34} />
                   <span className="split-row-text">
                     <b>{person.name}</b>
@@ -407,13 +394,10 @@ function BillEditor({
                   <span className="split-row-text">
                     <b>{person.name}</b>
                   </span>
-                  <input
-                    className="num split-amount"
-                    inputMode="decimal"
-                    placeholder="0.00"
-                    aria-label={`${person.name}'s amount`}
-                    value={bill.amounts[person.key] ?? ''}
-                    onChange={(event) => change((current) => setAmount(current, bill.id, person.key, event.target.value))}
+                  <AmountInput
+                    label={`${person.name}'s amount`}
+                    minor={bill.amounts[person.key] ?? 0}
+                    onChange={(amountMinor) => dispatch({ type: 'amount', bill: bill.transactionId, person: person.key, amountMinor })}
                   />
                 </label>
               ))}
@@ -425,7 +409,7 @@ function BillEditor({
           </>
         )}
         {bill.method === 'items' && (
-          <Items ledger={ledger} transaction={transaction} bill={bill} draft={draft} plan={plan} turn={turn} onTurnEnd={onTurnEnd} onDraft={change} />
+          <Items ledger={ledger} transaction={transaction} bill={bill} draft={draft} plan={plan} dispatch={dispatch} />
         )}
       </div>
     </>
@@ -438,22 +422,19 @@ function Items({
   bill,
   draft,
   plan,
-  turn,
-  onTurnEnd,
-  onDraft,
+  dispatch,
 }: {
   ledger: Ledger;
   transaction: FinanceTransaction;
-  bill: BillSplit;
+  bill: BillDraft;
   draft: SplitDraft;
-  plan: SplitPlan | null;
-  turn: string | null;
-  onTurnEnd: () => void;
-  onDraft: (change: (draft: SplitDraft) => SplitDraft) => void;
+  plan: SplitPreview | null;
+  dispatch: (action: SplitAction) => void;
 }) {
   const money = (minor: number) => formatMoney(minor, draft.currency);
   const [picking, setPicking] = useState<number | null>(null);
   const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const turn = draft.turn;
   const turnName = draft.people.find((person) => person.key === turn)?.name;
   const foot = itemsFoot(bill);
 
@@ -464,10 +445,10 @@ function Items({
           ledger={ledger}
           transaction={transaction}
           look="big"
-          onRead={(details) => onDraft((current) => withReceipt(current, bill.id, details))}
-          onEvenly={() => onDraft((current) => setMethod(current, bill.id, 'evenly'))}
+          onRead={(receipt) => dispatch({ type: 'receipt', bill: bill.transactionId, receipt })}
+          onEvenly={() => dispatch({ type: 'method', bill: bill.transactionId, method: 'evenly' })}
         />
-        <NewItem onAdd={(label, amount) => onDraft((current) => addItem(current, bill.id, label, amount))} />
+        <NewItem onAdd={(label, amountMinor) => dispatch({ type: 'addItem', bill: bill.transactionId, label, amountMinor })} />
       </div>
     );
   return (
@@ -475,7 +456,7 @@ function Items({
       {turnName && (
         <div className="split-turn rise" role="status">
           <b>{turnName}&apos;s turn</b>
-          <button type="button" className="btn btn-sand press" onClick={onTurnEnd}>
+          <button type="button" className="btn btn-sand press" onClick={() => dispatch({ type: 'endTurn' })}>
             Done
           </button>
         </div>
@@ -489,14 +470,14 @@ function Items({
             }}
             type="button"
             className="split-row split-item press"
-            aria-pressed={turn ? hadInTurn(draft, item.people, turn) : undefined}
+            aria-pressed={turn ? Boolean(item.people?.includes(turn)) : undefined}
             aria-haspopup={turn ? undefined : 'dialog'}
-            onClick={() => (turn ? onDraft((current) => tapInTurn(current, bill.id, index, turn)) : setPicking(index))}
+            onClick={() => (turn ? dispatch({ type: 'tapItem', bill: bill.transactionId, index }) : setPicking(index))}
           >
             <span className="split-row-text">
               <b>{item.label}</b>
             </span>
-            <FaceStack people={draft.people} keys={item.people} />
+            <FaceStack people={draft.people} keys={holdersOf(item.people, draft)} />
             <span className="num split-row-amount">{money(item.amountMinor)}</span>
           </button>
         ))}
@@ -507,11 +488,11 @@ function Items({
           draft={draft}
           bill={bill}
           index={picking}
-          onDraft={onDraft}
+          dispatch={dispatch}
           onClose={() => setPicking(null)}
         />
       )}
-      <NewItem onAdd={(label, amount) => onDraft((current) => addItem(current, bill.id, label, amount))} />
+      <NewItem onAdd={(label, amountMinor) => dispatch({ type: 'addItem', bill: bill.transactionId, label, amountMinor })} />
       {foot.extrasMinor !== 0 && (
         <div className="split-line">
           <span>{foot.extrasMinor > 0 ? 'Tax and service, by what each had' : 'Discount, by what each had'}</span>
@@ -531,21 +512,22 @@ function ItemPicker({
   draft,
   bill,
   index,
-  onDraft,
+  dispatch,
   onClose,
 }: {
   anchor: { readonly current: HTMLElement | null };
   draft: SplitDraft;
-  bill: BillSplit;
+  bill: BillDraft;
   index: number;
-  onDraft: (change: (draft: SplitDraft) => SplitDraft) => void;
+  dispatch: (action: SplitAction) => void;
   onClose: () => void;
 }) {
   const item = bill.items![index]!;
+  const holders = holdersOf(item.people, draft);
   const [label, setLabel] = useState(item.label);
   const [amount, setAmount] = useState((item.amountMinor / 100).toFixed(2));
   const close = () => {
-    onDraft((current) => editItem(current, bill.id, index, label, amount));
+    dispatch({ type: 'editItem', bill: bill.transactionId, index, label, amountMinor: parseAmountDraft(amount) ?? item.amountMinor });
     onClose();
   };
   return (
@@ -560,9 +542,9 @@ function ItemPicker({
             key={person.key}
             type="button"
             role="menuitemcheckbox"
-            aria-checked={item.people.includes(person.key)}
+            aria-checked={holders.includes(person.key)}
             className="split-pick-face press"
-            onClick={() => onDraft((current) => toggleOnItem(current, bill.id, index, person.key))}
+            onClick={() => dispatch({ type: 'toggleItemPerson', bill: bill.transactionId, index, person: person.key })}
           >
             <Face people={draft.people} person={person} size={40} />
             <span>{person.name}</span>
@@ -570,7 +552,7 @@ function ItemPicker({
         ))}
       </div>
       <div className="split-pop-actions">
-        <button type="button" className="btn btn-sand press" onClick={() => (onDraft((current) => removeItem(current, bill.id, index)), onClose())}>
+        <button type="button" className="btn btn-sand press" onClick={() => (dispatch({ type: 'removeItem', bill: bill.transactionId, index }), onClose())}>
           Remove
         </button>
         <button type="button" className="btn btn-ink press" onClick={close}>
@@ -581,7 +563,25 @@ function ItemPicker({
   );
 }
 
-function NewItem({ onAdd }: { onAdd: (label: string, amount: string) => void }) {
+/** A typed amount as written, handed on in minor units; text that doesn't read as money is zero. */
+function AmountInput({ label, minor, onChange }: { label: string; minor: number; onChange: (minor: number) => void }) {
+  const [text, setText] = useState(minor ? minorToDecimal(minor) : '');
+  return (
+    <input
+      className="num split-amount"
+      inputMode="decimal"
+      placeholder="0.00"
+      aria-label={label}
+      value={text}
+      onChange={(event) => {
+        setText(event.target.value);
+        onChange(parseAmountDraft(event.target.value) ?? 0);
+      }}
+    />
+  );
+}
+
+function NewItem({ onAdd }: { onAdd: (label: string, amountMinor: number) => void }) {
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
   return (
@@ -589,7 +589,8 @@ function NewItem({ onAdd }: { onAdd: (label: string, amount: string) => void }) 
       className="split-new-item"
       onSubmit={(event) => {
         event.preventDefault();
-        onAdd(label, amount);
+        const amountMinor = parseAmountDraft(amount);
+        if (label.trim() && amountMinor) onAdd(label, amountMinor);
         setLabel('');
         setAmount('');
       }}
@@ -604,7 +605,7 @@ function NewItem({ onAdd }: { onAdd: (label: string, amount: string) => void }) 
 }
 
 /** Each person's part, live: the web shows it beside the items instead of only in the pinned bar. */
-function Owes({ people, plan, money }: { people: readonly SplitPerson[]; plan: SplitPlan | null; money: (minor: number) => string }) {
+function Owes({ people, plan, money }: { people: readonly SplitPerson[]; plan: SplitPreview | null; money: (minor: number) => string }) {
   const owing = people.filter((person) => person.key !== ME && (plan?.totals[person.key] ?? 0) > 0);
   if (!plan || !owing.length) return null;
   return (
