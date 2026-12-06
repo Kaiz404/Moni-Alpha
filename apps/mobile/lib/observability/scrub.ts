@@ -18,8 +18,12 @@ const NUMBER = new RegExp(
   'g',
 );
 
+// Error text is short; the cap keeps a pathological value from stalling the headless JS thread.
+const MAX_TEXT = 2000;
+
 export function scrubText(text: string): string {
   return text
+    .slice(0, MAX_TEXT)
     .replace(VALUE_TUPLE, '=([values])')
     .replace(QUOTED, (match, before: string | undefined) => `${before ?? ''}[text]`)
     .replace(NUMBER, '[n]');
@@ -70,7 +74,14 @@ export function isNetworkNoise(event: ErrorEvent): boolean {
 const KEPT_CONTEXTS = new Set(['app', 'device', 'os', 'runtime', 'trace']);
 
 function keptContexts(contexts: Event['contexts']): Event['contexts'] {
-  return contexts && Object.fromEntries(Object.entries(contexts).filter(([key]) => KEPT_CONTEXTS.has(key)));
+  if (!contexts) return contexts;
+  const kept = Object.fromEntries(Object.entries(contexts).filter(([key]) => KEPT_CONTEXTS.has(key)));
+  // A time zone and locale say roughly where the user is.
+  if (kept.device) {
+    const { timezone: _timezone, locale: _locale, ...device } = kept.device as Record<string, unknown>;
+    kept.device = device;
+  }
+  return kept;
 }
 
 export function scrubEvent(event: ErrorEvent): ErrorEvent | null {

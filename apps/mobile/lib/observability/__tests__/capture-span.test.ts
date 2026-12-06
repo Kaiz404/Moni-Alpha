@@ -1,4 +1,4 @@
-import { captureOutcome, captureSpan } from '../capture-span';
+import { captureOutcome, captureSpan, currentRuntime, markAppMounted } from '../capture-span';
 
 describe('the outcome a settled alert reports', () => {
   it.each([
@@ -92,5 +92,15 @@ describe('the capture span', () => {
       settledAt,
     });
     expect([unreadable.startMs, unreadable.attributes.total_ms]).toEqual([settledAt, 0]);
+  });
+});
+
+describe('where unnamed work runs', () => {
+  it('is the app while its screen is up, and headless before it draws and after it closes', () => {
+    expect(currentRuntime()).toBe('headless');
+    const unmount = markAppMounted();
+    expect(currentRuntime()).toBe('app');
+    unmount();
+    expect(currentRuntime()).toBe('headless');
   });
 });

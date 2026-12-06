@@ -9,8 +9,12 @@ let appMounted = false;
  * The root layout calls it once it draws. index.js runs in every JS runtime, the app's and one
  * Android starts only for a headless task, so a drawn screen is what tells them apart.
  */
-export function markAppMounted(): void {
+export function markAppMounted(): () => void {
   appMounted = true;
+  // The activity can close while the process lives on; work after that runs with no screen.
+  return () => {
+    appMounted = false;
+  };
 }
 
 /** Where work runs when its caller names no trigger: a runtime that never drew a screen is headless. */

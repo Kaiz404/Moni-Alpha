@@ -4,6 +4,13 @@ import { z } from 'zod';
 import { scrubBreadcrumb, scrubEvent, scrubText, scrubTransaction } from '../scrub';
 
 describe('error text', () => {
+  it('scrubs only the first 2000 characters, quickly, however the text is built', () => {
+    const started = Date.now();
+    const scrubbed = scrubText('=('.repeat(50_000));
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(scrubbed.length).toBeLessThanOrEqual(2000);
+  });
+
   it('turns every amount into [n], in any format and currency', () => {
     expect(
       [
@@ -99,6 +106,15 @@ describe('breadcrumbs', () => {
 
 describe('error events', () => {
   const event = (over: Partial<ErrorEvent>): ErrorEvent => ({ type: undefined, ...over });
+
+  it("keeps the device's model and drops its time zone and locale", () => {
+    const scrubbed = scrubEvent(
+      event({
+        contexts: { device: { model: 'Redmi Note 13 Pro 5G', timezone: 'Asia/Kuala_Lumpur', locale: 'ms_MY' } },
+      }),
+    );
+    expect(scrubbed?.contexts).toEqual({ device: { model: 'Redmi Note 13 Pro 5G' } });
+  });
 
   it('drops an error from a phone that is offline', () => {
     expect(
