@@ -3,6 +3,8 @@ export * from './answer-snapshot';
 export * from './budget-ask';
 export * from './chat-snapshot';
 export * from './confirmation';
+export * from './split-context';
+export * from './conversation';
 export * from './draft';
 export * from './facts';
 export * from './finance-metrics';

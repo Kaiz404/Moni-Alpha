@@ -56,8 +56,13 @@ export function classifyTextIntent(text: string, hasImage: boolean): RouteIntent
 
 export type ForcedIntent = 'extract' | 'analyze';
 
-export function resolveRoute(text: string, hasImage: boolean, forced?: ForcedIntent): RouteIntent {
+/**
+ * Where a message goes. In a conversation (`isConversing`) words always go to Moni, who reads them
+ * against what came before and hands a new spend to Add; only a fresh message is routed by its words.
+ */
+export function resolveRoute(text: string, hasImage: boolean, forced?: ForcedIntent, conversing = false): RouteIntent {
   if (forced === 'extract') return 'extract';
   if (forced === 'analyze') return 'analyze';
+  if (conversing && !hasImage) return 'analyze';
   return classifyTextIntent(text, hasImage);
 }
