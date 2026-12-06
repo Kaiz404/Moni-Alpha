@@ -1,1 +1,1005 @@
-[]
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "get_context",
+      "description": "Today, the time zone, the main currency, the wallets with balances and the categories with their ids. Call it first when you need an id or a date.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "aggregate_transactions",
+      "description": "Totals for any filter, grouped by one or two of category, merchant, wallet, day, week, month or weekday. Gives each group its total, count, average and share, already worked out. Use it for \"how much\", \"where\", \"which month\" and \"how many times\".",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "type": "object",
+            "properties": {
+              "period": {
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "today",
+                      "yesterday",
+                      "this_week",
+                      "last_week",
+                      "this_month",
+                      "last_month",
+                      "last_7d",
+                      "last_30d",
+                      "last_90d",
+                      "this_year",
+                      "last_year"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  }
+                ]
+              },
+              "from": {
+                "description": "First day, YYYY-MM-DD, included. Narrows period when both are given.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "to": {
+                "description": "Last day, YYYY-MM-DD, included.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "type": {
+                "description": "Default expense for totals, all for search.",
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer",
+                  "all"
+                ]
+              },
+              "categoryIds": {
+                "description": "Category ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "excludeCategoryIds": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "walletIds": {
+                "description": "Wallet ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "merchant": {
+                "description": "Part of the merchant name, any case.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "text": {
+                "description": "Part of the merchant, description, note or category name.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "minAmount": {
+                "description": "In the currency, e.g. 25.5.",
+                "type": "number",
+                "minimum": 0
+              },
+              "maxAmount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Three-letter ISO code. Default: the main currency.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "hasReceipt": {
+                "type": "boolean"
+              },
+              "includeExcluded": {
+                "description": "Also rows kept out of totals: balance fixes and debt cash. Default false, so totals match the app.",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "groupBy": {
+            "description": "Leave out for one total.",
+            "minItems": 1,
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "category",
+                "merchant",
+                "wallet",
+                "day",
+                "week",
+                "month",
+                "weekday"
+              ]
+            }
+          },
+          "sortBy": {
+            "description": "Default: time order for time groups, else biggest total.",
+            "type": "string",
+            "enum": [
+              "total",
+              "count",
+              "key"
+            ]
+          },
+          "top": {
+            "description": "At most 20; the rest is summed as \"others\".",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "compare_periods",
+      "description": "Compares two periods for the same filter: totals, difference and percent change, overall and per group. Leave out b to compare with the period just before; a month is compared like for like with the month before (this month against the same days last month).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "description": "Default expense for totals, all for search.",
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer",
+                  "all"
+                ]
+              },
+              "categoryIds": {
+                "description": "Category ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "excludeCategoryIds": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "walletIds": {
+                "description": "Wallet ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "merchant": {
+                "description": "Part of the merchant name, any case.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "text": {
+                "description": "Part of the merchant, description, note or category name.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "minAmount": {
+                "description": "In the currency, e.g. 25.5.",
+                "type": "number",
+                "minimum": 0
+              },
+              "maxAmount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Three-letter ISO code. Default: the main currency.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "hasReceipt": {
+                "type": "boolean"
+              },
+              "includeExcluded": {
+                "description": "Also rows kept out of totals: balance fixes and debt cash. Default false, so totals match the app.",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "a": {
+            "description": "A period, or from and to.",
+            "type": "object",
+            "properties": {
+              "period": {
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "today",
+                      "yesterday",
+                      "this_week",
+                      "last_week",
+                      "this_month",
+                      "last_month",
+                      "last_7d",
+                      "last_30d",
+                      "last_90d",
+                      "this_year",
+                      "last_year"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  }
+                ]
+              },
+              "from": {
+                "description": "First day, YYYY-MM-DD, included. Narrows period when both are given.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "to": {
+                "description": "Last day, YYYY-MM-DD, included.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "b": {
+            "description": "A period, or from and to.",
+            "type": "object",
+            "properties": {
+              "period": {
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "today",
+                      "yesterday",
+                      "this_week",
+                      "last_week",
+                      "this_month",
+                      "last_month",
+                      "last_7d",
+                      "last_30d",
+                      "last_90d",
+                      "this_year",
+                      "last_year"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  }
+                ]
+              },
+              "from": {
+                "description": "First day, YYYY-MM-DD, included. Narrows period when both are given.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "to": {
+                "description": "Last day, YYYY-MM-DD, included.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "groupBy": {
+            "type": "string",
+            "enum": [
+              "category",
+              "merchant",
+              "wallet"
+            ]
+          }
+        },
+        "required": [
+          "a"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "search_transactions",
+      "description": "Finds transactions by text, merchant, amount range, dates, wallet, category or receipt. Returns at most 20 rows with their ids (for drafts), the number found and what they add up to; pass nextCursor back for more.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "filter": {
+            "type": "object",
+            "properties": {
+              "period": {
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "today",
+                      "yesterday",
+                      "this_week",
+                      "last_week",
+                      "this_month",
+                      "last_month",
+                      "last_7d",
+                      "last_30d",
+                      "last_90d",
+                      "this_year",
+                      "last_year"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  }
+                ]
+              },
+              "from": {
+                "description": "First day, YYYY-MM-DD, included. Narrows period when both are given.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "to": {
+                "description": "Last day, YYYY-MM-DD, included.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "type": {
+                "description": "Default expense for totals, all for search.",
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer",
+                  "all"
+                ]
+              },
+              "categoryIds": {
+                "description": "Category ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "excludeCategoryIds": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "walletIds": {
+                "description": "Wallet ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "merchant": {
+                "description": "Part of the merchant name, any case.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "text": {
+                "description": "Part of the merchant, description, note or category name.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "minAmount": {
+                "description": "In the currency, e.g. 25.5.",
+                "type": "number",
+                "minimum": 0
+              },
+              "maxAmount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Three-letter ISO code. Default: the main currency.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "hasReceipt": {
+                "type": "boolean"
+              },
+              "includeExcluded": {
+                "description": "Also rows kept out of totals: balance fixes and debt cash. Default false, so totals match the app.",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "newest",
+              "oldest",
+              "largest",
+              "smallest"
+            ]
+          },
+          "limit": {
+            "description": "Default 10.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 12
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_month_overview",
+      "description": "A budget month as the Budget tab shows it: spent, budget, what is left after bills and debts due, days left, daily pace, bills due and each category's spend against its budget. Any past month too. Give categoryId for one category.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "description": "YYYY-MM. Default this month.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$"
+          },
+          "currency": {
+            "description": "Three-letter ISO code. Default: the main currency.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "categoryId": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_debts",
+      "description": "Money owed between the user and other people: totals each way, each debt with its balance, due date and state. Give person for one person, with every payment.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "direction": {
+            "type": "string",
+            "enum": [
+              "owed_to_me",
+              "i_owe"
+            ]
+          },
+          "status": {
+            "description": "Default open.",
+            "type": "string",
+            "enum": [
+              "open",
+              "closed",
+              "all"
+            ]
+          },
+          "person": {
+            "description": "Part of the name, any case.",
+            "type": "string",
+            "maxLength": 80
+          },
+          "currency": {
+            "description": "Three-letter ISO code. Default: the main currency.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_recurring_and_bills",
+      "description": "Bills, subscriptions and regular income found in the ledger: each series with its amount, cadence and next date; the bills of this month and next with due, paid or skipped; and the payday.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "bill",
+              "subscription",
+              "income"
+            ]
+          },
+          "name": {
+            "description": "Part of the bill or merchant name, any case.",
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "forecast",
+      "description": "Cash outlook to the next payday or the end of the month: money now in cash, bank and e-wallets, bills and income still to come, and a low, likely and high end balance. Give extraSpend for \"can I afford X\".",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "description": "Three-letter ISO code. Default: the main currency.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "extraSpend": {
+            "description": "A purchase to test, in the currency, e.g. 600.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "draft_change_category",
+      "description": "Drafts moving expenses to another category, by ids or by a filter, with what it does to this month's budgets. Nothing is saved until the user confirms the card.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "Transaction ids from search_transactions.",
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filter": {
+            "description": "Instead of ids: every expense this filter finds.",
+            "type": "object",
+            "properties": {
+              "period": {
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "today",
+                      "yesterday",
+                      "this_week",
+                      "last_week",
+                      "this_month",
+                      "last_month",
+                      "last_7d",
+                      "last_30d",
+                      "last_90d",
+                      "this_year",
+                      "last_year"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  }
+                ]
+              },
+              "from": {
+                "description": "First day, YYYY-MM-DD, included. Narrows period when both are given.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "to": {
+                "description": "Last day, YYYY-MM-DD, included.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "type": {
+                "description": "Default expense for totals, all for search.",
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer",
+                  "all"
+                ]
+              },
+              "categoryIds": {
+                "description": "Category ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "excludeCategoryIds": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "walletIds": {
+                "description": "Wallet ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "merchant": {
+                "description": "Part of the merchant name, any case.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "text": {
+                "description": "Part of the merchant, description, note or category name.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "minAmount": {
+                "description": "In the currency, e.g. 25.5.",
+                "type": "number",
+                "minimum": 0
+              },
+              "maxAmount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Three-letter ISO code. Default: the main currency.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "hasReceipt": {
+                "type": "boolean"
+              },
+              "includeExcluded": {
+                "description": "Also rows kept out of totals: balance fixes and debt cash. Default false, so totals match the app.",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "categoryId": {
+            "description": "The category to move them to, from get_context.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "categoryId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "draft_split",
+      "description": "Drafts splitting paid expenses with other people, by bill ids or a filter such as {\"period\":\"today\"}. Every bill is split evenly among the user and people unless shares says otherwise. Returns what each person owes. Nothing is saved until the user confirms the card.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "description": "Transaction ids from search_transactions.",
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "filter": {
+            "description": "Instead of ids: every expense this filter finds.",
+            "type": "object",
+            "properties": {
+              "period": {
+                "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "today",
+                      "yesterday",
+                      "this_week",
+                      "last_week",
+                      "this_month",
+                      "last_month",
+                      "last_7d",
+                      "last_30d",
+                      "last_90d",
+                      "this_year",
+                      "last_year"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}$"
+                  }
+                ]
+              },
+              "from": {
+                "description": "First day, YYYY-MM-DD, included. Narrows period when both are given.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "to": {
+                "description": "Last day, YYYY-MM-DD, included.",
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "type": {
+                "description": "Default expense for totals, all for search.",
+                "type": "string",
+                "enum": [
+                  "expense",
+                  "income",
+                  "transfer",
+                  "all"
+                ]
+              },
+              "categoryIds": {
+                "description": "Category ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "excludeCategoryIds": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "walletIds": {
+                "description": "Wallet ids from get_context.",
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "merchant": {
+                "description": "Part of the merchant name, any case.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "text": {
+                "description": "Part of the merchant, description, note or category name.",
+                "type": "string",
+                "maxLength": 80
+              },
+              "minAmount": {
+                "description": "In the currency, e.g. 25.5.",
+                "type": "number",
+                "minimum": 0
+              },
+              "maxAmount": {
+                "type": "number",
+                "minimum": 0
+              },
+              "currency": {
+                "description": "Three-letter ISO code. Default: the main currency.",
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "hasReceipt": {
+                "type": "boolean"
+              },
+              "includeExcluded": {
+                "description": "Also rows kept out of totals: balance fixes and debt cash. Default false, so totals match the app.",
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "people": {
+            "description": "The other people by name, not the user.",
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          },
+          "shares": {
+            "description": "Per bill, when it is not split evenly among everyone.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string",
+                      "const": "evenly"
+                    },
+                    "people": {
+                      "description": "Who shares this bill; \"me\" is the user. Default: everyone.",
+                      "minItems": 1,
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "method"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string",
+                      "const": "amounts"
+                    },
+                    "amounts": {
+                      "description": "Each person's part; together exactly the bill. \"me\" is the user.",
+                      "minItems": 1,
+                      "maxItems": 21,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "person": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "amount": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "person",
+                          "amount"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "method",
+                    "amounts"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string",
+                      "const": "items"
+                    },
+                    "items": {
+                      "description": "What each person had. Tax, service and rounding are spread by what each had.",
+                      "minItems": 1,
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "amount": {
+                            "type": "number",
+                            "exclusiveMinimum": 0
+                          },
+                          "people": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "amount",
+                          "people"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "method",
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "people"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+]

@@ -1,4 +1,4 @@
-import type { SplitDefinition } from '@repo/types';
+import type { MerchantAlias, RecurringOverride, SplitDefinition } from '@repo/types';
 import type { z } from 'zod/v4';
 
 import type { Calendar } from '../../calendar';
@@ -13,6 +13,12 @@ export type ToolContext = {
   now: Date;
   calendar: Calendar;
   mainCurrency: string;
+  /** `profile_preferences.monthly_budget`; absent falls back to the sum of category budgets, as the app does. */
+  monthlyBudget?: string | number | null;
+  /** The user's bill and subscription verdicts, for bills and recurring series as the app shows them. */
+  overrides?: readonly RecurringOverride[];
+  /** The names the user gave merchants. */
+  aliases?: readonly Pick<MerchantAlias, 'rawKey' | 'displayName'>[];
 };
 
 /** A change Moni proposes. The app shows it as a card and nothing is saved until the user confirms. */
@@ -37,3 +43,8 @@ export type AgentTool<Schema extends z.ZodType = z.ZodType> = {
   kind: 'read' | 'draft';
   run(ctx: ToolContext, input: z.infer<Schema>): ToolOutput;
 };
+
+/** Keeps a tool's input type inside `run` while the registry holds every tool as one type. */
+export function defineTool<Schema extends z.ZodType>(tool: AgentTool<Schema>): AgentTool {
+  return tool as unknown as AgentTool;
+}
