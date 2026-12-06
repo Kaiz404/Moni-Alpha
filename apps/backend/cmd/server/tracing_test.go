@@ -2,14 +2,17 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
+	"github.com/kaiz404/moni/backend/internal/chat"
 	"github.com/kaiz404/moni/backend/internal/llm"
 	"github.com/kaiz404/moni/backend/internal/tracing"
 )
@@ -193,20 +196,32 @@ func TestTraceparentJoinsTheCallersTraceOnlyWhenAccepted(t *testing.T) {
 	}
 }
 
+// A step at the round cap must answer, so it makes one forced-answer call whatever tools the
+// backend embeds.
 func TestChatStepIsAnAgentTraceWithAGeneration(t *testing.T) {
 	exporter := recordSpans(t, false)
 	s := newTestServer(t, nil, ok("Nobody owes you anything."))
 
-	code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", s.token("user-1"), `{"message":"who owes me?","snapshot":{},"turns":[]}`)
+	turns := make([]string, 0, 2*chat.AgentMaxRounds)
+	for i := range chat.AgentMaxRounds {
+		turns = append(turns,
+			fmt.Sprintf(`{"role":"assistant","calls":[{"id":"c%d","name":"get_debts","arguments":"{}"}]}`, i),
+			fmt.Sprintf(`{"role":"tool","callId":"c%d","name":"get_debts","content":"{}"}`, i))
+	}
+	body := `{"message":"who owes me?","snapshot":{},"turns":[` + strings.Join(turns, ",") + `]}`
+	code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", s.token("user-1"), body)
 	if code != http.StatusOK || res["kind"] != "answer" {
 		t.Fatalf("got %d %v", code, res)
 	}
 	spans := exporter.GetSpans()
 	root, gen := attrs(spanNamed(t, spans, "chat-step")), attrs(spanNamed(t, spans, "agent-answer"))
-	if root["langfuse.observation.type"] != "agent" || root["langfuse.trace.metadata.round"] != "0" || root["langfuse.trace.metadata.kind"] != "answer" {
+	if want := strconv.Itoa(chat.AgentMaxRounds); root["langfuse.observation.type"] != "agent" || root["langfuse.trace.metadata.round"] != want || root["langfuse.trace.metadata.kind"] != "answer" {
 		t.Errorf("root %v", root)
 	}
 	if gen["langfuse.observation.type"] != "generation" {
 		t.Errorf("model call type %q", gen["langfuse.observation.type"])
+	}
+	if len(s.llm.requests) != 1 {
+		t.Errorf("%d model calls, want the one forced answer", len(s.llm.requests))
 	}
 }
