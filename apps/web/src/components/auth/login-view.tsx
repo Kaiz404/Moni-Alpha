@@ -7,27 +7,21 @@ import { Icon } from '@/components/icon';
 import {
   authErrorStatus,
   canCreate,
-  checkAge,
   checkSignIn,
   MIN_PASSWORD_LENGTH,
   statusMessage,
-  UNDER_AGE,
   type FormStatus,
 } from '@/lib/auth-form';
 import { createClient } from '@/lib/supabase/client';
 import { AuthFrame } from './auth-frame';
-import { BirthMonthFields } from './birth-month-fields';
 import { FieldError, PasswordField, TextField } from './fields';
 import { PromoPanel } from './promo-panel';
 import { QrPanel } from './qr-panel';
 
 export type LoginMode = 'signIn' | 'createAccount';
 
-/** What `?error=` on /login opens with: the callback failed, or the birth month page refused a Google sign-up under 18. */
-const OPENING_ERRORS: Record<'auth' | 'age', FormStatus> = {
-  auth: { kind: 'failed', message: "Moni couldn't finish signing you in. Try again." },
-  age: { kind: 'failed', message: UNDER_AGE },
-};
+/** What `?error=auth` on /login opens with: the callback failed. */
+const CALLBACK_FAILED: FormStatus = { kind: 'failed', message: "Moni couldn't finish signing you in. Try again." };
 
 /** W2-Auth's sign in and create account, one page with the mode in the URL (`?mode=create`). */
 export function LoginView({
@@ -44,18 +38,14 @@ export function LoginView({
   const router = useRouter();
   const [mode, setMode] = useState<LoginMode>(initialMode);
   const [status, setStatus] = useState<FormStatus>(
-    error === 'auth' || error === 'age' ? OPENING_ERRORS[error] : { kind: 'idle' },
+    error === 'auth' ? CALLBACK_FAILED : { kind: 'idle' },
   );
   const [name, setName] = useState('');
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
-  const [birthYear, setBirthYear] = useState('');
-  const [birthMonth, setBirthMonth] = useState('');
   const [agreed, setAgreed] = useState(false);
 
-  const birth = birthYear && birthMonth ? `${birthYear}-${birthMonth}` : '';
-  const age = checkAge(birth, new Date());
-  const details = { name, email, password, birthMonth: birth, agreed };
+  const details = { name, email, password, agreed };
   const busy = status.kind === 'busy';
   const message = statusMessage(status);
 
@@ -90,13 +80,13 @@ export function LoginView({
 
   async function createAccount(event: FormEvent) {
     event.preventDefault();
-    if (!age.ok || !canCreate(details, new Date())) return;
+    if (!canCreate(details)) return;
     setStatus({ kind: 'busy', via: 'password' });
     const { data, error } = await createClient().auth.signUp({
       email: email.trim(),
       password,
       options: {
-        data: { display_name: name.trim(), birth_month: age.birthMonth },
+        data: { display_name: name.trim() },
         emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`,
       },
     });
@@ -227,13 +217,6 @@ export function LoginView({
               </span>
             }
           />
-          <BirthMonthFields
-            month={birthMonth}
-            year={birthYear}
-            underAge={!age.ok && age.underAge}
-            onMonth={edited(setBirthMonth)}
-            onYear={edited(setBirthYear)}
-          />
           <label className="auth-check">
             <input type="checkbox" checked={agreed} onChange={(e) => edited(setAgreed)(e.target.checked)} />
             <span>
@@ -252,7 +235,7 @@ export function LoginView({
           <button
             type="submit"
             className="btn btn-ink btn-lg press"
-            disabled={busy || !canCreate(details, new Date())}
+            disabled={busy || !canCreate(details)}
             aria-busy={busy}
           >
             {busy ? (

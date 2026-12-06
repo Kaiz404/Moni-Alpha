@@ -211,7 +211,6 @@ const differ = (href: string, seeded: string, empty: string): Pick<RouteSpec, 's
 /** Every route file in app/. A new route without a row here fails the first test below. */
 const ROUTES: Record<string, RouteSpec> = {
   '(auth)/login.tsx': { ...same('/login', 'Welcome back'), signedOut: true },
-  '(auth)/birth-month.tsx': { ...same('/birth-month', 'One more step'), signedOut: true },
   '(tabs)/index.tsx': differ('/', 'Netflix RM54.90 is due tomorrow', 'Let Moni read bank alerts'),
   '(tabs)/activity.tsx': differ('/activity', 'Food & Dining, Cash', 'No spending yet'),
   '(tabs)/budget.tsx': differ('/budget', 'RM200.80 due by 31 Oct', 'Start with one wallet'),
@@ -506,9 +505,9 @@ describe('offline', () => {
   });
 });
 
-describe('a Google sign-up without a birth month (#155)', () => {
-  it.each(['/', '/profile', '/login'])('%s opens the birth month page, not the app', async (href) => {
-    await visit({ href, text: 'One more step' }, { profile: 'empty', theme: 'light', via: 'google' });
+describe('a new Google sign-up (#190)', () => {
+  it.each(['/', '/login'])('%s opens the app, with no birth month step', async (href) => {
+    await visit({ href, text: 'Let Moni read bank alerts' }, { profile: 'empty', theme: 'light', via: 'google' });
   });
 });
 

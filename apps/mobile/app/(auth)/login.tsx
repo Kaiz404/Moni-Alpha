@@ -1,13 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 
 import { AuthField } from '@/components/auth/auth-field';
-import {
-  BirthMonthField,
-  birthMonthOf,
-  type BirthPick,
-} from '@/components/auth/birth-month-field';
 import { Lockup } from '@/components/brand/lockup';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import {
@@ -27,9 +22,7 @@ import {
   checkDetails,
   initialLoginState,
   loginReducer,
-  UNDER_AGE,
   type LoginMode,
-  type LoginState,
 } from '@/lib/auth/login-mode';
 import { tid } from '@/lib/test-ids';
 
@@ -38,12 +31,6 @@ const MODES = [
   { value: 'createAccount', label: 'Create account' },
 ] as const satisfies readonly { value: LoginMode; label: string }[];
 
-/** The birth month page sends an under-18 Google sign-up back here, its account already deleted. */
-const REFUSED_FOR_AGE: LoginState = {
-  mode: 'createAccount',
-  status: { kind: 'failed', message: UNDER_AGE },
-};
-
 const WRONG_DETAILS =
   "That email and password don't match. Check both and try again.";
 
@@ -51,18 +38,13 @@ const WRONG_DETAILS =
 export default function LoginScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const tokens = useThemeTokens();
-  const { refused } = useLocalSearchParams<{ refused?: string }>();
   const [{ mode, status }, dispatch] = useReducer(
     loginReducer,
-    refused === 'age' ? REFUSED_FOR_AGE : initialLoginState,
+    initialLoginState,
   );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [birth, setBirth] = useState<BirthPick>({
-    month: null,
-    year: null,
-  });
   const [showPassword, setShowPassword] = useState(false);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -77,24 +59,18 @@ export default function LoginScreen() {
   };
 
   const submit = async () => {
-    const birthMonth = birthMonthOf(birth);
-    const problem = checkDetails(
-      mode,
-      { name, email, password, birthMonth },
-      new Date(),
-    );
+    const problem = checkDetails(mode, { name, email, password });
     if (problem) {
       dispatch({ type: 'rejected', status: problem });
       return;
     }
     dispatch({ type: 'started', via: 'password' });
     const address = email.trim();
-    if (creating && birthMonth) {
+    if (creating) {
       const { error, session } = await signUp(
         address,
         password,
         name.trim(),
-        birthMonth,
       );
       if (error) {
         dispatch({
@@ -134,7 +110,7 @@ export default function LoginScreen() {
       dispatch({ type: 'googleFailed', message: error.message });
       return;
     }
-    // AuthGuard opens the app, or the birth month page for a new Google account.
+    // AuthGuard opens the app.
     dispatch({ type: 'signedIn' });
   };
 
@@ -254,14 +230,6 @@ export default function LoginScreen() {
               </Press>
             }
           />
-          {creating ? (
-            <BirthMonthField
-              value={birth}
-              onChange={edit(setBirth)}
-              thisYear={new Date().getFullYear()}
-              disabled={busy}
-            />
-          ) : null}
           {wrong || status.kind === 'failed' ? (
             <View className="-mt-2">
               <LoginError

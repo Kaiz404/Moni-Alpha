@@ -114,29 +114,27 @@ export function GridPickerSheet({
       closeLabel="Close"
     >
       <View className="gap-3 pb-1">
-        {page.label ? (
-          <View className="flex-row items-center gap-3">
-            <Arrow
-              direction="previous"
-              label="Earlier"
-              shown={index > 0}
-              onPress={() => setIndex(index - 1)}
-            />
-            <Text
-              accessibilityRole="header"
-              accessibilityLiveRegion="polite"
-              className="flex-1 text-center text-[17px] leading-[24px] font-display-semibold text-foreground"
-            >
-              {page.label}
-            </Text>
-            <Arrow
-              direction="next"
-              label="Later"
-              shown={index < layout.pages.length - 1}
-              onPress={() => setIndex(index + 1)}
-            />
-          </View>
-        ) : null}
+        <View className="flex-row items-center gap-3">
+          <Arrow
+            direction="previous"
+            label="Earlier"
+            shown={index > 0}
+            onPress={() => setIndex(index - 1)}
+          />
+          <Text
+            accessibilityRole="header"
+            accessibilityLiveRegion="polite"
+            className="flex-1 text-center text-[17px] leading-[24px] font-display-semibold text-foreground"
+          >
+            {page.label}
+          </Text>
+          <Arrow
+            direction="next"
+            label="Later"
+            shown={index < layout.pages.length - 1}
+            onPress={() => setIndex(index + 1)}
+          />
+        </View>
         {layout.heads ? (
           <View
             className="flex-row gap-1"

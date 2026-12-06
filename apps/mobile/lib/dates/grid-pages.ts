@@ -31,25 +31,8 @@ export type GridLayout = { columns: number; heads?: readonly string[]; pages: re
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const WEEKDAY_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-export function shortMonth(month: number): string {
+function shortMonth(month: number): string {
   return MONTHS[month - 1] ?? '';
-}
-
-/** Jan to Dec on one page; ids are the month numbers 1 to 12. */
-export function monthGrid(): GridLayout {
-  return {
-    columns: 4,
-    pages: [
-      {
-        label: '',
-        cells: MONTHS.map((label, index) => ({
-          id: String(index + 1),
-          label,
-          accessibilityLabel: monthName(`2000-${String(index + 1).padStart(2, '0')}`),
-        })),
-      },
-    ],
-  };
 }
 
 /** A year a page, oldest first; ids are `YYYY-MM`, and months outside `first` to `last` are empty. */
@@ -65,21 +48,6 @@ export function yearMonthGrid(first: MonthKey, last: MonthKey): GridLayout {
       ),
     })),
   };
-}
-
-/** `count` years up to `newest`, a decade a page, oldest page first. */
-export function yearGrid(newest: number, count: number): GridLayout {
-  const oldest = newest - count + 1;
-  const pages: GridPage[] = [];
-  for (let decade = oldest - (oldest % 10); decade <= newest; decade += 10) {
-    const cells = Array.from({ length: 10 }, (_, index) => {
-      const year = decade + index;
-      if (year < oldest || year > newest) return null;
-      return { id: String(year), label: String(year), accessibilityLabel: String(year) };
-    });
-    pages.push({ label: `${decade}s`, cells });
-  }
-  return { columns: 5, pages };
 }
 
 /**
@@ -106,11 +74,8 @@ export function dayGrid(first: DayKey, last: DayKey, today: DayKey, kept: DayKey
   return { columns: 7, heads: WEEKDAY_INITIALS, pages };
 }
 
-/** The page holding `id`, else the page holding `fallback`, else the first. */
-export function pageOf(layout: GridLayout, id: string | null, fallback?: string): number {
-  for (const want of [id, fallback]) {
-    const index = layout.pages.findIndex((page) => page.cells.some((cell) => cell?.id === want));
-    if (want && index >= 0) return index;
-  }
-  return 0;
+/** The page holding `id`, else the first. */
+export function pageOf(layout: GridLayout, id: string | null): number {
+  if (!id) return 0;
+  return Math.max(0, layout.pages.findIndex((page) => page.cells.some((cell) => cell?.id === id)));
 }

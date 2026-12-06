@@ -11,7 +11,7 @@ There is no server-side job that hard-deletes anything on a schedule.
 
 | Data | Where | Kept for | What removes it | Source |
 | --- | --- | --- | --- | --- |
-| Account: email, password hash, name, Google profile, birth month | Supabase Auth, `profiles` | While the account exists | Account deletion | `supabase/functions/delete-account` |
+| Account: email, password hash, name, Google profile, birth month (accounts made before #190) | Supabase Auth, `profiles` | While the account exists | Account deletion | `supabase/functions/delete-account` |
 | Ledger: wallets, transactions, categories, tags, budgets, debts and debt payments, bills, rules, merchant names | Postgres | While the account exists, deleted rows included | Soft delete hides a row; account deletion removes it | `packages/data`, migrations |
 | Captures in Review, with alert title and text, typed text, AI reasoning | `proposed_transactions` | Reviewed: shown 30 days, soft-deleted by the phone after 90 days, then kept until account deletion | Phone's daily prune (`pruneReviewHistory`, 90 days); account deletion | `apps/mobile/lib/supabase/proposed-transactions.ts`, `packages/core/src/read-model/review-inbox.ts` |
 | Alert text on an auto-added or approved transaction | `transactions.metadata.alert` | While the transaction exists | Account deletion | `docs/AI.md` |

@@ -129,7 +129,7 @@ export class SilentWebSocket {
 }
 
 export function sessionStorageEntry(
-  /** The account's sign-up: email, or a Google sign-up that has not given its birth month. */
+  /** How the account signed up: email or Google. */
   via: 'email' | 'google' = 'email',
 ): [key: string, value: string] {
   const expires = Math.floor(Date.parse('2030-01-01T00:00:00Z') / 1000);

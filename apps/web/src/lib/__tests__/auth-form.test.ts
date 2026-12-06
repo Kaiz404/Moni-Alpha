@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { authErrorStatus, canCreate, checkAge, checkSignIn } from '../auth-form';
+import { authErrorStatus, canCreate, checkSignIn } from '../auth-form';
 
-const TODAY = new Date(2026, 10, 19);
-const filled = { name: 'Kai', email: 'kai@example.com', password: 'password1', birthMonth: '1995-04', agreed: true };
+const filled = { name: 'Kai', email: 'kai@example.com', password: 'password1', agreed: true };
 
 describe('checkSignIn', () => {
   it.each([
@@ -14,26 +13,14 @@ describe('checkSignIn', () => {
   });
 });
 
-describe('checkAge', () => {
-  it.each([
-    ['', { ok: false, underAge: false }],
-    ['2008-', { ok: false, underAge: false }],
-    ['2008-12', { ok: false, underAge: true }],
-    ['2008-11', { ok: true, birthMonth: '2008-11' }],
-  ])('%s is %o', (birthMonth, expected) => {
-    expect(checkAge(birthMonth, TODAY)).toEqual(expected);
-  });
-});
-
 describe('canCreate', () => {
   it.each([
     [filled, true],
     [{ ...filled, agreed: false }, false],
     [{ ...filled, name: ' ' }, false],
     [{ ...filled, password: 'short' }, false],
-    [{ ...filled, birthMonth: '2010-01' }, false],
   ])('%o: %s', (details, expected) => {
-    expect(canCreate(details, TODAY)).toBe(expected);
+    expect(canCreate(details)).toBe(expected);
   });
 });
 

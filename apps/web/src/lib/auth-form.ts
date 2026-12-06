@@ -1,5 +1,3 @@
-import { birthMonthSchema, isOldEnoughToSignUp, type BirthMonth } from '@repo/types';
-
 /** The sign-in and create-account forms' states. The words match the phone's login page. */
 export type FormStatus =
   | { kind: 'idle' }
@@ -11,13 +9,8 @@ export type FormStatus =
 export const MIN_PASSWORD_LENGTH = 8;
 export const WRONG_DETAILS = "That email and password don't match. Check both and try again.";
 export const OFFLINE = "Moni can't reach the internet. Check your connection and try again.";
-export const UNDER_AGE = "Moni is for people 18 and over, so we can't create an account for you.";
 
 const NETWORK = /network request failed|failed to fetch|fetch failed|network error|timed out|offline/i;
-
-export function isNetworkError(message: string): boolean {
-  return NETWORK.test(message);
-}
 
 export type SignInDetails = { email: string; password: string };
 
@@ -25,8 +18,6 @@ export type CreateDetails = {
   name: string;
   email: string;
   password: string;
-  /** "YYYY-MM", or "" until both the month and the year are picked. */
-  birthMonth: string;
   agreed: boolean;
 };
 
@@ -36,20 +27,12 @@ export function checkSignIn(details: SignInDetails): FormStatus | null {
   return null;
 }
 
-/** The birth month when it is complete and 18 or more years back, else why not. */
-export function checkAge(birthMonth: string, today: Date): { ok: true; birthMonth: BirthMonth } | { ok: false; underAge: boolean } {
-  const parsed = birthMonthSchema.safeParse(birthMonth);
-  if (!parsed.success) return { ok: false, underAge: false };
-  return isOldEnoughToSignUp(parsed.data, today) ? { ok: true, birthMonth: parsed.data } : { ok: false, underAge: true };
-}
-
-/** Create account stays Sand until every field is filled, the age passes and the terms are ticked. */
-export function canCreate(details: CreateDetails, today: Date): boolean {
+/** Create account stays Sand until every field is filled and the terms are ticked. */
+export function canCreate(details: CreateDetails): boolean {
   return (
     details.name.trim() !== '' &&
     details.email.trim() !== '' &&
     details.password.length >= MIN_PASSWORD_LENGTH &&
-    checkAge(details.birthMonth, today).ok &&
     details.agreed
   );
 }

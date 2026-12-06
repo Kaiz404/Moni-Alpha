@@ -81,16 +81,6 @@
   color: var(--color-primary-foreground);
 }
 
-.auth-row {
-  display: flex;
-  gap: 12px;
-}
-
-.auth-row > * {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
 .auth-or {
   display: flex;
   align-items: center;

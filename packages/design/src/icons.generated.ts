@@ -41,7 +41,6 @@ export const iconNames = [
   'bug-outline',
   'calendar',
   'calendar-blank',
-  'calendar-blank-outline',
   'calendar-clock',
   'calendar-remove-outline',
   'calendar-today',

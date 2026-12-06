@@ -1,18 +1,6 @@
-import { dayGrid, monthGrid, pageOf, yearGrid, yearMonthGrid } from '@/lib/dates/grid-pages';
+import { dayGrid, pageOf, yearMonthGrid } from '@/lib/dates/grid-pages';
 
 const ids = (cells: readonly ({ id: string } | null)[]) => cells.map((cell) => cell?.id ?? null);
-
-describe('monthGrid', () => {
-  it('puts Jan to Dec on one page, four to a row', () => {
-    const grid = monthGrid();
-    expect(grid.columns).toBe(4);
-    expect(grid.pages).toHaveLength(1);
-    expect(grid.pages[0].cells.map((cell) => cell?.label)).toEqual([
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ]);
-    expect(grid.pages[0].cells[3]).toEqual({ id: '4', label: 'Apr', accessibilityLabel: 'April' });
-  });
-});
 
 describe('yearMonthGrid', () => {
   it('pages each year Jan to Dec and leaves the months outside the range empty', () => {
@@ -23,18 +11,6 @@ describe('yearMonthGrid', () => {
     expect(grid.pages[1].cells[9]).toEqual({ id: '2026-10', label: 'Oct', accessibilityLabel: 'October 2026' });
     expect(grid.pages[1].cells[10]).toBeNull();
     expect(pageOf(grid, '2025-12')).toBe(0);
-  });
-});
-
-describe('yearGrid', () => {
-  it('pages 101 years by decade, oldest first, leaving the years outside the range empty', () => {
-    const grid = yearGrid(2026, 101);
-    expect(grid.columns).toBe(5);
-    expect(grid.pages.map((page) => page.label)).toEqual([
-      '1920s', '1930s', '1940s', '1950s', '1960s', '1970s', '1980s', '1990s', '2000s', '2010s', '2020s',
-    ]);
-    expect(ids(grid.pages[0].cells)).toEqual([null, null, null, null, null, null, '1926', '1927', '1928', '1929']);
-    expect(ids(grid.pages[10].cells)).toEqual(['2020', '2021', '2022', '2023', '2024', '2025', '2026', null, null, null]);
   });
 });
 
@@ -74,12 +50,12 @@ describe('dayGrid with a date already set', () => {
 });
 
 describe('pageOf', () => {
-  const grid = yearGrid(2026, 101);
+  const grid = yearMonthGrid('2024-03', '2026-10');
 
-  it('opens on the picked year, else the fallback, else the first page', () => {
-    expect(pageOf(grid, '1987', '2008')).toBe(6);
-    expect(pageOf(grid, null, '2008')).toBe(8);
+  it('opens on the picked month, else the first page', () => {
+    expect(pageOf(grid, '2025-07')).toBe(1);
+    expect(pageOf(grid, '2026-10')).toBe(2);
     expect(pageOf(grid, null)).toBe(0);
-    expect(pageOf(grid, '1800')).toBe(0);
+    expect(pageOf(grid, '2023-01')).toBe(0);
   });
 });

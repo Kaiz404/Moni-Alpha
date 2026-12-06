@@ -2,7 +2,7 @@ import 'react-native-gesture-handler/jestSetup';
 import { render, screen } from '@testing-library/react-native';
 
 import { GridPickerSheet } from '@/components/sheets/grid-picker-sheet';
-import { monthGrid, yearMonthGrid } from '@/lib/dates/grid-pages';
+import { yearMonthGrid } from '@/lib/dates/grid-pages';
 
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
@@ -32,18 +32,5 @@ describe('GridPickerSheet', () => {
     expect(screen.getByRole('header', { name: '2026' })).toBeTruthy();
     expect(screen.queryByTestId('sheet.page.previous')).toBeNull();
     expect(screen.queryByTestId('sheet.page.next')).toBeNull();
-  });
-
-  it('draws no page header over the birth month grid, which names no year', () => {
-    render(
-      <GridPickerSheet
-        {...sheet}
-        title="Birth month"
-        layout={monthGrid()}
-        selectedId={null}
-      />,
-    );
-    expect(screen.queryByRole('header', { name: '' })).toBeNull();
-    expect(screen.getAllByRole('radio')).toHaveLength(12);
   });
 });
