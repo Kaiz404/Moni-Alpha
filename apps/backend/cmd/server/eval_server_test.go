@@ -20,7 +20,8 @@ import (
 // TestEvalServer serves the real router for the eval runner in evals/ until it is interrupted. A
 // local signing key stands in for Supabase, so it lives in a test file and never ships in the server
 // binary. It writes a user token to MONI_EVAL_TOKEN_FILE, has no rate limit, and joins each request to
-// the runner's trace. MONI_EVAL_MODEL swaps the model and MONI_EVAL_REASONING sets its reasoning effort. Opt in: `pnpm --filter backend eval:serve`.
+// the runner's trace. MONI_EVAL_MODEL swaps the model and MONI_EVAL_REASONING sets its reasoning effort.
+// MONI_EVAL_LEAN=1 drops temperature and parallel_tool_calls from every model call. Opt in: `pnpm --filter backend eval:serve`.
 func TestEvalServer(t *testing.T) {
 	if os.Getenv("MONI_EVAL_SERVE") != "1" {
 		t.Skip("set MONI_EVAL_SERVE=1 to serve the backend for evals")
@@ -52,6 +53,10 @@ func TestEvalServer(t *testing.T) {
 	if model := os.Getenv("MONI_EVAL_MODEL"); model != "" {
 		client = client.WithModel(model, os.Getenv("MONI_EVAL_REASONING"))
 		t.Logf("eval model %s (reasoning %q)", model, os.Getenv("MONI_EVAL_REASONING"))
+	}
+	if os.Getenv("MONI_EVAL_LEAN") == "1" {
+		client = client.WithLeanParams()
+		t.Log("eval lean params: no temperature, no parallel_tool_calls")
 	}
 	srv := &http.Server{
 		Addr:    "127.0.0.1:" + envOr("MONI_EVAL_PORT", "8787"),

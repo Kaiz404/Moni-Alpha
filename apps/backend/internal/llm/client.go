@@ -25,6 +25,9 @@ type Client struct {
 	// Only the eval server sets them, to compare models on the eval suites.
 	model           string
 	reasoningEffort string
+	// lean drops temperature and parallel_tool_calls, which no ZDR host for some models accepts
+	// under require_parameters. Only the eval server sets it.
+	lean bool
 }
 
 // WithModel returns a client that sends every call to model, with reasoning at effort when it is
@@ -32,6 +35,14 @@ type Client struct {
 func (c *Client) WithModel(model, effort string) *Client {
 	out := *c
 	out.model, out.reasoningEffort = model, effort
+	return &out
+}
+
+// WithLeanParams returns a client that sends no temperature and no parallel_tool_calls. For the
+// eval server only.
+func (c *Client) WithLeanParams() *Client {
+	out := *c
+	out.lean = true
 	return &out
 }
 
@@ -90,7 +101,7 @@ type Completion struct {
 type ChatRequest struct {
 	Model          string    `json:"model"`
 	Messages       []Message `json:"messages"`
-	Temperature    float64   `json:"temperature"`
+	Temperature    *float64  `json:"temperature,omitempty"`
 	MaxTokens      int       `json:"max_tokens,omitempty"`
 	ResponseFormat *struct {
 		Type string `json:"type"`
@@ -236,10 +247,13 @@ func traceOutput(out Completion) string {
 func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Completion, tracing.Usage, error) {
 	var usage tracing.Usage
 	reqBody := ChatRequest{
-		Model:       opts.Model,
-		Messages:    messages,
-		Temperature: opts.Temperature,
-		MaxTokens:   opts.MaxTokens,
+		Model:     opts.Model,
+		Messages:  messages,
+		MaxTokens: opts.MaxTokens,
+	}
+	if !c.lean {
+		temperature := opts.Temperature
+		reqBody.Temperature = &temperature
 	}
 	if c.model != "" {
 		reqBody.Model = c.model
@@ -261,8 +275,10 @@ func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Co
 	if len(opts.Tools) > 0 {
 		reqBody.Tools = opts.Tools
 		reqBody.ToolChoice = opts.ToolChoice
-		parallel := opts.ParallelToolCalls
-		reqBody.ParallelToolCalls = &parallel
+		if !c.lean {
+			parallel := opts.ParallelToolCalls
+			reqBody.ParallelToolCalls = &parallel
+		}
 	}
 
 	payload, err := json.Marshal(reqBody)

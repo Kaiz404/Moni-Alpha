@@ -239,3 +239,44 @@ func TestCompleteWithoutToolsSendsNoToolFields(t *testing.T) {
 		}
 	}
 }
+
+func TestLeanParamsDropTemperatureAndParallelToolCallsOnly(t *testing.T) {
+	var received map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		received = nil
+		json.NewDecoder(r.Body).Decode(&received)
+		w.Write([]byte(`{"choices":[{"message":{"content":"hi"},"finish_reason":"stop"}]}`))
+	}))
+	defer srv.Close()
+
+	opts := Options{
+		Model:             Model,
+		Temperature:       0.3,
+		Tools:             json.RawMessage(`[{"type":"function","function":{"name":"get_debts","parameters":{"type":"object"}}}]`),
+		ToolChoice:        "auto",
+		ParallelToolCalls: true,
+	}
+	shape := func(client *Client) string {
+		if _, err := client.CompleteTurn(context.Background(), []Message{{Role: "user", Content: "x"}}, opts); err != nil {
+			t.Fatal(err)
+		}
+		got, _ := json.Marshal(map[string]any{
+			"temperature": received["temperature"], "parallel_tool_calls": received["parallel_tool_calls"],
+			"provider": received["provider"], "reasoning": received["reasoning"],
+		})
+		return string(got)
+	}
+
+	client := NewClient("test-key", srv.URL)
+	if got, want := shape(client), `{"parallel_tool_calls":true,"provider":{"data_collection":"deny","require_parameters":true,"zdr":true},"reasoning":{"enabled":false},"temperature":0.3}`; got != want {
+		t.Fatalf("production request = %s, want %s", got, want)
+	}
+	if got, want := shape(client.WithLeanParams()), `{"parallel_tool_calls":null,"provider":{"data_collection":"deny","require_parameters":true,"zdr":true},"reasoning":{"enabled":false},"temperature":null}`; got != want {
+		t.Fatalf("lean request = %s, want %s", got, want)
+	}
+	for _, key := range []string{"temperature", "parallel_tool_calls"} {
+		if _, ok := received[key]; ok {
+			t.Errorf("lean request sent %s", key)
+		}
+	}
+}

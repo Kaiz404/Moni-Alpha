@@ -3,7 +3,7 @@
  * Starts the backend's eval server (a local token, no rate limit), syncs the datasets, runs every
  * item through its route, scores it, and writes results/<run>.json next to a printed summary.
  *   pnpm --filter @moni/evals eval [suite...] [--model <openrouter id>] [--reasoning <effort>]
- *     [--name <run name>] [--no-sync] [--concurrency N] [--only <item id,...>]
+ *     [--lean-params] [--name <run name>] [--no-sync] [--concurrency N] [--only <item id,...>]
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { execSync } from 'node:child_process';
@@ -48,6 +48,7 @@ const model =
   flag('--model') ??
   fs.readFileSync(path.join(REPO_DIR, 'apps/backend/internal/llm/models.go'), 'utf8').match(/const Model = "([^"]+)"/)?.[1];
 const reasoning = flag('--reasoning');
+const leanParams = args.includes('--lean-params');
 const runName = flag('--name') ?? `${commit} ${model}`;
 const concurrency = Number(flag('--concurrency') ?? 4);
 const only = flag('--only')?.split(',');
@@ -68,6 +69,7 @@ async function startBackend(tokenFile: string): Promise<ChildProcess> {
       MONI_EVAL_PORT: port,
       MONI_EVAL_MODEL: flag('--model') ?? '',
       MONI_EVAL_REASONING: reasoning ?? '',
+      MONI_EVAL_LEAN: leanParams ? '1' : '',
     },
     detached: true,
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -142,7 +144,7 @@ async function runSuite(suite: Suite, token: string): Promise<Row[]> {
     name: `moni ${suite}`,
     runName: `${runName} ${suite}`,
     description: `${suite} through ${ROUTES[suite]} on ${model} at ${commit}`,
-    metadata: { model, reasoning: reasoning ?? 'off', commit, suite },
+    metadata: { model, reasoning: reasoning ?? 'off', leanParams, commit, suite },
     maxConcurrency: concurrency,
     ...(only ? { data: dataset.items.filter((item) => only.includes(item.id)) } : {}),
     task: async ({ input }) => {
