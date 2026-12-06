@@ -32,6 +32,7 @@ import { UserAvatar } from '@/components/ui/user-avatar';
 import { useAiConsent } from '@/lib/ai/consent/state';
 import { useAuth } from '@/lib/auth/auth-context';
 import { userPhotoUrl } from '@repo/core';
+import { openReport } from '@/lib/reports/open-report';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { categoriesForUser$, walletsForUser$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
@@ -222,6 +223,14 @@ export default function ProfileScreen() {
 
         <Section label="APP">
           <SoundsRow />
+          <ProfileRow
+            testID={tid('profile', 'row', 'report-problem')}
+            icon="message-alert-outline"
+            tint="sand"
+            title="Report a problem"
+            chevron="down"
+            onPress={() => void openReport({ kind: 'problem' })}
+          />
         </Section>
 
         <Section label="ON THE WEB">

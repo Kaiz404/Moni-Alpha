@@ -22,6 +22,8 @@ import { ChatInputBar } from '@/components/chat/chat-input-bar';
 import { chatTime } from '@/components/chat/chat-time';
 import { BlankGreeting, StarterCards } from '@/components/chat/blank-slate';
 import { MessageBubble } from '@/components/chat/message-bubble';
+import { questionBefore, reportableAnswer } from '@/lib/ai/chat/report';
+import { openReport } from '@/lib/reports/open-report';
 import { foldedOnReopen } from '@/components/chat/thread-fold';
 import { AiTag } from '@/components/ui/ai-tag';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
@@ -113,6 +115,21 @@ const Thread = memo(function Thread({ messages, day, folded, onQuickReply, onNot
     [messages],
   );
   const lastId = messages.at(-1)?.id;
+  // Read when a flag is tapped, so a new message doesn't re-render every bubble for it.
+  const thread = useRef(messages);
+  useEffect(() => {
+    thread.current = messages;
+  }, [messages]);
+  const onReport = useCallback((message: ChatMessage) => {
+    const answer = reportableAnswer(message);
+    if (!answer) return;
+    void openReport({
+      kind: 'ai_answer',
+      answer,
+      question: questionBefore(thread.current, message.id),
+      chatMessageId: message.id,
+    });
+  }, []);
   const renderItem = useCallback(
     ({ item }: { item: ChatMessage }) => (
       <MessageBubble
@@ -125,9 +142,10 @@ const Thread = memo(function Thread({ messages, day, folded, onQuickReply, onNot
           (item.kind === 'assistant_budget_pick' || item.kind === 'assistant_budget_question')
         }
         onBudgetReply={onBudgetReply}
+        onReport={onReport}
       />
     ),
-    [asked, onQuickReply, onNoticed, lastId, onBudgetReply],
+    [asked, onQuickReply, onNoticed, lastId, onBudgetReply, onReport],
   );
 
   return (

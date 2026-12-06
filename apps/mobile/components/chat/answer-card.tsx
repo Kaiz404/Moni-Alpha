@@ -34,6 +34,7 @@ import { tid } from '@/lib/test-ids';
 import { CapturesCard } from './captures-card';
 import { RevealText } from './reveal-text';
 import { InkCardLabel, onMoniCard } from './ink-card';
+import { ReportAnswerButton } from './report-answer-button';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 type CardMessage = Extract<ChatMessage, { kind: 'assistant_card' }>;
@@ -260,19 +261,28 @@ function LinkButton({
 }
 
 /** A generative answer: Ink card, ledger numbers, the model's reply as its caption. */
-export function AnswerCard({ message }: { message: CardMessage }) {
+export function AnswerCard({ message, onReport }: { message: CardMessage; onReport?: () => void }) {
   if (message.card.kind === 'captures') return <CapturesCard proposalIds={message.card.proposalIds} />;
   return (
     <LedgerAnswer
       message={message}
       card={message.card}
+      onReport={onReport}
     />
   );
 }
 
 type LedgerCard = Exclude<Card, { kind: 'captures' }>;
 
-function LedgerAnswer({ message, card }: { message: CardMessage; card: LedgerCard }) {
+function LedgerAnswer({
+  message,
+  card,
+  onReport,
+}: {
+  message: CardMessage;
+  card: LedgerCard;
+  onReport?: () => void;
+}) {
   const tokens = useThemeTokens();
   const currency = useMainCurrency();
   const categoryId = card.kind === 'category_spend' ? card.categoryId : null;
@@ -292,7 +302,20 @@ function LedgerAnswer({ message, card }: { message: CardMessage; card: LedgerCar
       accessibilityLabel={`Moni's answer. ${title}. ${message.content}`}
       className="gap-3 rounded-card bg-moni-card p-[18px]"
     >
-      <InkCardLabel label="Moni" />
+      {onReport ? (
+        <View className="-my-1.5 flex-row items-center">
+          <View className="flex-1">
+            <InkCardLabel label="Moni" />
+          </View>
+          <ReportAnswerButton
+            color={tokens.onMoniCardMeta}
+            onCard
+            onPress={onReport}
+          />
+        </View>
+      ) : (
+        <InkCardLabel label="Moni" />
+      )}
       <View className="gap-1.5">
         <Text
           testID={tid('chat', 'answer', 'title')}

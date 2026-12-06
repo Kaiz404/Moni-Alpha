@@ -9,6 +9,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { isFresh, settle } from '@/lib/ai/chat/fresh-replies';
 import type { OpenBudgetStep } from '@/lib/ai/chat/budget-ask';
 import type { ChatMessage, NoticedItem, QuickReplyOption } from '@/lib/ai/chat/messages';
+import { reportableAnswer } from '@/lib/ai/chat/report';
 import { tid } from '@/lib/test-ids';
 import { budgetPickChips, suggestTargetName } from '@repo/core';
 
@@ -18,6 +19,7 @@ import { chatTime } from './chat-time';
 import { DraftCard } from './draft-card';
 import { NoticedCard } from './noticed-card';
 import { QuickReplyChips, ReplyChips } from './quick-reply-chips';
+import { ReportAnswerButton } from './report-answer-button';
 import { RevealText } from './reveal-text';
 import { ThinkingCard } from './thinking-card';
 
@@ -29,6 +31,8 @@ type MessageBubbleProps = {
   /** The thread's last message: a budget question shows its choices only while it is. */
   open: boolean;
   onBudgetReply: (step: OpenBudgetStep, answer: string) => void;
+  /** Report this answer; only AI answers show it. */
+  onReport: (message: ChatMessage) => void;
 };
 
 /** A 280-wide bubble with its time under it: the user's on the right, Moni's on the left. */
@@ -36,24 +40,41 @@ function Bubble({
   mine,
   fill,
   createdAt,
+  onReport,
   children,
 }: {
   mine: boolean;
   fill: string;
   createdAt: string;
+  /** An AI answer: Report this answer sits beside the time. */
+  onReport?: () => void;
   children: ReactNode;
 }) {
+  const tokens = useThemeTokens();
+  const time = (
+    <Text
+      variant="smallest"
+      className="text-muted"
+    >
+      {chatTime(createdAt)}
+    </Text>
+  );
   return (
     <View className={`max-w-[280px] gap-1 ${mine ? 'items-end self-end' : 'items-start self-start'}`}>
       <View className={`rounded-[22px] px-4 py-2.5 ${mine ? 'rounded-br-md' : 'rounded-bl-md'} ${fill}`}>
         {children}
       </View>
-      <Text
-        variant="smallest"
-        className="text-muted"
-      >
-        {chatTime(createdAt)}
-      </Text>
+      {onReport ? (
+        <View className="-my-1.5 flex-row items-center gap-1">
+          {time}
+          <ReportAnswerButton
+            color={tokens.muted}
+            onPress={onReport}
+          />
+        </View>
+      ) : (
+        time
+      )}
     </View>
   );
 }
@@ -95,8 +116,9 @@ export const MessageBubble = memo(function MessageBubble(props: MessageBubblePro
   );
 });
 
-function ThreadItem({ message, asked, onQuickReply, onNoticed, open, onBudgetReply }: MessageBubbleProps) {
+function ThreadItem({ message, asked, onQuickReply, onNoticed, open, onBudgetReply, onReport }: MessageBubbleProps) {
   const tokens = useThemeTokens();
+  const report = reportableAnswer(message) ? () => onReport(message) : undefined;
   switch (message.kind) {
     case 'user_text':
     case 'user_image':
@@ -129,7 +151,12 @@ function ThreadItem({ message, asked, onQuickReply, onNoticed, open, onBudgetRep
     case 'assistant_draft':
       return <DraftCard message={message} />;
     case 'assistant_card':
-      return <AnswerCard message={message} />;
+      return (
+        <AnswerCard
+          message={message}
+          onReport={report}
+        />
+      );
     case 'assistant_noticed':
       return (
         <NoticedCard
@@ -170,6 +197,7 @@ function ThreadItem({ message, asked, onQuickReply, onNoticed, open, onBudgetRep
           mine={false}
           fill="bg-moni-card"
           createdAt={message.createdAt}
+          onReport={report}
         >
           <RevealText
             messageId={message.id}

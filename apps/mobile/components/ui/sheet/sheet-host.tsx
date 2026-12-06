@@ -11,6 +11,7 @@ import { CategoryPickerSheet } from '@/components/sheets/category-picker-sheet';
 import { ConfirmSheet } from '@/components/sheets/confirm-sheet';
 import { GridPickerSheet } from '@/components/sheets/grid-picker-sheet';
 import { NotificationAccessSheet } from '@/components/sheets/notification-access-sheet';
+import { ReportSheet } from '@/components/sheets/report-sheet';
 import {
   ActivityKindSheet,
   ChoicesSheet,
@@ -201,6 +202,14 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
           {...frame}
           request={sheet.request}
           onDeleted={() => sheet.settle(true)}
+        />
+      );
+    case 'report':
+      return (
+        <ReportSheet
+          {...frame}
+          request={sheet.request}
+          onSent={() => sheet.settle(true)}
         />
       );
     case 'confirm':

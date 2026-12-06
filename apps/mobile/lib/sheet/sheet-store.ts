@@ -33,6 +33,11 @@ export type WalletOption = {
 
 export type NotificationApp = { packageName: string; label: string };
 
+/** What a report is about: the app, or one of Moni chat's AI answers with the question it answered. */
+export type ReportSubject =
+  | { kind: 'problem' }
+  | { kind: 'ai_answer'; answer: string; question: string | null; chatMessageId: string };
+
 /** The four rows of the + chooser. */
 export type CaptureChoice = 'type' | 'scan' | 'say' | 'ask';
 
@@ -146,6 +151,8 @@ type Sheets = {
    * was dismissed or replaced while the deletion was out.
    */
   deleteAccount: { request: { userId: string | null; onDeleted: () => Promise<void> }; result: true };
+  /** Report a problem, or Report this answer on a Moni chat answer. Resolves once the report is sent. */
+  report: { request: { subject: ReportSubject }; result: true };
   confirm: {
     request: {
       title: string;
