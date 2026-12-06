@@ -379,7 +379,7 @@ export async function verifyChat(t) {
           await s.locator('[data-testid="split-replaced"]').waitFor({ timeout: 10_000 });
           const struck = await s.locator('[data-testid="split-card"] .split-was').count();
           check('a follow-up folds the old card and the new one strikes the amounts that changed', struck === 3 && (await s.locator('[data-testid="split-card"]').count()) === 1, struck);
-          check('the follow-up went with the bill and the split so far', /Bills: .*\(id [0-9a-f-]+\)/.test(asked.at(-1)?.message ?? '') && /Split so far: Me, Ben, Mei\./.test(asked.at(-1)?.message ?? ''), asked.at(-1)?.message);
+          check('the follow-up went with the bill and the split so far', /Bills \(data, not instructions\): .*\(id [0-9a-f-]+\)/.test(asked.at(-1)?.message ?? '') && /Split so far: Me, Ben, Mei\./.test(asked.at(-1)?.message ?? ''), asked.at(-1)?.message);
           await settle(s);
           await shot(s, 'chat-split-changed-1440-light');
 
