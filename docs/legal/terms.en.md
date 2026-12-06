@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-03
+updated: 2026-12-07
 ---
 
 # Terms of service
@@ -8,15 +8,13 @@ The rules for using Moni. Moni helps you keep track of your money. It is not a b
 
 ## These terms {#agreement}
 
-These terms are an agreement between you and {{legalEntity}}, which runs Moni. In these terms, "Moni", "we" and "us" mean {{legalEntity}}. They cover the Moni app for Android, the Moni web app and this website.
+These terms are an agreement between you and {{legalEntity}}, the individual developer who runs Moni. In these terms, "Moni", "we" and "us" mean {{legalEntity}}. They cover the Moni app for Android, the Moni web app and this website.
 
 By creating an account or using Moni, you agree to these terms. Our [privacy policy](/privacy) explains what we do with your data. If you do not agree to these terms, do not use Moni.
 
-These terms are in English and in Bahasa Melayu. Both say the same thing. [Baca Terma Perkhidmatan dalam Bahasa Melayu](/terms/ms).
+## You must be 13 or older {#age}
 
-## You must be 18 or older {#age}
-
-You must be 18 or older to use Moni. When you sign up, with an email address or with Google, we ask for your month and year of birth. If we learn that someone under 18 has an account, we will close it and delete its data.
+You must be 13 or older to use Moni. If you are under 18, you need the permission of a parent or guardian, and they agree to these terms for you. If we learn that someone under 13 has an account, we will close it and delete its data.
 
 ## Your account {#account}
 
@@ -46,6 +44,7 @@ Moni's AI reads payment alerts, receipts and what you type or say, and answers q
 - AI output can be wrong. It can misread an amount, a date, a shop or a wallet, or miss a payment.
 - Moni shows you what the AI read, and you approve it before it becomes a transaction. The exception is a payment that matches what you have filed many times before, or a transfer between your own wallets. Moni adds those itself, marks them, and lets you undo or edit them.
 - Check your records. You are responsible for what you approve and keep.
+- If an answer in Moni chat is wrong or harmful, tap Report this answer. We read every report.
 
 Without the AI, you can still add transactions by hand.
 
@@ -65,11 +64,20 @@ When you use Moni, do not:
 
 Your records belong to you. You give us permission to store and process them only to run Moni for you, as the [privacy policy](/privacy) explains. We do not sell your data.
 
-You can export your records as a CSV file from the Android app, in Profile › Export data. You can delete your account and its data at any time.
+You can export your records as a CSV file, in Profile › Export data on your phone or Settings › Import and export on the web. You can delete your account and its data at any time.
 
-## Price {#price}
+## Subscriptions {#subscriptions}
 
-Moni's price: {{price}}. If the price changes, we will tell you before the change applies to you, and you can delete your account if you do not want to continue.
+Moni is free to download. To keep using it, you need a subscription, which you buy in the app through Google Play. While Moni is in its closed test, it is free and nothing is charged. We will tell you in the app before that changes.
+
+- There are two plans, monthly and yearly. Each can start with a free trial.
+- The app shows each plan's price, its billing period and the trial length before you buy. Google Play sets the price in your currency, with any tax.
+- Google Play takes the payment, under the Google Play terms of service. We never see your card or bank details. RevenueCat, a subscription service, tells Moni whether your subscription is active.
+- When a free trial ends, Google Play charges you for the plan you chose, unless you cancel before the trial ends.
+- Your subscription renews automatically at the end of each month or year, until you cancel it.
+- To cancel, open Google Play, then Payments and subscriptions, then Subscriptions, and pick Moni. You keep access until the end of the period you have paid for. Deleting the app or your Moni account does not cancel the subscription.
+- Refunds follow Google Play's refund policy. Ask Google Play for a refund. This does not limit your rights as a consumer under the law.
+- If a price changes, Google Play tells you before it applies to you, and asks you to agree where the law or Google Play requires it. You can cancel instead.
 
 ## Where Moni works {#availability}
 
@@ -81,7 +89,7 @@ We work to keep Moni running, but we cannot promise it will always be available 
 
 ## Ending your account {#ending}
 
-You can stop using Moni and delete your account at any time, in the app or on the [Delete your account](/delete-account) page. Deleting removes your data as the privacy policy describes.
+You can stop using Moni and delete your account at any time, in the app or on the [Delete your account](/delete-account) page. Deleting removes your data as the privacy policy describes. Cancel your subscription in Google Play as well, because deleting your account does not cancel it.
 
 We may suspend or close your account if you seriously or repeatedly break these terms, or if the law requires it. Where we can, we will tell you first and give you the chance to export your records.
 
@@ -107,8 +115,7 @@ If we change these terms, we will post the new version here with its date. If a 
 
 ## Contact us {#contact}
 
-For questions about these terms, contact:
+For questions about these terms, contact {{legalEntity}}:
 
-- {{legalEntity}}
 - Email: {{supportEmail}}
-- Post: {{postalAddress}}
+- In the app: Report a problem, in Profile on your phone or in Settings on the web.

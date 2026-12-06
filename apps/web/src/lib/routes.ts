@@ -7,9 +7,7 @@ const PUBLIC_PATHS = [
   '/delete-account',
   '/delete-account/done',
   '/privacy',
-  '/privacy/ms',
   '/terms',
-  '/terms/ms',
   '/help',
   '/maintenance',
 ];
@@ -32,7 +30,7 @@ export function safeNextPath(next: string | null): string {
 }
 
 /** Pages that stay up during an update: the maintenance page itself and the legal documents it links. */
-const DURING_MAINTENANCE = ['/maintenance', '/privacy', '/privacy/ms', '/terms', '/terms/ms'];
+const DURING_MAINTENANCE = ['/maintenance', '/privacy', '/terms'];
 
 /** While an update runs (`until` is set), every other page shows the maintenance page. */
 export function showsMaintenance(pathname: string, until: string | undefined): boolean {

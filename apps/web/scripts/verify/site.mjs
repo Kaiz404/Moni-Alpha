@@ -1,12 +1,10 @@
-// The public site in web-verify (`--only site`): the landing page, the privacy policy and the terms in
-// English and Malay, at every width in both themes, signed out; their links reachable without a session;
-// the language switch; every [CONFIRM] placeholder still marked; and a signed-in visitor's way into the app.
+// The public site in web-verify (`--only site`): the landing page, the privacy policy and the terms, at
+// every width in both themes, signed out; their links reachable without a session; every [CONFIRM]
+// placeholder still marked; and a signed-in visitor's way into the app.
 
 const LEGAL = [
-  { path: '/privacy', title: 'Privacy policy', lang: 'en', updated: 'Last updated' },
-  { path: '/privacy/ms', title: 'Dasar Privasi', lang: 'ms', updated: 'Kemas kini terakhir' },
-  { path: '/terms', title: 'Terms of service', lang: 'en', updated: 'Last updated' },
-  { path: '/terms/ms', title: 'Terma Perkhidmatan', lang: 'ms', updated: 'Kemas kini terakhir' },
+  { path: '/privacy', title: 'Privacy policy' },
+  { path: '/terms', title: 'Terms of service' },
 ];
 const HERO = 'See where you spend.';
 
@@ -68,20 +66,18 @@ export async function verifySite(t) {
       for (const doc of LEGAL) {
         const r = await p.goto(`${base}${doc.path}`);
         const title = await p.locator('h1').first().textContent();
-        const lang = await p.locator('article.legal').getAttribute('lang');
         const updated = await p.locator('.legal-head time').first().getAttribute('datetime').catch(() => null);
         const updatedLine = await p.locator('.legal-head .site-small').first().textContent().catch(() => '');
         check(
-          `${doc.path} ${where}: signed out, its title, ${doc.lang}, its last-updated date, the ${theme} ground, no sideways scroll`,
+          `${doc.path} ${where}: signed out, its title, its last-updated date, the ${theme} ground, no sideways scroll`,
           r?.status() === 200 &&
             new URL(p.url()).pathname === doc.path &&
             title === doc.title &&
-            lang === doc.lang &&
             /^\d{4}-\d{2}-\d{2}$/.test(updated ?? '') &&
-            (updatedLine ?? '').startsWith(doc.updated) &&
+            (updatedLine ?? '').startsWith('Last updated') &&
             (await ground(p)) === background[theme] &&
             (await fitsWidth(p)),
-          { status: r?.status(), url: p.url(), title, lang, updated, updatedLine, ground: await ground(p), wide: await fitsWidth(p) },
+          { status: r?.status(), url: p.url(), title, updated, updatedLine, ground: await ground(p), wide: await fitsWidth(p) },
         );
         if (size.width === 1440 || size.width === 390) await shot(p, `site${doc.path.replaceAll('/', '-')}-${size.width}-${theme}`);
       }
@@ -89,21 +85,10 @@ export async function verifySite(t) {
     }
   }
 
-  // ---------- the language switch, at 1440 and 390 ----------
+  // ---------- a contents link, at 1440 and 390 ----------
   for (const width of [1440, 390]) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 } });
     const p = await ctx.newPage();
-    for (const kind of ['privacy', 'terms']) {
-      await p.goto(`${base}/${kind}`);
-      await p.getByRole('navigation', { name: 'Language' }).getByRole('link', { name: 'Bahasa Melayu' }).click();
-      await p.waitForURL(`${base}/${kind}/ms`);
-      const ms = await p.locator('article.legal').getAttribute('lang');
-      const current = await p.getByRole('navigation', { name: 'Bahasa' }).locator('[aria-current="page"]').textContent();
-      await p.getByRole('navigation', { name: 'Bahasa' }).getByRole('link', { name: 'English' }).click();
-      await p.waitForURL(`${base}/${kind}`);
-      const en = await p.locator('article.legal').getAttribute('lang');
-      check(`/${kind} at ${width} switches to Malay and back`, ms === 'ms' && current === 'Bahasa Melayu' && en === 'en', { ms, current, en });
-    }
     await p.goto(`${base}/privacy`);
     const first = await p.locator('.legal-toc a').nth(3);
     const target = await first.getAttribute('href');

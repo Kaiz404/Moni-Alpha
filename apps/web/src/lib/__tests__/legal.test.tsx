@@ -10,6 +10,7 @@ const PRIVACY_IDS = [
   'collect',
   'notifications',
   'ai',
+  'reports',
   'why',
   'where',
   'transfers',
@@ -32,7 +33,7 @@ const TERMS_IDS = [
   'ai',
   'acceptable-use',
   'your-data',
-  'price',
+  'subscriptions',
   'availability',
   'ending',
   'liability',
@@ -43,29 +44,29 @@ const TERMS_IDS = [
 
 describe('legal documents', () => {
   it.each([
-    ['privacy', 'en', PRIVACY_IDS],
-    ['privacy', 'ms', PRIVACY_IDS],
-    ['terms', 'en', TERMS_IDS],
-    ['terms', 'ms', TERMS_IDS],
-  ] as const)('%s in %s has its sections in order', (kind, lang, ids) => {
-    expect(legalDoc(kind, lang).sections.map((section) => section.id)).toEqual(ids);
+    ['privacy', PRIVACY_IDS],
+    ['terms', TERMS_IDS],
+  ] as const)('%s has its sections in order', (kind, ids) => {
+    expect(legalDoc(kind).sections.map((section) => section.id)).toEqual(ids);
   });
 
-  it('the Malay privacy policy shows its last-updated date and links the English one', () => {
-    const html = renderToStaticMarkup(<LegalPage kind="privacy" lang="ms" />);
-    const updated = legalDoc('privacy', 'ms').updated;
-    expect(html).toContain(`Kemas kini terakhir: <time dateTime="${updated}">${formatUpdated(updated, 'ms')}</time>`);
-    expect(html).not.toContain('Draf');
-    expect(html).toContain('<a hrefLang="en" lang="en" href="/privacy">English</a>');
-    expect(html).toContain('<a hrefLang="ms" lang="ms" aria-current="page" href="/privacy/ms">Bahasa Melayu</a>');
-    expect(html).toContain('<mark class="confirm" data-confirm="postalAddress">[CONFIRM: postal address]</mark>');
+  it('the privacy policy shows its last-updated date, its contact and no language switch', () => {
+    const html = renderToStaticMarkup(<LegalPage kind="privacy" />);
+    const updated = legalDoc('privacy').updated;
+    expect(html).toContain(`Last updated: <time dateTime="${updated}">${formatUpdated(updated)}</time>`);
+    expect(html).toContain('<a href="mailto:kaizhe6565@gmail.com">kaizhe6565@gmail.com</a>');
+    expect(html).toContain('<mark class="confirm" data-confirm="traceRetention">[CONFIRM: AI trace retention]</mark>');
+    expect(html).not.toContain('Bahasa Melayu');
   });
 
-  it('the English terms link the Malay terms', () => {
-    const html = renderToStaticMarkup(<LegalPage kind="terms" lang="en" />);
-    expect(html).toContain('Last updated: <time');
-    expect(html).not.toContain('Draft');
-    expect(html).toContain('<a hrefLang="ms" lang="ms" href="/terms/ms">Bahasa Melayu</a>');
+  it.each(['privacy', 'terms'] as const)('%s says 13 and older, with no birth month check or postal address', (kind) => {
+    const html = renderToStaticMarkup(<LegalPage kind={kind} />);
+    expect(html).toContain('13 or older');
+    expect(html).not.toMatch(/18 or older|month and year of birth|Post:/);
+  });
+
+  it('the terms name Malaysian law', () => {
+    expect(renderToStaticMarkup(<LegalPage kind="terms" />)).toContain('These terms are governed by the laws of Malaysia.');
   });
 });
 
@@ -119,7 +120,8 @@ describe('legal markdown', () => {
 
 describe('site facts', () => {
   it('an unconfirmed fact reads as its placeholder', () => {
-    expect(factText('postalAddress', 'ms')).toBe('[CONFIRM: postal address]');
+    expect(factText('traceRetention')).toBe('[CONFIRM: AI trace retention]');
+    expect(factText('requestLogRetention')).toBe('30 days');
   });
 
   it('lists every fact the owner still has to confirm', () => {
@@ -129,12 +131,9 @@ describe('site facts', () => {
       'testedBankingApps',
       'googlePlayUrl',
       'statusPage',
-      'postalAddress',
       'aiNoRetention',
-      'requestLogRetention',
-      'backupRetention',
       'traceRetention',
-      'governingLaw',
+      'subscriptionRetention',
     ]);
   });
 });
