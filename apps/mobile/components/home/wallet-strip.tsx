@@ -26,6 +26,8 @@ type Props = {
   onOpen: (walletId: string) => void;
   onAdd: () => void;
   onReorder: (order: string[]) => void;
+  /** Home has focus, so moving finishes run. */
+  moving?: boolean;
 };
 
 /** Where each currency's cards start and end in the strip's content, and the New wallet tile after them. */
@@ -49,7 +51,7 @@ function stripLayout(groups: readonly WalletGroup[]) {
  * V2H-Home's wallet strip under net worth: the main currency's cards, then each other currency's behind a
  * divider, then New wallet. Hold a card to lift it and drag it within its currency (XW-WalletCards-Reorder).
  */
-export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder }: Props) {
+export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving = false }: Props) {
   const tokens = useThemeTokens();
   const ref = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(ref);
@@ -79,6 +81,7 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder }: Prop
             names={names}
             balances={balances}
             onOpen={onOpen}
+            moving={moving}
             onMove={(ids) => onReorder(groups.flatMap((other) => (other === group ? ids : other.wallets.map((wallet) => wallet.id))))}
             edge={{ ref, offset, start: spans[i]!.start, end: spans[i]!.end, contentWidth, pad: PAD }}
           />
@@ -94,10 +97,12 @@ function StripGroup({
   names,
   balances,
   onOpen,
+  moving,
   onMove,
   edge,
 }: {
   group: WalletGroup;
+  moving: boolean;
   names: Record<string, string>;
   balances: Props['balances'];
   onOpen: (walletId: string) => void;
@@ -131,6 +136,7 @@ function StripGroup({
             name={names[wallet.id] ?? wallet.name}
             balance={formatMoney(balances[wallet.id] ?? 0, wallet.currency)}
             onPress={() => onOpen(wallet.id)}
+            moving={moving}
             accessibilityActions={[
               { name: 'decrement', label: 'Move left' },
               { name: 'increment', label: 'Move right' },

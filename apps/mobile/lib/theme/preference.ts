@@ -1,5 +1,6 @@
 import { Uniwind } from 'uniwind';
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
+import { applyStoredHomeTheme } from '@/lib/theme/home-look';
 import { markThemeRequested } from '@/lib/theme/theme-commit';
 
 export const THEME_PREFERENCE_KEY = 'theme-preference';
@@ -25,9 +26,10 @@ export function setThemePreference(preference: ThemePreference): void {
   Uniwind.setTheme(preference);
 }
 
-/** Call once at app startup (before first paint if possible). */
+/** Call once at app startup (before first paint if possible). It also applies Home's stored theme. */
 export function applyStoredThemePreference(): void {
   Uniwind.setTheme(getThemePreference());
+  applyStoredHomeTheme();
 }
 
 /** Effective selection for UI (system when adaptive themes are on). */

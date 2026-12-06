@@ -10,6 +10,9 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | Moni chat | The pushed page where the user talks to Moni. It hides the tab bar. It is not a tab. |
 | Ask Moni | The label on the ways into Moni chat: the + chooser row and the ask box on Home. |
 | Review | The screen holding captures that wait for a decision. |
+| Theme | One of eight colourings of Home's field and the accent: Mint, Moss, Graphite, Clay, Berry, Plum, Peach, Oat. Not light or dark mode, which is "dark mode". |
+| Background | The texture on Home's field: still (Plain, Grain, Linen, Contour, Reeded, Halftone, Burst, Rings, Mesh) or moving (Waves, Ripples, Leaves, Lava, Aurora, Shine, Stars). |
+| Finish | What is drawn on a wallet's card over its colour: Soft, Plain, Glow, Grain, Stripes, Dots, Shine, Holo. Set on Edit wallet. |
 | Approve, Not mine | The two actions on every capture: chat draft cards, the Review card, the notification. Approve is on the right. There is no Later. |
 | Recently reviewed, Move back to review | The Review page's list of the last 30 days of Approve and Not mine, and the button on a Not mine row that returns it to the deck. |
 | Don't ask about similar | The checkbox on a capture. Moni then adds similar alerts without asking and marks them Auto. |
