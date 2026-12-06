@@ -38,7 +38,7 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const pane = parsePane(searchParams.get('pane'));
-  const { overlay } = useShell();
+  const { overlay, chatFocus } = useShell();
   const { pref, setTheme } = useTheme();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const keys = useRef<KeyState>(INITIAL_KEY_STATE);
@@ -62,6 +62,11 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
     if (lastPane.current === 'add' && pane !== 'add') setShell({ addMode: 'choose', addDraft: '', addForm: EMPTY_ADD_FORM, addAsk: false });
     lastPane.current = pane;
   }, [pane]);
+
+  // `askMoniAbout` asks for Moni chat from anywhere; the pane takes the focus once it is open.
+  useEffect(() => {
+    if (chatFocus && pane !== 'chat') setPane('chat');
+  }, [chatFocus, pane, setPane]);
 
   const hrefWithPane = useCallback((href: string) => (pane === 'chat' ? `${href}?pane=chat` : href), [pane]);
 

@@ -26,6 +26,10 @@ export type ShellState = {
   chat: readonly ChatMessage[];
   /** The id of the question waiting on "Moni chat uses AI", or null. */
   chatAsk: string | null;
+  /** Bills attached to the next message, shown as chips above the composer (`askMoniAbout`). */
+  chatBills: readonly string[];
+  /** True until the shell has opened Moni chat and its composer has focus. */
+  chatFocus: boolean;
   ticked: readonly string[];
 };
 
@@ -55,6 +59,8 @@ const INITIAL: ShellState = {
   chatDraft: '',
   chat: [],
   chatAsk: null,
+  chatBills: [],
+  chatFocus: false,
   ticked: [],
 };
 let state: ShellState = INITIAL;

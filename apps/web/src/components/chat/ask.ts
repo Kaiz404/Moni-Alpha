@@ -6,25 +6,35 @@ import {
   buildChatSnapshot,
   draftCategoryChange,
   draftIntro,
+  merchantName,
   notNow,
   pickViewAnswerCard,
   planTransactionsEdit,
+  receiptDetails,
   resolveRoute,
+  runAgentTurn,
+  transactionRow,
   turnOnFor,
+  type AnswerCard,
   type DraftRow,
+  type ToolContext,
 } from '@repo/core';
+import type { ChatAnalyzeRequest, SplitDefinition } from '@repo/types';
+import { openSplit } from '@/components/split';
 import { getShell, setShell } from '@/components/shell/shell-store';
 import { activityItems, monthSoFar, rowsInView } from '@/lib/activity-items';
 import type { ActivityQuery } from '@/lib/activity-query';
 import { changeAiConsent, currentAiConsent, webAiClient } from '@/lib/ai';
-import { friendlyFailure, historyForApi, type DraftState } from '@/lib/chat-thread';
+import { agentMessage, agentOn, choicesFor, recordedLine, splitCardView, splitSummary, type BillRef } from '@/lib/chat-agent';
+import { friendlyFailure, historyForApi, type ChatMessage, type DraftState, type SplitState } from '@/lib/chat-thread';
 import { commit, planContext } from '@/lib/ledger/commit';
+import { recordSplit } from '@/lib/ledger/splits';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { answerBudgetStep, askBudgetQuestions, openBudgetStep } from './budget-ask';
 import { append, replace } from './thread';
 
-/** What a question is asked from: the ledger as it is, and the view (Activity's query and ticks). */
+/** What a question is asked from: the ledger as it is, and the view (Activity's query, ticks and open row). */
 export type AskFrom = {
   ledger: Ledger;
   /** Activity's query when the question comes from Activity, else null. */
@@ -32,7 +42,77 @@ export type AskFrom = {
   ticked: readonly string[];
   /** The one category the view shows, which a spending question without one is about. */
   viewCategoryId: string | null;
+  /** The row open in Activity's detail pane, else null. */
+  openRowId: string | null;
 };
+
+type SplitMessage = Extract<ChatMessage, { kind: 'split' }>;
+
+/**
+ * Opens Moni chat with these bills as chips above the composer and the composer focused, `text`
+ * typed in it: "Tell Moni who had what" and Split from a selection (B1, C2).
+ */
+export function askMoniAbout(billIds: string[], text?: string): void {
+  setShell((shell) => ({ chatBills: [...new Set(billIds)], chatDraft: text ?? shell.chatDraft, chatFocus: true }));
+}
+
+/** Takes one chip off the next message. */
+export function detachBill(id: string): void {
+  setShell((shell) => ({ chatBills: shell.chatBills.filter((each) => each !== id) }));
+}
+
+/** A bill as the chips and the agent read it: its Activity title, amount and receipt mark. */
+export function billRef(ledger: Ledger, id: string): BillRef | null {
+  const transaction = ledger.projection.transactionsById[id];
+  if (!transaction || transaction.userId !== ledger.userId) return null;
+  const row = transactionRow(
+    { ...transaction, merchant: merchantName(transaction.merchant, ledger.aliases) },
+    { categoriesById: ledger.projection.categoriesById, walletNames: ledger.walletNames },
+  );
+  return {
+    id,
+    name: row.title,
+    amountMinor: Number(transaction.amountMinor),
+    currency: transaction.currency,
+    receipt: Boolean(transaction.receiptImageUrl) || receiptDetails(transaction) !== null,
+    categoryId: transaction.categoryId,
+  };
+}
+
+export function billRefs(ledger: Ledger, ids: readonly string[]): BillRef[] {
+  return ids.flatMap((id) => billRef(ledger, id) ?? []);
+}
+
+/** What the agent's tools read: the ledger, the calendar and the budget the screens show. */
+export function toolContext(ledger: Ledger, now: Date): ToolContext {
+  return {
+    projection: ledger.projection,
+    userId: ledger.userId,
+    now,
+    calendar: ledger.calendar,
+    mainCurrency: ledger.currency,
+    monthlyBudget: ledger.moneyRows.monthlyBudget,
+    overrides: ledger.moneyRows.overrides,
+    aliases: ledger.aliases,
+  };
+}
+
+/** The split card a follow-up changes: the latest one still open. */
+function openSplitCard(chat: readonly ChatMessage[]): SplitMessage | null {
+  for (let index = chat.length - 1; index >= 0; index--) {
+    const message = chat[index]!;
+    if (message.kind === 'split') return message.state.phase === 'open' ? message : null;
+  }
+  return null;
+}
+
+function lastSplit(chat: readonly ChatMessage[]): SplitDefinition | null {
+  for (let index = chat.length - 1; index >= 0; index--) {
+    const message = chat[index]!;
+    if (message.kind === 'split') return message.definition;
+  }
+  return null;
+}
 
 /** The main currency's rows as the draft reads them, newest first. */
 function draftRows(ledger: Ledger): DraftRow[] {
@@ -65,11 +145,13 @@ export async function ask(text: string, from: AskFrom): Promise<void> {
   if (!question) return;
   const step = openBudgetStep(getShell().chat);
   if (step) return answerBudgetStep(step, question, from.ledger);
-  const id = append({ role: 'user', kind: 'text', text: question });
+  const bills = getShell().chatBills;
+  const id = append({ role: 'user', kind: 'text', text: question, ...(bills.length ? { bills } : {}) });
+  if (bills.length) setShell({ chatBills: [] });
 
   const history = draftRows(from.ledger);
   const inView = new Set(
-    rowsInView(activityItems(from.ledger), from.query, from.ticked, monthSoFar(from.ledger)).map((item) => item.id),
+    bills.length ? bills : rowsInView(activityItems(from.ledger), from.query, from.ticked, monthSoFar(from.ledger)).map((item) => item.id),
   );
   const draft = draftCategoryChange({
     text: question,
@@ -82,7 +164,7 @@ export async function ask(text: string, from: AskFrom): Promise<void> {
     append({ role: 'moni', kind: 'draft', intro: draftIntro(draft), draft, state: { phase: 'open' } });
     return;
   }
-  if (resolveRoute(question, false) === 'extract') {
+  if (!bills.length && !openSplitCard(getShell().chat) && resolveRoute(question, false) === 'extract') {
     append({ role: 'moni', kind: 'add', text: question });
     return;
   }
@@ -90,7 +172,7 @@ export async function ask(text: string, from: AskFrom): Promise<void> {
     setShell({ chatAsk: id });
     return;
   }
-  await answer(question, from);
+  await answer(question, from, bills);
 }
 
 /** "Turn on AI" in "Moni chat uses AI": records the choice, then answers the question that waited. */
@@ -106,7 +188,7 @@ export async function turnOnAndAnswer(from: AskFrom): Promise<void> {
   const asked = getShell().chat.find((each) => each.id === waiting);
   if (asked?.role !== 'user') return;
   if (asked.budget) return askBudgetQuestions(asked.budget.target, asked.id, from.ledger);
-  await answer(asked.text, from);
+  await answer(asked.text, from, asked.bills ?? []);
 }
 
 /** "Not now", or closing the dialog: recorded the first time, and the question stays unanswered. */
@@ -116,8 +198,12 @@ export async function notNowForChat(): Promise<void> {
   await changeAiConsent(notNow(await currentAiConsent())).catch(() => {});
 }
 
-/** The phone's `answer`: the card's numbers come from the ledger; the model's reply is its caption. */
-async function answer(question: string, { ledger, viewCategoryId }: AskFrom): Promise<void> {
+/**
+ * The phone's `answer`: the card's numbers come from the ledger; the model's reply is its caption.
+ * With the agent on, Moni may run tools first, and their cards and drafts lead.
+ */
+async function answer(question: string, from: AskFrom, bills: readonly string[]): Promise<void> {
+  const { ledger, viewCategoryId } = from;
   const id = append({ role: 'moni', kind: 'thinking' });
   try {
     const at = new Date();
@@ -134,7 +220,7 @@ async function answer(question: string, { ledger, viewCategoryId }: AskFrom): Pr
       viewCategoryId,
     );
     if (card?.kind === 'captures') return replace(id, { role: 'moni', kind: 'card', card, caption: '', analysis: false });
-    const result = await webAiClient('chat').analyzeFinances({
+    const request: ChatAnalyzeRequest = {
       message: question,
       snapshot: buildChatSnapshot({
         projection: ledger.projection,
@@ -146,16 +232,112 @@ async function answer(question: string, { ledger, viewCategoryId }: AskFrom): Pr
       }),
       history: historyForApi(getShell().chat, at),
       tone: moniStore().profilePreferences$.peek()?.moni_tone,
-    });
+    };
+    if (agentOn()) return await answerWithTools(id, request, card, from, bills, at);
+    const result = await webAiClient('chat').analyzeFinances(request);
     const reply = result.status === 'ok' ? result.reply : null;
     if (card) return replace(id, { role: 'moni', kind: 'card', card, caption: reply ?? '', analysis: reply !== null });
     if (reply !== null) return replace(id, { role: 'moni', kind: 'text', text: reply, tone: 'done', analysis: true });
-    console.warn('[chat] failed:', result.status === 'ok' ? '' : result.reason);
-    replace(id, { role: 'moni', kind: 'text', text: friendlyFailure(result.status === 'ok' ? '' : result.reason), tone: 'error', analysis: false });
+    fail(id, result.status === 'ok' ? '' : result.reason);
   } catch (error) {
-    console.warn('[chat] failed:', error);
-    replace(id, { role: 'moni', kind: 'text', text: friendlyFailure(String(error)), tone: 'error', analysis: false });
+    fail(id, String(error));
   }
+}
+
+function fail(id: string, reason: string) {
+  console.warn('[chat] failed:', reason);
+  replace(id, { role: 'moni', kind: 'text', text: friendlyFailure(reason), tone: 'error', analysis: false });
+}
+
+/** Adds a tool's line under the thinking dots, once per tool in a row. */
+function addStep(id: string, label: string) {
+  setShell((shell) => ({
+    chat: shell.chat.map((message) =>
+      message.id === id && message.kind === 'thinking' && message.steps?.at(-1) !== label
+        ? { ...message, steps: [...(message.steps ?? []), label] }
+        : message,
+    ),
+  }));
+}
+
+/**
+ * Agentic Ask Moni: the question with the bills it points at, a loop of tool rounds on this tab's
+ * ledger, then a split draft, a category draft, a tool's card or the reply. A follow-up to an open
+ * split card sends that split along and, when Moni drafts a new one, folds the old card away (B3).
+ */
+async function answerWithTools(
+  id: string,
+  request: ChatAnalyzeRequest,
+  picked: AnswerCard | null,
+  { ledger, ticked, openRowId }: AskFrom,
+  attached: readonly string[],
+  at: Date,
+): Promise<void> {
+  const changing = openSplitCard(getShell().chat);
+  const pointed = attached.length ? attached : [...new Set([...ticked, ...(openRowId ? [openRowId] : [])])];
+  const ids = pointed.length ? pointed : (changing?.definition.sources.map((source) => source.transactionId) ?? []);
+  const name = (billId: string) => billRef(ledger, billId)?.name ?? 'A bill';
+  const outcome = await runAgentTurn({
+    request: { ...request, message: agentMessage(request.message, billRefs(ledger, ids), changing ? splitSummary(changing.definition, name) : null) },
+    step: (next) => webAiClient('chat').chatStep(next),
+    ctx: toolContext(ledger, at),
+    onStep: (label) => addStep(id, label),
+  });
+  if (!outcome.ok) return fail(id, outcome.reason);
+  const { reply, drafts, cards, toolsUsed } = outcome;
+
+  const split = drafts.filter((draft) => draft.kind === 'split').at(-1);
+  if (split) {
+    if (changing) setSplit(changing.id, { phase: 'replaced' });
+    return replace(id, {
+      role: 'moni',
+      kind: 'split',
+      reply,
+      definition: split.definition,
+      previous: changing?.definition ?? null,
+      state: { phase: 'open' },
+    });
+  }
+  const category = drafts.filter((draft) => draft.kind === 'category').at(-1);
+  if (category)
+    return replace(id, { role: 'moni', kind: 'draft', intro: reply || draftIntro(category.draft), draft: category.draft, state: { phase: 'open' } });
+  const card = toolsUsed.length ? (cards.at(-1) ?? null) : picked;
+  if (card) return replace(id, { role: 'moni', kind: 'card', card, caption: reply, analysis: true });
+  if (!reply.trim()) return fail(id, '');
+  const choices = choicesFor(reply, lastSplit(getShell().chat));
+  replace(id, { role: 'moni', kind: 'text', text: reply, tone: 'done', analysis: true, ...(choices ? { choices } : {}) });
+}
+
+function setSplit(id: string, state: SplitState) {
+  setShell((shell) => ({
+    chat: shell.chat.map((message) => (message.id === id && message.kind === 'split' ? { ...message, state } : message)),
+  }));
+}
+
+/** Record (B5): the split's one write plan, with the toast's Undo and Ctrl Z; undoing reopens the card. */
+export function recordSplitCard(id: string, ledger: Ledger): void {
+  const message = getShell().chat.find((each) => each.id === id);
+  if (message?.kind !== 'split' || message.state.phase !== 'open') return;
+  const { definition } = message;
+  const bills = billRefs(ledger, definition.sources.map((source) => source.transactionId));
+  const view = splitCardView(definition, bills, null);
+  if (!view) return;
+  const done = recordSplit(ledger.userId, definition, () => setSplit(id, { phase: 'open' }));
+  if (!done) return;
+  const categories = new Set(bills.map((bill) => bill.categoryId));
+  const only = categories.size === 1 ? [...categories][0] : null;
+  const categoryName = only ? (ledger.projection.categoriesById[only]?.name ?? null) : null;
+  setSplit(id, { phase: 'done', undo: done.undo, line: recordedLine(view, categoryName) });
+}
+
+/** Edit: the split page on the same bills, filled from the card. */
+export function editSplitCard(id: string): void {
+  const message = getShell().chat.find((each) => each.id === id);
+  if (message?.kind !== 'split') return;
+  openSplit(
+    message.definition.sources.map((source) => source.transactionId),
+    message.definition,
+  );
 }
 
 function setDraft(id: string, state: DraftState) {

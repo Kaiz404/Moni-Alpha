@@ -20,9 +20,11 @@ import { useLedger } from '@/lib/ledger/use-ledger';
 import { AnswerCardView } from './answer-card';
 import { ask, notNowForChat, turnOnAndAnswer, type AskFrom } from './ask';
 import { answerBudgetStep } from './budget-ask';
+import { BillChips } from './bill-chips';
 import { BudgetDraftCard } from './budget-draft-card';
 import { ConsentDialog } from './consent-dialog';
 import { DraftCard } from './draft-card';
+import { Face, SplitCard } from './split-card';
 import './chat.css';
 
 function Typing() {
@@ -79,7 +81,18 @@ function Message({ message, from, open, onReport }: { message: ChatMessage; from
           <div className="chat-bubble chat-bubble-moni">
             <Typing />
           </div>
-          <span className="meta">Looking at your month</span>
+          {message.steps?.length ? (
+            <ol className="chat-steps" aria-label="What Moni is doing">
+              {message.steps.map((step, index) => (
+                <li key={`${index}-${step}`} className="chat-step meta" data-now={index === message.steps!.length - 1 || undefined}>
+                  <Icon name={index === message.steps!.length - 1 ? 'eye-outline' : 'check'} size={14} />
+                  {step}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <span className="meta">Looking at your month</span>
+          )}
         </MoniTurn>
       );
     case 'text':
@@ -88,6 +101,23 @@ function Message({ message, from, open, onReport }: { message: ChatMessage; from
           <p className="chat-bubble chat-bubble-moni" data-tone={message.tone}>
             {message.text}
           </p>
+          {open && message.choices && (
+            <div className="chat-choices" role="group" aria-label="Answers">
+              {message.choices.map((choice, index) => (
+                <button key={choice} type="button" className="chat-choice chat-choice-face press" onClick={() => void ask(choice, from)}>
+                  {index < message.choices!.length - 1 && <Face name={choice} tone={index === 0 ? 'me' : index % 5} size={26} />}
+                  {choice}
+                </button>
+              ))}
+            </div>
+          )}
+        </MoniTurn>
+      );
+    case 'split':
+      return (
+        <MoniTurn id={message.id} onReport={message.state.phase === 'replaced' ? undefined : report}>
+          {message.reply && message.state.phase !== 'replaced' && <p className="chat-bubble chat-bubble-moni">{message.reply}</p>}
+          <SplitCard message={message} ledger={from.ledger} />
         </MoniTurn>
       );
     case 'card':
@@ -155,7 +185,7 @@ function Message({ message, from, open, onReport }: { message: ChatMessage; from
  */
 export function ChatPane() {
   const { user, run } = useShellApi();
-  const { chat, chatDraft, chatAsk, ticked } = useShell();
+  const { chat, chatDraft, chatAsk, chatBills, chatFocus, ticked } = useShell();
   const ledger = useLedger();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -174,12 +204,20 @@ export function ChatPane() {
     category: (id) => ledger.projection.categoriesById[id]?.name,
     row: (id) => items.find((item) => item.id === id)?.title,
   });
+  const openRow = onActivity ? /^\/activity\/([^/]+)$/.exec(pathname)?.[1] : undefined;
   const from: AskFrom = {
     ledger,
     query,
     ticked: onActivity ? ticked : [],
     viewCategoryId: query?.categories.length === 1 ? query.categories[0]! : null,
+    openRowId: openRow ? decodeURIComponent(openRow) : null,
   };
+
+  useEffect(() => {
+    if (!chatFocus) return;
+    box.current?.focus();
+    setShell({ chatFocus: false });
+  }, [chatFocus]);
 
   useEffect(() => {
     const body = thread.current;
@@ -202,6 +240,15 @@ export function ChatPane() {
     box.current?.focus();
   };
   const first = chat.length === 0;
+  const last = chat.at(-1);
+  const placeholder =
+    last?.kind === 'split' && last.state.phase === 'open'
+      ? 'Change anything'
+      : last?.role === 'moni' && last.kind === 'text' && last.choices
+        ? 'Or say it'
+        : onActivity
+          ? 'Ask about these rows'
+          : 'Ask or add a transaction';
   const starters = chatStarters({
     destination: destinationOf(pathname),
     ticked: from.ticked.length,
@@ -241,7 +288,11 @@ export function ChatPane() {
         </button>
       </header>
       <div className="pane-body chat-thread" ref={thread} aria-live="polite">
-        {first ? (
+        {first && chatBills.length > 0 ? (
+          <div className="chat-hello">
+            <span className="chat-hello-ask">Who had what? Say it the way you would tell a friend.</span>
+          </div>
+        ) : first ? (
           <div className="chat-hello">
             <span>Hi {user.name}.</span>
             <span className="chat-hello-ask">Ask about what you&apos;re looking at.</span>
@@ -262,7 +313,7 @@ export function ChatPane() {
           send();
         }}
       >
-        {first && (
+        {first && chatBills.length === 0 && (
           <div className="chat-starters">
             {starters.map((starter) => (
               <button type="button" key={starter.title} className="chat-starter press" onClick={() => fill(starter.words)}>
@@ -275,12 +326,13 @@ export function ChatPane() {
             ))}
           </div>
         )}
-        <div className="composer chat-composer">
+        <div className="composer chat-composer" data-bills={chatBills.length > 0 || undefined}>
+          <BillChips ids={chatBills} ledger={ledger} />
           <AskMoniMark size={22} id="chat-box" />
           <textarea
             ref={box}
             aria-label="Ask or add a transaction"
-            placeholder={onActivity ? 'Ask about these rows' : 'Ask or add a transaction'}
+            placeholder={placeholder}
             rows={1}
             value={chatDraft}
             onChange={(event) => setShell({ chatDraft: event.target.value })}

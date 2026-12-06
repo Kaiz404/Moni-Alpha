@@ -762,3 +762,306 @@ html[data-layout='phone'] .pane-chat .composer-send {
 html[data-layout='phone'] .pane-resize {
   display: none;
 }
+
+/* ---------- agentic Ask Moni: tool steps, bill chips, the split card ---------- */
+
+.chat-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  animation:
+    rise-in var(--duration-sheet) var(--ease-sheet) both,
+    fade-in 180ms ease both;
+}
+
+.chat-step[data-now] {
+  color: var(--color-foreground);
+}
+
+.chat-step[data-now] svg {
+  animation: chat-step-look 1.2s ease-in-out infinite;
+}
+
+@keyframes chat-step-look {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.chat-composer[data-bills] {
+  flex-wrap: wrap;
+  border-radius: 22px;
+  padding-top: 8px;
+}
+
+.chat-bills {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 2px -6px;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-bill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 4px 4px 4px 4px;
+  border-radius: 9999px;
+  background: var(--color-card);
+  font-size: 14px;
+}
+
+.chat-bill-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.chat-bill-amount {
+  flex: none;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+
+.chat-bill-receipt {
+  display: inline-flex;
+  color: var(--color-ink-2);
+}
+
+.chat-bill-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--color-ink-2);
+  cursor: pointer;
+}
+
+.chat-bill-remove:hover {
+  background: var(--color-sand);
+}
+
+.split-face {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 700;
+  color: var(--color-on-category);
+  background: var(--color-coral);
+}
+
+.split-face[data-tone='me'] {
+  background: var(--color-lemon);
+}
+
+.split-face[data-tone='1'] {
+  background: var(--color-lilac);
+}
+
+.split-face[data-tone='2'] {
+  background: var(--color-mint);
+}
+
+.split-face[data-tone='3'] {
+  background: var(--color-peach);
+}
+
+.split-face[data-tone='4'] {
+  background: var(--color-sky);
+}
+
+.chat-choice-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 5px;
+}
+
+.split-card {
+  padding: 12px 14px 12px;
+  animation:
+    rise-in var(--duration-sheet) var(--ease-sheet) both,
+    fade-in 180ms ease both;
+}
+
+.split-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 4px;
+}
+
+.split-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.split-total {
+  font-weight: 700;
+}
+
+.split-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.split-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+}
+
+.split-person + .split-person {
+  border-top: 1px solid var(--color-hairline);
+}
+
+.split-who {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.split-name {
+  font-weight: 700;
+}
+
+.split-had {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.split-amount {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.split-amount-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.split-was {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.split-amount-value [data-changed] {
+  color: var(--color-deep-mint);
+  animation: fade-in 320ms ease both;
+}
+
+.split-grid {
+  width: 100%;
+  margin: 2px 0 6px;
+  border-top: 1px solid var(--color-hairline);
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.split-grid th,
+.split-grid td {
+  padding: 4px 0 4px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.split-grid thead th {
+  padding-top: 8px;
+}
+
+.split-grid tbody th {
+  max-width: 120px;
+  padding-left: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  font-weight: 400;
+}
+
+.split-grid td {
+  font-weight: 600;
+}
+
+.split-grid td[data-none] {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.split-note {
+  padding: 2px 0 4px;
+}
+
+.split-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.split-btn {
+  height: 44px;
+}
+
+.split-recorded {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.split-recorded svg {
+  color: var(--color-deep-mint);
+}
+
+.split-replaced {
+  align-self: stretch;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--color-sand);
+  color: var(--color-ink-2);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-step,
+  .chat-step[data-now] svg,
+  .split-card,
+  .split-amount-value [data-changed] {
+    animation: none;
+  }
+}

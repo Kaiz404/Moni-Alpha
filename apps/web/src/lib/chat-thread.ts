@@ -8,7 +8,7 @@ import {
   type CategoryDraft,
   type SuggestTarget,
 } from '@repo/core';
-import type { ChatHistoryMessage } from '@repo/types';
+import type { ChatHistoryMessage, SplitDefinition } from '@repo/types';
 import { parseActivityQuery } from './activity-query';
 import { destinationOf, navItem } from './nav';
 
@@ -18,15 +18,35 @@ import { destinationOf, navItem } from './nav';
  */
 export type DraftState = { phase: 'open' } | { phase: 'done'; undo: () => void } | { phase: 'kept' };
 
+/**
+ * A split card moves from open to done (Recorded, with the Undo that reopens it and the line saying
+ * where things went), or to replaced when a follow-up changed it (B3).
+ */
+export type SplitState = { phase: 'open' } | { phase: 'done'; undo: () => void; line: string } | { phase: 'replaced' };
+
 type Base = { id: string; at: string };
 
 export type ChatMessage = Base &
   (
     /** `budget` marks a request for Moni's budget questions, which the consent dialog resumes. */
-    | { role: 'user'; kind: 'text'; text: string; budget?: { target: SuggestTarget } }
-    | { role: 'moni'; kind: 'thinking' }
-    /** `analysis` marks a reply from the gateway: the only Moni turns sent back as history. */
-    | { role: 'moni'; kind: 'text'; text: string; tone: 'done' | 'error'; analysis: boolean }
+    /** `bills`: the bills attached as chips when it was sent. */
+    | { role: 'user'; kind: 'text'; text: string; budget?: { target: SuggestTarget }; bills?: readonly string[] }
+    /** `steps`: each tool's line as it starts, for an agentic question. */
+    | { role: 'moni'; kind: 'thinking'; steps?: readonly string[] }
+    /**
+     * `analysis` marks a reply from the gateway: the only Moni turns sent back as history. `choices`:
+     * Moni's one question about a split, answered with a tap (B4).
+     */
+    | { role: 'moni'; kind: 'text'; text: string; tone: 'done' | 'error'; analysis: boolean; choices?: readonly string[] }
+    /** Moni's split draft (B2): `reply` is the model's words, `previous` the draft it changed. */
+    | {
+        role: 'moni';
+        kind: 'split';
+        reply: string;
+        definition: SplitDefinition;
+        previous: SplitDefinition | null;
+        state: SplitState;
+      }
     /** The card's numbers come from the ledger; `caption` is the model's reply, empty when it had none. */
     | { role: 'moni'; kind: 'card'; card: AnswerCard; caption: string; analysis: boolean }
     | { role: 'moni'; kind: 'draft'; intro: string; draft: CategoryDraft; state: DraftState }
@@ -76,7 +96,9 @@ export function historyForApi(messages: readonly ChatMessage[], now: Date, maxPa
         ? message.text
         : message.kind === 'card' && message.analysis && message.caption
           ? message.caption
-          : null;
+          : message.kind === 'split' && message.reply
+            ? message.reply
+            : null;
     if (reply !== null && question) {
       history.push({ role: 'user', content: stamp(question.at) + question.text }, { role: 'assistant', content: stamp(message.at) + reply });
       question = null;
@@ -90,6 +112,7 @@ export function reportableAnswer(message: ChatMessage): string | null {
   if (message.role !== 'moni') return null;
   if (message.kind === 'text') return message.analysis && message.tone === 'done' && message.text ? message.text : null;
   if (message.kind === 'card') return message.analysis && message.caption ? message.caption : null;
+  if (message.kind === 'split') return message.reply || null;
   return null;
 }
 

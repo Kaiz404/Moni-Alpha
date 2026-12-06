@@ -11,11 +11,19 @@ function parsed(definition: SplitDefinition): SplitDefinition | null {
   return result.data ?? null;
 }
 
-/** Splits bills the user paid: your share on each, and a debt for everyone else, with Undo in the toast. */
-export function recordSplit(userId: string, definition: SplitDefinition) {
+/**
+ * Splits bills the user paid: your share on each, and a debt for everyone else, with Undo in the toast.
+ * `onUndone` runs after either Undo puts the rows back.
+ */
+export function recordSplit(userId: string, definition: SplitDefinition, onUndone?: () => void) {
   const valid = parsed(definition);
   if (!valid) return null;
-  return commit(planSplitRecord(valid, ledgerViewNow(), planContext(userId)), valid.sources.length > 1 ? 'Split the bills' : 'Split the bill');
+  return commit(
+    planSplitRecord(valid, ledgerViewNow(), planContext(userId)),
+    valid.sources.length > 1 ? 'Split the bills' : 'Split the bill',
+    undefined,
+    onUndone,
+  );
 }
 
 /** Rewrites a split's shares and debts to a new definition. */
