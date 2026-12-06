@@ -47,13 +47,15 @@ function bill(over: Partial<FinanceTransaction> = {}): FinanceTransaction {
 
 const mockStep = jest.fn<Promise<ChatStepResult>, [ChatStepRequest]>();
 const mockExtract = jest.fn();
+const mockExtractImage = jest.fn();
 const mockRecordSplit = jest.fn();
 const mockUndoSplit = jest.fn();
 
 let mockNextId = 0;
+jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: false, isInternetReachable: false }) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockNextId}` }));
 jest.mock('@/lib/ai/client', () => ({
-  getAiClient: () => ({ chatStep: mockStep, analyzeFinances: jest.fn() }),
+  getAiClient: () => ({ chatStep: mockStep, analyzeFinances: jest.fn(), extractFromImage: mockExtractImage }),
 }));
 jest.mock('@/lib/supabase/client', () => ({ getUserId: async () => 'user-1' }));
 jest.mock('@/lib/supabase/recurring-overrides', () => ({ listRecurringOverrides: () => [] }));
@@ -240,6 +242,20 @@ describe('Ask Moni with the agent', () => {
       kind: 'assistant_text',
       status: 'error',
       content: 'Moni is busy right now. Try again in a minute.',
+    });
+  });
+});
+
+describe('A receipt photo sent with its bill', () => {
+  it("says the phone is offline when Moni can't be reached", async () => {
+    mockExtractImage.mockResolvedValueOnce({ status: 'unavailable', reason: 'Network request failed' });
+
+    await sendChatMessage({ text: '', imageUri: 'file:///receipt.jpg', bills: [BILL] });
+
+    expect(thread().at(-1)).toMatchObject({
+      kind: 'assistant_text',
+      status: 'error',
+      content: "You're offline. Try again when you're back online.",
     });
   });
 });

@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import { processQueue } from '@/lib/ai/queue-processor';
+import { OFFLINE_TRY_AGAIN } from '@/lib/network/offline';
 import { ROUTE_MISSING_REASON } from '@repo/ai';
 import {
   AI_CONSENT_REASON,
@@ -109,11 +110,11 @@ async function respondAboutBills(text: string, imageUri: string | null, ids: str
       });
     const read = await readBillReceipt(ids[0]!, imageUri);
     if (!read.ok) {
-      if (read.reason === 'receipt')
+      if (read.reason === 'receipt' || read.reason === 'offline')
         return turn.finish({
           role: 'assistant',
           kind: 'assistant_text',
-          content: "Moni couldn't read this receipt. Try another photo.",
+          content: read.reason === 'offline' ? OFFLINE_TRY_AGAIN : "Moni couldn't read this receipt. Try another photo.",
           status: 'error',
         });
       return turn.fail(read.reason);

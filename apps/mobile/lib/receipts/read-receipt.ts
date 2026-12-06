@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSyncExternalStore } from 'react';
 
 import { getAiClient } from '@/lib/ai/client';
+import { isOffline } from '@/lib/network/offline';
 import { scanAndNormalizeReceipt } from '@/lib/receipts/scan-receipt';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { commit, ledgerView } from '@/lib/store/writes';
@@ -29,8 +30,8 @@ export async function pickReceiptImage(way: ReceiptWay): Promise<string | null> 
   return picked.canceled ? null : (picked.assets[0]?.uri ?? null);
 }
 
-/** `reading` while Moni reads a bill's receipt, `unreadable` when it found no lines. */
-export type ReceiptReading = 'reading' | 'unreadable';
+/** `reading` while Moni reads a bill's receipt, `unreadable` when it found no lines, `offline` when it couldn't ask. */
+export type ReceiptReading = 'reading' | 'unreadable' | 'offline';
 
 const readings = new Map<string, ReceiptReading>();
 const listeners = new Set<() => void>();
@@ -52,7 +53,7 @@ export function useReceiptReading(transactionId: string): ReceiptReading | null 
   return useSyncExternalStore(subscribe, () => readings.get(transactionId) ?? null);
 }
 
-export type ReadOutcome = 'read' | 'unreadable' | 'unavailable';
+export type ReadOutcome = 'read' | 'unreadable' | 'offline' | 'unavailable';
 
 /**
  * Reads a receipt photo for a bill already in the ledger and keeps only its lines on the bill. The
@@ -73,8 +74,9 @@ export async function readReceiptFor(transactionId: string, imageUri: string): P
       return 'read';
     }
     if (result.status === 'unavailable') {
-      setReading(transactionId, null);
-      return 'unavailable';
+      const offline = await isOffline();
+      setReading(transactionId, offline ? 'offline' : null);
+      return offline ? 'offline' : 'unavailable';
     }
     setReading(transactionId, 'unreadable');
     return 'unreadable';

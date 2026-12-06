@@ -46,6 +46,7 @@ import { useAiGate } from '@/lib/ai/consent/use-ai-gate';
 import { useAuth } from '@/lib/auth/auth-context';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { financeProjection$ } from '@/lib/finance/projection';
+import { OFFLINE_TRY_AGAIN } from '@/lib/network/offline';
 import { categoriesForUser$ } from '@/lib/finance/selectors';
 import { saveImageLocally } from '@/lib/receipts/images';
 import { pickReceiptImage, readReceiptFor, useReceiptReading, type ReceiptWay } from '@/lib/receipts/read-receipt';
@@ -839,7 +840,7 @@ function SnapReceipt({ transactionId, onEvenly }: { transactionId: string; onEve
         </Text>
       </Animated.View>
     );
-  if (reading === 'unreadable')
+  if (reading === 'unreadable' || reading === 'offline')
     return (
       <Animated.View
         {...swap}
@@ -849,7 +850,7 @@ function SnapReceipt({ transactionId, onEvenly }: { transactionId: string; onEve
           variant="rowTitle"
           className="px-1 text-foreground"
         >
-          {"Moni couldn't read this receipt"}
+          {reading === 'offline' ? OFFLINE_TRY_AGAIN : "Moni couldn't read this receipt"}
         </Text>
         <View className="flex-row gap-2">
           <Button
