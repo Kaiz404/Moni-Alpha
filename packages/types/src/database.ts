@@ -887,6 +887,7 @@ export type Database = {
         Row: {
           balance_confirmed_at: string | null;
           card_style_id: string;
+          finish: string;
           color: string;
           created_at: string;
           currency: string;
@@ -909,6 +910,7 @@ export type Database = {
         Insert: {
           balance_confirmed_at?: string | null;
           card_style_id?: string;
+          finish?: string;
           color: string;
           created_at?: string;
           currency?: string;
@@ -930,6 +932,7 @@ export type Database = {
         Update: {
           balance_confirmed_at?: string | null;
           card_style_id?: string;
+          finish?: string;
           color?: string;
           created_at?: string;
           currency?: string;

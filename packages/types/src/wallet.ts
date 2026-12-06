@@ -30,6 +30,8 @@ export const walletSchema = z.object({
   icon: z.string(),
   /** Id of a gradient preset in apps/mobile/constants/wallet-card-styles.ts. */
   cardStyleId: z.string().min(1),
+  /** Id of a card finish in @repo/design walletFinishIds; an unknown one draws as Soft. */
+  finish: z.string().min(1).optional(),
   isActive: z.boolean(),
   displayOrder: z.number().int().nonnegative(),
   notificationPackage: z.string().nullable().optional(),
@@ -52,6 +54,7 @@ export const createWalletSchema = z.object({
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
   icon: z.string(),
   cardStyleId: z.string().min(1).default('emerald-grain'),
+  finish: z.string().min(1).optional(),
   notificationPackage: androidPackageSchema.nullable().optional(),
   notificationAppLabel: z.string().max(100).nullable().optional(),
   notificationAccountHint: z.string().max(100).nullable().optional(),
@@ -69,6 +72,7 @@ export const updateWalletSchema = z.object({
     .optional(),
   icon: z.string().optional(),
   cardStyleId: z.string().min(1).optional(),
+  finish: z.string().min(1).optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().int().nonnegative().optional(),
   notificationPackage: androidPackageSchema.nullable().optional(),

@@ -10,6 +10,8 @@ export type FinanceWallet = {
   color: string | null;
   icon: string | null;
   cardStyleId: string | null;
+  /** Id of a card finish in @repo/design; read it through walletFinish(). */
+  finish?: string | null;
   isActive: boolean;
   displayOrder: number;
   /** Last time the user saw and saved this balance; creation counts. */
