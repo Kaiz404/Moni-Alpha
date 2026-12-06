@@ -122,4 +122,11 @@ func TestStepCapsMatchTheTypeScript(t *testing.T) {
 			t.Errorf("chat-agent.ts lacks %q", line)
 		}
 	}
+	if !strings.Contains(string(src), "turns: z.array(agentTurnSchema).max(2 * AGENT_MAX_ROUNDS + AGENT_MAX_CALLS)") {
+		t.Error("chat-agent.ts caps turns some other way; mirror it in StepRequest.Turns")
+	}
+	field, _ := reflect.TypeOf(chat.StepRequest{}).FieldByName("Turns")
+	if want := fmt.Sprintf("max=%d,", 2*chat.AgentMaxRounds+chat.AgentMaxCalls); !strings.Contains(field.Tag.Get("binding"), want) {
+		t.Errorf("StepRequest.Turns binding %q, want %s", field.Tag.Get("binding"), want)
+	}
 }

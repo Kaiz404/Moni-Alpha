@@ -129,8 +129,45 @@ describe('draft_split', () => {
         ids: [id(13), id(16)],
         people: ['Ben'],
       }),
-    ).toEqual({
-      result: { error: 'the rows are in more than one currency; do one currency at a time' },
+    ).toMatchObject({
+      result: {
+        byCurrency: [
+          { currency: 'MYR', count: 1, total: 'RM45.90' },
+          { currency: 'SGD', count: 1, total: 'S$78.40' },
+        ],
+      },
+    });
+  });
+
+  it('lists bills in other currencies instead of leaving them out, and splits one currency when asked', () => {
+    const weekend = { from: '2026-12-03', to: '2026-12-04' };
+    expect(call('draft_split', { filter: weekend, people: ['Jun'] })).toEqual({
+      result: {
+        error:
+          'the bills are in 2 currencies and one draft takes one currency: ask the user which, or call again once per currency with that ids list or filter.currency',
+        byCurrency: [
+          {
+            currency: 'MYR',
+            count: 1,
+            total: 'RM88.80',
+            bills: [{ id: id(12), date: '2026-12-04', merchant: 'Tesco', amount: 'RM88.80' }],
+          },
+          {
+            currency: 'SGD',
+            count: 1,
+            total: 'S$78.40',
+            bills: [{ id: id(16), date: '2026-12-03', merchant: 'Din Tai Fung', amount: 'S$78.40' }],
+          },
+        ],
+      },
+    });
+    expect(call('draft_split', { filter: { ...weekend, currency: 'SGD' }, people: ['Jun'] }).result).toMatchObject({
+      currency: 'SGD',
+      billsTotal: 'S$78.40',
+      perPerson: [
+        { name: 'Me', share: 'S$39.20' },
+        { name: 'Jun', share: 'S$39.20' },
+      ],
     });
   });
 });
@@ -242,6 +279,7 @@ describe('receipts', () => {
 
   it('reads the lines with their numbers, tax and service', () => {
     expect(run(withReceipt(), 'get_receipt', { id: id(13) }).result).toEqual({
+      bill: { id: id(13), date: '2026-12-06', merchant: 'Nasi Kandar Pelita', amount: 'RM45.90' },
       lines: [
         { line: 1, name: 'Nasi kandar', amount: 'RM20.00' },
         { line: 2, name: 'Teh tarik', amount: 'RM4.50' },
@@ -274,6 +312,52 @@ describe('receipts', () => {
       },
     ]);
     expect(planSplit(definition, { [id(13)]: 4590 })).toMatchObject({ totals: { me: 582, ben: 2905, raj: 1103 } });
+  });
+
+  it('finds the bill by a filter, so no search comes first', () => {
+    const ctx = withReceipt();
+    expect(run(ctx, 'get_receipt', { filter: { merchant: 'nasi kandar', period: 'today' } }).result).toEqual(
+      run(ctx, 'get_receipt', { id: id(13) }).result,
+    );
+    expect(run(ctx, 'get_receipt', { filter: { merchant: 'Tesco' } }).result).toEqual({
+      error: 'no bill with a receipt Moni has read matches that filter',
+    });
+    expect(run(ctx, 'get_receipt', {}).result).toEqual({ error: 'give the bill id or a filter' });
+  });
+
+  it('lists the bills when a filter finds several receipts', () => {
+    const tesco = { ...CTX.projection.transactionsById[id(12)]!, metadata: { receipt: RECEIPT } };
+    const ctx = withReceipt();
+    ctx.projection = { ...ctx.projection, transactionsById: { ...ctx.projection.transactionsById, [id(12)]: tesco } };
+    expect(run(ctx, 'get_receipt', { filter: { period: 'this_month' } }).result).toEqual({
+      error: '2 bills with a receipt match; call again with one id',
+      bills: [
+        { id: id(13), date: '2026-12-06', merchant: 'Nasi Kandar Pelita', amount: 'RM45.90' },
+        { id: id(12), date: '2026-12-04', merchant: 'Tesco', amount: 'RM88.80' },
+      ],
+    });
+  });
+
+  it('splits one bill found by a filter with a share that needs no id', () => {
+    const { result } = run(withReceipt(), 'draft_split', {
+      filter: { merchant: 'Nasi Kandar' },
+      people: ['Ben'],
+      shares: [{ method: 'receipt', lines: [{ line: 1, people: ['Ben'] }] }],
+    });
+    expect(result).toMatchObject({
+      billsTotal: 'RM45.90',
+      perPerson: [
+        { name: 'Me', share: 'RM11.33' },
+        { name: 'Ben', share: 'RM34.57' },
+      ],
+    });
+    expect(
+      run(withReceipt(), 'draft_split', {
+        filter: { period: 'today' },
+        people: ['Ben'],
+        shares: [{ method: 'evenly' }],
+      }).result,
+    ).toEqual({ error: 'the split has several bills; give each share the id of its bill' });
   });
 
   it('refuses a bill that is already split', () => {
