@@ -83,6 +83,7 @@ export const iconNames = [
   'coffee',
   'cog-outline',
   'compass-off-outline',
+  'console',
   'contain',
   'creation',
   'credit-card-outline',
