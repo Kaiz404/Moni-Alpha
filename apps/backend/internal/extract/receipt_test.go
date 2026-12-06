@@ -102,3 +102,21 @@ func TestOnlyReceiptsCarryLines(t *testing.T) {
 		t.Fatalf("text: status %q, extraction %+v, want ok and no receipt", got.Status, got.Extraction)
 	}
 }
+
+func TestReceiptLinesFarFromALargeTotalAreFlagged(t *testing.T) {
+	got := receiptJSON(t, `{"amount":500,"lines":[{"name":"Fridge","amount":450},{"name":"Delivery","amount":46}]}`)
+	if !strings.HasSuffix(got, `"linesMatchTotal":false}`) {
+		t.Fatalf("496.00 against a total of 500.00 is a misread line: %s", got)
+	}
+}
+
+func TestReceiptToleranceGrowsACentPerLine(t *testing.T) {
+	lines := make([]string, 20)
+	for i := range lines {
+		lines[i] = `{"name":"Item","amount":1.01}`
+	}
+	got := receiptJSON(t, `{"amount":20,"lines":[`+strings.Join(lines, ",")+`]}`)
+	if !strings.HasSuffix(got, `"linesMatchTotal":true}`) {
+		t.Fatalf("20 lines a cent over each should match: %s", got)
+	}
+}

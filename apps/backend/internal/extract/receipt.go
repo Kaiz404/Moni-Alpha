@@ -76,9 +76,9 @@ func receiptLines(raw json.RawMessage) []ReceiptLine {
 	return lines
 }
 
-// linesTolerance is how far the lines may sit from the total before they count as misread:
-// cash rounding and a cent of tax rounding per line, never less than 10 cents.
-func linesTolerance(total float64) float64 { return math.Max(0.10, total*0.01) }
+// linesTolerance is how far the lines may sit from the total before they count as misread: a cent
+// of tax rounding per line plus 5 sen of cash rounding, never less than 10 cents.
+func linesTolerance(lines int) float64 { return math.Max(0.10, 0.01*float64(lines)+0.05) }
 
 // receiptDetails reads the lines and the extras. Nil when the model read neither.
 func receiptDetails(out llmExtraction, total float64) *Receipt {
@@ -105,7 +105,7 @@ func receiptDetails(out llmExtraction, total float64) *Receipt {
 		if r.Discount != nil {
 			sum -= *r.Discount
 		}
-		r.LinesMatchTotal = math.Abs(cents(sum)-total) <= linesTolerance(total)
+		r.LinesMatchTotal = math.Abs(cents(sum)-total) <= linesTolerance(len(r.Lines))
 	}
 	return &r
 }
