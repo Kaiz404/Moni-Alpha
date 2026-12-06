@@ -141,7 +141,7 @@ export async function runAgentTurn({
       });
       if (agentTool(call.name) && !toolsUsed.includes(call.name)) toolsUsed.push(call.name);
       if (output.card) cards.push(output.card);
-      if (output.draft) drafts.push(output.draft);
+      drafts.push(...(output.drafts ?? []));
     });
   }
 }

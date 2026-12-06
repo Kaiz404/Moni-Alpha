@@ -1,3 +1,4 @@
+import type { MinorAmount } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 
 import { agentTool } from '../tools';
@@ -15,7 +16,7 @@ function call(name: string, input: unknown): ToolOutput {
 
 describe('draft_split', () => {
   it("splits all of today's expenses with Ben and Raj, leaving the loan to Ben out", () => {
-    const { result, draft } = call('draft_split', {
+    const { result, drafts: [draft] = [] } = call('draft_split', {
       filter: { period: 'today' },
       people: ['Ben', 'Raj'],
     });
@@ -71,12 +72,12 @@ describe('draft_split', () => {
         },
       });
     expect(
-      call('draft_split', { filter: { period: 'today' }, people: ['Guestina'] }).draft,
-    ).toBeDefined();
+      call('draft_split', { filter: { period: 'today' }, people: ['Guestina'] }).drafts,
+    ).toHaveLength(1);
   });
 
   it('takes several merchants in one filter, so one draft covers two named bills', () => {
-    const { draft } = call('draft_split', {
+    const { drafts: [draft] = [] } = call('draft_split', {
       filter: { merchant: ['nasi kandar', 'grab'], period: 'today' },
       people: ['Ben'],
     });
@@ -86,7 +87,7 @@ describe('draft_split', () => {
   });
 
   it('takes amounts and items per bill, spreading the rest of an itemised bill by what each had', () => {
-    const { result, draft } = call('draft_split', {
+    const { result, drafts: [draft] = [] } = call('draft_split', {
       ids: [id(13), id(14)],
       people: ['Ben Tan'],
       shares: [
@@ -162,18 +163,11 @@ describe('draft_split', () => {
         ids: [id(13), id(16)],
         people: ['Ben'],
       }),
-    ).toMatchObject({
-      result: {
-        byCurrency: [
-          { currency: 'MYR', count: 1, total: 'RM45.90' },
-          { currency: 'SGD', count: 1, total: 'S$78.40' },
-        ],
-      },
-    });
+    ).toMatchObject({ result: { drafts: 2 } });
   });
 
   it('keys people by name in any script, and refuses only the same name twice', () => {
-    const { result, draft } = call('draft_split', {
+    const { result, drafts: [draft] = [] } = call('draft_split', {
       ids: [id(14)],
       people: ['陈伟', '李娜'],
       shares: [
@@ -199,7 +193,9 @@ describe('draft_split', () => {
     expect(call('draft_split', { ids: [id(14)], people: ['Ben', ' ben '] })).toEqual({
       result: { error: 'Ben is named twice; give each person once' },
     });
-    expect(call('draft_split', { ids: [id(14)], people: ['Ben', 'Ben.'] }).draft).toMatchObject({
+    expect(
+      call('draft_split', { ids: [id(14)], people: ['Ben', 'Ben.'] }).drafts?.[0],
+    ).toMatchObject({
       definition: { people: [{ name: 'Me' }, { name: 'Ben' }, { name: 'Ben.' }] },
     });
   });
@@ -232,52 +228,83 @@ describe('draft_split', () => {
     ).toEqual({ result: { error: 'Grab has two shares; give each bill one' } });
   });
 
-  it('lists bills in other currencies instead of leaving them out, and splits one currency when asked', () => {
+  it('drafts one split per currency in one call when the bills span currencies', () => {
     const weekend = { from: '2026-12-03', to: '2026-12-04' };
-    expect(call('draft_split', { filter: weekend, people: ['Jun'] })).toEqual({
-      result: {
-        error:
-          "the rows are in more than one currency (MYR, SGD) and one draft takes one: call this tool again once per currency, all in the same round, each with filter.currency or that currency's ids. Ask the user first only when they may not want every currency.",
-        byCurrency: [
-          {
-            currency: 'MYR',
-            count: 1,
-            total: 'RM88.80',
-            bills: [
-              {
-                id: id(12),
-                date: '2026-12-04',
-                weekday: 'Fri',
-                merchant: 'Tesco',
-                amount: 'RM88.80',
-              },
-            ],
-          },
-          {
-            currency: 'SGD',
-            count: 1,
-            total: 'S$78.40',
-            bills: [
-              {
-                id: id(16),
-                date: '2026-12-03',
-                weekday: 'Thu',
-                merchant: 'Din Tai Fung',
-                amount: 'S$78.40',
-              },
-            ],
-          },
+    const { result, drafts } = call('draft_split', { filter: weekend, people: ['Jun'] });
+    expect(drafts?.map((d) => d.kind === 'split' && d.definition)).toEqual([
+      {
+        currency: 'MYR',
+        people: [
+          { key: 'me', name: 'Me' },
+          { key: 'jun', name: 'Jun' },
         ],
+        sources: [{ transactionId: id(12), method: 'evenly', people: ['me', 'jun'] }],
       },
+      {
+        currency: 'SGD',
+        people: [
+          { key: 'me', name: 'Me' },
+          { key: 'jun', name: 'Jun' },
+        ],
+        sources: [{ transactionId: id(16), method: 'evenly', people: ['me', 'jun'] }],
+      },
+    ]);
+    expect(result).toEqual({
+      drafts: 2,
+      note: 'Made 2 drafts, one per currency (MYR, SGD): the user confirms each card, and amounts in different currencies are never added together. Nothing is saved until the user confirms the card.',
+      splits: [
+        {
+          currency: 'MYR',
+          bills: [
+            {
+              id: id(12),
+              date: '2026-12-04',
+              weekday: 'Fri',
+              merchant: 'Tesco',
+              amount: 'RM88.80',
+            },
+          ],
+          billsTotal: 'RM88.80',
+          perPerson: [
+            { name: 'Me', share: 'RM44.40' },
+            { name: 'Jun', share: 'RM44.40' },
+          ],
+          myShare: 'RM44.40',
+          othersOweMe: 'RM44.40',
+        },
+        {
+          currency: 'SGD',
+          bills: [
+            {
+              id: id(16),
+              date: '2026-12-03',
+              weekday: 'Thu',
+              merchant: 'Din Tai Fung',
+              amount: 'S$78.40',
+            },
+          ],
+          billsTotal: 'S$78.40',
+          perPerson: [
+            { name: 'Me', share: 'S$39.20' },
+            { name: 'Jun', share: 'S$39.20' },
+          ],
+          myShare: 'S$39.20',
+          othersOweMe: 'S$39.20',
+        },
+      ],
     });
+  });
+
+  it('lists the currencies for a category change, which reads one currency', () => {
     expect(
-      call('draft_split', { filter: { ...weekend, currency: 'SGD' }, people: ['Jun'] }).result,
+      call('draft_change_category', {
+        filter: { from: '2026-12-03', to: '2026-12-04' },
+        categoryId: FOOD,
+      }).result,
     ).toMatchObject({
-      currency: 'SGD',
-      billsTotal: 'S$78.40',
-      perPerson: [
-        { name: 'Me', share: 'S$39.20' },
-        { name: 'Jun', share: 'S$39.20' },
+      byCurrency: [
+        { currency: 'MYR', count: 1, total: 'RM88.80' },
+        { currency: 'SGD', count: 1, total: 'S$78.40' },
       ],
     });
   });
@@ -285,7 +312,7 @@ describe('draft_split', () => {
 
 describe('draft_change_category', () => {
   it("drafts moving Grab rides out of Food, with this month's budgets after", () => {
-    const { result, draft } = call('draft_change_category', {
+    const { result, drafts: [draft] = [] } = call('draft_change_category', {
       filter: { merchant: 'grab', period: 'last_90d' },
       categoryId: TRANSPORT,
     });
@@ -336,7 +363,7 @@ describe('draft_change_category', () => {
   });
 
   it('moves rows by id from several categories, and refuses an unknown category or rows already there', () => {
-    const { result, draft } = call('draft_change_category', {
+    const { result, drafts: [draft] = [] } = call('draft_change_category', {
       ids: [id(12), id(13)],
       categoryId: FOOD,
     });
@@ -416,7 +443,7 @@ describe('receipts', () => {
   });
 
   it('splits by receipt line numbers, shares the rest, and spreads tax and service by what each had', () => {
-    const { draft } = run(withReceipt(), 'draft_split', {
+    const { drafts: [draft] = [] } = run(withReceipt(), 'draft_split', {
       ids: [id(13)],
       people: ['Ben', 'Raj'],
       shares: [
@@ -446,6 +473,90 @@ describe('receipts', () => {
     ]);
     expect(planSplit(definition, { [id(13)]: 4590 })).toMatchObject({
       totals: { me: 582, ben: 2905, raj: 1103 },
+    });
+  });
+
+  it('gives the lines left out to the user when the rest is theirs, and lists who pays each line', () => {
+    const mydin = withReceipt({
+      merchant: 'Mydin',
+      amountMinor: 6430 as MinorAmount,
+      metadata: {
+        receipt: {
+          lines: [
+            { name: 'Beras 10kg', quantity: 1, amountMinor: 3290 },
+            { name: 'Minyak Masak 5kg', quantity: 1, amountMinor: 1250 },
+            { name: 'Telur Gred A 30 biji', quantity: 1, amountMinor: 1480 },
+            { name: 'Sabun', quantity: 1, amountMinor: 410 },
+          ],
+          totalMinor: 6430,
+          subtotalMinor: 6430,
+          taxMinor: null,
+          serviceChargeMinor: null,
+          discountMinor: null,
+          linesMatchTotal: true,
+        },
+      },
+    });
+    const { result } = run(mydin, 'draft_split', {
+      ids: [id(13)],
+      people: ['Farah'],
+      shares: [
+        {
+          method: 'receipt',
+          lines: [
+            { line: 1, people: ['Farah'] },
+            { line: 3, people: ['Farah'] },
+          ],
+          people: ['me'],
+        },
+      ],
+    });
+    expect(result).toMatchObject({
+      bills: [
+        {
+          id: id(13),
+          merchant: 'Mydin',
+          amount: 'RM64.30',
+          lines: [
+            { line: 1, name: 'Beras 10kg', amount: 'RM32.90', paidBy: ['Farah'] },
+            { line: 2, name: 'Minyak Masak 5kg', amount: 'RM12.50', paidBy: ['Me'] },
+            { line: 3, name: 'Telur Gred A 30 biji', amount: 'RM14.80', paidBy: ['Farah'] },
+            { line: 4, name: 'Sabun', amount: 'RM4.10', paidBy: ['Me'] },
+          ],
+        },
+      ],
+      perPerson: [
+        { name: 'Me', share: 'RM16.60' },
+        { name: 'Farah', share: 'RM47.70' },
+      ],
+      othersOweMe: 'RM47.70',
+    });
+  });
+
+  it('refuses typed items on a bill whose receipt Moni has read, and items far short of a bill', () => {
+    const items = (amount: number) => [
+      { label: 'Nasi kandar', amount, people: ['Ben'] },
+      { label: 'Teh tarik', amount, people: ['me'] },
+    ];
+    expect(
+      run(withReceipt(), 'draft_split', {
+        ids: [id(13)],
+        people: ['Ben'],
+        shares: [{ method: 'items', items: items(20) }],
+      }).result,
+    ).toEqual({
+      error:
+        'Nasi Kandar Pelita has a receipt Moni has read: use method receipt with the line numbers from get_receipt',
+    });
+    expect(
+      run(CTX, 'draft_split', {
+        ids: [id(14)],
+        people: ['Ben'],
+        shares: [{ method: 'items', items: items(1) }],
+      }).result,
+    ).toEqual({
+      error:
+        'the items for Grab add up to RM2.00 of the RM20.00 bill: give every item at its real price, or split it evenly or by amounts',
     });
   });
 

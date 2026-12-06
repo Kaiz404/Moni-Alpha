@@ -30,7 +30,8 @@ export type ToolOutput = {
   /** Sent to the model as JSON. Small: totals and at most 20 rows, every amount already formatted. */
   result: unknown;
   card?: AnswerCard;
-  draft?: AgentDraft;
+  /** What the call proposes: one draft, or one per currency when the bills span several. */
+  drafts?: AgentDraft[];
 };
 
 export type AgentTool<Schema extends z.ZodType = z.ZodType> = {
