@@ -2,7 +2,7 @@ import type { ChatStepRequest, ChatStepResult, CurrencyCode, MinorAmount, SplitD
 import { readSplitDraftParam, type FinanceTransaction } from '@repo/core';
 
 import { recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
-import { deleteThread, readTodayThread, type ChatMessage } from '@/lib/ai/chat/messages';
+import { appendMessage, deleteThread, readTodayThread, type ChatMessage } from '@/lib/ai/chat/messages';
 import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
 import { todayThreadDay } from '@/lib/ai/chat/sessions';
 
@@ -231,6 +231,24 @@ describe('Ask Moni with the agent', () => {
       content: 'Ben had 2 beers 24',
       bills: `Bills: ${BILL} (Kedai Laut, RM186.40)`,
     });
+  });
+
+  it('sends words with bills to Moni even while a budget question is open', async () => {
+    appendMessage({
+      id: 'pick',
+      role: 'assistant',
+      kind: 'assistant_budget_pick',
+      content: 'Which budget should I suggest?',
+      targets: [{ kind: 'total' }],
+      into: 'save',
+      createdAt: new Date().toISOString(),
+    });
+    mockStep.mockResolvedValueOnce(answer('That was RM186.40 at Kedai Laut.'));
+
+    await sendChatMessage({ text: 'What was this?', bills: [BILL] });
+
+    expect(mockStep).toHaveBeenCalledTimes(1);
+    expect(thread().at(-1)).toMatchObject({ kind: 'assistant_text', content: 'That was RM186.40 at Kedai Laut.' });
   });
 
   it('ends with the reason when the gateway is unavailable', async () => {

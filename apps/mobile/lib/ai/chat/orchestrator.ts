@@ -62,7 +62,8 @@ export async function sendChatMessage(input: SendChatInput): Promise<void> {
   const text = input.text.trim();
   const imageUri = input.imageUri ?? null;
   if (!text && !imageUri) return;
-  const step = imageUri ? null : openBudgetStep(readTodayThread().messages);
+  // A photo or attached bills are never an answer to Moni's budget question.
+  const step = imageUri || input.bills?.length ? null : openBudgetStep(readTodayThread().messages);
   if (step) return answerBudgetStep(step, text);
 
   const createdAt = new Date().toISOString();
