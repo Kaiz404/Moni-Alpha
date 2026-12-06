@@ -19,10 +19,10 @@ import { destinationOf, navItem } from './nav';
 export type DraftState = { phase: 'open' } | { phase: 'done'; undo: () => void } | { phase: 'kept' };
 
 /**
- * A split card moves from open to done (Recorded, with the Undo that reopens it and the line saying
- * where things went), or to replaced when a follow-up changed it (B3).
+ * A split card is open, or replaced when a follow-up changed it (B3). Whether it is recorded is read
+ * from the ledger (`recordedSplit`), so a split recorded or undone anywhere shows on the card.
  */
-export type SplitState = { phase: 'open' } | { phase: 'done'; undo: () => void; line: string } | { phase: 'replaced' };
+export type SplitState = { phase: 'open' } | { phase: 'replaced' };
 
 type Base = { id: string; at: string };
 

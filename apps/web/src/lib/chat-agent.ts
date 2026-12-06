@@ -1,4 +1,4 @@
-import { formatMoney, isSplitRefusal, planSplit } from '@repo/core';
+import { formatMoney, isSplitRefusal, planSplit, type FinanceProjection, type FinanceSplit } from '@repo/core';
 import { ME, type SplitDefinition, type SplitPlan } from '@repo/types';
 
 /** `chatStepRequestSchema`'s cap on the message. */
@@ -64,6 +64,27 @@ export function splitSummary(definition: SplitDefinition, billName: (id: string)
     }
   });
   return `${definition.people.map((person) => person.name).join(', ')}. ${parts.join('. ')}`;
+}
+
+/**
+ * The drafts a turn shows, one card each: a draft Moni redid later in the turn (a later draft on any of
+ * the same bills) gives way to the redo, so bills in two currencies stay two cards and a revision one.
+ */
+export function latestDrafts<Draft>(drafts: readonly Draft[], billsOf: (draft: Draft) => readonly string[]): Draft[] {
+  return drafts.filter((draft, index) => {
+    const mine = new Set(billsOf(draft));
+    return !drafts.slice(index + 1).some((later) => billsOf(later).some((id) => mine.has(id)));
+  });
+}
+
+/** The split a card's bills are recorded in: every bill carries the same live split, else null. */
+export function recordedSplit(
+  definition: SplitDefinition,
+  { transactionsById, splitsById }: Pick<FinanceProjection, 'transactionsById' | 'splitsById'>,
+): FinanceSplit | null {
+  const ids = new Set(definition.sources.map((source) => transactionsById[source.transactionId]?.splitId ?? null));
+  const [only] = ids;
+  return ids.size === 1 && only ? (splitsById[only] ?? null) : null;
 }
 
 /** The split's amounts, or null when the bills no longer add up to it (one was edited or deleted). */

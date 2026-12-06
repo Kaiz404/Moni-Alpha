@@ -19,20 +19,20 @@ import {
   type DraftRow,
   type ToolContext,
 } from '@repo/core';
-import type { ChatAnalyzeRequest, SplitDefinition } from '@repo/types';
+import type { ChatAnalyzeRequest } from '@repo/types';
 import { openSplit } from '@/components/split';
 import { getShell, setShell } from '@/components/shell/shell-store';
 import { activityItems, monthSoFar, rowsInView } from '@/lib/activity-items';
 import type { ActivityQuery } from '@/lib/activity-query';
 import { changeAiConsent, currentAiConsent, webAiClient } from '@/lib/ai';
-import { agentMessage, agentOn, choicesFor, recordedLine, splitCardView, splitSummary, type BillRef } from '@/lib/chat-agent';
+import { agentMessage, agentOn, choicesFor, latestDrafts, recordedSplit, splitCardView, splitSummary, type BillRef } from '@/lib/chat-agent';
 import { friendlyFailure, historyForApi, type ChatMessage, type DraftState, type SplitState } from '@/lib/chat-thread';
-import { commit, planContext } from '@/lib/ledger/commit';
-import { recordSplit } from '@/lib/ledger/splits';
+import { commit, ledgerViewNow, planContext } from '@/lib/ledger/commit';
+import { recordSplit, undoSplit } from '@/lib/ledger/splits';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { answerBudgetStep, askBudgetQuestions, openBudgetStep } from './budget-ask';
-import { append, replace } from './thread';
+import { append, replace, replaceWithAll } from './thread';
 
 /** What a question is asked from: the ledger as it is, and the view (Activity's query, ticks and open row). */
 export type AskFrom = {
@@ -97,19 +97,12 @@ export function toolContext(ledger: Ledger, now: Date): ToolContext {
   };
 }
 
-/** The split card a follow-up changes: the latest one still open. */
+/** The split card a follow-up changes: the latest one, while it is neither replaced nor recorded. */
 function openSplitCard(chat: readonly ChatMessage[]): SplitMessage | null {
   for (let index = chat.length - 1; index >= 0; index--) {
     const message = chat[index]!;
-    if (message.kind === 'split') return message.state.phase === 'open' ? message : null;
-  }
-  return null;
-}
-
-function lastSplit(chat: readonly ChatMessage[]): SplitDefinition | null {
-  for (let index = chat.length - 1; index >= 0; index--) {
-    const message = chat[index]!;
-    if (message.kind === 'split') return message.definition;
+    if (message.kind !== 'split') continue;
+    return message.state.phase === 'open' && !recordedSplit(message.definition, ledgerViewNow()) ? message : null;
   }
   return null;
 }
@@ -288,25 +281,37 @@ async function answerWithTools(
   if (!outcome.ok) return fail(id, outcome.reason);
   const { reply, drafts, cards, toolsUsed } = outcome;
 
-  const split = drafts.filter((draft) => draft.kind === 'split').at(-1);
-  if (split) {
+  const splits = latestDrafts(
+    drafts.flatMap((draft) => (draft.kind === 'split' ? [draft.definition] : [])),
+    (definition) => definition.sources.map((source) => source.transactionId),
+  );
+  if (splits.length) {
     if (changing) setSplit(changing.id, { phase: 'replaced' });
-    return replace(id, {
-      role: 'moni',
-      kind: 'split',
-      reply,
-      definition: split.definition,
-      previous: changing?.definition ?? null,
-      state: { phase: 'open' },
-    });
+    return replaceWithAll(
+      id,
+      splits.map((definition, index) => ({
+        role: 'moni',
+        kind: 'split',
+        reply: index === 0 ? reply : '',
+        definition,
+        previous: changing?.definition ?? null,
+        state: { phase: 'open' },
+      })),
+    );
   }
-  const category = drafts.filter((draft) => draft.kind === 'category').at(-1);
-  if (category)
-    return replace(id, { role: 'moni', kind: 'draft', intro: reply || draftIntro(category.draft), draft: category.draft, state: { phase: 'open' } });
+  const categories = latestDrafts(
+    drafts.flatMap((draft) => (draft.kind === 'category' ? [draft.draft] : [])),
+    (draft) => draft.rows.map((row) => row.id),
+  );
+  if (categories.length)
+    return replaceWithAll(
+      id,
+      categories.map((draft, index) => ({ role: 'moni', kind: 'draft', intro: (index === 0 && reply) || draftIntro(draft), draft, state: { phase: 'open' } })),
+    );
   const card = toolsUsed.length ? (cards.at(-1) ?? null) : picked;
   if (card) return replace(id, { role: 'moni', kind: 'card', card, caption: reply, analysis: true });
   if (!reply.trim()) return fail(id, '');
-  const choices = choicesFor(reply, lastSplit(getShell().chat));
+  const choices = choicesFor(reply, changing?.definition ?? null);
   replace(id, { role: 'moni', kind: 'text', text: reply, tone: 'done', analysis: true, ...(choices ? { choices } : {}) });
 }
 
@@ -316,20 +321,25 @@ function setSplit(id: string, state: SplitState) {
   }));
 }
 
-/** Record (B5): the split's one write plan, with the toast's Undo and Ctrl Z; undoing reopens the card. */
+/** Record (B5): the split's one write plan, with the toast's Undo and Ctrl Z. The card reads Recorded from the ledger. */
 export function recordSplitCard(id: string, ledger: Ledger): void {
   const message = getShell().chat.find((each) => each.id === id);
   if (message?.kind !== 'split' || message.state.phase !== 'open') return;
   const { definition } = message;
-  const bills = billRefs(ledger, definition.sources.map((source) => source.transactionId));
-  const view = splitCardView(definition, bills, null);
-  if (!view) return;
-  const done = recordSplit(ledger.userId, definition, () => setSplit(id, { phase: 'open' }));
-  if (!done) return;
-  const categories = new Set(bills.map((bill) => bill.categoryId));
-  const only = categories.size === 1 ? [...categories][0] : null;
-  const categoryName = only ? (ledger.projection.categoriesById[only]?.name ?? null) : null;
-  setSplit(id, { phase: 'done', undo: done.undo, line: recordedLine(view, categoryName) });
+  if (recordedSplit(definition, ledger.projection)) return;
+  if (!splitCardView(definition, billRefs(ledger, definition.sources.map((source) => source.transactionId)), null)) return;
+  recordSplit(ledger.userId, definition);
+}
+
+/**
+ * The recorded card's Undo: takes back the split its bills are in now, however it was recorded or
+ * edited since. Refused, with why in a toast, once someone has paid some back.
+ */
+export function undoSplitCard(id: string, ledger: Ledger): void {
+  const message = getShell().chat.find((each) => each.id === id);
+  if (message?.kind !== 'split') return;
+  const split = recordedSplit(message.definition, ledger.projection);
+  if (split) undoSplit(ledger.userId, split.id);
 }
 
 /** Edit: the split page on the same bills, filled from the card. */

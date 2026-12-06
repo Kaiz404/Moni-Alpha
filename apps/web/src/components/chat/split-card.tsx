@@ -4,10 +4,10 @@ import { formatMoney } from '@repo/core';
 import { ME } from '@repo/types';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
-import { splitCardView } from '@/lib/chat-agent';
+import { recordedLine, recordedSplit, splitCardView } from '@/lib/chat-agent';
 import type { ChatMessage } from '@/lib/chat-thread';
 import type { Ledger } from '@/lib/ledger/use-ledger';
-import { billRefs, editSplitCard, recordSplitCard } from './ask';
+import { billRefs, editSplitCard, recordSplitCard, undoSplitCard } from './ask';
 
 type SplitMessage = Extract<ChatMessage, { kind: 'split' }>;
 
@@ -25,16 +25,19 @@ const toneOf = (key: string, index: number) => (key === ME ? 'me' : index % 5);
 /**
  * Moni's split card (B2, B3, B5, C3): the bill and what it came to, one row per person with what they
  * had and their amount, then Record and Edit. Many bills add a grid of each person's part of each.
- * A follow-up folds this card into a line and shows the new one below it.
+ * A follow-up folds this card into a line and shows the new one below it. Once its bills are split in
+ * the ledger, from here or the split page, it shows that split as Recorded with Undo.
  */
 export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: Ledger }) {
-  const { definition, previous, state } = message;
+  const { previous, state } = message;
   if (state.phase === 'replaced')
     return (
       <div className="split-replaced motion-rise" data-testid="split-replaced">
         Earlier split, changed below
       </div>
     );
+  const recorded = recordedSplit(message.definition, ledger.projection);
+  const definition = recorded?.definition ?? message.definition;
   const bills = billRefs(ledger, definition.sources.map((source) => source.transactionId));
   const view = splitCardView(definition, bills, previous);
   if (!view)
@@ -46,6 +49,9 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
   const money = (minor: number) => formatMoney(minor, view.currency);
   const category = view.categoryId ? ledger.projection.categoriesById[view.categoryId] : undefined;
   const others = view.people.filter((person) => person.key !== ME).map((person) => person.name);
+  const categoryIds = new Set(bills.map((bill) => bill.categoryId));
+  const [onlyCategory] = categoryIds;
+  const categoryName = categoryIds.size === 1 && onlyCategory ? (ledger.projection.categoriesById[onlyCategory]?.name ?? null) : null;
 
   return (
     <>
@@ -102,13 +108,13 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
           </table>
         )}
         {view.spreadExtras && <span className="meta split-note">Tax and service shared by what each had</span>}
-        {state.phase === 'done' ? (
+        {recorded ? (
           <div className="split-actions motion-rise" key="done">
             <span className="split-recorded">
               <Icon name="check" size={18} />
               Recorded
             </span>
-            <button type="button" className="btn btn-sand press split-btn" onClick={state.undo}>
+            <button type="button" className="btn btn-sand press split-btn" onClick={() => undoSplitCard(message.id, ledger)}>
               Undo
             </button>
           </div>
@@ -123,7 +129,7 @@ export function SplitCard({ message, ledger }: { message: SplitMessage; ledger: 
           </div>
         )}
       </div>
-      {state.phase === 'done' && <p className="chat-bubble chat-bubble-moni motion-rise">{state.line}</p>}
+      {recorded && <p className="chat-bubble chat-bubble-moni motion-rise">{recordedLine(view, categoryName)}</p>}
     </>
   );
 }
