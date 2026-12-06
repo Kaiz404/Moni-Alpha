@@ -229,10 +229,10 @@ const billShareSchema = z.discriminatedUnion('method', [
     lines: z
       .array(z.strictObject({ line: z.number().int().min(1), people: personList }))
       .max(60)
-      .describe('Who had which receipt line, by its number from get_receipt. Lines left out are shared by everyone.'),
-    people: personList
-      .optional()
-      .describe('Who shares the lines left out. Default: everyone.'),
+      .describe(
+        'Who had which receipt line, by its number from get_receipt. Lines left out are shared by everyone.',
+      ),
+    people: personList.optional().describe('Who shares the lines left out. Default: everyone.'),
   }),
 ]);
 
@@ -276,8 +276,13 @@ export const getReceipt = defineTool({
     }
     const details = receiptDetails(tx);
     if (!details)
-      return { result: { error: 'this bill has no receipt Moni has read; the user can add one on its page' } };
-    const m = (minor: number | null | undefined) => (minor == null ? undefined : money(minor, tx.currency));
+      return {
+        result: {
+          error: 'this bill has no receipt Moni has read; the user can add one on its page',
+        },
+      };
+    const m = (minor: number | null | undefined) =>
+      minor == null ? undefined : money(minor, tx.currency);
     const mismatch = receiptMismatch(tx);
     return {
       result: {

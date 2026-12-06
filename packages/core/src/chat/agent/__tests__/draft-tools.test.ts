@@ -156,12 +156,16 @@ describe('draft_split', () => {
             currency: 'SGD',
             count: 1,
             total: 'S$78.40',
-            bills: [{ id: id(16), date: '2026-12-03', merchant: 'Din Tai Fung', amount: 'S$78.40' }],
+            bills: [
+              { id: id(16), date: '2026-12-03', merchant: 'Din Tai Fung', amount: 'S$78.40' },
+            ],
           },
         ],
       },
     });
-    expect(call('draft_split', { filter: { ...weekend, currency: 'SGD' }, people: ['Jun'] }).result).toMatchObject({
+    expect(
+      call('draft_split', { filter: { ...weekend, currency: 'SGD' }, people: ['Jun'] }).result,
+    ).toMatchObject({
       currency: 'SGD',
       billsTotal: 'S$78.40',
       perPerson: [
@@ -266,10 +270,17 @@ describe('receipts', () => {
     linesMatchTotal: true,
   };
   const withReceipt = (over: Partial<FinanceTransaction> = {}): ToolContext => {
-    const bill = { ...CTX.projection.transactionsById[id(13)]!, metadata: { receipt: RECEIPT }, ...over };
+    const bill = {
+      ...CTX.projection.transactionsById[id(13)]!,
+      metadata: { receipt: RECEIPT },
+      ...over,
+    };
     return {
       ...CTX,
-      projection: { ...CTX.projection, transactionsById: { ...CTX.projection.transactionsById, [id(13)]: bill } },
+      projection: {
+        ...CTX.projection,
+        transactionsById: { ...CTX.projection.transactionsById, [id(13)]: bill },
+      },
     };
   };
   const run = (ctx: ToolContext, name: string, input: unknown) => {
@@ -295,7 +306,16 @@ describe('receipts', () => {
     const { draft } = run(withReceipt(), 'draft_split', {
       ids: [id(13)],
       people: ['Ben', 'Raj'],
-      shares: [{ id: id(13), method: 'receipt', lines: [{ line: 1, people: ['Ben'] }, { line: 2, people: ['Raj'] }] }],
+      shares: [
+        {
+          id: id(13),
+          method: 'receipt',
+          lines: [
+            { line: 1, people: ['Ben'] },
+            { line: 2, people: ['Raj'] },
+          ],
+        },
+      ],
     });
     expect(draft?.kind).toBe('split');
     const definition = (draft as { definition: SplitDefinition }).definition;
@@ -311,14 +331,16 @@ describe('receipts', () => {
         extrasMinor: 640,
       },
     ]);
-    expect(planSplit(definition, { [id(13)]: 4590 })).toMatchObject({ totals: { me: 582, ben: 2905, raj: 1103 } });
+    expect(planSplit(definition, { [id(13)]: 4590 })).toMatchObject({
+      totals: { me: 582, ben: 2905, raj: 1103 },
+    });
   });
 
   it('finds the bill by a filter, so no search comes first', () => {
     const ctx = withReceipt();
-    expect(run(ctx, 'get_receipt', { filter: { merchant: 'nasi kandar', period: 'today' } }).result).toEqual(
-      run(ctx, 'get_receipt', { id: id(13) }).result,
-    );
+    expect(
+      run(ctx, 'get_receipt', { filter: { merchant: 'nasi kandar', period: 'today' } }).result,
+    ).toEqual(run(ctx, 'get_receipt', { id: id(13) }).result);
     expect(run(ctx, 'get_receipt', { filter: { merchant: 'Tesco' } }).result).toEqual({
       error: 'no bill with a receipt Moni has read matches that filter',
     });
@@ -328,7 +350,10 @@ describe('receipts', () => {
   it('lists the bills when a filter finds several receipts', () => {
     const tesco = { ...CTX.projection.transactionsById[id(12)]!, metadata: { receipt: RECEIPT } };
     const ctx = withReceipt();
-    ctx.projection = { ...ctx.projection, transactionsById: { ...ctx.projection.transactionsById, [id(12)]: tesco } };
+    ctx.projection = {
+      ...ctx.projection,
+      transactionsById: { ...ctx.projection.transactionsById, [id(12)]: tesco },
+    };
     expect(run(ctx, 'get_receipt', { filter: { period: 'this_month' } }).result).toEqual({
       error: '2 bills with a receipt match; call again with one id',
       bills: [
@@ -361,7 +386,10 @@ describe('receipts', () => {
   });
 
   it('refuses a bill that is already split', () => {
-    expect(run(withReceipt({ splitId: 'split-1' }), 'draft_split', { ids: [id(13)], people: ['Ben'] }).result).toEqual({
+    expect(
+      run(withReceipt({ splitId: 'split-1' }), 'draft_split', { ids: [id(13)], people: ['Ben'] })
+        .result,
+    ).toEqual({
       error: 'Nasi Kandar Pelita is already split; the user changes that split on its page',
     });
   });

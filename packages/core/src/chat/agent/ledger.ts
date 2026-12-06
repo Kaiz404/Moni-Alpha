@@ -323,7 +323,9 @@ export function rowView(ledger: AgentLedger, tx: FinanceTransaction) {
     ...(tx.notes ? { note: clip(tx.notes, 80) } : {}),
     ...(tx.receiptImageUrl || receiptDetails(tx) ? { receipt: true } : {}),
     ...(receiptDetails(tx) ? { receiptItems: receiptDetails(tx)!.lines.length } : {}),
-    ...(tx.splitId ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) } : {}),
+    ...(tx.splitId
+      ? { split: true, yourShare: formatSignedMoney(tx.type, Number(spendOf(tx)), tx.currency) }
+      : {}),
     ...(tx.analysisExcluded || tx.debtActivityId ? { keptOutOfTotals: true } : {}),
   };
 }

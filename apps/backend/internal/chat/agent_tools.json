@@ -481,6 +481,59 @@
   {
     "type": "function",
     "function": {
+      "name": "find_unusual",
+      "description": "Spending that stands out in a period: the same merchant and amount charged twice within 3 days, charges far above what that merchant or category usually costs, and merchants paid for the first time. Use it for \"charged twice\", \"anything odd\", \"why so high\" and \"new places\".",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "description": "A named period, or a month as YYYY-MM. Weeks run Monday to Sunday; this_* periods end today.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "today",
+                  "yesterday",
+                  "this_week",
+                  "last_week",
+                  "this_month",
+                  "last_month",
+                  "last_7d",
+                  "last_30d",
+                  "last_90d",
+                  "this_year",
+                  "last_year"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}$"
+              }
+            ]
+          },
+          "from": {
+            "description": "First day, YYYY-MM-DD, included. Narrows period when both are given.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "description": "Last day, YYYY-MM-DD, included.",
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "currency": {
+            "description": "Three-letter ISO code. Default: the main currency.",
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  {
+    "type": "function",
+    "function": {
       "name": "get_month_overview",
       "description": "A budget month as the Budget tab shows it: spent, budget, what is left after bills and debts due, days left, daily pace, bills due and each category's spend against its budget. Any past month too. Give categoryId for one category.",
       "parameters": {

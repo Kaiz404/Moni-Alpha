@@ -70,7 +70,8 @@ function cadenceOf(gap: number): Cadence | null {
   return cadences.find((c) => gap >= CADENCES[c].min && gap <= CADENCES[c].max) ?? null;
 }
 
-function median(values: number[]): number {
+/** The middle value, or the rounded mean of the two middle values. */
+export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);

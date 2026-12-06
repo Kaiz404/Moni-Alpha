@@ -1,6 +1,7 @@
 import { z } from 'zod/v4';
 
 import { draftChangeCategory, draftSplit, getReceipt } from './draft-tools';
+import { findUnusual } from './find-unusual';
 import {
   aggregateTransactions,
   comparePeriods,
@@ -19,6 +20,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   aggregateTransactions,
   comparePeriods,
   searchTransactions,
+  findUnusual,
   getMonthOverview,
   getDebts,
   getRecurringAndBills,

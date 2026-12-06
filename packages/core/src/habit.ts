@@ -7,7 +7,7 @@ import type { CurrencyCode, HabitRhythm, MinorAmount, RecurringOverride } from '
 import { addDays, type Calendar, type DayKey, dayNumber, monthOf, weekday } from './calendar';
 import { formatMoney } from './glossary';
 import { countsAsSpending } from './ledger';
-import { detectRecurring, type FactsTransaction } from './money-month/recurring';
+import { detectRecurring, median, type FactsTransaction } from './money-month/recurring';
 import { merchantKey } from './read-model/merchants';
 
 export const DEFAULT_RHYTHM: HabitRhythm = 'daily';
@@ -162,12 +162,6 @@ type GuessRow = FactsTransaction & { categoryId: string | null };
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const LOOK_BACK_DAYS = 28;
-
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid]! : Math.round((sorted[mid - 1]! + sorted[mid]!) / 2);
-}
 
 /**
  * What a manual user probably spent on `day` and has not logged yet, at most `limit`: a merchant
