@@ -20,6 +20,8 @@ export const reportContextSchema = z.object({
   osVersion: z.string().max(80).nullable(),
   device: z.string().max(300).nullable(),
   route: z.string().max(300),
+  /** The last error Sentry sent from this app, when Sentry is on and one was sent. */
+  sentryEventId: z.string().max(64).optional(),
 });
 export type ReportContext = z.infer<typeof reportContextSchema>;
 

@@ -11,11 +11,12 @@ pnpm --filter web build
 pnpm --filter web verify  # Playwright drive: every route, width and theme; last line PASS or FAIL
 ```
 
-Env: copy `.env.example` to `.env` (Supabase URL, publishable key, and the phone app's URL scheme for the sign-in QR). The verify drive needs Chromium once (`npx playwright install chromium`) and reads the dev project's keys from `apps/mobile/.env.e2e`; see `.claude/skills/web-verify/SKILL.md`.
+Env: copy `.env.example` to `.env` (Supabase URL, publishable key, and the phone app's URL scheme for the sign-in QR; the Sentry names stay empty locally). The verify drive needs Chromium once (`npx playwright install chromium`) and reads the dev project's keys from `apps/mobile/.env.e2e`; see `.claude/skills/web-verify/SKILL.md`.
 
 ## Structure
 
 - `src/proxy.ts`: refreshes the Supabase cookie session on every request, sends signed-out visitors on private paths to `/login?next=…`, sends signed-in visitors on the sign-in pages to the app (the landing page stays, with Open Moni). The path lists are in `src/lib/routes.ts`.
+- Sentry (`src/instrumentation-client.ts`, `src/instrumentation.ts`, `src/lib/sentry.ts`, `src/lib/sentry-client.ts`): off unless `NEXT_PUBLIC_SENTRY_DSN` is set at build time. On, the browser loads the SDK on demand and `register` and `onRequestError` start it on the server and edge, all with `sentryOptions`, which holds the privacy line (`dataCollection` all off, no tracing integration or time zone, breadcrumbs and URLs cut to paths, network and offline errors dropped). The browser's user is the Supabase user id, kept in step by `onAuthStateChange`. `app/error.tsx` sends what its boundary caught, and `reportContext` adds `sentryEventId`, the last event this tab sent, to a report. `next.config.js` wraps itself in `withSentryConfig` only with a DSN, and uploads source maps only with `SENTRY_AUTH_TOKEN`.
 - `src/lib/supabase/`: `client.ts` (browser) and `server.ts` (Server Components and route handlers), both typed with `@repo/types/database`.
 - `src/app/auth/callback/route.ts`: the PKCE code exchange for Google sign-in and email links.
 - `src/app/layout.tsx`: `@repo/design/tokens.css`, Funnel Display from `public/fonts/` (declared in `globals.css`; the build Google serves Chrome on Windows and Linux, which the boards render with, not the Mac build `next/font/google` fetches, which sets text about 5% wider), and two inline scripts that run before paint: the theme (`src/lib/theme.ts`, stored in `localStorage` as on the phone, light by default) and the layout (`src/lib/layout.ts`).

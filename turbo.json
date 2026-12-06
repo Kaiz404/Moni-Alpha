@@ -17,7 +17,13 @@
       ],
       "env": [
         "NEXT_PUBLIC_*",
-        "MONI_MAINTENANCE_UNTIL"
+        "MONI_MAINTENANCE_UNTIL",
+        "SENTRY_ORG",
+        "SENTRY_PROJECT"
+      ],
+      "passThroughEnv": [
+        "SENTRY_AUTH_TOKEN",
+        "CI"
       ]
     },
     "test": {

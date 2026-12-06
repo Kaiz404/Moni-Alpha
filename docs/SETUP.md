@@ -87,6 +87,10 @@ NEXT_PUBLIC_MONI_APP_SCHEME=moni   # what the sign-in QR opens; moni-e2e for the
 NEXT_PUBLIC_AI_API_URL=            # the Go AI gateway; unset, the web has no AI
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=   # browser Maps key (Google Maps below); unset, the maps read Map unavailable
 MONI_MAINTENANCE_UNTIL=            # an ISO time while an update runs: every page but the legal ones shows the maintenance page
+NEXT_PUBLIC_SENTRY_DSN=            # Sentry error reporting (Sentry below); unset, Sentry never loads
+SENTRY_ORG=                        # build only: the Sentry org and project slugs for the source map upload
+SENTRY_PROJECT=
+SENTRY_AUTH_TOKEN=                 # build only, secret; unset, the build skips the source map upload
 ```
 
 The web app holds no secret key. CI's web build reads the `EXPO_PUBLIC_SUPABASE_*` repository variables as its `NEXT_PUBLIC_*` values.
@@ -208,6 +212,12 @@ The web draws the same map with the **Maps JavaScript API** on Where you spend a
 1. Create a key, restrict its APIs to **Maps JavaScript API** and **Maps Static API**, and restrict its application to **Websites** with the web's origins: `https://moni-web-plum.vercel.app/*`, `https://moni-web-*.vercel.app/*` for previews, any custom domain, and `http://localhost:3000/*` for development.
 2. Set it as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `apps/web/.env.local` and in the Vercel project for production and preview. It ships to the browser, so the referrer restriction is its only guard.
 3. Without the key, or when Google refuses it, both maps read **Map unavailable** and the pins still show. Costs: `docs/research/maps-places-auth-costs-2026-11.md`, Web maps.
+
+## Sentry (web errors)
+
+The web reports errors to Sentry (EU region, Developer plan, #202 and #204) only when `NEXT_PUBLIC_SENTRY_DSN` is set; unset, as in local, test and e2e builds, the SDK is never downloaded and `next.config.js` is not wrapped. To turn it on, set `NEXT_PUBLIC_SENTRY_DSN` in the Vercel project for production (and preview if wanted). For readable stack traces, also set `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN` (an org auth token with the source map scopes) where the build runs: the build uploads the browser source maps and deletes them from the output. Without the token the build passes and uploads nothing. In the Sentry project, keep **Prevent storing of IP addresses** on as a second guard.
+
+What is sent and what is cut is in `apps/web/src/lib/sentry.ts`: no IP, cookies, headers but the user agent, query strings, request bodies, local variables, console or click breadcrumbs, or time zone; the user is the Supabase user id only; no tracing and no session replay; offline and network errors are dropped.
 
 ## Places search (backend)
 
