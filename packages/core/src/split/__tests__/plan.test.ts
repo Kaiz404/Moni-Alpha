@@ -53,6 +53,42 @@ describe('planSplit', () => {
     });
   });
 
+  it('takes a discount off by what each had without pushing anyone below zero, to the cent', () => {
+    const plan = planSplit(
+      {
+        currency: 'MYR',
+        people,
+        sources: [
+          {
+            transactionId: DINNER,
+            method: 'items',
+            extrasMinor: -998,
+            items: [
+              { label: 'Sugar', amountMinor: 1, people: ['me'] },
+              { label: 'Ice', amountMinor: 1, people: ['aisyah'] },
+              { label: 'Voucher meal', amountMinor: 998, people: ['ben'] },
+            ],
+          },
+        ],
+      },
+      { [DINNER]: 2 },
+    );
+    expect(plan).toEqual({
+      perSource: [{ transactionId: DINNER, totalMinor: 2, shares: { me: 1, aisyah: 0, ben: 1 } }],
+      totals: { me: 1, aisyah: 0, ben: 1 },
+      myShareMinor: 1,
+    });
+  });
+
+  it('refuses a share below zero', () => {
+    expect(
+      planSplit(
+        { currency: 'MYR', people, sources: [{ transactionId: DINNER, method: 'amounts', amounts: { me: 1500, ben: -500 } }] },
+        { [DINNER]: 1000 },
+      ),
+    ).toEqual({ error: "Ben's share would be below zero" });
+  });
+
   it('adds up several bills per person', () => {
     const plan = planSplit(
       {
