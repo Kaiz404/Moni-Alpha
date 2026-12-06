@@ -46,6 +46,9 @@ var traceNames = map[string]string{
 // AGENT_MAX_ROUNDS each. The eval server lifts it, since every eval item asks as the same user.
 var followUpCap = 8 * chat.AgentMaxRounds
 
+// stepBodyBytes fits a step: a snapshot, the history and up to AGENT_MAX_ROUNDS of tool results.
+const stepBodyBytes = 1 << 20
+
 // newRouter wires every route behind its middleware. main and the endpoint tests share it.
 func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, llmClient *llm.Client, placesHandler *places.Handler, allowedOrigins []string) *gin.Engine {
 	r := gin.New()
@@ -75,7 +78,7 @@ func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, ll
 	// (tool results), at most AGENT_MAX_ROUNDS a question, and a follow-up spends one: a step that
 	// only claims to follow a question is refused.
 	followUps := auth.NewCredits(followUpCap, 10*time.Minute)
-	steps := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limitBody(maxBodyBytes),
+	steps := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limitBody(stepBodyBytes),
 		tracing.Middleware(traceNames, auth.UserID))
 	chatHandler.RegisterStep(steps, chat.StepLimits{Question: limiter.Admit, FollowUps: followUps})
 	// Search as you type sends a call every few keystrokes, which the AI limit would throttle.

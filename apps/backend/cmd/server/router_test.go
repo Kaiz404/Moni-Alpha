@@ -647,6 +647,15 @@ func TestChatStepFollowUpsSpendOnlyWhatAQuestionGranted(t *testing.T) {
 	}
 }
 
+func TestChatStepBodyIsCappedAtOneMebibyte(t *testing.T) {
+	s := newTestServer(t, nil)
+	big := `{"message":"hi","snapshot":{"pad":"` + strings.Repeat("a", 1<<20) + `"},"turns":[]}`
+	code, _, res := s.call(t, http.MethodPost, "/v1/chat/step", s.token("user-1"), big)
+	if code != http.StatusRequestEntityTooLarge || res["error"] == nil {
+		t.Fatalf("got %d %v", code, res)
+	}
+}
+
 func newLimitedServer(t *testing.T, user, ip *auth.RateLimiter) http.Handler {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
