@@ -151,6 +151,7 @@ export async function verifyAppearance(t) {
   check('Edit wallet offers the 8 finishes', (await finishes.getByRole('radio').count()) === 8);
   await finishes.getByRole('radio', { name: 'Holo' }).click();
   check('picking Holo checks it', (await finishes.getByRole('radio', { name: 'Holo' }).getAttribute('aria-checked')) === 'true');
+  check('the band wears the unsaved finish before Save', (await w.locator('.wallet-hero .finish').getAttribute('data-finish')) === 'holo');
   await shot(w, 'finish-edit-wallet-1440-light');
   await open(w, href);
   await w.locator('.wallet-hero .finish').waitFor();
