@@ -6,6 +6,7 @@ import {
   type AnswerCard,
   type BudgetAsk,
   type CategoryDraft,
+  type MoniTurn,
   type SuggestTarget,
 } from '@repo/core';
 import type { ChatHistoryMessage, SplitDefinition } from '@repo/types';
@@ -77,7 +78,12 @@ function localDay(at: Date): string {
  * whose answer came from the gateway, each with its local `[HH:MM]`. Drafts, errors and cards without
  * a caption never reach the model.
  */
-export function historyForApi(messages: readonly ChatMessage[], now: Date, maxPairs = 6): ChatHistoryMessage[] {
+export function historyForApi(
+  messages: readonly ChatMessage[],
+  now: Date,
+  maxPairs = 6,
+  billsLine: (ids: readonly string[]) => string | null = () => null,
+): ChatHistoryMessage[] {
   const today = localDay(now);
   const stamp = (iso: string) => {
     const at = new Date(iso);
@@ -100,11 +106,44 @@ export function historyForApi(messages: readonly ChatMessage[], now: Date, maxPa
             ? message.reply
             : null;
     if (reply !== null && question) {
-      history.push({ role: 'user', content: stamp(question.at) + question.text }, { role: 'assistant', content: stamp(message.at) + reply });
+      const bills = question.bills?.length ? billsLine(question.bills) : null;
+      history.push(
+        { role: 'user', content: stamp(question.at) + question.text + (bills ? `\n${bills}` : '') },
+        { role: 'assistant', content: stamp(message.at) + reply },
+      );
       question = null;
     }
   }
   return history.slice(-maxPairs * 2);
+}
+
+/**
+ * Moni's turns as routing reads them (`isConversing`). `recorded` says whether a split card's bills
+ * are recorded, which the ledger knows; the thinking dots are not a turn.
+ */
+export function moniTurns(messages: readonly ChatMessage[], recorded: (definition: SplitDefinition) => boolean): MoniTurn[] {
+  return messages.flatMap((message): MoniTurn[] => {
+    if (message.role === 'user' || message.kind === 'thinking') return [];
+    return [{ at: message.at, kind: turnKind(message, recorded) }];
+  });
+}
+
+function turnKind(message: Extract<ChatMessage, { role: 'moni' }>, recorded: (definition: SplitDefinition) => boolean): MoniTurn['kind'] {
+  switch (message.kind) {
+    case 'text':
+      if (!message.analysis || message.tone !== 'done') return 'other';
+      return message.choices?.length ? 'question' : 'answer';
+    case 'card':
+      return message.analysis && message.caption ? 'answer' : 'other';
+    case 'split':
+      return message.state.phase === 'open' && !recorded(message.definition) ? 'open_draft' : 'other';
+    case 'draft':
+      return message.state.phase === 'open' ? 'open_draft' : 'other';
+    case 'add':
+      return 'capture';
+    default:
+      return 'other';
+  }
 }
 
 /** The model's words in a reply from the gateway, the only replies a user can report; null for the rest. */

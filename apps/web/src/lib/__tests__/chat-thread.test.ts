@@ -4,6 +4,17 @@ import { friendlyFailure, historyForApi, lookingAt, questionBefore, reportableAn
 const at = (hour: number, minute: number, day = 14) => new Date(2026, 9, day, hour, minute).toISOString();
 
 describe('historyForApi', () => {
+  it("keeps a question's attached bills on its line, so a follow-up can still name them", () => {
+    const thread: ChatMessage[] = [
+      { id: 'u1', at: at(9, 5), role: 'user', kind: 'text', text: 'what was this?', bills: ['b1'] },
+      { id: 'm1', at: at(9, 6), role: 'moni', kind: 'text', text: 'Kedai Laut.', tone: 'done', analysis: true },
+    ];
+    expect(historyForApi(thread, new Date(2026, 9, 14, 12, 0), 6, (ids) => `Bills: ${ids.join(', ')}`)).toEqual([
+      { role: 'user', content: '[09:05] what was this?\nBills: b1' },
+      { role: 'assistant', content: '[09:06] Kedai Laut.' },
+    ]);
+  });
+
   it('sends today\'s answered pairs with their local times, never drafts, errors or bare cards', () => {
     const thread: ChatMessage[] = [
       { id: 'y1', at: at(20, 0, 13), role: 'user', kind: 'text', text: 'yesterday?' },
