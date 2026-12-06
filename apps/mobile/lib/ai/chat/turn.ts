@@ -4,7 +4,7 @@ import { AI_UNAVAILABLE_REASON } from '@/lib/ai/client/mock';
 import { AI_CONSENT_REASON } from '@repo/core';
 
 import { markFresh } from './fresh-replies';
-import { appendMessage, replaceMessage, type ChatMessage } from './messages';
+import { appendMessage, readThread, replaceMessage, type ChatMessage } from './messages';
 import { threadDay } from './sessions';
 
 /** Raw backend reasons stay in the log; the thread only ever shows these (V2F-States). */
@@ -31,6 +31,12 @@ export function startTurn(thinking: string) {
   const day = threadDay(createdAt);
   appendMessage({ id, role: 'assistant', kind: 'assistant_status', content: thinking, createdAt });
   return {
+    /** The thinking line says what Moni does now, e.g. a tool's step label. */
+    update(label: string) {
+      const current = readThread(day).messages.find((message) => message.id === id);
+      if (current?.kind === 'assistant_status' && current.content !== label)
+        replaceMessage(day, id, { ...current, content: label });
+    },
     finish(next: DistributiveOmit<ChatMessage, 'id' | 'createdAt'>) {
       markFresh(id);
       replaceMessage(day, id, { ...next, id, createdAt } as ChatMessage);

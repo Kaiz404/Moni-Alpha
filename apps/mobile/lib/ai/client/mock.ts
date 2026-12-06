@@ -81,8 +81,12 @@ export const mockAiClient: AiClient = {
     return { status: 'unavailable', reason: AI_UNAVAILABLE_REASON };
   },
 
+  /** Answers at once, with the same fixtures as analyzeFinances: the mock never asks for tools. */
   async chatStep(req: ChatStepRequest): Promise<ChatStepResult> {
     await simulateNetwork(300);
+    const fixture = isE2eBuild() && chatFixture(req);
+    if (fixture && fixture.status === 'ok')
+      return { status: 'ok', kind: 'answer', reply: fixture.reply, modelId: fixture.modelId };
     console.log(TAG, 'POST /v1/chat/step', { messageLength: req.message.length, turns: req.turns.length });
     return { status: 'unavailable', reason: AI_UNAVAILABLE_REASON };
   },

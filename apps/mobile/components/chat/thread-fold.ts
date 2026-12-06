@@ -17,6 +17,8 @@ export function foldedOnReopen(
   const busy = messages.some(
     (message) =>
       message.kind === 'assistant_status' ||
+      (message.kind === 'assistant_split' && message.state === 'draft') ||
+      (message.kind === 'assistant_category_change' && !message.applied) ||
       (message.kind === 'assistant_draft' &&
         !message.outcome &&
         pendingProposalIds.has(message.proposalId)),

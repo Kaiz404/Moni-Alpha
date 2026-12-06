@@ -26,7 +26,7 @@ export interface AiClient {
   extractFromImage(req: ExtractImageRequest): Promise<ExtractResult>;
   extractFromNotification(req: ExtractNotificationRequest): Promise<ExtractResult>;
   analyzeFinances(req: ChatAnalyzeRequest): Promise<ChatAnalyzeResult>;
-  /** One step of an agentic question: the model answers or asks for tools the app runs. */
+  /** One step of agentic Ask Moni: an answer, or the tools to run before asking again. */
   chatStep(req: ChatStepRequest): Promise<ChatStepResult>;
   /** Moni's questions without answers, a monthly amount with them. */
   suggestBudget(req: BudgetSuggestRequest): Promise<BudgetSuggestResult>;

@@ -69,6 +69,16 @@ describe('exportHistoryForApi', () => {
     ]);
   });
 
+  it('carries the bills a question had attached, so a follow-up can still name them', () => {
+    appendMessage({ ...user('Ben had the beers', at(12, 5)), bills: 'Bills: b1 (Kedai Laut, RM186.40)' } as ChatMessage);
+    appendMessage(reply('RM62.14 each.', at(12, 5), { analysis: true }));
+
+    expect(exportHistoryForApi(6, NOW)).toEqual([
+      { role: 'user', content: '[12:05] Ben had the beers\nBills: b1 (Kedai Laut, RM186.40)' },
+      { role: 'assistant', content: '[12:05] RM62.14 each.' },
+    ]);
+  });
+
   it('keeps only the last pairs', () => {
     for (let i = 0; i < 8; i += 1) {
       appendMessage(user(`q${i}`, at(10, i)));

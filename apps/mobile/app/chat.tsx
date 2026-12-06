@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatCat, chatMood } from '@/components/chat/chat-cat';
 import { ChatInputBar } from '@/components/chat/chat-input-bar';
 import { chatTime } from '@/components/chat/chat-time';
+import { BillChips } from '@/components/chat/bill-chips';
 import { BlankGreeting, StarterCards } from '@/components/chat/blank-slate';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { questionBefore, reportableAnswer } from '@/lib/ai/chat/report';
@@ -65,6 +66,10 @@ import { tid } from '@/lib/test-ids';
 import MoniAndroidApps from '@/modules/moni-android-apps';
 import { dateLabel, parseDayKey, type ForcedIntent } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+
+function idsOf(param: string | undefined): string[] {
+  return [...new Set((param ?? '').split(',').map((id) => id.trim()).filter(Boolean))];
+}
 
 function ThreadGap() {
   return <View className="h-3" />;
@@ -228,6 +233,10 @@ export default function ChatScreen() {
     suggest?: string;
     /** `edit` hands the suggested amount back to Edit budgets. */
     into?: string;
+    /** Bills to ask about (B1, C2), comma-separated ids; they show as chips above the composer. */
+    bills?: string;
+    /** Words to start the message with, next to `bills`. */
+    ask?: string;
   }>();
   const today = todayThreadDay();
   const [viewDay, setViewDay] = useState(params.day ?? today);
@@ -243,8 +252,9 @@ export default function ChatScreen() {
       ? foldedOnReopen(messages, new Set(pending.map((proposal) => proposal.id)), new Date())
       : 0;
   }
-  const [input, setInput] = useState(params.draft ?? '');
+  const [input, setInput] = useState(params.ask ?? params.draft ?? '');
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
+  const [bills, setBills] = useState<string[]>(() => idsOf(params.bills));
   // Who asked: a tap stays open until Done, and a hold ends with the finger.
   const [listening, setListening] = useState<'tap' | 'hold' | null>(null);
 
@@ -267,6 +277,13 @@ export default function ChatScreen() {
   useEffect(() => {
     if (params.draft) setInput(params.draft);
   }, [params.draft]);
+
+  useEffect(() => {
+    if (!params.bills) return;
+    setBills(idsOf(params.bills));
+    if (params.ask) setInput(params.ask);
+    setViewDay(todayThreadDay());
+  }, [params.bills, params.ask]);
 
   useEffect(() => {
     if (params.day) setViewDay(params.day);
@@ -304,17 +321,19 @@ export default function ChatScreen() {
   const send = useCallback(
     (text: string, forcedIntent?: ForcedIntent) => {
       const image = attachedImage;
+      const about = bills;
       if (!text.trim() && !image) return;
       withAi(() => {
         setInput('');
         setAttachedImage(null);
+        setBills([]);
         setViewDay(todayThreadDay());
-        void sendChatMessage({ text, imageUri: image, forcedIntent }).catch((error) =>
+        void sendChatMessage({ text, imageUri: image, forcedIntent, bills: about }).catch((error) =>
           console.warn('[chat] send failed', error),
         );
       });
     },
-    [attachedImage, withAi],
+    [attachedImage, bills, withAi],
   );
 
   useSpeechRecognitionEvent('result', (event: ExpoSpeechRecognitionResultEvent) => {
@@ -458,6 +477,12 @@ export default function ChatScreen() {
           onChangeText={setInput}
           placeholder={blank ? 'Try “lunch 12.50 at Mamak Ali”' : 'Ask or add a transaction'}
           attachedImage={attachedImage}
+          attachments={
+            <BillChips
+              ids={bills}
+              onRemove={(id) => setBills((all) => all.filter((other) => other !== id))}
+            />
+          }
           onRemoveImage={() => setAttachedImage(null)}
           onOpenCamera={() =>
             void scanAndNormalizeReceipt().then((uri) => {
