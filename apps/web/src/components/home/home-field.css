@@ -60,7 +60,33 @@ html[data-layout='phone'] .page-enter:has(> .phone-field[data-tint]) .phone-head
   position: relative;
 }
 
-/* Moving backgrounds (canvas CU-Textures). Keyframes carry an mf- prefix so no other sheet's name collides. */
+/* A moving background (canvas CU-Textures): its still SVG, its moving marks, then its grain. Each mark rests at
+   its still pose until an animation runs it by transform and opacity, with the times and poses @repo/design's
+   field art puts in its custom properties. mf-sweep's 45% is that spec's `active`. */
+.field-live {
+  position: relative;
+  overflow: hidden;
+}
+
+.field-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.fx {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+.fx-blob {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
 @keyframes mf-drift {
   from {
     transform: translateX(0);
@@ -70,23 +96,24 @@ html[data-layout='phone'] .page-enter:has(> .phone-field[data-tint]) .phone-head
   }
 }
 
-@keyframes mf-sway {
-  from {
-    transform: rotate(calc(var(--r) * -1));
+@keyframes mf-twinkle {
+  0%,
+  100% {
+    opacity: var(--from);
   }
-  to {
-    transform: rotate(var(--r));
+  50% {
+    opacity: var(--to);
   }
 }
 
 @keyframes mf-ripple {
-  0% {
-    transform: scale(0.1);
-    opacity: 0.5;
+  from {
+    transform: scale(var(--s0));
+    opacity: var(--o0);
   }
-  100% {
-    transform: scale(1);
-    opacity: 0;
+  to {
+    transform: scale(var(--s1));
+    opacity: var(--o1);
   }
 }
 
@@ -96,87 +123,80 @@ html[data-layout='phone'] .page-enter:has(> .phone-field[data-tint]) .phone-head
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(var(--dx), var(--dy)) scale(1.18);
+    transform: translate(var(--dx), var(--dy)) scale(var(--grow));
   }
 }
 
 @keyframes mf-aurora {
   0%,
   100% {
-    transform: translateX(-26px) skewX(-6deg);
-    opacity: 0.35;
+    transform: translateX(var(--x0)) skewX(var(--k0));
+    opacity: var(--o0);
   }
   50% {
-    transform: translateX(34px) skewX(6deg);
-    opacity: 0.95;
+    transform: translateX(var(--x1)) skewX(var(--k1));
+    opacity: var(--o1);
+  }
+}
+
+@keyframes mf-sway {
+  0%,
+  100% {
+    transform: rotate(calc(var(--a) - var(--r)));
+  }
+  50% {
+    transform: rotate(calc(var(--a) + var(--r)));
   }
 }
 
 @keyframes mf-sweep {
   0% {
-    transform: translateX(-300px);
+    transform: translateX(var(--from)) skewX(var(--skew));
   }
   45%,
   100% {
-    transform: translateX(var(--to));
+    transform: translateX(var(--to)) skewX(var(--skew));
   }
-}
-
-@keyframes mf-twinkle {
-  0%,
-  100% {
-    opacity: 0.12;
-  }
-  50% {
-    opacity: 0.95;
-  }
-}
-
-.fx-sweep {
-  transform: translateX(-300px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .field-paint:not(.field-tile) .fx-drift {
-    animation: mf-drift var(--t) linear infinite;
+  .field-live .fx {
+    animation-duration: var(--t);
+    animation-timing-function: var(--e);
+    animation-delay: var(--d);
+    animation-iteration-count: infinite;
+    will-change: transform, opacity;
   }
 
-  .field-paint:not(.field-tile) .fx-sway {
-    animation: mf-sway var(--t) ease-in-out var(--d, 0s) infinite alternate;
+  .field-live .fx-drift {
+    animation-name: mf-drift;
   }
 
-  .field-paint:not(.field-tile) .fx-ripple {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: mf-ripple var(--t) cubic-bezier(0.2, 0.6, 0.4, 1) var(--d, 0s) infinite;
+  .field-live .fx-twinkle {
+    animation-name: mf-twinkle;
   }
 
-  .field-paint:not(.field-tile) .fx-lava {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: mf-lava var(--t) ease-in-out var(--d, 0s) infinite;
+  .field-live .fx-ripple {
+    animation-name: mf-ripple;
   }
 
-  .field-paint:not(.field-tile) .fx-aurora {
-    transform-box: view-box;
-    transform-origin: 50% 0;
-    animation: mf-aurora var(--t) ease-in-out var(--d, 0s) infinite;
+  .field-live .fx-lava {
+    animation-name: mf-lava;
   }
 
-  .field-paint:not(.field-tile) .fx-sweep {
-    animation: mf-sweep var(--t, 7s) cubic-bezier(0.45, 0, 0.2, 1) var(--d, 0s) infinite;
+  .field-live .fx-aurora {
+    animation-name: mf-aurora;
   }
 
-  .field-paint:not(.field-tile) .fx-twinkle {
-    animation: mf-twinkle var(--t) ease-in-out var(--d, 0s) infinite;
+  .field-live .fx-sway {
+    animation-name: mf-sway;
   }
 
-  html[data-tab-hidden] .field-paint * {
+  .field-live .fx-sweep {
+    animation-name: mf-sweep;
+  }
+
+  html[data-tab-hidden] .field-live .fx {
     animation-play-state: paused;
   }
-}
-
-/* A tile shows a moving background still; the sweep waits in view so Shine reads as Shine. */
-.field-tile .fx-sweep {
-  transform: translateX(150px);
 }

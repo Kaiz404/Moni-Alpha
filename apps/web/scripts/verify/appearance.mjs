@@ -34,7 +34,7 @@ export async function verifyAppearance(t) {
     return ctx;
   };
   const fieldTop = (p) => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-field-top').trim());
-  const fieldBackground = (p) => p.locator('.panel-field svg').getAttribute('data-background');
+  const fieldBackground = (p) => p.locator('.panel-field .field-paint').getAttribute('data-background');
   const panel = (p) => p.getByRole('dialog', { name: 'Appearance' });
 
   const ctx = await pinned({ viewport: { width: 1440, height: 900 } });
@@ -98,9 +98,9 @@ export async function verifyAppearance(t) {
   );
 
   await p.emulateMedia({ reducedMotion: 'reduce' });
-  const still = await p.evaluate(() => document.querySelector('.panel-field svg').getAnimations({ subtree: true }).length);
+  const still = await p.evaluate(() => document.querySelector('.panel-field .field-paint').getAnimations({ subtree: true }).length);
   await p.emulateMedia({ reducedMotion: 'no-preference' });
-  const moving = await p.evaluate(() => document.querySelector('.panel-field svg').getAnimations({ subtree: true }).length);
+  const moving = await p.evaluate(() => document.querySelector('.panel-field .field-paint').getAnimations({ subtree: true }).length);
   check('a moving background moves, and holds still under Reduce motion', still === 0 && moving > 0, { still, moving });
 
   await open(p, '/settings/profile');

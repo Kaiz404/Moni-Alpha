@@ -1,13 +1,19 @@
-import type { WalletFinish } from '@repo/design';
-import { useId } from 'react';
+import { cardSweep, dotGrid, dots, holo, motionCss, PATTERN_MAX_WIDTH, stripeBand, stripes, WALLET_CARD, walletBlobs, walletFinishes, type WalletFinish } from '@repo/design';
+import { useId, type CSSProperties } from 'react';
+import { usePauseWhenHidden } from '@/components/use-pause-when-hidden';
 import './wallet-finish.css';
+
+const vars = (values: Record<string, string | number>) => values as CSSProperties;
+/** `size` on the card, scaled with the finish's width, between `min` and its size on the widest finish. */
+const scaled = (size: number, min: number, widest: number) => `clamp(${min}px, ${(size / WALLET_CARD.width) * 100}cqw, ${widest}px)`;
 
 /** Today's card: two blobs, White 42% and Black 12%. On a hero they sit at the right end. */
 function Blobs({ at }: { at: 'card' | 'hero' }) {
   return (
-    <svg className="finish-blobs" data-at={at} viewBox="0 0 148 96" preserveAspectRatio={at === 'hero' ? 'xMaxYMid slice' : 'none'}>
-      <path d="M92,-18 C122,-26 162,-6 158,30 C155,58 128,62 112,50 C96,38 70,40 66,18 C63,2 74,-12 92,-18 Z" className="finish-blob-light" />
-      <path d="M108,70 C126,58 160,64 162,88 C164,112 132,118 112,110 C94,103 92,80 108,70 Z" className="finish-blob-deep" />
+    <svg className="finish-blobs" data-at={at} viewBox={`0 0 ${WALLET_CARD.width} ${WALLET_CARD.height}`} preserveAspectRatio={at === 'hero' ? 'xMaxYMid slice' : 'none'}>
+      {[walletBlobs.light, walletBlobs.dark].map((blob) => (
+        <path key={blob.d} d={blob.d} fill={blob.color} fillOpacity={blob.opacity} />
+      ))}
     </svg>
   );
 }
@@ -28,16 +34,48 @@ function GrainLayer() {
   );
 }
 
+const PATTERN = vars({
+  '--stripe': scaled(stripes.band, stripes.min, stripeBand(PATTERN_MAX_WIDTH)),
+  '--stripe-gap': `${stripes.gap}px`,
+  '--dot': scaled(dots.grid, dots.min, dotGrid(PATTERN_MAX_WIDTH)),
+});
+
+const SWEEP = vars({
+  ...motionCss(cardSweep.motion),
+  '--from': `${cardSweep.from * 100}%`,
+  '--to': `${cardSweep.to * 100}%`,
+  '--skew': `${cardSweep.skew}deg`,
+  width: `max(${cardSweep.min}px, ${cardSweep.share * 100}%)`,
+  background: `linear-gradient(90deg, transparent, rgb(255 255 255 / ${cardSweep.peak}), transparent)`,
+});
+
+const HOLO = vars({
+  ...motionCss(holo.motion),
+  '--shift': `${(-(holo.size - 1) / holo.size) * 100}%`,
+  width: `${holo.size * 100}%`,
+  height: `${holo.size * 100}%`,
+  top: `${(-(holo.size - 1) / 2) * 100}%`,
+  opacity: holo.opacity,
+  background: `linear-gradient(${holo.angle}deg, ${holo.stops.join(', ')})`,
+});
+
 /**
- * A wallet's finish over its colour (canvas CU-Wallets): the card's own background is the colour, set as
- * `--finish-colour` too, and this layer sits under its text. Shine and Holo move only without Reduce motion.
+ * A wallet's finish over its colour (canvas CU-Wallets), drawn from `@repo/design`'s finish spec: the card's
+ * own background is the colour, set as `--finish-colour` too, and this layer sits under its text. Shine and
+ * Holo move only without Reduce motion, and pause while the tab is hidden.
  */
 export function FinishLayer({ finish, blobs = 'card' }: { finish: WalletFinish; blobs?: 'card' | 'hero' }) {
   return (
     <span className="finish" data-finish={finish} aria-hidden="true">
+      {walletFinishes[finish].moving ? <Moving /> : null}
       <FinishArt finish={finish} blobs={blobs} />
     </span>
   );
+}
+
+function Moving() {
+  usePauseWhenHidden();
+  return null;
 }
 
 function FinishArt({ finish, blobs }: { finish: WalletFinish; blobs: 'card' | 'hero' }) {
@@ -52,17 +90,17 @@ function FinishArt({ finish, blobs }: { finish: WalletFinish; blobs: 'card' | 'h
       return (
         <>
           <Blobs at={blobs} />
-          <span className="finish-sweep" />
+          <span className="finish-sweep" style={SWEEP} />
         </>
       );
     case 'holo':
       return (
         <>
-          <span className="finish-fill finish-holo" />
+          <span className="finish-holo" style={HOLO} />
           <span className="finish-fill finish-holo-light" />
         </>
       );
     default:
-      return <span className="finish-fill finish-pattern" />;
+      return <span className="finish-fill finish-pattern" style={PATTERN} />;
   }
 }

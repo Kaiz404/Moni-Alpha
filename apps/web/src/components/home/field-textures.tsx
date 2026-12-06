@@ -1,477 +1,422 @@
-import type { BackgroundId } from '@repo/design';
+import { layerMoves, motionCss, type FieldArt, type FieldTone, type MarkLayer, type MotionSpec, type NoiseLayer } from '@repo/design';
 import type { CSSProperties, ReactNode } from 'react';
 
 /**
- * Home's field backgrounds, ported from the Customisation canvas (custom-r1/gen2.py, surface-r5/gen.py). Each
- * draws in the field's own tones: `--color-field-grain-light` and `-dark` are the canvas's light and dark tones,
- * `--color-field-line` the one a line texture uses. Shapes keep their size on a wide field; only their places
- * spread with the width. Moving ones animate in field.css, inside prefers-reduced-motion: no-preference.
+ * Home's field backgrounds drawn from `@repo/design`'s field art, the spec the phone draws too.
+ * `FieldSvg` draws layers into an SVG at their resting pose: the still marks, a tile, and every mark
+ * under Reduce Motion. `LiveLayer` draws a moving layer as its own elements, each moving only by
+ * `transform` and `opacity` (home-field.css), so the browser rasterises a mark once and the grain and
+ * the gradient never repaint while it moves.
  */
 
-const LIGHT = 'var(--color-field-grain-light)';
-const DARK = 'var(--color-field-grain-dark)';
-const LINE = 'var(--color-field-line)';
-const MID = 'var(--color-field-mid)';
-const KEY = 'var(--color-mint-key)';
-
-/** How strongly each texture shows over the gradient; the rest draw at half. */
-const STRENGTH: Partial<Record<BackgroundId, number>> = {
-  reeded: 0.8,
-  halftone: 0.9,
-  burst: 0.8,
-  rings: 1,
-  mesh: 1,
-  lava: 1,
-  aurora: 1,
-  shine: 1,
-  stars: 1,
+const TONES: Record<FieldTone, string> = {
+  lt: 'var(--color-field-grain-light)',
+  dk: 'var(--color-field-grain-dark)',
+  mid: 'var(--color-field-mid)',
+  key: 'var(--color-mint-key)',
+  line: 'var(--color-field-line)',
+  on: 'var(--color-on-field)',
+  keyTop: 'color-mix(in srgb, var(--color-field-top) 45%, var(--color-mint-key))',
+  keyLight: 'color-mix(in srgb, var(--color-mint-key) 60%, white)',
 };
 
-function random(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const vars = (values: Record<string, string | number>) => values as CSSProperties;
+const lerp = ([a, b]: readonly [number, number], p: number) => a + (b - a) * p;
+const motionVars = (motion: MotionSpec) => vars(motionCss(motion));
+const px = (n: number) => `${n.toFixed(1)}px`;
 
-type Box = { id: string; w: number; h: number };
+type Ids = { id: string };
+type Layer<K extends MarkLayer['kind']> = Extract<MarkLayer, { kind: K }>;
 
-function Noise({ id, color, channel, frequency, seed, opacity, w, h, alpha = '3.2 0 0 0 -1.45', octaves = 2 }: {
-  id: string;
-  color: string;
-  channel: 'R' | 'G';
-  frequency: string;
-  seed: number;
-  opacity: number;
-  w: number;
-  h: number;
-  alpha?: string;
-  octaves?: number;
-}) {
-  const [gain, , , , offset] = alpha.split(' ');
-  const row = channel === 'R' ? `${gain} 0 0 0 ${offset}` : `0 ${gain} 0 0 ${offset}`;
+function Noise({ id, layer, w, h }: Ids & { layer: NoiseLayer; w: number; h: number }) {
+  const row = layer.channel === 'r' ? `${layer.gain} 0 0 0 ${layer.offset}` : `0 ${layer.gain} 0 0 ${layer.offset}`;
   return (
     <>
       <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feTurbulence type="fractalNoise" baseFrequency={frequency} numOctaves={octaves} seed={seed} stitchTiles="stitch" result="noise" />
+        <feTurbulence type="fractalNoise" baseFrequency={`${layer.freqX} ${layer.freqY}`} numOctaves={layer.octaves} seed={layer.seed} stitchTiles="stitch" result="noise" />
         <feColorMatrix in="noise" type="matrix" values={`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${row}`} result="mask" />
-        <feFlood style={{ floodColor: color }} result="tone" />
+        <feFlood style={{ floodColor: TONES[layer.tone] }} result="tone" />
         <feComposite in="tone" in2="mask" operator="in" />
       </filter>
-      <rect width={w} height={h} filter={`url(#${id})`} opacity={opacity} />
+      <rect width={w} height={h} filter={`url(#${id})`} opacity={layer.opacity} />
     </>
   );
 }
 
-/** Today's field grain: two noise layers in the field's light and dark tones. */
-function Grain({ id, w, h, strength = 1 }: Box & { strength?: number }) {
-  return (
-    <>
-      <Noise id={`${id}-gl`} color={LIGHT} channel="R" frequency="0.9" seed={3} opacity={0.34 * strength} w={w} h={h} />
-      <Noise id={`${id}-gd`} color={DARK} channel="G" frequency="0.75" seed={9} opacity={0.34 * strength} w={w} h={h} />
-    </>
-  );
+/** The noise a background lays over its marks. */
+export function FieldNoise({ id, layers, w, h }: Ids & { layers: NoiseLayer[]; w: number; h: number }) {
+  return layers.map((layer, i) => <Noise key={i} id={`${id}-n${i}`} layer={layer} w={w} h={h} />);
 }
 
-function Linen({ id, w, h }: Box) {
-  return (
-    <>
-      <Noise id={`${id}-lh`} color={LIGHT} channel="R" frequency="0.006 0.55" seed={4} opacity={0.3} w={w} h={h} alpha="2.6 0 0 0 -1.15" octaves={3} />
-      <Noise id={`${id}-lv`} color={DARK} channel="R" frequency="0.55 0.006" seed={7} opacity={0.28} w={w} h={h} alpha="2.6 0 0 0 -1.15" octaves={3} />
-      <Grain id={`${id}-g`} w={w} h={h} strength={0.5} />
-    </>
-  );
+/** Layers in an SVG at their resting pose. */
+export function FieldSvg({ id, layers, w, h }: Ids & { layers: MarkLayer[]; w: number; h: number }) {
+  return layers.map((layer, i) => <StillLayer key={i} id={`${id}-l${i}`} layer={layer} w={w} h={h} />);
 }
 
-function sine(y0: number, amp: number, period: number, phase: number, x0: number, x1: number, step = 4): string {
-  const points: string[] = [];
-  for (let x = x0; x <= x1; x += step) points.push(`${points.length ? 'L' : 'M'}${x},${(y0 + amp * Math.sin((2 * Math.PI * x) / period + phase)).toFixed(1)}`);
-  return points.join(' ');
-}
+type Still<K extends MarkLayer['kind']> = Ids & { layer: Layer<K>; w: number; h: number };
 
-function Waves({ id, w, h }: Box) {
-  const period = 156;
-  const count = Math.floor(h / 20) + 2;
-  return (
-    <>
-      <g className="fx-drift" style={vars({ '--dx': `-${period}px`, '--t': '16s' })}>
-        {Array.from({ length: count }, (_, i) => (
-          <path
-            key={i}
-            d={sine(14 + i * 20, 4 + 3 * Math.sin(i * 0.7), period, i * 0.55, 0, w + period)}
-            stroke={LIGHT}
-            strokeWidth={1.4}
-            fill="none"
-            opacity={0.18 + 0.16 * (i / count)}
-          />
-        ))}
-      </g>
-      <Grain id={id} w={w} h={h} strength={0.3} />
-    </>
-  );
-}
-
-function Contour({ id, w, h }: Box) {
-  const k = h / 560;
-  const sx = w / 390;
-  const paths: ReactNode[] = [];
-  for (const [cx, cy, n, phase] of [
-    [330 * sx, 80, 9, 0.3],
-    [40, 460 * k, 8, 1.7],
-    [215 * sx, 300 * k, 4, 2.6],
-  ] as const) {
-    for (let i = 0; i < n; i++) {
-      const r0 = 18 + i * 24;
-      const points: string[] = [];
-      for (let step = 0; step <= 72; step++) {
-        const th = (step / 72) * 2 * Math.PI;
-        const r = r0 * (1 + 0.13 * Math.sin(3 * th + phase + i * 0.18) + 0.07 * Math.sin(5 * th - phase * 2));
-        points.push(`${points.length ? 'L' : 'M'}${(cx + r * Math.cos(th)).toFixed(1)},${(cy + r * 0.82 * Math.sin(th)).toFixed(1)}`);
-      }
-      const strong = i % 4 === 3;
-      paths.push(<path key={`${cx}-${i}`} d={`${points.join(' ')} Z`} stroke={LIGHT} strokeWidth={strong ? 1.6 : 1} fill="none" opacity={strong ? 0.26 : 0.16} />);
-    }
-  }
-  return (
-    <>
-      {paths}
-      <Grain id={id} w={w} h={h} strength={0.4} />
-    </>
-  );
-}
-
-function Ripples({ id, w, h }: Box) {
-  const k = h / 560;
-  const sx = w / 390;
-  return (
-    <>
-      {(
-        [
-          [308 * sx, 112],
-          [64, 330 * k],
-          [250 * sx, 452 * k],
-        ] as const
-      ).map(([cx, cy], n) => (
-        <g key={n} stroke={LINE} fill="none">
-          {[14, 32, 54, 80, 110, 144].map((r, i) => (
-            <circle key={r} cx={cx} cy={cy} r={r} strokeWidth={1.3} opacity={0.3 - i * 0.045} />
-          ))}
-          {[0, 1].map((j) => (
-            <circle key={`ripple-${j}`} className="fx-ripple" style={vars({ '--t': '5s', '--d': `-${(n * 1.1 + j * 2.5).toFixed(1)}s` })} cx={cx} cy={cy} r={150} strokeWidth={1.6} opacity={0} />
-          ))}
+function StillLayer({ layer, ...box }: Ids & { layer: MarkLayer; w: number; h: number }): ReactNode {
+  switch (layer.kind) {
+    case 'paths':
+      return <StillPaths layer={layer} {...box} />;
+    case 'reeds':
+      return <Reeds layer={layer} {...box} />;
+    case 'dots':
+      return <Dots layer={layer} {...box} />;
+    case 'ripples':
+      return <StillRipples layer={layer} {...box} />;
+    case 'blobs':
+      return <StillBlobs layer={layer} {...box} />;
+    case 'beams':
+      return <StillBeams layer={layer} {...box} />;
+    case 'leaves':
+      return layer.items.map((leaf, i) => (
+        <g key={i} transform={`translate(${leaf.x},${leaf.y}) rotate(${leaf.angle - leaf.sway + 2 * leaf.sway * leaf.motion.rest})`} opacity={leaf.opacity}>
+          <Leaf leaf={leaf} veins={layer.veinTone} width={layer.veinWidth} />
         </g>
+      ));
+    case 'sweep':
+      return <StillSweep layer={layer} {...box} />;
+  }
+}
+
+function Paths({ layer }: { layer: Layer<'paths'> }) {
+  const colour = TONES[layer.tone];
+  return (
+    <g style={layer.stroke ? { stroke: colour, fill: 'none' } : { fill: colour }} strokeWidth={layer.stroke} strokeLinecap={layer.round ? 'round' : undefined}>
+      {layer.items.map((item, i) => (
+        <path key={i} d={item.d} opacity={item.opacity} strokeWidth={item.width} />
       ))}
-      <Grain id={id} w={w} h={h} strength={0.4} />
+    </g>
+  );
+}
+
+function StillPaths({ layer }: Still<'paths'>) {
+  const shift = layer.drift ? layer.drift.dx * layer.drift.motion.rest : 0;
+  return shift ? (
+    <g transform={`translate(${shift},0)`}>
+      <Paths layer={layer} />
+    </g>
+  ) : (
+    <Paths layer={layer} />
+  );
+}
+
+function Reeds({ id, layer, w, h }: Still<'reeds'>) {
+  return (
+    <>
+      <defs>
+        <linearGradient id={`${id}-g`} x1="0" x2="1" y1="0" y2="0">
+          {layer.stops.map((stop) => (
+            <stop key={stop.at} offset={stop.at} style={{ stopColor: TONES[stop.tone], stopOpacity: stop.alpha }} />
+          ))}
+        </linearGradient>
+        <pattern id={`${id}-p`} width={layer.width} height="20" patternUnits="userSpaceOnUse">
+          <rect width={layer.width} height="20" fill={`url(#${id}-g)`} />
+        </pattern>
+        <linearGradient id={`${id}-f`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="white" stopOpacity={layer.fade[0]} />
+          <stop offset="1" stopColor="white" stopOpacity={layer.fade[1]} />
+        </linearGradient>
+        <mask id={`${id}-m`}>
+          <rect width={w} height={h} fill={`url(#${id}-f)`} />
+        </mask>
+      </defs>
+      <rect width={w} height={h} fill={`url(#${id}-p)`} mask={`url(#${id}-m)`} />
     </>
   );
 }
 
-function leafShape(length: number, width: number) {
-  const L = length;
-  const w = width;
-  const blade = `M0,0 C${w},${-L * 0.22} ${w * 0.95},${-L * 0.72} 0,${-L} C${-w * 0.95},${-L * 0.72} ${-w},${-L * 0.22} 0,0 Z`;
-  let veins = '';
-  for (let j = 1; j < 9; j++) {
-    const y = -L * (0.12 + j * 0.095);
-    const half = w * 0.95 * Math.sin(Math.PI * (0.12 + j * 0.095)) ** 0.8;
-    veins += `M0,${y.toFixed(1)} L${half.toFixed(1)},${(y - L * 0.07).toFixed(1)} M0,${y.toFixed(1)} L${(-half).toFixed(1)},${(y - L * 0.07).toFixed(1)} `;
-  }
-  return { blade, veins: `${veins}M0,0 L0,${(-L * 0.96).toFixed(1)}` };
+function DotsBody({ layer }: { layer: Layer<'dots'> }) {
+  return layer.items.map((dot, i) => <circle key={i} cx={dot.x.toFixed(1)} cy={dot.y.toFixed(1)} r={dot.r} opacity={dot.opacity === 1 ? undefined : dot.opacity.toFixed(2)} />);
 }
 
-function Leaves({ id, w, h }: Box) {
-  const k = h / 560;
-  const sx = w / 390;
-  const size = Math.max(k, 0.7);
-  const spec = [
-    [410, 20, -118, 270, 70, DARK, 0.55, 1.6],
-    [405, 200, -70, 230, 58, DARK, 0.45, 2.0],
-    [-20, 360, 62, 250, 62, DARK, 0.5, 1.8],
-    [-14, 110, 104, 210, 50, LIGHT, 0.1, 2.2],
-    [320, 560, -18, 250, 60, DARK, 0.4, 1.4],
-    [90, 560, 24, 190, 48, LIGHT, 0.09, 2.4],
-    [240, -20, 160, 180, 46, LIGHT, 0.08, 1.8],
-  ] as const;
+function Dots({ layer }: Still<'dots'>) {
+  const opacity = layer.twinkle ? lerp([layer.twinkle.from, layer.twinkle.to], layer.twinkle.motion.rest) : undefined;
+  return (
+    <g style={{ fill: TONES[layer.tone] }} opacity={opacity}>
+      <DotsBody layer={layer} />
+    </g>
+  );
+}
+
+function StillRipples({ layer }: Still<'ripples'>) {
+  return layer.items.map((ring, i) => {
+    const p = ring.motion.rest;
+    const opacity = lerp(layer.opacity, p);
+    if (!opacity) return null;
+    const scale = lerp(layer.scale, p);
+    return <circle key={i} cx={ring.x} cy={ring.y} r={layer.r * scale} strokeWidth={layer.stroke * scale} opacity={opacity} style={{ stroke: TONES[layer.tone], fill: 'none' }} />;
+  });
+}
+
+function StillBlobs({ id, layer }: Still<'blobs'>) {
   return (
     <>
-      {spec.map(([x0, y0, angle, length, width, tone, opacity, sway], n) => {
-        const x = x0 > 195 ? w - (390 - x0) : x0 * Math.min(sx, 1);
-        const y = y0 * k;
-        const { blade, veins } = leafShape(length * size, width * size);
+      <defs>
+        <filter id={`${id}-b`} x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation={layer.blur} />
+        </filter>
+      </defs>
+      <g filter={`url(#${id}-b)`}>
+        {layer.items.map((blob, i) => {
+          const p = blob.motion?.rest ?? 0;
+          return <circle key={i} cx={blob.x + blob.dx * p} cy={blob.y + blob.dy * p} r={blob.r * (1 + layer.grow * p)} opacity={blob.opacity} style={{ fill: TONES[blob.tone] }} />;
+        })}
+      </g>
+    </>
+  );
+}
+
+/** One beam in field space: its gradient, its blur and its turn about its top centre. */
+function BeamShape({ id, layer, beam }: Ids & { layer: Layer<'beams'>; beam: Layer<'beams'>['items'][number] }) {
+  const colour = TONES[beam.tone];
+  return (
+    <>
+      <defs>
+        <filter id={`${id}-b`} x="-80%" y="-20%" width="260%" height="140%">
+          <feGaussianBlur stdDeviation={layer.blur} />
+        </filter>
+        <linearGradient id={`${id}-g`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" style={{ stopColor: colour, stopOpacity: 0 }} />
+          <stop offset="0.35" style={{ stopColor: colour, stopOpacity: layer.peak }} />
+          <stop offset="1" style={{ stopColor: colour, stopOpacity: 0 }} />
+        </linearGradient>
+      </defs>
+      <rect
+        x={beam.x}
+        y={beam.y}
+        width={beam.w}
+        height={beam.h}
+        rx={beam.w / 2}
+        fill={`url(#${id}-g)`}
+        transform={`rotate(${beam.rot} ${beam.x + beam.w / 2} ${beam.y})`}
+        filter={`url(#${id}-b)`}
+      />
+    </>
+  );
+}
+
+function StillBeams({ id, layer, w }: Still<'beams'>) {
+  return (
+    <g opacity={layer.opacity}>
+      {layer.items.map((beam, i) => {
+        const p = beam.motion.rest;
         return (
-          <g
-            key={n}
-            className="fx-sway"
-            style={vars({ transformOrigin: `${x}px ${y}px`, '--r': `${sway}deg`, '--t': `${(5.5 + n * 0.7).toFixed(1)}s`, '--d': `-${(n * 1.3).toFixed(1)}s` })}
-          >
-            <g transform={`translate(${x},${y}) rotate(${angle})`} opacity={opacity}>
-              <path d={blade} fill={tone} />
-              <path d={veins} stroke={MID} strokeWidth={2.2} fill="none" />
-            </g>
+          <g key={i} transform={`translate(${w / 2 + lerp(layer.sway.x, p)},0) skewX(${lerp(layer.sway.skew, p)}) translate(${-w / 2},0)`} opacity={lerp(layer.sway.opacity, p)}>
+            <BeamShape id={`${id}-${i}`} layer={layer} beam={beam} />
           </g>
         );
       })}
-      <Grain id={id} w={w} h={h} strength={0.4} />
-    </>
-  );
-}
-
-function Reeded({ id, w, h }: Box) {
-  return (
-    <>
-      <defs>
-        <linearGradient id={`${id}-rg`} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" style={{ stopColor: LIGHT, stopOpacity: 0.55 }} />
-          <stop offset="0.45" style={{ stopColor: MID, stopOpacity: 0 }} />
-          <stop offset="1" style={{ stopColor: DARK, stopOpacity: 0.65 }} />
-        </linearGradient>
-        <pattern id={`${id}-rp`} width="15" height="20" patternUnits="userSpaceOnUse">
-          <rect width="15" height="20" fill={`url(#${id}-rg)`} />
-        </pattern>
-        <linearGradient id={`${id}-rf`} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="white" stopOpacity="1" />
-          <stop offset="1" stopColor="white" stopOpacity="0.35" />
-        </linearGradient>
-        <mask id={`${id}-rm`}>
-          <rect width={w} height={h} fill={`url(#${id}-rf)`} />
-        </mask>
-      </defs>
-      <rect width={w} height={h} fill={`url(#${id}-rp)`} mask={`url(#${id}-rm)`} />
-    </>
-  );
-}
-
-function Halftone({ w, h }: Box) {
-  const step = 13;
-  const dots: ReactNode[] = [];
-  for (let j = 0; j <= Math.floor(h / step); j++) {
-    for (let i = 0; i <= Math.ceil(w / step); i++) {
-      const x = i * step + (j % 2 ? step / 2 : 0);
-      const y = j * step;
-      const d = Math.hypot((w - x) / Math.max(w, 390), (y / h) * 0.9);
-      const r = Math.max(0, 3.4 * (1 - d / 1.05));
-      if (r > 0.35) dots.push(<circle key={`${i}-${j}`} cx={x.toFixed(1)} cy={y} r={r.toFixed(2)} />);
-    }
-  }
-  return (
-    <g fill={LINE} opacity={0.55}>
-      {dots}
     </g>
   );
 }
 
-function Burst({ id, w, h }: Box) {
-  const next = random(7);
-  const cx = w - 78;
-  const cy = 92;
+function Leaf({ leaf, veins, width }: { leaf: Layer<'leaves'>['items'][number]; veins: FieldTone; width: number }) {
   return (
     <>
-      <g stroke={LIGHT} strokeWidth={5} strokeLinecap="round" opacity={0.32}>
-        {Array.from({ length: 84 }, (_, i) => {
-          const a = (i / 84) * 2 * Math.PI + (next() * 0.06 - 0.03);
-          const r0 = 46 + next() * 70 + (i % 3) * 40;
-          const length = 12 + next() * 18;
-          return (
-            <line
-              key={i}
-              x1={(cx + r0 * Math.cos(a)).toFixed(1)}
-              y1={(cy + r0 * Math.sin(a)).toFixed(1)}
-              x2={(cx + (r0 + length) * Math.cos(a)).toFixed(1)}
-              y2={(cy + (r0 + length) * Math.sin(a)).toFixed(1)}
-            />
-          );
-        })}
-      </g>
-      <Grain id={id} w={w} h={h} strength={0.4} />
+      <path d={leaf.blade} style={{ fill: TONES[leaf.tone] }} />
+      <path d={leaf.veins} style={{ stroke: TONES[veins], fill: 'none' }} strokeWidth={width} />
     </>
   );
 }
 
-function Rings({ w, h }: Box) {
-  const reach = Math.hypot(w, h) + 34;
-  const radii: number[] = [];
-  for (let r = 28; r < reach; r += 34) radii.push(r);
-  return (
-    <g fill="none" stroke={LINE} strokeWidth={15} opacity={0.13}>
-      {radii.map((r) => (
-        <circle key={r} cx={36} cy={h - 30} r={r} />
-      ))}
-    </g>
-  );
-}
-
-function Blobs({ id, w, h, moving }: Box & { moving: boolean }) {
-  const sx = w / 390;
-  const spec = [
-    [318 * sx, 84, 150, `color-mix(in srgb, var(--color-field-top) 45%, ${KEY})`, 0.75, -40, 50, 13],
-    [54, 250, 170, LIGHT, 0.45, 60, -30, 17],
-    [240 * sx, 420, 160, DARK, 0.6, -50, -40, 15],
-    [w + 2, 300, 100, KEY, 0.4, -30, 40, 11],
-  ] as const;
+function StillSweep({ id, layer }: Still<'sweep'>) {
   return (
     <>
       <defs>
-        <filter id={`${id}-bl`} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="46" />
-        </filter>
-      </defs>
-      <g filter={`url(#${id}-bl)`}>
-        {spec.map(([x, y, r, color, opacity, dx, dy, t], i) => (
-          <circle
-            key={i}
-            cx={x}
-            cy={y}
-            r={r}
-            opacity={opacity}
-            className={moving ? 'fx-lava' : undefined}
-            style={{ fill: color, ...(moving ? vars({ '--dx': `${dx}px`, '--dy': `${dy}px`, '--t': `${t}s`, '--d': `-${i * 3}s` }) : {}) }}
-          />
-        ))}
-      </g>
-      <Grain id={id} w={w} h={h} strength={0.45} />
-    </>
-  );
-}
-
-function Aurora({ id, w, h }: Box) {
-  const sx = w / 390;
-  const beams = [
-    [90 * sx, -60, 70, 560, -24, KEY, 9, 0],
-    [190 * sx, -80, 54, 600, -18, LIGHT, 12, 2],
-    [300 * sx, -70, 40, 520, -30, `color-mix(in srgb, ${KEY} 60%, white)`, 8, 4],
-  ] as const;
-  return (
-    <>
-      <defs>
-        <filter id={`${id}-ablur`} x="-80%" y="-20%" width="260%" height="140%">
-          <feGaussianBlur stdDeviation="14" />
-        </filter>
-        {beams.map(([, , , , , color], i) => (
-          <linearGradient key={i} id={`${id}-ab${i}`} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" style={{ stopColor: color, stopOpacity: 0 }} />
-            <stop offset="0.35" style={{ stopColor: color, stopOpacity: 0.9 }} />
-            <stop offset="1" style={{ stopColor: color, stopOpacity: 0 }} />
-          </linearGradient>
-        ))}
-      </defs>
-      <g opacity={0.75}>
-        {beams.map(([x, y, bw, bh, rot, , t, d], i) => (
-          <g key={i} className="fx-aurora" style={vars({ '--t': `${t}s`, '--d': `-${d}s` })}>
-            <rect
-              x={x}
-              y={y}
-              width={bw}
-              height={bh}
-              rx={bw / 2}
-              fill={`url(#${id}-ab${i})`}
-              transform={`rotate(${rot} ${x + bw / 2} ${y})`}
-              filter={`url(#${id}-ablur)`}
-            />
-          </g>
-        ))}
-      </g>
-      <Grain id={id} w={w} h={h} strength={0.4} />
-    </>
-  );
-}
-
-function Shine({ id, w, h }: Box) {
-  const sweep = vars({ '--t': '7s', '--to': `${w + 250}px` });
-  return (
-    <>
-      <Grain id={id} w={w} h={h} strength={0.6} />
-      <defs>
-        <linearGradient id={`${id}-sh`} x1="0" x2="1" y1="0" y2="0">
+        <linearGradient id={`${id}-g`} x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="white" stopOpacity="0" />
-          <stop offset="0.5" stopColor="white" stopOpacity="0.34" />
+          <stop offset="0.5" stopColor="white" stopOpacity={layer.peak} />
           <stop offset="1" stopColor="white" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <g className="fx-sweep" style={sweep}>
-        <rect x="0" y="-100" width="150" height={h + 200} fill={`url(#${id}-sh)`} transform="skewX(-22)" />
-      </g>
-      <g className="fx-sweep" style={{ ...sweep, ...vars({ '--d': '-0.35s' }) }}>
-        <rect x="0" y="-100" width="40" height={h + 200} fill={`url(#${id}-sh)`} transform="skewX(-22)" opacity={0.7} />
-      </g>
+      {layer.items.map((streak, i) => (
+        <g key={i} transform={`translate(${lerp([layer.from, layer.to], streak.motion.rest)},0) skewX(${layer.skew})`} opacity={streak.opacity}>
+          <rect x="0" y={layer.y} width={streak.width} height={layer.height} fill={`url(#${id}-g)`} />
+        </g>
+      ))}
     </>
   );
 }
 
-function Stars({ id, w, h }: Box) {
-  const next = random(11);
-  const count = Math.round(86 * Math.max(1, (w * h) / (390 * 520)));
-  return (
-    <>
-      <g style={{ fill: 'var(--color-on-field)' }}>
-        {Array.from({ length: count }, (_, i) => {
-          const x = next() * w;
-          const y = next() * h;
-          const r = [0.7, 0.9, 1.1, 1.4, 1.8][Math.floor(next() * 5)]!;
-          const opacity = 0.25 + next() * 0.45;
-          const twinkle = i % 3 === 0;
-          const t = 2.4 + next() * 3.1;
-          const d = next() * 5;
-          return (
-            <circle
-              key={i}
-              cx={x.toFixed(1)}
-              cy={y.toFixed(1)}
-              r={r}
-              opacity={opacity.toFixed(2)}
-              className={twinkle ? 'fx-twinkle' : undefined}
-              style={twinkle ? vars({ '--t': `${t.toFixed(1)}s`, '--d': `-${d.toFixed(1)}s` }) : undefined}
-            />
-          );
-        })}
-      </g>
-      <Grain id={id} w={w} h={h} strength={0.35} />
-    </>
-  );
-}
-
-function art(background: BackgroundId, box: Box): ReactNode {
-  switch (background) {
-    case 'plain':
-      return null;
-    case 'grain':
-      return <Grain {...box} />;
-    case 'linen':
-      return <Linen {...box} />;
-    case 'contour':
-      return <Contour {...box} />;
-    case 'reeded':
-      return <Reeded {...box} />;
-    case 'halftone':
-      return <Halftone {...box} />;
-    case 'burst':
-      return <Burst {...box} />;
-    case 'rings':
-      return <Rings {...box} />;
-    case 'mesh':
-      return <Blobs {...box} moving={false} />;
-    case 'waves':
-      return <Waves {...box} />;
+/** A moving layer as its own elements, posed at rest; home-field.css runs each one. */
+/** `strength` is the background's mark opacity, folded into each element so no wrapper needs an offscreen pass. */
+export function LiveLayer({ id, layer, w, h, strength }: Ids & { layer: MarkLayer; w: number; h: number; strength: number }): ReactNode {
+  switch (layer.kind) {
+    case 'paths':
+      return layer.drift ? <LiveDrift layer={layer} drift={layer.drift} w={w} h={h} strength={strength} /> : null;
+    case 'dots':
+      return layer.twinkle ? <LiveTwinkle layer={layer} twinkle={layer.twinkle} w={w} h={h} strength={strength} /> : null;
     case 'ripples':
-      return <Ripples {...box} />;
+      return layer.items.map((ring, i) => <LiveRipple key={i} layer={layer} ring={ring} strength={strength} />);
+    case 'blobs':
+      return layer.items.map((blob, i) => (blob.motion ? <LiveBlob key={i} layer={layer} blob={blob} motion={blob.motion} strength={strength} /> : null));
+    case 'beams':
+      return layer.items.map((beam, i) => <LiveBeam key={i} id={`${id}-${i}`} layer={layer} beam={beam} w={w} strength={strength * layer.opacity} />);
     case 'leaves':
-      return <Leaves {...box} />;
-    case 'lava':
-      return <Blobs {...box} moving />;
-    case 'aurora':
-      return <Aurora {...box} />;
-    case 'shine':
-      return <Shine {...box} />;
-    case 'stars':
-      return <Stars {...box} />;
+      return layer.items.map((leaf, i) => <LiveLeaf key={i} layer={layer} leaf={leaf} strength={strength} />);
+    case 'sweep':
+      return layer.items.map((streak, i) => <LiveStreak key={i} layer={layer} streak={streak} strength={strength} />);
+    case 'reeds':
+      return null;
   }
 }
 
-/** One background over a field of `w` by `h`, clipped by the caller. */
-export function FieldTexture({ background, id, w, h, boost = 0 }: { background: BackgroundId; id: string; w: number; h: number; boost?: number }) {
-  return <g opacity={Math.min(1, (STRENGTH[background] ?? 0.5) + boost)}>{art(background, { id, w, h })}</g>;
+function LiveDrift({ layer, drift, h, w, strength }: { layer: Layer<'paths'>; drift: NonNullable<Layer<'paths'>['drift']>; w: number; h: number; strength: number }) {
+  return (
+    <svg
+      className="fx fx-drift"
+      width={w + Math.abs(drift.dx)}
+      height={h}
+      style={vars({ ...motionCss(drift.motion), '--dx': px(drift.dx), opacity: strength, transform: `translateX(${px(drift.dx * drift.motion.rest)})` })}
+    >
+      <Paths layer={layer} />
+    </svg>
+  );
+}
+
+function LiveTwinkle({ layer, twinkle, w, h, strength }: { layer: Layer<'dots'>; twinkle: NonNullable<Layer<'dots'>['twinkle']>; w: number; h: number; strength: number }) {
+  const range = [twinkle.from * strength, twinkle.to * strength] as const;
+  return (
+    <svg
+      className="fx fx-twinkle"
+      width={w}
+      height={h}
+      style={vars({ ...motionCss(twinkle.motion), '--from': range[0], '--to': range[1], fill: TONES[layer.tone], opacity: lerp(range, twinkle.motion.rest) })}
+    >
+      <DotsBody layer={layer} />
+    </svg>
+  );
+}
+
+/** A ring that grows from a tenth of its size, its stroke with it, and fades out. */
+function LiveRipple({ layer, ring, strength }: { layer: Layer<'ripples'>; ring: Layer<'ripples'>['items'][number]; strength: number }) {
+  const size = 2 * (layer.r + layer.stroke);
+  return (
+    <svg
+      className="fx fx-ripple"
+      width={size}
+      height={size}
+      style={{
+        ...motionVars(ring.motion),
+        ...vars({ '--s0': layer.scale[0], '--s1': layer.scale[1], '--o0': layer.opacity[0] * strength, '--o1': layer.opacity[1] * strength }),
+        left: px(ring.x - size / 2),
+        top: px(ring.y - size / 2),
+        transform: `scale(${lerp(layer.scale, ring.motion.rest)})`,
+        opacity: lerp(layer.opacity, ring.motion.rest) * strength,
+      }}
+    >
+      <circle cx={size / 2} cy={size / 2} r={layer.r} strokeWidth={layer.stroke} style={{ stroke: TONES[layer.tone], fill: 'none' }} />
+    </svg>
+  );
+}
+
+/** A soft blob blurred once by CSS; only its box moves. */
+function LiveBlob({ layer, blob, motion, strength }: { layer: Layer<'blobs'>; blob: Layer<'blobs'>['items'][number]; motion: MotionSpec; strength: number }) {
+  const p = motion.rest;
+  return (
+    <div
+      className="fx fx-lava"
+      style={{
+        ...motionVars(motion),
+        ...vars({ '--dx': px(blob.dx), '--dy': px(blob.dy), '--grow': 1 + layer.grow }),
+        left: px(blob.x - blob.r),
+        top: px(blob.y - blob.r),
+        width: px(2 * blob.r),
+        height: px(2 * blob.r),
+        transform: p ? `translate(${px(blob.dx * p)}, ${px(blob.dy * p)}) scale(${1 + layer.grow * p})` : undefined,
+      }}
+    >
+      <div className="fx-blob" style={{ background: TONES[blob.tone], opacity: blob.opacity * strength, filter: `blur(${layer.blur}px)` }} />
+    </div>
+  );
+}
+
+/** A beam rasterised once in its own box, swaying about the field's top centre. */
+function LiveBeam({ id, layer, beam, w, strength }: Ids & { layer: Layer<'beams'>; beam: Layer<'beams'>['items'][number]; w: number; strength: number }) {
+  const turn = (beam.rot * Math.PI) / 180;
+  const [cx, cy] = [beam.x + beam.w / 2, beam.y];
+  const corners = [
+    [beam.x, beam.y],
+    [beam.x + beam.w, beam.y],
+    [beam.x, beam.y + beam.h],
+    [beam.x + beam.w, beam.y + beam.h],
+  ].map(([x = 0, y = 0]) => [cx + (x - cx) * Math.cos(turn) - (y - cy) * Math.sin(turn), cy + (x - cx) * Math.sin(turn) + (y - cy) * Math.cos(turn)] as const);
+  const pad = 3 * layer.blur;
+  const left = Math.min(...corners.map(([x]) => x)) - pad;
+  const top = Math.min(...corners.map(([, y]) => y)) - pad;
+  const width = Math.max(...corners.map(([x]) => x)) + pad - left;
+  const height = Math.max(...corners.map(([, y]) => y)) + pad - top;
+  const p = beam.motion.rest;
+  const { sway } = layer;
+  return (
+    <svg
+      className="fx fx-aurora"
+      width={width}
+      height={height}
+      viewBox={`${left} ${top} ${width} ${height}`}
+      style={{
+        ...motionVars(beam.motion),
+        ...vars({ '--x0': px(sway.x[0]), '--x1': px(sway.x[1]), '--k0': `${sway.skew[0]}deg`, '--k1': `${sway.skew[1]}deg`, '--o0': sway.opacity[0] * strength, '--o1': sway.opacity[1] * strength }),
+        left: px(left),
+        top: px(top),
+        transformOrigin: `${px(w / 2 - left)} ${px(-top)}`,
+        transform: `translateX(${px(lerp(sway.x, p))}) skewX(${lerp(sway.skew, p)}deg)`,
+        opacity: lerp(sway.opacity, p) * strength,
+      }}
+    >
+      <BeamShape id={id} layer={layer} beam={beam} />
+    </svg>
+  );
+}
+
+/** A leaf in a box of its own, turning about its base. */
+function LiveLeaf({ layer, leaf, strength }: { layer: Layer<'leaves'>; leaf: Layer<'leaves'>['items'][number]; strength: number }) {
+  const pad = layer.veinWidth;
+  const width = 2 * (leaf.half + pad);
+  const height = leaf.length + 2 * pad;
+  return (
+    <svg
+      className="fx fx-sway"
+      width={width}
+      height={height}
+      viewBox={`${-leaf.half - pad} ${-leaf.length - pad} ${width} ${height}`}
+      style={{
+        ...motionVars(leaf.motion),
+        ...vars({ '--a': `${leaf.angle}deg`, '--r': `${leaf.sway}deg` }),
+        left: px(leaf.x - width / 2),
+        top: px(leaf.y - leaf.length - pad),
+        transformOrigin: `50% ${px(leaf.length + pad)}`,
+        transform: `rotate(${leaf.angle - leaf.sway + 2 * leaf.sway * leaf.motion.rest}deg)`,
+        opacity: leaf.opacity * strength,
+      }}
+    >
+      <Leaf leaf={leaf} veins={layer.veinTone} width={layer.veinWidth} />
+    </svg>
+  );
+}
+
+function LiveStreak({ layer, streak, strength }: { layer: Layer<'sweep'>; streak: Layer<'sweep'>['items'][number]; strength: number }) {
+  return (
+    <div
+      className="fx fx-sweep"
+      style={{
+        ...motionVars(streak.motion),
+        ...vars({ '--from': px(layer.from), '--to': px(layer.to), '--skew': `${layer.skew}deg` }),
+        top: px(layer.y),
+        width: px(streak.width),
+        height: px(layer.height),
+        opacity: streak.opacity * strength,
+        transformOrigin: `0 ${px(-layer.y)}`,
+        transform: `translateX(${px(lerp([layer.from, layer.to], streak.motion.rest))}) skewX(${layer.skew}deg)`,
+        background: `linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / ${layer.peak}), rgb(255 255 255 / 0))`,
+      }}
+    />
+  );
+}
+
+/** The moving layers of a background, which the field draws on their own; the rest go in its SVG. */
+export function splitLayers(art: FieldArt) {
+  return { still: art.layers.filter((layer) => !layerMoves(layer)), moving: art.layers.filter(layerMoves) };
 }

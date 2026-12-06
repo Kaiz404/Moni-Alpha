@@ -1,10 +1,11 @@
 'use client';
 
-import type { BackgroundId, WalletFinish } from '@repo/design';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { fieldArt, type BackgroundId, type WalletFinish } from '@repo/design';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { FinishLayer } from '@/components/wallets/wallet-finish';
 import { useCustomise } from '@/components/use-customise';
-import { FieldTexture } from './field-textures';
+import { usePauseWhenHidden } from '@/components/use-pause-when-hidden';
+import { FieldNoise, FieldSvg, LiveLayer, splitLayers } from './field-textures';
 import './home-field.css';
 
 const CORNER = 34;
@@ -17,51 +18,75 @@ function edgePath(width: number, height: number, edge?: number): string {
     : `M0,0 L0,${edge + CORNER} Q0,${edge} ${CORNER},${edge} L${width - CORNER},${edge} Q${width},${edge} ${width},${edge + CORNER} L${width},0 Z`;
 }
 
-/** Moving backgrounds rest while the tab is hidden. */
-function usePauseWhenHidden() {
-  useEffect(() => {
-    const sync = () => {
-      if (document.hidden) document.documentElement.dataset.tabHidden = '';
-      else delete document.documentElement.dataset.tabHidden;
-    };
-    sync();
-    document.addEventListener('visibilitychange', sync);
-    return () => document.removeEventListener('visibilitychange', sync);
-  }, []);
-}
-
 /**
  * The field (tokens.md § Home field and hero) in the chosen theme: a one-hue gradient from the top to the
  * edge + 40 with the chosen background over it, Grain by default. `edge` draws the flat bottom whose corners
  * curve 34 down into the sides; without it the field is the whole box, for a panel that rounds its own corners.
+ * A still background is one SVG. A moving one keeps its gradient and still marks in one SVG and its grain in
+ * another on top, with each moving mark between them as its own element, so nothing else repaints as it moves.
  */
 function FieldPaint({ width, height, edge }: { width: number; height: number; edge?: number }) {
   const id = useId().replace(/:/g, '');
   const { background } = useCustomise();
   usePauseWhenHidden();
+  const art = useMemo(() => fieldArt(background, width, height), [background, width, height]);
+  const { still, moving } = useMemo(() => splitLayers(art), [art]);
   const shape = edgePath(width, height, edge);
-  return (
-    <svg className="field-paint" width={width} height={height} aria-hidden="true" data-background={background}>
-      <defs>
-        <linearGradient id={`${id}-fill`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={(edge ?? height) + 40}>
-          <stop offset="0" className="field-top" />
-          <stop offset="1" className="field-bottom" />
-        </linearGradient>
-        <clipPath id={`${id}-clip`}>
-          <path d={shape} />
-        </clipPath>
-      </defs>
-      <path d={shape} fill={`url(#${id}-fill)`} />
-      <g clipPath={`url(#${id}-clip)`}>
-        <FieldTexture background={background} id={id} w={width} h={height} />
+  const gradient = (
+    <defs>
+      <linearGradient id={`${id}-fill`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={(edge ?? height) + 40}>
+        <stop offset="0" className="field-top" />
+        <stop offset="1" className="field-bottom" />
+      </linearGradient>
+      <clipPath id={`${id}-clip`}>
+        <path d={shape} />
+      </clipPath>
+    </defs>
+  );
+  const marks = (
+    <g clipPath={`url(#${id}-clip)`}>
+      <g opacity={art.markOpacity}>
+        <FieldSvg id={id} layers={still} w={width} h={height} />
+        {moving.length ? null : <FieldNoise id={id} layers={art.noise} w={width} h={height} />}
       </g>
-    </svg>
+    </g>
+  );
+  if (!moving.length) {
+    return (
+      <svg className="field-paint" width={width} height={height} aria-hidden="true" data-background={background}>
+        {gradient}
+        <path d={shape} fill={`url(#${id}-fill)`} />
+        {marks}
+      </svg>
+    );
+  }
+  return (
+    <div className="field-paint field-live" style={{ width, height, clipPath: `path('${shape}')` }} aria-hidden="true" data-background={background}>
+      <svg className="field-layer" width={width} height={height}>
+        {gradient}
+        <path d={shape} fill={`url(#${id}-fill)`} />
+        {marks}
+      </svg>
+      <div className="field-layer">
+        {moving.map((layer, i) => (
+          <LiveLayer key={i} id={`${id}-m${i}`} layer={layer} w={width} h={height} strength={art.markOpacity} />
+        ))}
+      </div>
+      <svg className="field-layer" width={width} height={height}>
+        <g opacity={art.markOpacity}>
+          <FieldNoise id={`${id}-top`} layers={art.noise} w={width} h={height} />
+        </g>
+      </svg>
+    </div>
   );
 }
+
+const TILE_FIELD = { width: 390, height: 520 };
 
 /** A background as a small square in the field's current colours, for Appearance. It holds still. */
 export function FieldTile({ background, size }: { background: BackgroundId; size: number }) {
   const id = useId().replace(/:/g, '');
+  const art = useMemo(() => fieldArt(background, TILE_FIELD.width, TILE_FIELD.height), [background]);
   return (
     <svg className="field-paint field-tile" width={size} height={size} viewBox="150 50 140 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
@@ -70,8 +95,11 @@ export function FieldTile({ background, size }: { background: BackgroundId; size
           <stop offset="1" className="field-bottom" />
         </linearGradient>
       </defs>
-      <rect width={390} height={520} fill={`url(#${id}-fill)`} />
-      <FieldTexture background={background} id={id} w={390} h={520} boost={0.3} />
+      <rect width={TILE_FIELD.width} height={TILE_FIELD.height} fill={`url(#${id}-fill)`} />
+      <g opacity={Math.min(1, art.markOpacity + 0.3)}>
+        <FieldSvg id={id} layers={art.layers} w={TILE_FIELD.width} h={TILE_FIELD.height} />
+        <FieldNoise id={id} layers={art.noise} w={TILE_FIELD.width} h={TILE_FIELD.height} />
+      </g>
     </svg>
   );
 }

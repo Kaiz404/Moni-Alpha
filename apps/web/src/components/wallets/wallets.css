@@ -454,10 +454,6 @@ html[data-layout='phone'] .wallet-hero > .finish {
   background: var(--finish-colour);
 }
 
-.wallet-finish-swatch .finish {
-  --finish-scale: 0.6;
-}
-
 .wallet-finish-option[data-checked] {
   color: var(--color-foreground);
   font-weight: 700;
