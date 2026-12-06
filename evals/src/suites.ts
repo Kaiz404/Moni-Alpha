@@ -1,12 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { ChatAgentExpected } from './agent/types.ts';
 
 export const EVALS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const REPO_DIR = path.resolve(EVALS_DIR, '..');
 
-export type Suite = 'text' | 'notifications' | 'receipts' | 'chat';
-export const SUITES: Suite[] = ['text', 'notifications', 'receipts', 'chat'];
+export type Suite = 'text' | 'notifications' | 'receipts' | 'chat' | 'chat-agent';
+export const SUITES: Suite[] = ['text', 'notifications', 'receipts', 'chat', 'chat-agent'];
 
 /** The backend route each suite exercises. */
 export const ROUTES: Record<Suite, string> = {
@@ -14,6 +15,7 @@ export const ROUTES: Record<Suite, string> = {
   notifications: '/v1/extract/notification',
   receipts: '/v1/extract/image',
   chat: '/v1/chat/analyze',
+  'chat-agent': '/v1/chat/step',
 };
 
 export type ItemMetadata = {
@@ -45,7 +47,7 @@ export type ChatExpected = { facts: ChatFact[]; refuse: boolean };
 export type SuiteItem = {
   id: string;
   input: Record<string, unknown>;
-  expected: ExtractionExpected | ChatExpected;
+  expected: ExtractionExpected | ChatExpected | ChatAgentExpected;
   metadata: ItemMetadata;
 };
 
