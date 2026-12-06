@@ -1,6 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 
 import { processQueue } from '@/lib/ai/queue-processor';
+import { ROUTE_MISSING_REASON } from '@repo/ai';
 import {
   AI_CONSENT_REASON,
   buildChatSnapshot,
@@ -21,7 +22,7 @@ import { saveImageLocally } from '@/lib/receipts/images';
 import { enqueueImageUpload } from '@/lib/receipts/upload-queue';
 import { getUserId } from '@/lib/supabase/client';
 
-import { AGENT_CHAT_ON, peekToolContext } from './agent-context';
+import { agentChatOn, noteStepRouteMissing, peekToolContext } from './agent-context';
 import { analyzeUserFinances } from './analyze';
 import { peekAnswerSnapshot } from './answer-snapshot';
 import { readBillReceipt } from './bill-receipt';
@@ -230,7 +231,7 @@ async function answer(text: string, turn: Turn, asked: string = text) {
   const card = userId ? pickAnswerCard(text, peekAnswerSnapshot(userId)) : null;
   if (card?.kind === 'captures')
     return turn.finish({ role: 'assistant', kind: 'assistant_card', card, content: '', analysis: false });
-  if (!AGENT_CHAT_ON || !userId) return answerOnce(text, turn, card);
+  if (!agentChatOn() || !userId) return answerOnce(text, turn, card);
 
   const ctx = peekToolContext(userId);
   const outcome = await runAgentTurn({
@@ -251,6 +252,10 @@ async function answer(text: string, turn: Turn, asked: string = text) {
     ctx,
     onStep: (label) => turn.update(label),
   });
+  if (!outcome.ok && outcome.reason === ROUTE_MISSING_REASON) {
+    noteStepRouteMissing();
+    return answerOnce(text, turn, card);
+  }
   if (!outcome.ok) return turn.fail(outcome.reason);
 
   const { reply, drafts, cards, toolsUsed } = outcome;
@@ -304,7 +309,7 @@ function supersede(message: NewMessage): NewMessage {
   return totals ? { ...message, before: totals } : message;
 }
 
-/** The one-call answer from before the agent, while AGENT_CHAT_ON is off. */
+/** The one-call answer from before the agent, while the agent is off or the backend predates it. */
 async function answerOnce(text: string, turn: Turn, card: ReturnType<typeof pickAnswerCard>) {
   const analysis = await analyzeUserFinances(text);
   if (card)

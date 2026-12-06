@@ -6,4 +6,4 @@ export {
   type ImagePayload,
 } from './client';
 export { createPlacesClient, type PlacesClient } from './places';
-export type { AiBackend } from './post';
+export { ROUTE_MISSING_REASON, type AiBackend } from './post';
