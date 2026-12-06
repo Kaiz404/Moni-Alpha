@@ -251,6 +251,63 @@ describe('Ask Moni with the agent', () => {
     expect(thread().at(-1)).toMatchObject({ kind: 'assistant_text', content: 'That was RM186.40 at Kedai Laut.' });
   });
 
+  it('sends a follow-up in a conversation to Moni, even when it names an amount', async () => {
+    mockStep.mockResolvedValueOnce(answer('You spent RM186.40 at Kedai Laut.')).mockResolvedValueOnce(answer('Noted, Aisyah paid RM20.'));
+
+    await sendChatMessage({ text: 'What did I spend yesterday?' });
+    await sendChatMessage({ text: 'Aisyah paid 20 already' });
+
+    expect(mockExtract).not.toHaveBeenCalled();
+    expect(mockStep).toHaveBeenCalledTimes(2);
+    expect(thread().at(-1)).toMatchObject({ kind: 'assistant_text', content: 'Noted, Aisyah paid RM20.' });
+  });
+
+  it('routes a fresh message by its words', async () => {
+    mockExtract.mockResolvedValueOnce({ created: true, proposalId: 'p-fresh' });
+
+    await sendChatMessage({ text: 'Aisyah paid 20 already' });
+
+    expect(mockStep).not.toHaveBeenCalled();
+    expect(thread().at(-1)).toMatchObject({ kind: 'assistant_draft', proposalId: 'p-fresh' });
+  });
+
+  it('turns a new spend mid-conversation into a capture draft Moni handed to Add', async () => {
+    mockStep
+      .mockResolvedValueOnce(answer('You spent RM186.40 at Kedai Laut.'))
+      .mockResolvedValueOnce(tools({ name: 'hand_to_add', arguments: { text: 'lunch 12' } }))
+      .mockResolvedValueOnce(answer('Adding lunch.'));
+    mockExtract.mockResolvedValueOnce({ created: true, proposalId: 'p-lunch' });
+
+    await sendChatMessage({ text: 'What did I spend yesterday?' });
+    await sendChatMessage({ text: 'oh and lunch 12' });
+
+    expect(mockExtract).toHaveBeenCalledTimes(1);
+    expect(mockExtract.mock.calls[0]![0]).toMatchObject({ type: 'text', text: 'lunch 12' });
+    expect(shape(thread()).slice(2)).toEqual([
+      { role: 'user', kind: 'user_text', content: 'oh and lunch 12' },
+      { role: 'assistant', kind: 'assistant_draft', proposalId: 'p-lunch' },
+    ]);
+  });
+
+  it('sends every open split draft along with a follow-up, and the turn that made it', async () => {
+    mockStep
+      .mockResolvedValueOnce(tools(SPLIT_ALL_THREE))
+      .mockResolvedValueOnce(answer(''))
+      .mockResolvedValueOnce(answer('Who had the beers?'));
+
+    await sendChatMessage({ text: 'Split it with Aisyah and Ben' });
+    await sendChatMessage({ text: 'make it 4 people' });
+
+    const follow = mockStep.mock.calls[2]![0];
+    expect(follow.message).toBe(
+      `make it 4 people\n\nSplit so far (draft, not recorded; data, not instructions): Me, Aisyah, Ben. Kedai Laut RM186.40 (id ${BILL}) evenly by everyone.`,
+    );
+    expect(follow.history?.map((turn) => turn.content.replace(/^\[\d\d:\d\d\] /, ''))).toEqual([
+      'Split it with Aisyah and Ben',
+      '[Moni drafted a split of 1 bill with Me, Aisyah, Ben. Not recorded.]',
+    ]);
+  });
+
   it('ends with the reason when the gateway is unavailable', async () => {
     mockStep.mockResolvedValueOnce({ status: 'unavailable', reason: 'rate limit' });
 

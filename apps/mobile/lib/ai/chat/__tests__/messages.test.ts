@@ -69,6 +69,33 @@ describe('exportHistoryForApi', () => {
     ]);
   });
 
+  it('keeps a question Moni answered with only a draft, as a one-line summary', () => {
+    [
+      user('Split Kedai Laut with Aisyah and Ben', at(12, 5)),
+      {
+        id: 'split',
+        role: 'assistant',
+        kind: 'assistant_split',
+        definition: {
+          currency: 'MYR',
+          people: [
+            { key: 'me', name: 'Me' },
+            { key: 'aisyah', name: 'Aisyah' },
+            { key: 'ben', name: 'Ben' },
+          ],
+          sources: [{ transactionId: 'b1', method: 'evenly', people: ['me', 'aisyah', 'ben'] }],
+        },
+        state: 'draft',
+        createdAt: at(12, 5),
+      } satisfies ChatMessage,
+    ].forEach(appendMessage);
+
+    expect(exportHistoryForApi(6, NOW)).toEqual([
+      { role: 'user', content: '[12:05] Split Kedai Laut with Aisyah and Ben' },
+      { role: 'assistant', content: '[12:05] [Moni drafted a split of 1 bill with Me, Aisyah, Ben. Not recorded.]' },
+    ]);
+  });
+
   it('carries the bills a question had attached, so a follow-up can still name them', () => {
     appendMessage({ ...user('Ben had the beers', at(12, 5)), bills: 'Bills: b1 (Kedai Laut, RM186.40)' } as ChatMessage);
     appendMessage(reply('RM62.14 each.', at(12, 5), { analysis: true }));

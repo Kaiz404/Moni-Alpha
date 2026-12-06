@@ -6,6 +6,8 @@ import { ROUTE_MISSING_REASON } from '@repo/ai';
 import {
   AI_CONSENT_REASON,
   buildChatSnapshot,
+  isConversing,
+  openSplitContext,
   pickAnswerCard,
   resolveRoute,
   runAgentTurn,
@@ -31,6 +33,7 @@ import { answerBudgetStep, openBudgetStep } from './budget-ask';
 import {
   appendMessage,
   exportHistoryForApi,
+  moniTurns,
   readTodayThread,
   replaceMessage,
   type ChatMessage,
@@ -75,7 +78,9 @@ export async function sendChatMessage(input: SendChatInput): Promise<void> {
   );
 
   if (bills.ids.length) return respondAboutBills(text, imageUri, bills.ids, bills.note.bills);
-  const route = resolveRoute(text, !!imageUri, input.forcedIntent);
+  // Only the agent can hand a new spend back to Add, so only with it on does a conversation keep the words.
+  const conversing = agentChatOn() && isConversing(moniTurns(readTodayThread().messages), new Date());
+  const route = resolveRoute(text, !!imageUri, input.forcedIntent, conversing);
   await respond(text, imageUri, route, input.forcedIntent === 'extract');
 }
 
@@ -90,11 +95,10 @@ async function attachedBills(ids: readonly string[]) {
 
 /** With bills attached it is always a question for Moni, never a new capture (B1, C2, #215). */
 async function respondAboutBills(text: string, imageUri: string | null, ids: string[], line: string | undefined) {
-  const withBills = (said: string) => (line ? `${said}\n\n${line}` : said).slice(0, MESSAGE_MAX);
   if (!imageUri) {
     const turn = startTurn('Looking at your bills');
     try {
-      await answer(text, turn, withBills(text));
+      await answer(text, turn, line);
     } catch (e) {
       turn.fail(e instanceof Error ? e.message : String(e));
     }
@@ -128,7 +132,7 @@ async function respondAboutBills(text: string, imageUri: string | null, ids: str
         status: 'done',
         analysis: true,
       });
-    await answer(text, turn, withBills(text));
+    await answer(text, turn, line);
   } catch (e) {
     turn.fail(e instanceof Error ? e.message : String(e));
   }
@@ -225,10 +229,28 @@ async function extractText(text: string, turn: Turn, answerIfSkipped: boolean) {
 }
 
 /**
- * The card's numbers come from the ledger; the model's reply is its caption. `asked` is what the
- * model reads, the words plus any attached bills.
+ * The message the agent reads: the words, the attached bills' line, then every split draft still
+ * open in today's thread, dropping the last lines that do not fit the wire.
  */
-async function answer(text: string, turn: Turn, asked: string = text) {
+function agentMessage(text: string, billsLine: string | undefined, ctx: ReturnType<typeof peekToolContext>): string {
+  const { transactionsById } = ctx.projection;
+  const open = readTodayThread().messages.flatMap((m) =>
+    m.kind === 'assistant_split' && m.state === 'draft' && !m.definition.sources.some((source) => transactionsById[source.transactionId]?.splitId)
+      ? [m.definition]
+      : [],
+  );
+  const lines = [text.slice(0, MESSAGE_MAX), billsLine, openSplitContext(open, ctx.projection, ctx.aliases ?? [])].filter(
+    (line): line is string => Boolean(line),
+  );
+  while (lines.length > 1 && lines.join('\n\n').length > MESSAGE_MAX) lines.pop();
+  return lines.join('\n\n');
+}
+
+/**
+ * The card's numbers come from the ledger; the model's reply is its caption. `billsLine` names the
+ * bills attached to the message, for the model.
+ */
+async function answer(text: string, turn: Turn, billsLine?: string) {
   const userId = await getUserId();
   const card = userId ? pickAnswerCard(text, peekAnswerSnapshot(userId)) : null;
   if (card?.kind === 'captures')
@@ -238,7 +260,7 @@ async function answer(text: string, turn: Turn, asked: string = text) {
   const ctx = peekToolContext(userId);
   const outcome = await runAgentTurn({
     request: {
-      message: asked,
+      message: agentMessage(text, billsLine, ctx),
       snapshot: buildChatSnapshot({
         projection: ctx.projection,
         userId,
@@ -260,7 +282,10 @@ async function answer(text: string, turn: Turn, asked: string = text) {
   }
   if (!outcome.ok) return turn.fail(outcome.reason);
 
-  const { reply, drafts, cards, toolsUsed } = outcome;
+  const { reply, cards, toolsUsed } = outcome;
+  const capture = outcome.drafts.find((draft) => draft.kind === 'capture');
+  if (capture) return extractText(capture.text, turn, false);
+  const drafts = outcome.drafts.flatMap((draft) => (draft.kind === 'capture' ? [] : [draft]));
   if (drafts.length) {
     const [first, ...rest] = drafts.map(draftMessage);
     if (reply) {
@@ -282,7 +307,7 @@ async function answer(text: string, turn: Turn, asked: string = text) {
 type NewMessage = DistributiveOmit<Extract<ChatMessage, { kind: 'assistant_split' | 'assistant_category_change' }>, 'id' | 'createdAt'>;
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-function draftMessage(draft: AgentDraft): NewMessage {
+function draftMessage(draft: Exclude<AgentDraft, { kind: 'capture' }>): NewMessage {
   return draft.kind === 'split'
     ? { role: 'assistant', kind: 'assistant_split', definition: draft.definition, state: 'draft' }
     : { role: 'assistant', kind: 'assistant_category_change', draft: draft.draft, applied: false };

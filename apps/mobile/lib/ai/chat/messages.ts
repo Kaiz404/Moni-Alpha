@@ -3,7 +3,7 @@ import { createMMKV } from 'react-native-mmkv';
 
 import type { SoftTint } from '@/components/chat/ink-card';
 
-import type { AnswerCard, BudgetAsk, CategoryDraft, SuggestTarget } from '@repo/core';
+import type { AnswerCard, BudgetAsk, CategoryDraft, MoniTurn, SuggestTarget } from '@repo/core';
 import type { SplitDefinition, SplitShares } from '@repo/types';
 import { threadDay, todayThreadDay } from './sessions';
 
@@ -229,10 +229,48 @@ function timePrefix(iso: string): string {
   return `[${pad(date.getHours())}:${pad(date.getMinutes())}] `;
 }
 
+/** Moni's turns as routing reads them (`isConversing`); the thinking card is not a turn. */
+export function moniTurns(messages: readonly ChatMessage[]): MoniTurn[] {
+  return messages.flatMap((m): MoniTurn[] => {
+    if (m.role === 'user' || m.kind === 'assistant_status') return [];
+    return [{ at: m.createdAt, kind: turnKind(m) }];
+  });
+}
+
+function turnKind(m: ChatMessage): MoniTurn['kind'] {
+  switch (m.kind) {
+    case 'assistant_text':
+      return m.analysis && m.status === 'done' ? 'answer' : 'other';
+    case 'assistant_card':
+      return m.analysis && m.content.length > 0 ? 'answer' : 'other';
+    case 'assistant_split':
+      return m.state === 'draft' ? 'open_draft' : 'other';
+    case 'assistant_category_change':
+      return m.applied ? 'other' : 'open_draft';
+    case 'assistant_draft':
+      return 'capture';
+    default:
+      return 'other';
+  }
+}
+
+/** A draft Moni made with no words of its own, as the line history keeps for it. */
+function draftLine(m: ChatMessage): string | null {
+  if (m.kind === 'assistant_split') {
+    const bills = m.definition.sources.length;
+    return `[Moni drafted a split of ${bills} ${bills === 1 ? 'bill' : 'bills'} with ${m.definition.people.map((person) => person.name).join(', ')}. ${m.state === 'recorded' ? 'Recorded.' : 'Not recorded.'}]`;
+  }
+  if (m.kind === 'assistant_category_change') {
+    const rows = m.draft.rows.length;
+    return `[Moni drafted moving ${rows} ${rows === 1 ? 'row' : 'rows'} to ${m.draft.to.name}. ${m.applied ? 'Applied.' : 'Not applied.'}]`;
+  }
+  return null;
+}
+
 /**
  * Last N question/answer pairs of today's thread for API context. Only answered analysis replies
- * count, so drafts, cards without a caption, and error text never reach the model; each turn
- * carries its local send time.
+ * count, and a draft Moni answered with alone as a one-line summary, so cards without a caption and
+ * error text never reach the model; each turn carries its local send time.
  */
 export function exportHistoryForApi(maxPairs = 6, now: Date = new Date()): ChatHistoryMessage[] {
   const history: ChatHistoryMessage[] = [];
@@ -245,12 +283,13 @@ export function exportHistoryForApi(maxPairs = 6, now: Date = new Date()): ChatH
     const answered =
       (m.kind === 'assistant_text' && m.analysis && m.status === 'done') ||
       (m.kind === 'assistant_card' && m.analysis && m.content.length > 0);
-    if (answered && question && 'content' in m) {
+    const reply = answered && 'content' in m ? m.content : draftLine(m);
+    if (reply !== null && question && 'content' in question) {
       const said = question.content || '[Receipt photo attached]';
       const text = 'bills' in question && question.bills ? `${said}\n${question.bills}` : said;
       history.push(
         { role: 'user', content: timePrefix(question.createdAt) + text },
-        { role: 'assistant', content: timePrefix(m.createdAt) + m.content },
+        { role: 'assistant', content: timePrefix(m.createdAt) + reply },
       );
       question = null;
     }
