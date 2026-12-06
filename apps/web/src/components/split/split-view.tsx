@@ -25,6 +25,7 @@ import {
   amountsLeft,
   definitionOf,
   editItem,
+  hadInTurn,
   itemsFoot,
   methodLine,
   previewOf,
@@ -34,6 +35,7 @@ import {
   setAmount,
   setMethod,
   startDraft,
+  tapInTurn,
   toggleEvenly,
   toggleOnItem,
   withReceipt,
@@ -487,9 +489,9 @@ function Items({
             }}
             type="button"
             className="split-row split-item press"
-            aria-pressed={turn ? item.people.includes(turn) : undefined}
+            aria-pressed={turn ? hadInTurn(draft, item.people, turn) : undefined}
             aria-haspopup={turn ? undefined : 'dialog'}
-            onClick={() => (turn ? onDraft((current) => toggleOnItem(current, bill.id, index, turn)) : setPicking(index))}
+            onClick={() => (turn ? onDraft((current) => tapInTurn(current, bill.id, index, turn)) : setPicking(index))}
           >
             <span className="split-row-text">
               <b>{item.label}</b>

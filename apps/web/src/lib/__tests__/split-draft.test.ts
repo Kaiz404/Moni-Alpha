@@ -14,6 +14,8 @@ import {
   setAmount,
   setMethod,
   splittable,
+  tapInTurn,
+  hadInTurn,
   startDraft,
   toggleEvenly,
   toggleOnItem,
@@ -172,5 +174,19 @@ describe('split draft', () => {
         'u1',
       ),
     ).toEqual(['a', 'h']);
+  });
+
+  it("takes everything Ben had in one pass in Ben's turn, then shares one with Aisyah in hers", () => {
+    let draft = setMethod(fourAtKedaiLaut(RECEIPT), BILL, 'items');
+    draft = tapInTurn(draft, BILL, 4, 'ben');
+    draft = tapInTurn(draft, BILL, 1, 'ben');
+    draft = tapInTurn(draft, BILL, 1, 'aisyah');
+    const people = draft.bills[0]!.items!.map((item) => item.people);
+    expect(people[4]).toEqual(['ben']);
+    expect(people[1]).toEqual(['aisyah', 'ben']);
+    expect(people[0]).toEqual(['me', 'aisyah', 'ben', 'mei']);
+    expect([hadInTurn(draft, people[0]!, 'ben'), hadInTurn(draft, people[1]!, 'ben')]).toEqual([false, true]);
+    draft = tapInTurn(draft, BILL, 4, 'ben');
+    expect(draft.bills[0]!.items![4]!.people).toEqual(['me', 'aisyah', 'ben', 'mei']);
   });
 });

@@ -130,6 +130,30 @@ export function toggleOnItem(draft: SplitDraft, billId: string, index: number, k
   }));
 }
 
+/** Whether `key` is marked as having had an item in their turn: on it, and the item no longer shared by everyone. */
+export function hadInTurn(draft: SplitDraft, people: readonly string[], key: string): boolean {
+  return people.includes(key) && !sameSet(people, keysOf(draft.people));
+}
+
+/**
+ * A tap on an item in someone's turn ("Ben's turn"): an item still shared by everyone becomes theirs alone, one
+ * that isn't takes them in too, and a second tap takes them off again (back to everyone when nobody is left).
+ */
+export function tapInTurn(draft: SplitDraft, billId: string, index: number, key: string): SplitDraft {
+  const everyone = keysOf(draft.people);
+  return updateBill(draft, billId, (bill) => ({
+    ...bill,
+    items:
+      bill.items?.map((item, at) => {
+        if (at !== index) return item;
+        if (sameSet(item.people, everyone)) return { ...item, people: [key] };
+        if (!item.people.includes(key)) return { ...item, people: everyone.filter((each) => each === key || item.people.includes(each)) };
+        const left = item.people.filter((each) => each !== key);
+        return { ...item, people: left.length ? left : everyone };
+      }) ?? null,
+  }));
+}
+
 /** Changes an item's name or amount in place; an empty name or an unreadable amount keeps what was there. */
 export function editItem(draft: SplitDraft, billId: string, index: number, label: string, amount: string): SplitDraft {
   const amountMinor = parseAmountDraft(amount);
