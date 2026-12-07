@@ -3,6 +3,7 @@ import { useValue } from '@legendapp/state/react';
 
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
 import { guide$, type GuideNow } from '@/lib/onboarding/guide-store';
+import { undoWindowMs } from '@/lib/toast/toast-store';
 
 /**
  * A short celebration in the guide bar's place, from the user's own data: the first entry, the end
@@ -16,8 +17,8 @@ export type GuideMoment =
 /** What a caught payment opens: the transaction, or Review while it waits there. */
 export type Caught = { kind: 'transaction'; id: string } | { kind: 'review'; id: string };
 
-/** How long a moment holds the bar before the guide comes back. */
-export const MOMENT_MS = 3200;
+/** How long a moment holds the bar before the guide comes back; a flow-run build holds it longer. */
+export const MOMENT_MS = undoWindowMs(3200);
 
 const moment$ = observable<GuideMoment | null>(null);
 let nextId = 1;

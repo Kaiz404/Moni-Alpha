@@ -1,7 +1,7 @@
 # OB5 onboarding end to end for a brand-new account: welcome, sign in, the guide bar on the real
 # Home, a wallet from the trimmed form, Say it with the mock AI sentence, alerts from the wallet's
 # own page, the four tour stops, then Home without the guide. The first entry and the end each
-# hold the bar for about 3 s with a celebration, so the flow reads them straight away.
+# hold the bar with a celebration, about 3 s, or as long as a toast in a flow-run build.
 # Needs the onboard seed, a minutes-old account with nothing in it. run-flows.sh signs in as that
 # account and grants notification access, so the alerts step skips Android's settings page.
 # Speech goes in through the e2e build's test field on Say it (capture.e2e-speech), after
@@ -112,7 +112,7 @@ tags:
 - extendedWaitUntil:
     visible:
       id: guide.bar.alerts
-    timeout: 15000
+    timeout: 45000
 - assertVisible: Tap Maybank to turn on alerts
 - assertVisible:
     id: guide.glow.home-first-wallet
@@ -209,7 +209,7 @@ tags:
 - extendedWaitUntil:
     notVisible:
       id: 'guide\.(bar|moment)\..*'
-    timeout: 10000
+    timeout: 45000
 - assertVisible:
     id: home.avatar
 - assertVisible: −RM6.00
