@@ -252,6 +252,7 @@ export function WalletAlerts({
       kind: 'notificationApp',
       selected: packageName,
       selectedLabel: label,
+      walletId: wallet.id,
     });
     if (!pick) return;
     await updateWallet(wallet.id, {

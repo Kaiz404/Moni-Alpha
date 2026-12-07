@@ -87,6 +87,7 @@ describe('WalletAlerts', () => {
       kind: 'notificationApp',
       selected: null,
       selectedLabel: null,
+      walletId: 'w1',
     });
     expect(updateWallet).toHaveBeenCalledWith('w1', {
       notificationPackage: 'com.example.anybank',

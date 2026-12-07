@@ -31,7 +31,13 @@ jest.mock('react-native-mmkv', () => {
     }),
   };
 });
-jest.mock('@/lib/finance/selectors', () => ({ walletBalanceMinor$: () => ({ get: () => 0 }) }));
+jest.mock('@/lib/finance/selectors', () => {
+  const { observable } = jest.requireActual('@legendapp/state');
+  return {
+    walletBalanceMinor$: () => ({ get: () => 0 }),
+    walletById$: (id: string) => observable(id === 'maybank' ? { id, name: 'Maybank' } : null),
+  };
+});
 jest.mock('@/lib/finance/main-currency', () => ({ useMainCurrency: () => 'MYR' }));
 
 const ICON = 'data:image/png;base64,ICON';
@@ -58,14 +64,18 @@ const PHONE = [
 let os: string;
 let onPick: jest.Mock;
 
-function open(selected: string | null = null, selectedLabel: string | null = null) {
+function open(
+  selected: string | null = null,
+  selectedLabel: string | null = null,
+  walletId: string | null = null,
+) {
   onPick = jest.fn();
   render(
     <NotificationAppSheet
       open
       onDismiss={() => {}}
       onExited={() => {}}
-      request={{ selected, selectedLabel }}
+      request={{ selected, selectedLabel, walletId }}
       onPick={onPick}
     />,
   );
@@ -97,6 +107,37 @@ describe('the app sheet', () => {
       app: { packageName: 'com.example.anybank', label: 'Any Bank' },
     });
     expect(getCachedAppIcon('com.example.anybank')).toBe(ICON);
+  });
+
+  it("puts the app the wallet's name names first, picked, with no Suggested under any row", async () => {
+    mockNative.listLaunchableAppsAsync = jest.fn(async () => [
+      ...PHONE,
+      { packageName: 'com.grabtaxi.passenger', label: 'Grab', iconUri: null },
+      { packageName: 'com.maybank2u.life', label: 'MAE', iconUri: null },
+    ]);
+    open(null, null, 'maybank');
+    await act(async () => {});
+
+    const rows = screen.getAllByTestId(/^sheet\.option\./).map((row) => row.props.testID);
+    expect(rows.slice(0, 3)).toEqual([
+      'sheet.option.com-maybank2u-life',
+      'sheet.option.none',
+      'sheet.option.com-grabtaxi-passenger',
+    ]);
+    expect(screen.getByTestId('sheet.option.com-maybank2u-life').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(screen.queryByText('Suggested')).toBeNull();
+
+    fireEvent.press(screen.getByTestId('sheet.option.com-maybank2u-life'));
+    expect(onPick).toHaveBeenCalledWith({ app: { packageName: 'com.maybank2u.life', label: 'MAE' } });
+  });
+
+  it("keeps Don't link picked for a wallet whose name names no app", async () => {
+    open(null, null, 'savings');
+    await act(async () => {});
+
+    expect(screen.getByTestId('sheet.option.none').props.accessibilityState).toEqual({ selected: true });
   });
 
   it("resolves to no app on Don't link", async () => {

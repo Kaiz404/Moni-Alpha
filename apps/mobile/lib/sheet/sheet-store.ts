@@ -101,7 +101,12 @@ type Sheets = {
   /** Activity's Type filter. */
   activityKind: { request: { selected: ActivityKind }; result: ActivityKind };
   notificationApp: {
-    request: { selected: string | null; selectedLabel?: string | null };
+    request: {
+      selected: string | null;
+      selectedLabel?: string | null;
+      /** The wallet being linked: with nothing linked yet, the app its name names is picked. */
+      walletId?: string | null;
+    };
     result: { app: NotificationApp | null };
   };
   /** Dates are local `YYYY-MM-DD`. */

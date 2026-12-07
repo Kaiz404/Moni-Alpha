@@ -51,8 +51,16 @@ describe('the app picker rows', () => {
         iconUri: 'data:image/png;base64,AAAA',
         suggested: false,
         missing: true,
+        named: false,
       },
-      { packageName: 'com.whatsapp', label: 'WhatsApp', iconUri: null, suggested: false, missing: false },
+      {
+        packageName: 'com.whatsapp',
+        label: 'WhatsApp',
+        iconUri: null,
+        suggested: false,
+        missing: false,
+        named: false,
+      },
     ]);
   });
 
@@ -63,6 +71,38 @@ describe('the app picker rows', () => {
     );
 
     expect(names(rows)).toEqual(["Touch 'n Go eWallet"]);
+  });
+
+  it("puts the app the wallet's name names first: MAE, Maybank's spending-alert app, for Maybank", () => {
+    const rows = appPickerRows(
+      [
+        app('com.grabtaxi.passenger', 'Grab'),
+        app('com.maybank2u.life', 'MAE'),
+        app('com.maybank2u.m2umobile', 'Maybank2u MY'),
+        app('com.pbb.mypb', 'MyPB'),
+      ],
+      null,
+      'Maybank',
+    );
+
+    expect(names(rows)).toEqual(['MAE', 'Grab', 'MyPB', 'Maybank2u MY']);
+    expect(rows.map((row) => row.named)).toEqual([true, false, false, false]);
+  });
+
+  it('finds the app through a legacy id and any way the name writes it', () => {
+    const rows = appPickerRows(
+      [app('com.whatsapp', 'WhatsApp'), app('com.tngdigital.ewallet', 'TNG eWallet')],
+      null,
+      "My Touch 'n Go",
+    );
+
+    expect(rows[0]).toMatchObject({ label: 'TNG eWallet', named: true });
+  });
+
+  it('names nothing for a wallet whose name is no bank or e-wallet', () => {
+    const rows = appPickerRows([app('com.maybank2u.life', 'MAE')], null, 'Savings');
+
+    expect(rows.map((row) => row.named)).toEqual([false]);
   });
 
   it('is empty when the phone lists nothing and nothing is linked', () => {

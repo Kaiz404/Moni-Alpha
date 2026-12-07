@@ -30,7 +30,7 @@ import { labelForNotificationPackage } from '@/constants/notification-apps';
 import { WALLET_TYPE_OPTIONS } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { walletBalanceMinor$ } from '@/lib/finance/selectors';
+import { walletBalanceMinor$, walletById$ } from '@/lib/finance/selectors';
 import { getCachedAppIcon, saveAppIcon } from '@/lib/notifications/app-icon-cache';
 import { appPickerRows } from '@/lib/notifications/app-picker';
 import { curatedPackagesEquivalent } from '@/lib/notifications/notification-package-aliases';
@@ -666,6 +666,7 @@ export function NotificationAppSheet({
   const listing = useInstalledApps();
   const installed = listing.kind === 'listed' ? listing.apps : null;
   const { selected, selectedLabel } = request;
+  const walletName = useValue(walletById$(request.walletId ?? ''))?.name ?? null;
   const rows = useMemo(
     () =>
       appPickerRows(
@@ -677,10 +678,24 @@ export function NotificationAppSheet({
               iconUri: getCachedAppIcon(selected),
             }
           : null,
+        walletName,
       ),
-    [installed, selected, selectedLabel],
+    [installed, selected, selectedLabel, walletName],
   );
+  const appOption = (app: (typeof rows)[number]): PickerOption => ({
+    id: app.packageName,
+    name: app.label,
+    meta: app.missing ? 'Not found on this phone' : undefined,
+    leading: (
+      <NotificationAppIcon
+        iconUri={app.iconUri}
+        size={42}
+      />
+    ),
+  });
+  const named = rows.filter((app) => app.named);
   const options: PickerOption[] = [
+    ...named.map(appOption),
     {
       id: NONE,
       name: "Don't link",
@@ -695,20 +710,11 @@ export function NotificationAppSheet({
         </Bubble>
       ),
     },
-    ...rows.map(
-      (app): PickerOption => ({
-        id: app.packageName,
-        name: app.label,
-        meta: app.missing ? 'Not found on this phone' : app.suggested ? 'Suggested' : undefined,
-        leading: (
-          <NotificationAppIcon
-            iconUri={app.iconUri}
-            size={42}
-          />
-        ),
-      }),
-    ),
+    ...rows.filter((app) => !app.named).map(appOption),
   ];
+  const linked = selected
+    ? rows.find((app) => curatedPackagesEquivalent(app.packageName, selected))
+    : named[0];
   const searchable = listing.kind === 'loading' || listing.kind === 'listed';
   return (
     <OptionPickerSheet
@@ -724,11 +730,7 @@ export function NotificationAppSheet({
       }
       searchPlaceholder={searchable ? 'Search apps' : undefined}
       options={options}
-      selectedId={
-        rows.find(
-          (app) => selected && curatedPackagesEquivalent(app.packageName, selected),
-        )?.packageName ?? NONE
-      }
+      selectedId={linked?.packageName ?? NONE}
       footer={
         listing.kind === 'loading' ? (
           <View className="flex-row items-center gap-3 px-[18px] py-4">

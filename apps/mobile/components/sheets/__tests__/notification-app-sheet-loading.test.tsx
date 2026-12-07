@@ -23,7 +23,10 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('react-native-mmkv', () => ({
   createMMKV: () => ({ set: jest.fn(), getString: jest.fn(), remove: jest.fn() }),
 }));
-jest.mock('@/lib/finance/selectors', () => ({ walletBalanceMinor$: () => ({ get: () => 0 }) }));
+jest.mock('@/lib/finance/selectors', () => {
+  const { observable } = jest.requireActual('@legendapp/state');
+  return { walletBalanceMinor$: () => ({ get: () => 0 }), walletById$: () => observable(null) };
+});
 jest.mock('@/lib/finance/main-currency', () => ({ useMainCurrency: () => 'MYR' }));
 
 const PHONE = [{ packageName: 'com.example.anybank', label: 'Any Bank', iconUri: null }];
