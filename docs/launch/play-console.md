@@ -105,20 +105,20 @@ Upload it unlisted to YouTube and paste the link in the declaration. Keep the pr
 Play Console › Test and release › Production (and each testing track) › Countries / regions. Tick only the countries below. Play's default list is almost everywhere, and Moni cannot work in many of those countries (owner decisions, 7 Dec 2026; reasons in [`../research/worldwide-launch-2026-12.md`](../research/worldwide-launch-2026-12.md#countries-to-consider-excluding-at-launch)).
 
 - **Closed test:** Malaysia only, because the testers live there.
-- **Production:** the 53 countries and regions below. Keep the terms' `launchCountries` fact (`apps/web/src/lib/site-facts.ts`) true when this list changes. It names the regions and points to the Play listing, so a country added or removed here needs no text change unless it changes a region the fact names.
+- **Production:** the 46 countries and regions below. Keep the terms' `launchCountries` fact (`apps/web/src/lib/site-facts.ts`) true when this list changes. It names the regions and points to the Play listing, so a country added or removed here needs no text change unless it changes a region the fact names.
 
 The starting list is Google's [paid app availability](https://support.google.com/googleplay/answer/143779?hl=en) page, read 7 Dec 2026: 143 countries where Play users can buy apps. Moni has a hard paywall, so a country without Play purchases is left out. If Play Console offers a country that is on neither list below, leave it unticked until someone checks it the same way.
 
-### Tick these (53)
+### Tick these (46)
 
 | Region | Countries |
 | --- | --- |
-| Southeast and East Asia | Cambodia, Hong Kong, Japan, Laos, Malaysia, Myanmar, Philippines, Singapore, Taiwan, Thailand |
+| Southeast and East Asia | Cambodia, Hong Kong, Japan, Laos, Malaysia, Philippines, Singapore, Taiwan, Thailand |
 | South Asia | Nepal, Pakistan, Sri Lanka |
 | Oceania | Australia, Fiji, New Zealand, Papua New Guinea |
 | North America | Canada, Mexico, United States (with Puerto Rico, American Samoa, Guam, the Marshall Islands, the Northern Mariana Islands, Palau and the US Virgin Islands) |
-| Latin America and the Caribbean | Antigua and Barbuda, Argentina, Aruba, Bahamas, Belize, Bolivia, Costa Rica, Dominican Republic, El Salvador, Guatemala, Haiti, Honduras, Nicaragua, Panama, Paraguay, Trinidad and Tobago, Venezuela |
-| Middle East | Iraq, Israel, Jordan, Kuwait, Lebanon, Oman, Qatar, United Arab Emirates, Yemen |
+| Latin America and the Caribbean | Antigua and Barbuda, Argentina, Aruba, Bahamas, Belize, Bolivia, Costa Rica, Dominican Republic, El Salvador, Guatemala, Honduras, Nicaragua, Panama, Paraguay, Trinidad and Tobago |
+| Middle East | Jordan, Kuwait, Oman, Qatar, United Arab Emirates |
 | Europe and Central Asia | Armenia, Georgia, Kyrgyzstan, Tajikistan, Ukraine |
 | Africa | Guinea-Bissau, Namibia |
 
@@ -126,18 +126,19 @@ Notes on the ticked ones, from a quick check of each country's privacy law on 7 
 
 - Thailand: the PDPA's local representative (s.37(5)) is not needed while Moni processes no sensitive data under s.26 and no "large volume" (s.38). Financial records and location are not s.26 data. Recheck when Thai users grow large.
 - Philippines: registration with the NPC starts at 250 staff or 1,000 people's sensitive personal information. Bank transactions are not sensitive personal information under the Data Privacy Act s.3(l).
-- Myanmar: platforms with 100,000 or more Myanmar users must incorporate there (Cybersecurity Law 2025).
 - Singapore: name a data protection officer. The policy names the owner (Contact us).
 - United States: the policy's "US state privacy rights" section covers the Connecticut rule that applies from the first user (research item 2.9).
-- Argentina, Lebanon, Nicaragua and Kyrgyzstan have a database or file registration whose reach to a foreign app is unclear. They stay ticked; recheck them first if a lawyer reviews the list.
+- Argentina, Nicaragua and Kyrgyzstan have a database or file registration whose reach to a foreign app is unclear. They stay ticked; recheck them first if a lawyer reviews the list.
 - Paraguay: the 2025 data protection law applies fully from about November 2027. Recheck before then.
 - Ukraine: Play blocks downloads in the occupied regions under sanctions; tick Ukraine.
-- Venezuela, Myanmar, Iraq, Yemen and Lebanon have targeted US sanctions only (named people and groups), not a trade embargo ([OFAC](https://ofac.treasury.gov/sanctions-programs-and-country-information)).
 
-### Leave these unticked (90)
+### Leave these unticked (97)
 
 | Countries | Reason | Reopen when |
 | --- | --- | --- |
+| Yemen, Venezuela, Myanmar, Iraq, Lebanon | Targeted US sanctions programmes ([OFAC](https://ofac.treasury.gov/sanctions-programs-and-country-information)); screening risk for a paid finance app, tiny market (owner, 7 Dec 2026). Myanmar also requires local incorporation at 100,000 users | Sanctions lifted and real demand |
+| Haiti | Unstable payments and almost no Play subscription market (owner, 7 Dec 2026) | Real demand |
+| Israel | Database registration rules may reach a foreign app holding financial data (unconfirmed; owner, 7 Dec 2026) | A lawyer confirms no registration is needed |
 | Russia, Belarus | Play billing is paused in Russia, and purchases fail in Belarus. A hard-paywalled app cannot be paid for | Google restores billing |
 | Chile, Colombia, Peru, Switzerland, Zimbabwe | The developer, not Google, must charge and remit VAT on Play sales there | Revenue justifies a tax registration |
 | The EU and EEA (Austria, Belgium, Bulgaria, Croatia, Cyprus, Czech Republic, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Iceland, Ireland, Italy, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, Netherlands, Norway, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden), United Kingdom | GDPR Art. 27 representative in the EU and in the UK, a record of processing, a DPIA, and the UK subscription rules from January 2027 (#62) | Real demand; #62 done |
