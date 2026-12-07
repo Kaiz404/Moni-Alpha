@@ -28,8 +28,8 @@ import {
 import { openWithAi } from '@/lib/ai/consent/use-ai-gate';
 import { changeAiConsent, currentAiConsent } from '@/lib/ai/consent/state';
 import { GuideRing } from '@/components/onboarding/guide-glow';
-import { currentGuide, useGuide, type GuideNow } from '@/lib/onboarding/guide-store';
-import { turnOnFor } from '@repo/core';
+import { currentGuide, useGuide } from '@/lib/onboarding/guide-store';
+import { turnOnFor, type GuideNow } from '@repo/core';
 import { tid } from '@/lib/test-ids';
 
 type Choice = {

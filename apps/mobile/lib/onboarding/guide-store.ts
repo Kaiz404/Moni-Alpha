@@ -1,6 +1,6 @@
 import { computed, observable } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
-import { guideAt, type Guide } from '@repo/core';
+import { guideAt, type Guide, type GuideNow } from '@repo/core';
 import {
   onboardingChoiceStepSchema,
   onboardingOutcomeSchema,
@@ -16,9 +16,6 @@ import { z } from 'zod';
 import { onboardingMMKV } from '@/lib/mmkv/onboarding';
 import { store, transactions$, wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
-
-/** The guide, or `loading` while the first read of an account this phone has no record of is out. */
-export type GuideNow = Guide | { kind: 'loading' };
 
 const markSchema = z.union([
   z.tuple([onboardingStepSchema.exclude(['alerts', 'battery'])]),

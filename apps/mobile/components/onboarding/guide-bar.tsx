@@ -1,3 +1,4 @@
+import type { GuideScreen } from '@repo/core';
 import { router, usePathname } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -24,7 +25,6 @@ import { useCaughtMoment } from '@/components/onboarding/use-caught-moment';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { celebrate } from '@/lib/haptics';
-import type { GuideScreen } from '@/lib/onboarding/guide-bar';
 import {
   endGuideMoment,
   MOMENT_MS,

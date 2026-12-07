@@ -1,3 +1,4 @@
+import type { GlowTarget, GuideScreen } from '@repo/core';
 import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -12,10 +13,6 @@ import Animated, {
 
 import { useGuideGlow } from '@/components/onboarding/use-guide';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import type {
-  GlowTarget,
-  GuideScreen,
-} from '@/lib/onboarding/guide-bar';
 import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { usePathname } from 'expo-router';
+import type { GuideScreen } from '@repo/core';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { GuideGlow } from '@/components/onboarding/guide-glow';
-import { GUIDE_BAR_SPACE, type GuideScreen } from '@/lib/onboarding/guide-bar';
+import { GUIDE_BAR_SPACE } from '@/lib/onboarding/guide-bar';
 import { useGuideBar } from '@/components/onboarding/use-guide';
 import {
   RING_SIZE,

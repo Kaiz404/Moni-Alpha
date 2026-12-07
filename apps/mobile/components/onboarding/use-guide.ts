@@ -1,8 +1,5 @@
 import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
-import type { GuideStep } from '@repo/core';
-
-import { runBatteryStep } from '@/lib/onboarding/alerts-step';
 import {
   guideBar,
   screenAfter,
@@ -11,7 +8,10 @@ import {
   type GuideAction,
   type GuideBarSpec,
   type GuideScreen,
-} from '@/lib/onboarding/guide-bar';
+  type GuideStep,
+} from '@repo/core';
+
+import { runBatteryStep } from '@/lib/onboarding/alerts-step';
 import { alertsOutcome$, markGuideStep, useGuide } from '@/lib/onboarding/guide-store';
 import { wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
@@ -34,6 +34,7 @@ export function useGuideBar(
   const spec = guideBar(guide.step, screen, {
     walletName: walletName ?? (screen === 'home' ? onlyWallet : null),
     alerts,
+    platform: 'android',
   });
   return spec ? { step: guide.step, spec } : null;
 }

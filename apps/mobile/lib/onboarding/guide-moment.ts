@@ -1,8 +1,9 @@
 import { observable, observe } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
+import { GUIDE_MOMENTS, momentFor, type GuideNow } from '@repo/core';
 
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
-import { guide$, type GuideNow } from '@/lib/onboarding/guide-store';
+import { guide$ } from '@/lib/onboarding/guide-store';
 import { undoWindowMs } from '@/lib/toast/toast-store';
 
 /**
@@ -44,18 +45,6 @@ export function touchedWhileMoment(): void {
   setTimeout(() => endGuideMoment(moment.id), CAUGHT_AFTER_TOUCH_MS);
 }
 
-/** The moment a change in the guide earns, if any. Pure, for the tests. */
-export function momentFor(
-  before: GuideNow | undefined,
-  after: GuideNow,
-): 'first-entry' | 'finished' | null {
-  if (before?.kind !== 'step' || after.kind === 'off' || after.kind === 'loading') return null;
-  if (before.step === 'first_entry' && !(after.kind === 'step' && after.step === 'first_entry'))
-    return 'first-entry';
-  if (before.step === 'tour_ask_moni' && after.kind === 'finishing') return 'finished';
-  return null;
-}
-
 let watching = false;
 
 /** Starts watching the guide for the moments its steps earn. Safe to call on every mount. */
@@ -87,9 +76,8 @@ export function celebrateCaught(userId: string, app: string | null, open: Caught
 export function momentText(moment: GuideMoment): string {
   switch (moment.kind) {
     case 'first-entry':
-      return "That's your first one";
     case 'finished':
-      return "You're all set";
+      return GUIDE_MOMENTS[moment.kind];
     case 'caught':
       return moment.app ? `Moni caught this from ${moment.app}` : 'Moni caught this from your bank';
   }

@@ -1,6 +1,8 @@
-import { guideBar, screenAfter } from '../guide-bar';
+import { describe, expect, it } from 'vitest';
 
-const none = { walletName: null, alerts: null };
+import { guideBar, momentFor, screenAfter } from '../guide-bar';
+
+const none = { walletName: null, alerts: null, platform: 'android' } as const;
 
 describe('the guide bar', () => {
   it('points at New wallet, then the +, then the wallet card, on Home only', () => {
@@ -8,11 +10,11 @@ describe('the guide bar', () => {
     expect(guideBar('wallet_made', 'budget', none)).toBe(null);
     expect(guideBar('first_entry', 'home', none)).toEqual({ text: 'Add what you bought last', glow: 'nav.plus', button: null });
     expect(guideBar('alerts', 'home', none)).toEqual({ text: 'Tap your wallet to turn on alerts', glow: 'home.first-wallet', button: null });
-    expect(guideBar('alerts', 'home', { walletName: 'Maybank', alerts: null })?.text).toBe('Tap Maybank to turn on alerts');
+    expect(guideBar('alerts', 'home', { ...none, walletName: 'Maybank' })?.text).toBe('Tap Maybank to turn on alerts');
   });
 
   it('names the wallet on its own page and offers Later', () => {
-    expect(guideBar('alerts', 'wallet', { walletName: 'Maybank', alerts: null })).toEqual({
+    expect(guideBar('alerts', 'wallet', { ...none, walletName: 'Maybank' })).toEqual({
       text: 'Turn on alerts from Maybank',
       glow: 'wallet.alerts',
       button: { label: 'Later', action: { kind: 'later' } },
@@ -20,12 +22,18 @@ describe('the guide bar', () => {
   });
 
   it('opens the tour from Home with what alerts became', () => {
-    expect(guideBar('tour_activity', 'home', { walletName: null, alerts: 'done' })).toEqual({
+    expect(guideBar('tour_activity', 'home', { ...none, alerts: 'done' })).toEqual({
       text: 'Alerts are on',
       glow: null,
       button: { label: 'Next', action: { kind: 'go', stop: 'tour_activity' } },
     });
-    expect(guideBar('tour_activity', 'home', { walletName: null, alerts: 'skipped' })?.text).toBe('Now a quick look around');
+    expect(guideBar('tour_activity', 'home', { ...none, alerts: 'skipped' })?.text).toBe('Now a quick look around');
+  });
+
+  it('opens the web tour by saying where bank alerts come from, unless the phone turned them on', () => {
+    expect(guideBar('tour_activity', 'home', { ...none, platform: 'web' })?.text).toBe('Bank alerts come from the phone app');
+    expect(guideBar('tour_activity', 'home', { ...none, platform: 'web', alerts: 'skipped' })?.text).toBe('Bank alerts come from the phone app');
+    expect(guideBar('tour_activity', 'home', { ...none, platform: 'web', alerts: 'done' })?.text).toBe('Alerts are on');
   });
 
   it('passes each stop on its own tab and ends on Done at the Ask box', () => {
@@ -57,5 +65,25 @@ describe('the guide bar', () => {
     expect(screenAfter('tour_budget')).toBe('debts');
     expect(screenAfter('tour_debts')).toBe('home');
     expect(screenAfter('tour_ask_moni')).toBe('home');
+  });
+});
+
+describe('guide moments', () => {
+  it('celebrates the first entry once the guide moves past it', () => {
+    expect(momentFor({ kind: 'step', step: 'first_entry' }, { kind: 'step', step: 'alerts' })).toBe('first-entry');
+    expect(momentFor({ kind: 'step', step: 'first_entry' }, { kind: 'step', step: 'tour_activity' })).toBe('first-entry');
+    expect(momentFor({ kind: 'step', step: 'first_entry' }, { kind: 'step', step: 'first_entry' })).toBe(null);
+  });
+
+  it('celebrates the end only when Done leads to finishing', () => {
+    expect(momentFor({ kind: 'step', step: 'tour_ask_moni' }, { kind: 'finishing' })).toBe('finished');
+    expect(momentFor({ kind: 'step', step: 'tour_ask_moni' }, { kind: 'off' })).toBe(null);
+  });
+
+  it('says nothing when the guide loads, resumes or signs out', () => {
+    expect(momentFor({ kind: 'off' }, { kind: 'step', step: 'alerts' })).toBe(null);
+    expect(momentFor({ kind: 'loading' }, { kind: 'step', step: 'tour_budget' })).toBe(null);
+    expect(momentFor(undefined, { kind: 'step', step: 'tour_budget' })).toBe(null);
+    expect(momentFor({ kind: 'step', step: 'first_entry' }, { kind: 'off' })).toBe(null);
   });
 });
