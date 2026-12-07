@@ -87,7 +87,7 @@ export default function ScanScreen() {
           failure={stage.failure}
           title="Scan a receipt"
           onRetry={stage.failure === 'unavailable' ? () => void flow.reread() : retake}
-          onKeep={flow.keep}
+          onKeep={flow.guided ? undefined : flow.keep}
           onTypeIt={flow.typeInstead}
         />
       );

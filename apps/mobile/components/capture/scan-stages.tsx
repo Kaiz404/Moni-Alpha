@@ -134,12 +134,14 @@ export function CaptureFailed({
   title: string;
   /** `unavailable` reads the same capture again; `unreadable` captures it again. */
   onRetry: () => void;
-  onKeep: () => void;
+  /** Left out in onboarding, where the user hasn't met Review. */
+  onKeep?: () => void;
   onTypeIt: () => void;
 }) {
   const tokens = useThemeTokens();
   const camera = quote.source === 'camera';
   const unavailable = failure === 'unavailable';
+  const keeps = unavailable && onKeep !== undefined;
   return (
     <Page
       screen="capture"
@@ -177,9 +179,7 @@ export function CaptureFailed({
             variant="body"
             className="max-w-[310px] text-center text-ink-2"
           >
-            {unavailable
-              ? `Moni kept ${camera ? 'your receipt' : 'what you said'}. Try again, or keep it and it goes to Review once Moni reads it. Nothing was added.`
-              : 'Nothing was added.'}
+            Nothing was added.
           </Text>
         </View>
         {camera && failure === 'unreadable' ? (
@@ -215,7 +215,7 @@ export function CaptureFailed({
           label="Try again"
           onPress={onRetry}
         />
-        {unavailable ? (
+        {keeps ? (
           <Button
             testID={tid('capture', 'failed', 'keep')}
             pinned
@@ -227,9 +227,9 @@ export function CaptureFailed({
         ) : null}
         <Button
           testID={tid('capture', 'failed', 'type-it')}
-          pinned
-          variant="secondary"
-          icon="dialpad"
+          pinned={keeps}
+          variant={keeps ? 'secondary' : 'tertiary'}
+          icon={keeps ? 'dialpad' : undefined}
           label="Type it instead"
           onPress={onTypeIt}
         />

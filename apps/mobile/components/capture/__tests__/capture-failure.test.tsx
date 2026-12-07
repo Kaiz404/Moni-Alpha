@@ -260,16 +260,30 @@ describe('the failed page', () => {
     );
     expect(screen.getByText('“paid 12 ringgit at kedai abc”')).toBeTruthy();
     expect(screen.getByText("Moni can't read it right now")).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Moni kept what you said. Try again, or keep it and it goes to Review once Moni reads it. Nothing was added.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Nothing was added.')).toBeTruthy();
     fireEvent.press(screen.getByTestId('capture.failed.retry'));
     fireEvent.press(screen.getByTestId('capture.failed.keep'));
     fireEvent.press(screen.getByTestId('capture.failed.type-it'));
     expect(on.onRetry).toHaveBeenCalledTimes(1);
     expect(on.onKeep).toHaveBeenCalledTimes(1);
+    expect(on.onTypeIt).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no Review in onboarding, only Try again and Type it instead', () => {
+    const on = handlers();
+    render(
+      <CaptureFailed
+        quote={VOICE}
+        failure="unavailable"
+        title="Say it"
+        onRetry={on.onRetry}
+        onTypeIt={on.onTypeIt}
+      />,
+    );
+    expect(screen.queryByTestId('capture.failed.keep')).toBeNull();
+    expect(screen.queryByText(/Review/)).toBeNull();
+    expect(screen.getByText('Nothing was added.')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('capture.failed.type-it'));
     expect(on.onTypeIt).toHaveBeenCalledTimes(1);
   });
 

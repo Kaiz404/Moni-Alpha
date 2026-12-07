@@ -189,7 +189,7 @@ export default function SayScreen() {
           failure={stage.failure}
           title="Say it"
           onRetry={stage.failure === 'unavailable' ? () => void flow.reread() : again}
-          onKeep={flow.keep}
+          onKeep={flow.guided ? undefined : flow.keep}
           onTypeIt={flow.typeInstead}
         />
       );
