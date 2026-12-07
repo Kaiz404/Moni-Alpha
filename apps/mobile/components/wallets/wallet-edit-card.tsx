@@ -11,6 +11,7 @@ import { FinishArt } from '@/components/wallets/finish-art';
 import { WALLET_TINT_CLASS, WalletBadge } from '@/components/wallets/wallet-icon';
 import { WALLET_TYPE_OPTIONS, type WalletKind } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { groupTypedAmount } from '@/lib/amount/amount-input';
 import { tid } from '@/lib/test-ids';
 import { useMotionClock } from '@/lib/theme/motion-clock';
 import { currencySymbol, walletTint } from '@repo/core';
@@ -194,7 +195,7 @@ export function WalletEditCard({
                 className={`min-w-0 flex-1 p-0 ${BALANCE_CLASS}`}
                 style={{ fontVariant: ['tabular-nums'] }}
                 value={balance.value}
-                onChangeText={(text) => balance.onChange(text.replace(/[^0-9.,]/g, ''))}
+                onChangeText={(text) => balance.onChange(groupTypedAmount(text, balance.value))}
                 placeholder="0.00"
                 placeholderTextColor={faint}
                 keyboardType="decimal-pad"

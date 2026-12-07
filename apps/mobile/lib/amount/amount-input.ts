@@ -73,3 +73,21 @@ export function readAmount(typed: string): AmountReading {
     minor: decimalToMinor(number),
   };
 }
+
+/**
+ * A typed amount with its thousands grouped as `formatMoney` shows them: "2281.80" reads
+ * "2,281.80". Commas the user types count as grouping. Backspace on a comma takes the digit
+ * before it, since the comma alone would come straight back.
+ */
+export function groupTypedAmount(next: string, previous = ''): string {
+  const bare = (text: string) => text.replace(/[^0-9.]/g, '');
+  let typed = bare(next);
+  if (typed === bare(previous) && next.length < previous.length) {
+    const at = [...next].findIndex((char, index) => char !== previous[index]);
+    const cut = at === -1 ? next.length : at;
+    typed = bare(next.slice(0, cut - 1) + next.slice(cut));
+  }
+  const [whole, ...rest] = typed.split('.');
+  const grouped = whole.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return rest.length > 0 ? `${grouped}.${rest.join('')}` : grouped;
+}
