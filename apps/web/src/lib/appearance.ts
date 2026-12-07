@@ -63,5 +63,5 @@ export function fieldThemeCss(): string {
   return [bothModes('html', DEFAULT_THEME), ...others].join('\n');
 }
 
-export const STILL_BACKGROUNDS = backgroundIds.filter((id) => !backgrounds[id].moving);
-export const MOVING_BACKGROUNDS = backgroundIds.filter((id) => backgrounds[id].moving);
+/** One list, the still backgrounds first and the moving ones last, as the phone's single row. */
+export const BACKGROUND_ROW = [...backgroundIds.filter((id) => !backgrounds[id].moving), ...backgroundIds.filter((id) => backgrounds[id].moving)];

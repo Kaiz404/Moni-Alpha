@@ -11,7 +11,7 @@ import { Glyph } from '@/components/ledger/glyph';
 import { useExit } from '@/components/shell/overlays';
 import { useShellApi } from '@/components/shell/shell-context';
 import { useTheme } from '@/components/use-theme';
-import { MOVING_BACKGROUNDS, STILL_BACKGROUNDS } from '@/lib/appearance';
+import { BACKGROUND_ROW } from '@/lib/appearance';
 import type { ThemePref } from '@/lib/theme';
 import { setFieldBackground, setFieldTheme, useAppearance } from '@/lib/use-appearance';
 import './appearance-panel.css';
@@ -121,8 +121,7 @@ export function AppearancePanel() {
               ))}
             </RadioGroup>
           </section>
-          <BackgroundGrid label="Still" ids={STILL_BACKGROUNDS} value={background} />
-          <BackgroundGrid label="Moving" ids={MOVING_BACKGROUNDS} value={background} />
+          <BackgroundGrid label="Background" ids={BACKGROUND_ROW} value={background} />
         </div>
         <footer className="appearance-foot">
           <DialogClose className="btn btn-ink press appearance-done">Done</DialogClose>

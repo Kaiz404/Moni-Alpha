@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIELD_THEME_SCRIPT, MOVING_BACKGROUNDS, STILL_BACKGROUNDS, fieldThemeAttribute, fieldThemeCss, parseFieldBackground, parseFieldTheme } from '../appearance';
+import { BACKGROUND_ROW, FIELD_THEME_SCRIPT, fieldThemeAttribute, fieldThemeCss, parseFieldBackground, parseFieldTheme } from '../appearance';
 
 function runScript(stored: Record<string, string>, refuse = false) {
   const dataset: Record<string, string> = {};
@@ -50,8 +50,7 @@ describe('Appearance preferences', () => {
   });
 
   it('lists nine still backgrounds and seven moving ones', () => {
-    expect(STILL_BACKGROUNDS).toEqual(['plain', 'grain', 'linen', 'contour', 'reeded', 'halftone', 'burst', 'rings', 'mesh']);
-    expect(MOVING_BACKGROUNDS).toEqual(['waves', 'ripples', 'leaves', 'lava', 'aurora', 'shine', 'stars']);
+    expect(BACKGROUND_ROW).toEqual(['plain', 'grain', 'linen', 'contour', 'reeded', 'halftone', 'burst', 'rings', 'mesh', 'waves', 'ripples', 'leaves', 'lava', 'aurora', 'shine', 'stars']);
   });
 });
 
