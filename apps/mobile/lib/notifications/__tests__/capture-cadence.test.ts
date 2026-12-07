@@ -230,6 +230,17 @@ describe('assessCaptureHealth', () => {
     );
   });
 
+  it('points a stopped listener at Autostart ahead of battery where the phone has it', () => {
+    expect(assess({ listener: 'unbound', autostart: true, battery: 'not_exempt' })).toMatchObject({
+      kind: 'listener_stopped',
+      fix: 'autostart',
+    });
+    expect(assess({ autostart: true, battery: 'not_exempt' })).toMatchObject({
+      kind: 'app_quiet',
+      fix: 'battery',
+    });
+  });
+
   it('tells apart an app that still sends alerts none of which became captures', () => {
     expect(
       assess({

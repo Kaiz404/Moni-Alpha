@@ -23,6 +23,7 @@ class RNAndroidNotificationListener : NotificationListenerService() {
   }
 
   override fun onListenerConnected() {
+    Log.i(CaptureHandoff.TAG, "listener connected" + (rebindRequestedAt?.let { " ${System.currentTimeMillis() - it} ms after a rebind" } ?: ""))
     connected = true
     rebindRequestedAt = null
     stamp(applicationContext, CONNECTED_AT)
@@ -30,6 +31,7 @@ class RNAndroidNotificationListener : NotificationListenerService() {
 
   // Android can unbind a listener while the process lives, on HyperOS after a swipe from recents.
   override fun onListenerDisconnected() {
+    Log.i(CaptureHandoff.TAG, "listener disconnected")
     connected = false
     stamp(applicationContext, DISCONNECTED_AT)
     rebind(applicationContext)
@@ -60,6 +62,7 @@ class RNAndroidNotificationListener : NotificationListenerService() {
       return try {
         requestRebind(ComponentName(context, RNAndroidNotificationListener::class.java))
         if (rebindRequestedAt == null) rebindRequestedAt = System.currentTimeMillis()
+        Log.i(CaptureHandoff.TAG, "listener rebind asked")
         true
       } catch (e: Exception) {
         Log.w(CaptureHandoff.TAG, "listener rebind refused", e)

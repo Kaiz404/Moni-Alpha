@@ -137,11 +137,13 @@ export function assessCaptureHealth({
   const undismissed = assessed.filter(({ source }) => !isDismissed(source)).map(({ app }) => app);
   const silent = heardDaysAgo !== null && heardDaysAgo >= LISTENER_SILENT_DAYS;
   if ((silent || listener === 'unbound') && undismissed.length > 0) {
+    // MIUI and HyperOS refuse to bind the listener of an app without Autostart once it was stopped,
+    // as a swipe from recents does there, whatever the battery setting.
     return {
       kind: 'listener_stopped',
       apps: undismissed,
       silentDays: heardDaysAgo ?? 0,
-      fix: batteryFix ?? (autostart ? 'autostart' : 'open_access'),
+      fix: autostart ? 'autostart' : (batteryFix ?? 'open_access'),
     };
   }
 
