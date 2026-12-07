@@ -124,7 +124,7 @@ export function WalletForm({
               <input
                 value={draft.name}
                 aria-label="Wallet name"
-                placeholder="Name it"
+                placeholder="Wallet name"
                 maxLength={WALLET_NAME_MAX}
                 autoComplete="off"
                 spellCheck={false}
