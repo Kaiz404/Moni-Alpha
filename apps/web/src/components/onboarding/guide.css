@@ -1,0 +1,120 @@
+/* The onboarding guide (#164): the Lemon bar over the real app and the ring on the control it names. */
+
+.guide-slot {
+  position: fixed;
+  right: 32px;
+  bottom: 24px;
+  z-index: 20;
+  width: min(440px, calc(100vw - var(--content-left) - 64px));
+  transition: right var(--duration-sheet) var(--ease-sheet);
+}
+
+/* The bar keeps clear of whatever fills the right-hand slot, as the page does (shell.css). */
+html[data-layout='sidebar'] .shell[data-pane='chat'] .guide-slot,
+html[data-layout='rail'] .shell[data-pane='chat'] .guide-slot {
+  right: calc(var(--pane-width) + 24px + 12px);
+}
+
+html:is([data-layout='sidebar'], [data-layout='rail']) .shell:not([data-pane='chat']):has(.side-panel[data-open]) .guide-slot {
+  right: calc(var(--side-panel-shown) + 24px + 12px);
+}
+
+html[data-layout='phone'] .guide-slot {
+  left: 12px;
+  right: 12px;
+  bottom: 102px;
+  width: auto;
+  max-width: 456px;
+  margin: 0 auto;
+}
+
+html[data-guide-bar] .shell-main {
+  padding-bottom: 120px;
+}
+
+html[data-layout='phone'][data-guide-bar] .shell-main {
+  padding-bottom: 196px;
+}
+
+html[data-layout='phone'][data-guide-bar] .toast-slot {
+  bottom: 186px;
+}
+
+.guide-bar {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--color-guide);
+  color: var(--color-on-guide);
+  box-shadow: var(--shadow-float);
+  animation: guide-in var(--duration-sheet) var(--ease-sheet) both;
+}
+
+@keyframes guide-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.guide-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display-semibold);
+  font-size: 17px;
+  line-height: 22px;
+  animation: fade-in 180ms ease both;
+}
+
+.guide-button {
+  flex: none;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background: var(--color-on-guide);
+  color: var(--color-on-moni-card);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-display-semibold);
+  font-size: 15px;
+}
+
+.guide-later {
+  background: color-mix(in srgb, var(--color-on-guide) 10%, transparent);
+  color: var(--color-on-guide);
+}
+
+/* The ring: the control the guide names glows in Lemon with a soft halo that breathes. */
+html[data-guide-glow='home.new-wallet'] [data-glow='home.new-wallet'],
+html[data-guide-glow='nav.plus'] [data-glow='nav.plus'],
+html[data-guide-glow='home.ask'] [data-glow='home.ask'] {
+  outline: 4px solid var(--color-guide);
+  outline-offset: 3px;
+  animation: guide-halo 1.6s ease-in-out infinite;
+}
+
+@keyframes guide-halo {
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-guide) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-bar,
+  .guide-text {
+    animation: fade-in 120ms ease both;
+  }
+
+  html[data-guide-glow] [data-glow] {
+    animation: none;
+  }
+}
+
+[data-guide-ring] > .add-pick {
+  outline: 4px solid var(--color-guide);
+  outline-offset: 3px;
+}

@@ -5,7 +5,6 @@ export {
   fetchOnboardingProgress,
   fetchProfilePreferences,
   moveDefaultWallet,
-  needsSetup,
   recordAiConsent,
   recordOnboardingStep,
   signedInUserId,

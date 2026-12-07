@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Cat } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Glyph } from '@/components/ledger/glyph';
-import { showsGetApp } from '@/lib/setup';
+import { showsGetApp } from '@/lib/get-app';
 import { SITE_FACTS, factText } from '@/lib/site-facts';
 
 const CLOSED_KEY = 'moni-get-app-closed';

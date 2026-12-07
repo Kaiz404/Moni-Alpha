@@ -1,6 +1,7 @@
 'use client';
 
 import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, notNow, turnOnFor, type FinanceWallet } from '@repo/core';
+import { useValue } from '@legendapp/state/react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
@@ -15,6 +16,7 @@ import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { useScreenKeys } from '@/lib/screen-keys';
+import { guide$ } from '@/lib/onboarding/guide';
 import { useShellApi } from './shell-context';
 import { getShell, setShell, showToast, useShell } from './shell-store';
 
@@ -125,7 +127,13 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
   const today = ledger.calendar.dayKey(ledger.now);
   const day = form.day ?? today;
   const copy = ADD_COPY[form.kind];
-  const ready = readAmount(form.amount) !== null && wallet !== null && (form.kind !== 'transfer' || toWallet !== null);
+  // The guided first entry asks for its category, as the phone's does, so Home's ring fills in a real colour.
+  const guidedFirst = useValue(() => {
+    const guide = guide$.get();
+    return guide.kind === 'step' && guide.step === 'first_entry';
+  });
+  const askCategory = guidedFirst && form.kind !== 'transfer' && !category;
+  const ready = readAmount(form.amount) !== null && wallet !== null && (form.kind !== 'transfer' || toWallet !== null) && !askCategory;
 
   const save = () => {
     if (!ready) return;
@@ -220,7 +228,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
         ) : (
           <div className="add-field">
             <dt>Category</dt>
-            <dd>
+            <dd data-guide-ring={askCategory || undefined}>
               {pick(
                 'Category',
                 <Bubble icon={category?.icon} color={category?.color} size={26} glyph={15} />,

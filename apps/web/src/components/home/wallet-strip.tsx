@@ -135,7 +135,6 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
     },
   });
 
-  if (groups.length === 0) return null;
   const pendingOrder = pending ?? groups.flatMap((group) => group.wallets.map((wallet) => wallet.id));
 
   return (
@@ -183,7 +182,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
           </Fragment>
         );
       })}
-      <Link href="/home/wallets?new=wallet" className="wallet-card-new press">
+      <Link href="/home/wallets?new=wallet" className="wallet-card-new press" data-glow="home.new-wallet">
         <span className="wallet-card-new-plus">
           <Glyph name="plus" size={20} />
         </span>

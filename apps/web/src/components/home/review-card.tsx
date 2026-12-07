@@ -17,10 +17,8 @@ import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { commit, planContext, reviewContext, reviewView } from '@/lib/ledger/commit';
 import { rowWhen } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
-import type { ChecklistItem } from '@/lib/setup';
 import { useOnline } from '@/components/states/connection';
 import { RECENTLY_REVIEWED_HREF, reviewHref } from '@/lib/review-view';
-import { SetupCard } from './setup-card';
 
 const SHOWN = 3;
 
@@ -30,13 +28,12 @@ function waitingTotal(captures: readonly FinanceProposal[], currency: string): s
 }
 
 /** W2-Home's lilac card: the newest captures with Approve in place, and "Approve all N usual". A row is the merchant, the amount and when; the alert waits in the drawer (#119). */
-export function ReviewCard({ ledger, setup }: { ledger: Ledger; setup: ChecklistItem[] | null }) {
+export function ReviewCard({ ledger }: { ledger: Ledger }) {
   const { waiting, transactions, projection, walletNames, currency, calendar, now, wallets, userId } = ledger;
   const usual = usualCaptures(waiting, transactions);
   const online = useOnline();
   // With the drawer already open, the card's links change what it shows instead of stacking history.
   const drawerOpen = useSearchParams().has('review');
-  if (setup) return <SetupCard items={setup} />;
   if (waiting.length === 0) return <CaughtUp />;
 
   const approve = (captures: readonly FinanceProposal[]) => {

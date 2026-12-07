@@ -28,7 +28,7 @@ export function Sidebar() {
         <span className="kbd kbd-inline">[</span>
       </button>
       </div>
-      <button type="button" className="sidebar-add press" onClick={() => run({ kind: 'add' })}>
+      <button type="button" className="sidebar-add press" data-glow="nav.plus" onClick={() => run({ kind: 'add' })}>
         <span className="add-dot">
           <Icon name="plus" size={18} />
         </span>
@@ -46,6 +46,7 @@ export function Sidebar() {
       <button
         type="button"
         className="navi"
+        data-glow="home.ask"
         aria-pressed={pane === 'chat'}
         data-offline={!online || undefined}
         title={online ? undefined : 'Moni chat needs a connection'}
@@ -89,7 +90,7 @@ export function Rail() {
         <Icon name="dock-left" size={20} />
         <span className="kbd kbd-inline">[</span>
       </button>
-      <button type="button" className="press" onClick={() => run({ kind: 'add' })} title="Add a transaction (N)">
+      <button type="button" className="press" data-glow="nav.plus" onClick={() => run({ kind: 'add' })} title="Add a transaction (N)">
         <span className="ind">
           <span className="add-dot">
             <Icon name="plus" size={18} />
@@ -107,7 +108,7 @@ export function Rail() {
         </Link>
       ))}
       <span className="rail-rule" aria-hidden="true" />
-      <button type="button" aria-pressed={pane === 'chat'} onClick={() => run({ kind: 'ask' })} title="Ask Moni (/)">
+      <button type="button" data-glow="home.ask" aria-pressed={pane === 'chat'} onClick={() => run({ kind: 'ask' })} title="Ask Moni (/)">
         <span className="ind">
           <AskMoniMark size={26} onInk id="rail-ask" />
         </span>
@@ -151,7 +152,7 @@ export function TabBar() {
       {cell(home)}
       {cell(activity)}
       <span className="tab-plus-cell">
-        <button type="button" className="tab-plus press" aria-label="Add a transaction" onClick={() => run({ kind: 'add' })}>
+        <button type="button" className="tab-plus press" data-glow="nav.plus" aria-label="Add a transaction" onClick={() => run({ kind: 'add' })}>
           <Icon name="plus" size={30} />
         </button>
       </span>

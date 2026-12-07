@@ -7,7 +7,7 @@ import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { Select } from '@/components/controls/select';
 import { Glyph } from '@/components/ledger/glyph';
-import { currencyChoices, parseBalance } from '@/lib/setup';
+import { currencyChoices, parseBalance } from '@/lib/currencies';
 import { WalletBadge } from './wallet-badge';
 import { FinishLayer } from './wallet-finish';
 

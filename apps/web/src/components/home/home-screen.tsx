@@ -1,6 +1,7 @@
 'use client';
 
 import { SPEND_PERIODS, categoryLedger, formatMoney, type SpendPeriod } from '@repo/core';
+import { useValue } from '@legendapp/state/react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -21,12 +22,11 @@ import {
 import { useLedger, type Ledger, type LedgerPart } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
-import type { ChecklistItem } from '@/lib/setup';
+import { guideHolds$ } from '@/lib/onboarding/guide';
 import { RecentCard } from './recent-card';
 import { GetAppBanner } from './get-app-banner';
 import { ReviewDrawer } from '@/components/review/review-drawer';
 import { ReviewCard } from './review-card';
-import { useSetupChecklist } from './setup-card';
 import { CheckInCard } from '@/components/wallets/check-in-card';
 import { NextDaysCard, PlacesCard } from './side-cards';
 import { CategoryBarsCard, type CategoryBarsHandle } from './category-bars-card';
@@ -80,11 +80,11 @@ const CARD_PART: Record<HomeCard, { part: LedgerPart; what: string }> = {
   map: { part: 'transactions', what: 'your places' },
 };
 
-function cardFor(card: HomeCard, ledger: Ledger, setup: ChecklistItem[] | null): ReactNode {
+function cardFor(card: HomeCard, ledger: Ledger): ReactNode {
   if (ledger.failed.includes(CARD_PART[card].part)) return <CardError title={HOME_CARD_LABELS[card]} what={CARD_PART[card].what} />;
   switch (card) {
     case 'review':
-      return <ReviewCard ledger={ledger} setup={setup} />;
+      return <ReviewCard ledger={ledger} />;
     case 'recent':
       return <RecentCard ledger={ledger} />;
     case 'next':
@@ -104,6 +104,7 @@ function cardFor(card: HomeCard, ledger: Ledger, setup: ChecklistItem[] | null):
 export function HomeScreen() {
   const ledger = useLedger();
   const { user, run } = useShellApi();
+  const guided = useValue(guideHolds$);
   const [period, setPeriod] = useState<SpendPeriod>('today');
   const bars = useRef<CategoryBarsHandle>(null);
   const [editing, setEditing] = useState(false);
@@ -136,7 +137,6 @@ export function HomeScreen() {
   const zone = ledger.calendar.zone;
   // Until the first transaction Home welcomes the new account and its chart says what will draw there.
   const firstRun = ledger.loaded && ledger.transactions.length === 0;
-  const setup = useSetupChecklist(ledger);
   const title = editing
     ? 'Customise Home'
     : !ledger.mounted
@@ -184,16 +184,18 @@ export function HomeScreen() {
               <Glyph name="palette-outline" size={20} />
               <span className="customise-text">Appearance</span>
             </button>
-            <button type="button" className="btn btn-out customise-btn press" onClick={() => setEditing(true)} aria-label="Customise Home">
+{!guided && (
+                          <button type="button" className="btn btn-out customise-btn press" onClick={() => setEditing(true)} aria-label="Customise Home">
               <Glyph name="view-dashboard-edit-outline" size={20} />
               <span className="customise-text">Customise</span>
             </button>
+            )}
           </>
         )
       }
     >
       <PhoneField />
-      <div className="home" data-editing={editing || undefined} data-loaded={ledger.loaded || undefined}>
+      <div className="home" data-editing={editing || undefined} data-loaded={ledger.loaded || undefined} data-guided={guided || undefined}>
         <section aria-label="Spent" className="home-hero home-slot" data-locked={editing || undefined}>
           <PanelField />
           <div className="home-hero-head" data-only="sidebar rail rail-one-column">
@@ -234,24 +236,26 @@ export function HomeScreen() {
             {ledger.failed.includes('wallets') ? <CardError title="Wallets" what="your wallets" /> : <WalletStrip ledger={ledger} />}
           </div>
         )}
-        <GetAppBanner />
-        <button type="button" className="ask-box press" data-only="phone" onClick={() => run({ kind: 'ask' })}>
+        {!guided && <GetAppBanner />}
+        <button type="button" className="ask-box press" data-only="phone" data-glow="home.ask" onClick={() => run({ kind: 'ask' })}>
           <AskMoniMark size={26} id="home-ask" />
           Ask or add a transaction
         </button>
         {renderSlot(0)}
-        <div className="home-slot slot-bars">
-          {ledger.failed.includes('transactions') ? (
-            <CardError title="Spent by category" what="your spending" />
-          ) : ledger.loaded ? (
-            <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={currency} />
-          ) : (
-            <LoadingCard title="Spent by category" chart />
-          )}
-          {editing && <SlotLock text="Spent by category stays here" />}
-        </div>
+        {!guided && (
+          <div className="home-slot slot-bars">
+            {ledger.failed.includes('transactions') ? (
+              <CardError title="Spent by category" what="your spending" />
+            ) : ledger.loaded ? (
+              <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={currency} />
+            ) : (
+              <LoadingCard title="Spent by category" chart />
+            )}
+            {editing && <SlotLock text="Spent by category stays here" />}
+          </div>
+        )}
         <div className="home-grid">{[1, 2, 3].map(renderSlot)}</div>
-        {ledger.loaded && !editing && !ledger.failed.includes('wallets') && <CheckInCard ledger={ledger} only="phone" />}
+        {ledger.loaded && !editing && !guided && !ledger.failed.includes('wallets') && <CheckInCard ledger={ledger} only="phone" />}
       </div>
       <ReviewDrawer ledger={ledger} />
     </Page>
@@ -259,6 +263,8 @@ export function HomeScreen() {
 
   function renderSlot(index: number) {
     const card = layout.slots[index]!;
+    // The guided Home is the hero, the wallets and the Ask box, and Recent once it has a row.
+    if (guided && (card !== 'recent' || ledger.transactions.length === 0)) return null;
     const hidden = layout.hidden.includes(card);
     const label = HOME_CARD_LABELS[card];
     return (
@@ -271,7 +277,7 @@ export function HomeScreen() {
         onDragOver={editing ? (event) => event.preventDefault() : undefined}
         onDrop={editing ? dropOn(card) : undefined}
       >
-        {(!hidden || editing) && (ledger.loaded ? cardFor(card, ledger, setup) : <LoadingCard title={label} />)}
+        {(!hidden || editing) && (ledger.loaded ? cardFor(card, ledger) : <LoadingCard title={label} />)}
         {editing && (
           <div
             className="slot-edit"

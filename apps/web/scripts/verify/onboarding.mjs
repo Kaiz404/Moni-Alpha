@@ -1,0 +1,179 @@
+// The web's onboarding guide (#164) on its own brand-new user (`seed.mjs --user web-onboard --profile new`),
+// made again before each walk so the server's clock counts it as new. The record each walk leaves is read
+// back with the seed's query, so the oracle shares no code with the app.
+import { execFileSync } from 'node:child_process';
+
+const PATH_OF = { home: '/home', activity: '/activity', budget: '/budget', debts: '/debts' };
+
+export async function verifyOnboarding({ browser, base, check, shot, settle, seedScript, supabaseUrl, publishable, password }) {
+  const seed = (...args) => execFileSync('node', [seedScript, '--user', 'web-onboard', ...args], { encoding: 'utf8' });
+  const fresh = () => {
+    const made = seed('--reset', '--profile', 'new');
+    return /user (\S+@\S+) /.exec(made)?.[1];
+  };
+  const record = () => JSON.parse(seed('--query', 'onboarding'));
+
+  async function signedIn(email, options) {
+    const ctx = await browser.newContext({ locale: 'en-MY', timezoneId: 'Asia/Kuala_Lumpur', ...options });
+    await ctx.addInitScript(() => localStorage.setItem('moni-theme', 'system'));
+    const p = await ctx.newPage();
+    p.on('pageerror', (error) => console.log(`  onboarding page error: ${String(error).slice(0, 300)}`));
+    await p.goto(`${base}/login`);
+    await p.getByLabel('Email').fill(email);
+    await p.getByLabel('Password', { exact: true }).fill(password);
+    await p.locator('form button[type="submit"]').click();
+    await p.waitForURL(`${base}/home`, { timeout: 30_000 }).catch(() => {});
+    return { ctx, p };
+  }
+
+  const bar = (p) => p.locator('.guide-bar');
+  const barText = (p) => bar(p).locator('.guide-text').textContent({ timeout: 15_000 }).catch(() => null);
+  const glow = (p) => p.evaluate(() => document.documentElement.dataset.guideGlow ?? null);
+  async function waitForBar(p, text) {
+    return p
+      .locator('.guide-bar .guide-text', { hasText: text })
+      .waitFor({ timeout: 20_000 })
+      .then(() => true, () => false);
+  }
+  const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+  for (const { width, height, theme } of [
+    { width: 1440, height: 900, theme: 'light' },
+    { width: 390, height: 844, theme: 'light' },
+    { width: 1440, height: 900, theme: 'dark' },
+  ]) {
+    const at = `${width} ${theme}`;
+    const tag = `${width}-${theme}`;
+    const email = fresh();
+    const { ctx, p } = await signedIn(email, { viewport: { width, height }, colorScheme: theme });
+    const plus = p.locator('[data-glow="nav.plus"]:visible').first();
+
+    check(`${at}: a brand-new account lands on Home with "Start with a wallet"`, p.url() === `${base}/home` && (await waitForBar(p, 'Start with a wallet')), p.url());
+    check(`${at}: New wallet is the ringed control`, (await glow(p)) === 'home.new-wallet' && (await p.locator('[data-glow="home.new-wallet"]').isVisible()));
+    check(`${at}: the bar offers Later, and nothing on the page scrolls sideways`, (await bar(p).getByRole('button', { name: 'Later' }).isVisible()) && (await wide(p)));
+    await settle(p);
+    await shot(p, `onboarding-01-wallet-${tag}`);
+
+    if (width === 1440 && theme === 'light') {
+      await bar(p).getByRole('button', { name: 'Later' }).click();
+      await bar(p).waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      check('Later puts the bar and the ring away', (await bar(p).count()) === 0 && (await glow(p)) === null);
+      await p.reload();
+      await p.waitForTimeout(2500);
+      check('Later holds across a reload in the same tab', (await bar(p).count()) === 0);
+      await shot(p, `onboarding-01b-later-${tag}`);
+      await p.evaluate(() => sessionStorage.clear());
+      await p.reload();
+      check('the next visit brings the guide back where it was', await waitForBar(p, 'Start with a wallet'));
+    }
+
+    await p.locator('[data-glow="home.new-wallet"]').click();
+    await p.getByRole('textbox', { name: 'Wallet name' }).waitFor({ timeout: 15_000 });
+    await p.getByRole('textbox', { name: 'Wallet name' }).fill('Maybank');
+    await p.getByRole('textbox', { name: /^Starting balance in/ }).fill('2,281.80');
+    await settle(p);
+    await shot(p, `onboarding-02-new-wallet-${tag}`);
+    await p.getByRole('button', { name: 'Create wallet' }).click();
+    await p.waitForURL(`${base}/home`, { timeout: 15_000 }).catch(() => {});
+    check(`${at}: the first wallet returns Home to "Add what you bought last"`, p.url() === `${base}/home` && (await waitForBar(p, 'Add what you bought last')), p.url());
+    check(`${at}: Add is the ringed control`, (await glow(p)) === 'nav.plus' && (await plus.isVisible()));
+    await settle(p);
+    await shot(p, `onboarding-03-first-entry-${tag}`);
+
+    await plus.click();
+    await p.locator('aside[data-pane="add"]').waitFor({ timeout: 10_000 });
+    await p.getByRole('button', { name: /^Type it/ }).click();
+    await p.getByRole('textbox', { name: 'Amount' }).fill('12.50');
+    await p.locator('#add-note').fill('Mamak Ali');
+    await settle(p);
+    await shot(p, `onboarding-04-type-it-${tag}`);
+    check(
+      `${at}: the guided first entry asks for its category first, ringed`,
+      (await p.locator('.add-save').isDisabled()) && (await p.locator('[data-guide-ring] > .add-pick').isVisible()),
+    );
+    await p.locator('[data-guide-ring] > .add-pick').click();
+    const food = p.getByRole('option', { name: /Food/ }).first();
+    await food.waitFor({ timeout: 5000 });
+    await food.click();
+    check(`${at}: a picked category lets the entry in`, await p.locator('.add-save').isEnabled());
+    await p.locator('.add-save').click();
+    const moment = await waitForBar(p, "That's your first one");
+    check(`${at}: the first entry earns "That's your first one" with the celebrating cat`, moment);
+    await p.keyboard.press('Escape').catch(() => {});
+    await settle(p);
+    await shot(p, `onboarding-05-first-one-${tag}`);
+    check(`${at}: then the tour opens with where bank alerts come from`, await waitForBar(p, 'Bank alerts come from the phone app'));
+    check(`${at}: no alerts or battery step on the web`, !/alerts on|Catch every alert/i.test((await barText(p)) ?? ''));
+    await shot(p, `onboarding-06-tour-intro-${tag}`);
+
+    const stops = [
+      ['activity', 'All your transactions', 'Next'],
+      ['budget', 'Plan each month', 'Next'],
+      ['debts', 'Track who owes who', 'Next'],
+      ['home', 'Ask Moni anything', 'Done'],
+    ];
+    await bar(p).getByRole('button', { name: 'Next' }).click();
+    for (const [screen, text, button] of stops) {
+      await p.waitForURL(`${base}${PATH_OF[screen]}`, { timeout: 15_000 }).catch(() => {});
+      const shown = await waitForBar(p, text);
+      check(`${at}: the ${screen} stop says "${text}" with ${button}`, p.url() === `${base}${PATH_OF[screen]}` && shown && (await bar(p).getByRole('button', { name: button }).isVisible()), p.url());
+      if (screen === 'home') check(`${at}: Ask Moni is the ringed control`, (await glow(p)) === 'home.ask' && (await p.locator('[data-glow="home.ask"]:visible').count()) > 0);
+      await settle(p);
+      await shot(p, `onboarding-07-${screen}-${tag}`);
+      await bar(p).getByRole('button', { name: button }).click();
+    }
+    check(`${at}: Done earns "You're all set"`, await waitForBar(p, "You're all set"));
+    await shot(p, `onboarding-08-all-set-${tag}`);
+    await bar(p).waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
+    check(`${at}: then Home is the normal app, with no bar and no ring`, (await bar(p).count()) === 0 && (await glow(p)) === null);
+    await settle(p);
+    await shot(p, `onboarding-09-home-${tag}`);
+
+    await p.waitForTimeout(1500);
+    const stored = record();
+    const steps = Object.keys(stored).sort();
+    check(
+      `${at}: the record holds every web step, ending in finished, and never alerts or battery`,
+      JSON.stringify(steps) ===
+        JSON.stringify(['finished', 'first_entry', 'signed_up', 'tour_activity', 'tour_ask_moni', 'tour_budget', 'tour_debts', 'wallet_made']) &&
+        Object.values(stored).every((mark) => mark.platform === 'web'),
+      stored,
+    );
+    await p.reload();
+    await p.waitForTimeout(2500);
+    check(`${at}: a finished account never sees the guide again`, (await bar(p).count()) === 0);
+    await ctx.close();
+  }
+
+  // A user who started on the phone carries on here from the shared record.
+  const email = fresh();
+  const token = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { apikey: publishable, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+    .then((res) => res.json())
+    .then((json) => json.access_token);
+  const mark = (step, outcome) =>
+    fetch(`${supabaseUrl}/rest/v1/rpc/record_onboarding_step`, {
+      method: 'POST',
+      headers: { apikey: publishable, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ step, platform: 'android', outcome: outcome ?? null }),
+    });
+  for (const [step, outcome] of [['signed_up'], ['wallet_made'], ['first_entry'], ['alerts', 'done'], ['battery', 'skipped']]) await mark(step, outcome);
+  const { ctx, p } = await signedIn(email, { viewport: { width: 1440, height: 900 } });
+  check('an account that got as far as battery on the phone resumes on the web at the tour, with "Alerts are on"', await waitForBar(p, 'Alerts are on'));
+  await shot(p, 'onboarding-10-resume-from-phone-1440-light');
+  await bar(p).getByRole('button', { name: 'Next' }).click();
+  await waitForBar(p, 'All your transactions');
+  await bar(p).getByRole('button', { name: 'Next' }).click();
+  await p.waitForURL(`${base}/budget`, { timeout: 15_000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const resumed = record();
+  check(
+    'the web adds its tour stop beside the phone\'s marks, so the phone picks up at Budget',
+    resumed.alerts?.platform === 'android' && resumed.tour_activity?.platform === 'web' && !resumed.tour_budget,
+    resumed,
+  );
+  await ctx.close();
+}

@@ -18,6 +18,7 @@ import { LAYOUT_QUERIES, NAV_FOLDED_ATTR } from '@/lib/layout';
 import { ShellContext, type Pane, type ShellAction, type ShellApi, type ShellUser } from './shell-context';
 import { SessionDialog } from '@/components/states/session-dialog';
 import { SplitRoute } from '@/components/split/split-route';
+import { GuideHost } from '@/components/onboarding/guide-bar';
 import { moniStore } from '@/lib/moni-store';
 import { getShell, isSigningOut, setShell, showToast, signOut, undoToast, useShell } from './shell-store';
 
@@ -199,6 +200,7 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
           </div>
         </main>
         <TabBar />
+        <GuideHost />
         {pane === 'chat' && <ChatPane />}
         {pane === 'add' && (
           <>

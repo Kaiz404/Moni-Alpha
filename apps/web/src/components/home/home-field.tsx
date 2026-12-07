@@ -135,6 +135,9 @@ export function PhoneField({ tint, finish = 'soft' }: { tint?: string; finish?: 
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(page);
+    // A page held at its least height doesn't resize when the wallet strip arrives; Home's own box does.
+    const home = page.querySelector<HTMLElement>('.home');
+    if (home) observer.observe(home);
     window.addEventListener('resize', measure);
     return () => {
       observer.disconnect();

@@ -15,6 +15,7 @@ export default [
         innerHeight: "readonly",
         requestAnimationFrame: "readonly",
         localStorage: "readonly",
+        sessionStorage: "readonly",
       },
     },
     rules: { "turbo/no-undeclared-env-vars": "off" },

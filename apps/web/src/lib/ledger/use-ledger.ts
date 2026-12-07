@@ -75,8 +75,6 @@ export type Ledger = {
   defaultWalletId: string | null;
   /** Tables whose pull failed, so a card can say it couldn't load while the rest of the screen stays. */
   failed: readonly LedgerPart[];
-  /** First-run set-up: when it finished, and whether Home's Get set up card was closed. */
-  setup: { finishedAt?: string; hidden?: boolean };
 };
 
 const EMPTY: Record<string, never> = {};
@@ -129,8 +127,6 @@ function useTables() {
           ['captures', store.proposedTransactions$],
         ] as const
       ).flatMap(([part, table$]) => (syncState(table$).error.get() ? [part] : [])) as LedgerPart[],
-      setupFinishedAt: store.profilePreferences$.get()?.setup_finished_at,
-      setupHidden: store.profilePreferences$.get()?.setup_checklist_hidden,
     };
   });
 }
@@ -240,7 +236,6 @@ export function useLedger(): Ledger {
       ),
       defaultWalletId: tables?.defaultWalletId ?? null,
       failed: tables?.failed ?? [],
-      setup: { finishedAt: tables?.setupFinishedAt, hidden: tables?.setupHidden },
     };
   }, [tables, clock, calendar, currency, user.id]);
 }

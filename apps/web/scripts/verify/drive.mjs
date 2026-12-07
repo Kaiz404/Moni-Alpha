@@ -27,6 +27,7 @@ import { verifyReview } from './review.mjs';
 import { verifySettings } from './settings.mjs';
 import { verifySite } from './site.mjs';
 import { verifyFirstRun, verifyStates } from './states.mjs';
+import { verifyOnboarding } from './onboarding.mjs';
 import { slotEmail } from '../../../mobile/scripts/e2e/seed.mjs';
 
 // Started without a slot (straight from node, not `pnpm --filter web verify`), it would reseed slot 0's user
@@ -358,15 +359,21 @@ try {
   check('a wrong password shows the W2-Auth error', await page.getByText("That email and password don't match").isVisible());
   await pair('auth-error', 'r3/W2-Auth-error/W2-Auth.png', await shot(page, 'auth-error-1440'));
 
-  await page.getByRole('button', { name: 'Create account', exact: true }).first().click();
-  check('Create account puts mode=create in the URL', page.url().endsWith('/login?mode=create'), page.url());
+  check(
+    'sign in is Welcome back with Google first, then email, and the terms line',
+    (await page.getByRole('heading', { name: 'Welcome back' }).isVisible()) &&
+      (await page.locator('.auth-door > button').first().textContent())?.includes('Continue with Google') &&
+      (await page.getByText("By continuing, you agree to Moni's Terms and Privacy policy.").isVisible()),
+  );
+  await page.getByRole('button', { name: 'Create an account', exact: true }).click();
+  check('Create an account puts mode=create in the URL', page.url().endsWith('/login?mode=create'), page.url());
+  check('Create your account leads with Google', (await page.getByRole('heading', { name: 'Create your account' }).isVisible()) && (await page.locator('.auth-door > button').first().textContent())?.includes('Continue with Google'));
   await page.getByLabel('Name').fill('Kai');
   await page.getByLabel('Email').fill('kai@example.com');
-  await page.getByLabel('Password', { exact: true }).fill('password1');
   check('Create account asks no date of birth (#190)', (await page.getByText('Date of birth').count()) === 0);
-  check('Create account stays disabled until the terms are ticked', await page.locator('form button[type="submit"]').isDisabled());
-  await page.getByRole('checkbox').check();
-  check('Create account enables with the terms ticked', await page.locator('form button[type="submit"]').isEnabled());
+  check('Create account stays disabled until the password is long enough', await page.locator('form button[type="submit"]').isDisabled());
+  await page.getByLabel('Password', { exact: true }).fill('password1');
+  check('Create account enables with every field filled, and asks for no tick box', (await page.locator('form button[type="submit"]').isEnabled()) && (await page.getByRole('checkbox').count()) === 0);
   await pair('auth-register', 'r3/W2-Auth-register/W2-Auth.png', await shot(page, 'auth-register-1440'));
 
   await page.goto(`${base}/login/forgot?email=kai%40example.com`);
@@ -380,10 +387,8 @@ try {
   await shot(page, 'auth-sign-in-390');
   check('sign in at 390 has no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.goto(`${base}/login?mode=create`);
-  await page.getByRole('combobox', { name: /^Month:/ }).click();
-  await page.getByRole('option', { name: 'December', exact: true }).click();
-  const monthShown = await page.getByRole('combobox', { name: /^Month:/ }).locator('.select-value').evaluate((el) => ({ text: el.textContent, cut: el.scrollWidth > el.clientWidth }));
-  check('Create account at 390 shows December whole in the month field', monthShown.text === 'Dec' && !monthShown.cut, monthShown);
+  await shot(page, 'auth-register-390');
+  check('create account at 390 has no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await out.close();
 
   }
@@ -449,10 +454,15 @@ try {
     return res.json();
   };
 
+  // ---------- onboarding: the guide on a brand-new account of its own ----------
+  if (runs('onboarding')) {
+    await verifyOnboarding({ browser, base, check, shot, settle, seedScript, supabaseUrl, publishable, password: env.password });
+  }
+
   // ---------- first run on an empty account, then the full seed back ----------
   await keepSignedIn();
   if (runs('firstrun')) {
-    await verifyFirstRun({ browser, base, storage, check, shot, settle, pair, boardBand, out: OUT, widths: WIDTHS, background: BACKGROUND, seed, webSeed, rest, email: env.email, password: env.password });
+    await verifyFirstRun({ browser, base, storage, check, shot, settle, pair, boardBand, out: OUT, widths: WIDTHS, background: BACKGROUND, seed, webSeed });
     // The full seed it puts back stamps three wallets' check-in with the time of the reseed.
     seeded = JSON.parse(webSeed('--query', 'fingerprint'));
   }

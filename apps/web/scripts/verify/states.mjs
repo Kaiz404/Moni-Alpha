@@ -1,13 +1,10 @@
-// First run, empty screens and the states (W2-Onboarding, W2-Empty, W2-States). The first-run part reseeds the
-// web e2e user with the empty profile, walks set-up through to Home, and puts the full seed back before it ends;
-// what set-up wrote is read back over REST, so the oracle shares no code with the app.
+// First run, empty screens and the states (W2-Empty, W2-States). The first-run part reseeds the web e2e user
+// with the empty profile, checks every empty screen and that an account from before onboarding gets no guide,
+// and puts the full seed back before it ends. The guide itself is onboarding.mjs's, on its own brand-new user.
 
 const SEED_DAY = '2026-10-14';
-const ONBOARDING = 'r3/W2-Onboarding.png';
 const STATES = 'r3/W2-States.png';
 const EMPTY = 'r3/W2-Empty.png';
-/** Where each W2-Onboarding frame starts: a 64 band, then 900 of frame, five times. */
-const frameY = (n) => n * 64 + (n - 1) * 900;
 
 /** Runs one block of checks; one that throws fails its own check and the rest still run. */
 async function block(check, name, run) {
@@ -21,7 +18,7 @@ async function block(check, name, run) {
 const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 const ground = (p) => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
 
-export async function verifyFirstRun({ browser, base, storage, check, shot, settle, pair, boardBand, out, widths, background, seed, webSeed, rest, email, password }) {
+export async function verifyFirstRun({ browser, base, storage, check, shot, settle, pair, boardBand, out, widths, background, seed, webSeed }) {
   console.log('reseeding the web e2e user with the empty profile for the first run');
   webSeed('--reset', '--profile', 'empty', '--today', SEED_DAY);
   const pinned = async (options) => {
@@ -86,125 +83,26 @@ export async function verifyFirstRun({ browser, base, storage, check, shot, sett
     await e.close();
     await pair('empty-activity', await boardBand(EMPTY, 'empty-activity', 1760, 440), `${out}/empty-activity-1024-light.png`);
 
-    // ---------- set-up: a brand-new account lands in it ----------
-    for (const theme of ['light', 'dark']) {
-      for (const size of [...widths, { width: 800, height: 450, layout: 'phone' }]) {
-        const ctx = await pinned({ viewport: { width: size.width, height: size.height }, colorScheme: theme, locale: 'en-MY' });
-        const p = await ctx.newPage();
-        await p.goto(`${base}/home`);
-        await p.waitForURL(`${base}/welcome`, { timeout: 20_000 }).catch(() => {});
-        await p.getByRole('heading', { name: 'Your main currency' }).waitFor({ timeout: 20_000 }).catch(() => {});
-        const where = `set-up at ${size.width}x${size.height} ${theme}`;
-        const picked = await p.getByRole('option', { selected: true }).textContent().catch(() => '');
-        check(
-          `${where}: a brand-new account lands on step 1 with MYR suggested by the browser, no sideways scroll`,
-          p.url() === `${base}/welcome` && /MYR\s*Malaysian ringgit/.test(picked ?? '') && (await wide(p)) && (await ground(p)) === background[theme],
-          { url: p.url(), picked },
-        );
-        await shot(p, `setup-1-${size.width}x${size.height}-${theme}`);
-        await p.keyboard.press('Enter');
-        await p.getByRole('heading', { name: /Moni's AI, your choice/ }).waitFor({ timeout: 5000 }).catch(() => {});
-        check(`${where}: Enter moves to Moni's AI`, await p.getByRole('button', { name: "Turn on Moni's AI" }).isVisible());
-        await shot(p, `setup-2-${size.width}x${size.height}-${theme}`);
-        await ctx.close();
-      }
-    }
-
-    // ---------- set-up, all four steps, at 1440 ----------
-    await block(check, 'set-up at 1440', async () => {
-      // Its own sign-in: Moni's AI refreshes the session, and a refresh token the shared storage also holds
-      // can be spent only once, so a refresh here must not race the drive's other contexts.
-      const s = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-MY', timezoneId: seed.zone });
-      await s.clock.setFixedTime(seed.pin);
+    // ---------- an empty account from before onboarding: Home, with no guide ----------
+    await block(check, 'first run without the guide', async () => {
+      const s = await pinned({ viewport: { width: 1440, height: 900 } });
       const sp = await s.newPage();
-      sp.on('console', (message) => message.type() === 'error' && console.log(`  set-up console: ${message.text().slice(0, 400)}`));
-      await sp.goto(`${base}/login`);
-      await sp.getByLabel('Email').fill(email);
-      await sp.getByLabel('Password', { exact: true }).fill(password);
-      await sp.locator('form button[type="submit"]').click();
-      await sp.waitForURL(`${base}/welcome`, { timeout: 30_000 }).catch(() => {});
-      check('signing in to a brand-new account lands on set-up', sp.url() === `${base}/welcome`, sp.url());
-      await sp.getByRole('heading', { name: 'Your main currency' }).waitFor({ timeout: 20_000 });
-      await sp.keyboard.press('/');
-      await sp.keyboard.type('singapore');
-      check('/ searches the currencies, by country too', (await sp.getByRole('option').allTextContents()).join('|').includes('Singapore dollar'));
-      await sp.getByLabel('Search currencies').fill('ringgit');
-      await sp.getByRole('option', { name: /Malaysian ringgit/ }).click();
-      await pair('setup-1', await boardBand(ONBOARDING, 'setup-1', frameY(1), 900), await shot(sp, 'setup-1-1440-picked'));
-      await sp.getByRole('button', { name: /^Continue/ }).click();
-      await sp.getByRole('heading', { name: /Moni's AI, your choice/ }).waitFor();
-      await pair('setup-2', await boardBand(ONBOARDING, 'setup-2', frameY(2), 900), await shot(sp, 'setup-2-1440'));
-      await sp.getByRole('button', { name: 'Not now' }).click();
-      await sp.getByRole('heading', { name: 'Add your wallets' }).waitFor({ timeout: 15_000 }).catch(() => {});
-      const consent = await rest('ai_consent_current?select=use,granted');
-      check("Not now records Moni's AI as off through @repo/data, and moves to wallets", consent.some((row) => row.use === 'all' && row.granted === false), consent);
-      check('Continue stays off until a wallet has a name', await sp.getByRole('button', { name: /^Continue/ }).isDisabled());
-      await sp.getByLabel('Wallet 1 name').fill('Maybank Savings');
-      await sp.getByLabel('Wallet 1 starting balance').fill('2,281.80');
-      await sp.getByLabel('Wallet 2 name').fill('Cash');
-      await sp.getByLabel('Wallet 2 starting balance').fill('63.60');
-      await sp.getByRole('button', { name: 'Add another wallet' }).click();
-      await sp.getByLabel('Wallet 3 name').fill('Wise USD');
-      await sp.getByRole('combobox', { name: /^Wallet 3 type/ }).click();
-      await sp.getByRole('option', { name: 'Bank', exact: true }).click();
-      await sp.getByLabel('Wallet 3 starting balance').fill('120');
-      await sp.getByRole('combobox', { name: /^Wallet 3 currency/ }).click();
-      await sp.getByRole('option', { name: 'USD', exact: true }).click();
-      check('no wallet label wraps the currency button', (await sp.locator('.setup-wrow label button').count()) === 0 && (await sp.getByRole('textbox', { name: 'Wallet 3 starting balance', exact: true }).inputValue()) === '120');
-      const preview = (await sp.locator('.setup-preview').textContent()) ?? '';
-      check('the preview adds up only the MYR wallets and says the USD one keeps its own currency', preview.includes('RM2,345.40') && preview.includes('Wise USD keeps its own currency'), preview);
-      await pair('setup-3', await boardBand(ONBOARDING, 'setup-3', frameY(3), 900), await shot(sp, 'setup-3-1440'));
-      await sp.getByLabel('Wallet 3 starting balance').focus();
-      await sp.keyboard.press('Enter');
-      await sp.getByRole('heading', { name: 'Get Moni on your phone' }).waitFor();
-      const mail = await sp.getByRole('link', { name: 'Email me the link' }).getAttribute('href');
-      check('step 4 shows the QR, Google Play, and mails the link to the signed-in address', (await sp.locator('[data-qr-value]').count()) === 1 && /^mailto:e2e/.test(mail ?? ''), mail);
-      check('no App Store, only Android', !(await sp.getByText(/App Store/).count()));
-      await pair('setup-4', await boardBand(ONBOARDING, 'setup-4', frameY(4), 900), await shot(sp, 'setup-4-1440'));
-      await sp.getByRole('button', { name: /^Finish set-up/ }).click();
-      await sp.waitForURL(`${base}/home`, { timeout: 30_000 }).catch(() => {});
-      const card = sp.getByRole('region', { name: 'Get set up' });
-      await card.waitFor({ timeout: 20_000 }).catch(() => {});
-      check('Finish lands on Home with Get set up, 3 of 5 done', sp.url() === `${base}/home` && (await card.getByText('3 of 5 done').isVisible()), sp.url());
-      check('Home welcomes the new account', (await sp.locator('h1:visible').first().textContent()) === 'Welcome to Moni, Kai');
-      await settle(sp);
-      await pair('setup-home', await boardBand(ONBOARDING, 'setup-home', frameY(5), 900), await shot(sp, 'setup-home-1440'));
-      const wallets = await rest('wallets?deleted=eq.false&select=name,type,currency,initial_balance,display_order&order=display_order');
-      check(
-        'set-up wrote the three wallets in order, each in its own currency, with its starting balance',
-        JSON.stringify(wallets.map((w) => [w.name, w.type, w.currency, Number(w.initial_balance)])) ===
-          JSON.stringify([['Maybank Savings', 'bank', 'MYR', 2281.8], ['Cash', 'cash', 'MYR', 63.6], ['Wise USD', 'bank', 'USD', 120]]),
-        wallets,
-      );
-      const [profile] = await rest('profiles?select=preferences');
-      check('set-up saved MYR as the main currency and when it finished', profile?.preferences?.currency === 'MYR' && Boolean(profile?.preferences?.setup_finished_at), profile?.preferences);
       await sp.goto(`${base}/welcome`);
-      check('an account that finished set-up never sees it again', sp.url() === `${base}/home`, sp.url());
-      await sp.getByRole('region', { name: 'Get set up' }).waitFor({ timeout: 20_000 }).catch(() => {});
-      await sp.getByRole('button', { name: 'Hide Get set up' }).click();
-      const clicked = Date.now();
-      const [cardGoneMs, undoShownMs] = await Promise.all(
-        [
-          sp.getByRole('region', { name: 'Get set up' }).waitFor({ state: 'detached', timeout: 2000 }),
-          sp.getByRole('status').getByRole('button', { name: 'Undo' }).waitFor({ timeout: 2000 }),
-        ].map((shown) => shown.then(() => Date.now() - clicked, () => null)),
-      );
-      check('× hides Get set up, with Undo', cardGoneMs !== null && undoShownMs !== null, { cardGoneMs, undoShownMs });
+      await sp.waitForURL(`${base}/home`, { timeout: 20_000 }).catch(() => {});
+      check('the old set-up address lands on Home', sp.url() === `${base}/home`, sp.url());
+      await sp.locator('h1:visible').first().waitFor({ timeout: 20_000 });
+      await sp.waitForFunction(() => document.querySelector('h1')?.textContent?.startsWith('Welcome'), null, { timeout: 20_000 }).catch(() => {});
+      check('Home welcomes the empty account', (await sp.locator('h1:visible').first().textContent()) === 'Welcome to Moni, Kai');
       await sp.waitForTimeout(1500);
-      check('Get set up stays hidden once the save lands', (await sp.getByRole('region', { name: 'Get set up' }).count()) === 0);
-      const [hidden] = await rest('profiles?select=preferences');
-      check('hiding it is kept in the profile', hidden?.preferences?.setup_checklist_hidden === true, hidden?.preferences);
-      await sp.keyboard.press('Control+z');
-      await sp.getByRole('region', { name: 'Get set up' }).waitFor({ timeout: 10_000 }).catch(() => {});
-      check('Ctrl Z brings Get set up back, and says Undone', (await sp.getByRole('region', { name: 'Get set up' }).isVisible()) && (await sp.getByRole('status').getByText('Undone.').isVisible()));
+      check('an account made before onboarding sees no guide bar and no ring', (await sp.locator('.guide-bar').count()) === 0 && !(await sp.evaluate(() => document.documentElement.dataset.guideGlow)));
       for (const size of widths) {
         await sp.setViewportSize({ width: size.width, height: size.height });
         await sp.waitForTimeout(300);
         check(`Home's first run at ${size.width}: no sideways scroll`, await wide(sp));
-        await shot(sp, `setup-home-${size.width}`);
+        await settle(sp);
+        await shot(sp, `empty-home-${size.width}`);
       }
-      await pair('empty-home', await boardBand(EMPTY, 'empty-home', 570, 900), `${out}/setup-home-1440.png`);
-      // A set-up account with no captures: Home's Review drawer opened empty.
+      await pair('empty-home', await boardBand(EMPTY, 'empty-home', 570, 900), `${out}/empty-home-1440.png`);
       await sp.setViewportSize({ width: 1440, height: 900 });
       await sp.goto(`${base}/home?review=deck`);
       const none = await sp.locator('.review-drawer').getByText('Nothing reviewed in the last 30 days.').waitFor({ timeout: 10_000 }).then(() => true, () => false);
