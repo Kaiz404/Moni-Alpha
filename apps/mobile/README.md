@@ -132,7 +132,7 @@ scripts/release/android.sh --dry-run   # then without --dry-run
 node scripts/release/play.mjs status
 ```
 
-- `android.sh` checks the commit out in `~/projects/moni-build` (`MONI_BUILD_DIR`), runs the gate there, deletes the cached `<sha>-release-aab` so the versionCode is fresh, builds with `--release-aab`, checks the signature (`jarsigner -verify`, one signer, its SHA-1 equal to the upload key's from `signing.properties`) and the manifest (`aab.mjs` decodes the bundle's protobuf `AndroidManifest.xml`: package and versionCode), uploads to internal with `play.mjs`, tags `android/v<versionName>+<versionCode>`, and checks the Sentry release.
+- `android.sh` checks the commit out in `~/projects/moni-build` (`MONI_BUILD_DIR`), runs the gate there, deletes the cached `<sha>-release-aab` so the versionCode is fresh, builds with `--release-aab`, checks the signature (`jarsigner -verify`, one signer, its SHA-1 equal to the upload key's from `signing.properties`) and the manifest (`aab.mjs` decodes the bundle's protobuf `AndroidManifest.xml`: package and versionCode), uploads to internal with `play.mjs`, tags `android/v<versionName>+<versionCode>`, and checks Sentry's artifact bundles for that release and dist.
 - `play.mjs` has no dependencies: it signs an RS256 JWT for the service account with `node:crypto`, trades it for an access token, and makes each command one edit (insert, change, commit; deleted on failure). `upload` refuses a versionCode not above the track's highest. `promote`, `rollout`, `halt` and `resume` change track releases without uploading. Its tests (`scripts/release/play.test.mjs`) run in the gate's `verify-scripts` check. Setup and commands: `docs/SETUP.md` › Play publishing.
 
 ### The e2e APK

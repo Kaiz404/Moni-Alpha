@@ -109,27 +109,33 @@ else
   git push -q origin "refs/tags/$tag"
 fi
 
-step "Sentry release $sentry_release"
-sentry_state="unchecked: no SENTRY_AUTH_TOKEN and SENTRY_ORG"
+step "Sentry source maps for $sentry_release"
+# The build uploads its source maps as an artifact bundle tied to the release and dist; Sentry makes
+# the release itself only when the first event arrives, so the bundle is what proves the upload.
+sentry_state="unchecked: no SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT"
 env_file=$(git worktree list --porcelain | sed -n '1s/^worktree //p')/apps/mobile/.env
-sentry_env=$(grep -E '^(SENTRY_AUTH_TOKEN|SENTRY_ORG|SENTRY_URL)=' "$env_file" 2>/dev/null || true)
+sentry_env=$(grep -E '^(SENTRY_AUTH_TOKEN|SENTRY_ORG|SENTRY_PROJECT|SENTRY_URL)=' "$env_file" 2>/dev/null || true)
 token=${SENTRY_AUTH_TOKEN:-$(sed -n 's/^SENTRY_AUTH_TOKEN=//p' <<<"$sentry_env")}
 org=${SENTRY_ORG:-$(sed -n 's/^SENTRY_ORG=//p' <<<"$sentry_env")}
+project=${SENTRY_PROJECT:-$(sed -n 's/^SENTRY_PROJECT=//p' <<<"$sentry_env")}
 url=${SENTRY_URL:-$(sed -n 's/^SENTRY_URL=//p' <<<"$sentry_env")}
-if [[ -n $token && -n $org ]]; then
+if [[ -n $token && -n $org && -n $project ]]; then
   encoded=$(node -p 'encodeURIComponent(process.argv[1])' "$sentry_release")
-  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -H "Authorization: Bearer $token" \
-    "${url:-https://sentry.io}/api/0/organizations/$org/releases/$encoded/" || echo 000)
-  case $code in
-    200) sentry_state=found ;;
-    404) sentry_state="missing: the build uploaded no source maps (is SENTRY_AUTH_TOKEN in apps/mobile/.env?)" ;;
-    *) sentry_state="unreachable (HTTP $code)" ;;
-  esac
+  if bundles=$(curl -sf --max-time 20 -H "Authorization: Bearer $token" \
+    "${url:-https://sentry.io}/api/0/projects/$org/$project/files/artifact-bundles/?query=$encoded"); then
+    sentry_state=$(node -e '
+      const [bundles, release, dist] = [JSON.parse(process.argv[1]), process.argv[2], process.argv[3]];
+      const ok = bundles.some((b) => b.associations?.some((a) => a.release === release && a.dist === dist));
+      console.log(ok ? "found" : "missing: no source maps uploaded for this release and dist (is SENTRY_AUTH_TOKEN in apps/mobile/.env?)");
+    ' "$bundles" "$sentry_release" "$version_code")
+  else
+    sentry_state="unreachable"
+  fi
 fi
-[[ $sentry_state == found ]] || echo "warning: Sentry release $sentry_release $sentry_state" >&2
+[[ $sentry_state == found ]] || echo "warning: Sentry source maps for $sentry_release $sentry_state" >&2
 
 echo
 echo "versionCode  $version_code ($version_name) from ${sha:0:8}"
 echo "tag          $tag$($dry_run && echo ' (not created, dry run)')"
 echo "play         $play_status"
-echo "sentry       $sentry_release $sentry_state"
+echo "sentry       $sentry_release, dist $version_code, source maps $sentry_state"
