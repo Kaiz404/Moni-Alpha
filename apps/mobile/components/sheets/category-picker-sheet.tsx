@@ -59,12 +59,15 @@ function Tile({
   currency,
   selected,
   suggested,
+  quiet,
   onPick,
 }: {
   tile: CategoryTile;
   currency: string;
   selected: boolean;
   suggested: boolean;
+  /** No tile has spending or a budget, so none shows its note. */
+  quiet: boolean;
   onPick: () => void;
 }) {
   const tokens = useThemeTokens();
@@ -82,7 +85,7 @@ function Tile({
       testID={tid('sheet', 'category', tile.id)}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${tile.name}, ${suggested ? 'suggested, ' : ''}${note.label}`}
+      accessibilityLabel={`${tile.name}${suggested ? ', suggested' : ''}${quiet ? '' : `, ${note.label}`}`}
       className="min-w-0 flex-1 items-center gap-1 rounded-tile bg-card px-1.5 py-2"
       onPress={onPick}
     >
@@ -134,12 +137,14 @@ function Tile({
           />
         </View>
       )}
-      <Text
-        className={`text-xs leading-4 font-display-bold ${NOTE_TONE[note.tone]}`}
-        numberOfLines={1}
-      >
-        {note.label}
-      </Text>
+      {quiet ? null : (
+        <Text
+          className={`text-xs leading-4 font-display-bold ${NOTE_TONE[note.tone]}`}
+          numberOfLines={1}
+        >
+          {note.label}
+        </Text>
+      )}
     </Press>
   );
 }
@@ -183,6 +188,8 @@ export function CategoryPickerSheet({
     q || request.selectedId ? [] : (request.suggestedIds ?? []),
     (tile) => tile.id,
   );
+  // With nothing spent and no budget anywhere, every tile would say "Nothing yet": say nothing.
+  const allQuiet = request.categories.every((tile) => !tile.spentMinor && tile.budgetMinor == null);
   const cells: (CategoryTile | 'new')[] = request.onCreate
     ? [...listed.items, 'new']
     : listed.items;
@@ -255,6 +262,7 @@ export function CategoryPickerSheet({
                   currency={request.currency}
                   selected={cell.id === request.selectedId}
                   suggested={listed.suggested.has(cell.id)}
+                  quiet={allQuiet}
                   onPick={() => onPick(cell.id)}
                 />
               ),
