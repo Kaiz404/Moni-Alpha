@@ -122,6 +122,8 @@
   --color-on-mint-key: #17181a;
   --color-block-mint: #a9ddb5;
   --color-block-lemon: #f2dc72;
+  --color-guide: #f2dc72;
+  --color-on-guide: #17181a;
   --color-block-lilac: #c9b6f0;
   --color-block-peach: #f5be98;
   --color-deep-mint: #236b47;
@@ -223,6 +225,8 @@
   --color-on-mint-key: #0b2416;
   --color-block-mint: #123422;
   --color-block-lemon: #352b0c;
+  --color-guide: #f0c42c;
+  --color-on-guide: #17181a;
   --color-block-lilac: #2d2452;
   --color-block-peach: #3d2616;
   --color-deep-mint: #72de97;
@@ -325,6 +329,8 @@
     --color-on-mint-key: #0b2416;
     --color-block-mint: #123422;
     --color-block-lemon: #352b0c;
+    --color-guide: #f0c42c;
+    --color-on-guide: #17181a;
     --color-block-lilac: #2d2452;
     --color-block-peach: #3d2616;
     --color-deep-mint: #72de97;

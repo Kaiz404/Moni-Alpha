@@ -7,7 +7,8 @@ describe('the guide bar', () => {
     expect(guideBar('wallet_made', 'home', none)).toEqual({ text: 'Start with a wallet', glow: 'home.new-wallet', button: null });
     expect(guideBar('wallet_made', 'budget', none)).toBe(null);
     expect(guideBar('first_entry', 'home', none)).toEqual({ text: 'Add what you bought last', glow: 'nav.plus', button: null });
-    expect(guideBar('alerts', 'home', none)).toEqual({ text: 'Let Moni add the rest', glow: 'home.first-wallet', button: null });
+    expect(guideBar('alerts', 'home', none)).toEqual({ text: 'Tap your wallet to turn on alerts', glow: 'home.first-wallet', button: null });
+    expect(guideBar('alerts', 'home', { walletName: 'Maybank', alerts: null })?.text).toBe('Tap Maybank to turn on alerts');
   });
 
   it('names the wallet on its own page and offers Later', () => {
@@ -29,14 +30,14 @@ describe('the guide bar', () => {
 
   it('passes each stop on its own tab and ends on Done at the Ask box', () => {
     expect(guideBar('tour_activity', 'activity', none)).toEqual({
-      text: 'Everything you spend, with filters',
+      text: 'Every transaction, in one list',
       glow: null,
       button: { label: 'Next', action: { kind: 'pass', stop: 'tour_activity' } },
     });
-    expect(guideBar('tour_budget', 'budget', none)?.text).toBe('Your month, and what is left');
-    expect(guideBar('tour_debts', 'debts', none)?.text).toBe('Who owes who');
+    expect(guideBar('tour_budget', 'budget', none)?.text).toBe('Plan what you spend each month');
+    expect(guideBar('tour_debts', 'debts', none)?.text).toBe('Keep track of who owes who');
     expect(guideBar('tour_ask_moni', 'home', none)).toEqual({
-      text: 'Ask Moni about your money',
+      text: 'Ask Moni anything about your money',
       glow: 'home.ask',
       button: { label: 'Done', action: { kind: 'pass', stop: 'tour_ask_moni' } },
     });
@@ -44,7 +45,7 @@ describe('the guide bar', () => {
 
   it('sends a stop seen from another tab to its own tab', () => {
     expect(guideBar('tour_budget', 'activity', none)).toEqual({
-      text: 'Your month, and what is left',
+      text: 'Plan what you spend each month',
       glow: null,
       button: { label: 'Next', action: { kind: 'go', stop: 'tour_budget' } },
     });

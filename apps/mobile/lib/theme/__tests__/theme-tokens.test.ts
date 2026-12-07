@@ -117,6 +117,8 @@ describe('useResolvedThemeTokens', () => {
       onMintKey: '#17181a',
       blockMint: '#a9ddb5',
       blockLemon: '#f2dc72',
+      guide: '#f2dc72',
+      onGuide: '#17181a',
       blockLilac: '#c9b6f0',
       blockPeach: '#f5be98',
       deepMint: '#236b47',

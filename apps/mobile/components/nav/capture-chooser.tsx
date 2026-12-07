@@ -196,7 +196,7 @@ export function CaptureChooserSheet({
         {guided ? (
           <Text
             variant="meta"
-            className="text-center text-ink-2"
+            className="mt-2 text-center text-ink-2"
           >
             Moni uses AI providers that don&apos;t keep your data.
           </Text>

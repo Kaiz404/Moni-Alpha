@@ -13,6 +13,8 @@ import {
   type GuideScreen,
 } from '@/lib/onboarding/guide-bar';
 import { alertsOutcome$, markGuideStep, useGuide } from '@/lib/onboarding/guide-store';
+import { wallets$ } from '@/lib/store';
+import { getRecordValues } from '@/lib/store/helpers';
 
 export type GuideBarState = { step: GuideStep; spec: GuideBarSpec };
 
@@ -23,8 +25,16 @@ export function useGuideBar(
 ): GuideBarState | null {
   const guide = useGuide();
   const alerts = useValue(alertsOutcome$);
+  // Home names the wallet to tap only when there is just the one.
+  const onlyWallet = useValue(() => {
+    const wallets = getRecordValues<{ name?: string }>(wallets$);
+    return wallets.length === 1 ? (wallets[0]!.name ?? null) : null;
+  });
   if (guide.kind !== 'step') return null;
-  const spec = guideBar(guide.step, screen, { walletName, alerts });
+  const spec = guideBar(guide.step, screen, {
+    walletName: walletName ?? (screen === 'home' ? onlyWallet : null),
+    alerts,
+  });
   return spec ? { step: guide.step, spec } : null;
 }
 

@@ -1,6 +1,7 @@
 # OB5 onboarding end to end for a brand-new account: welcome, sign in, the guide bar on the real
 # Home, a wallet from the trimmed form, Say it with the mock AI sentence, alerts from the wallet's
-# own page, the four tour stops, then Home without the guide.
+# own page, the four tour stops, then Home without the guide. The first entry and the end each
+# hold the bar for about 3 s with a celebration, so the flow reads them straight away.
 # Needs the onboard seed, a minutes-old account with nothing in it. run-flows.sh signs in as that
 # account and grants notification access, so the alerts step skips Android's settings page.
 # Speech goes in through the e2e build's test field on Say it (capture.e2e-speech).
@@ -94,12 +95,16 @@ tags:
 - tapOn:
     id: capture.approve
 
-# It lands on Home, and the wallet glows.
+# It lands on Home with a short celebration, then the wallet glows.
+- extendedWaitUntil:
+    visible: That's your first one
+    timeout: 15000
+- takeScreenshot: ob5-10-first-entry-moment
 - extendedWaitUntil:
     visible:
       id: guide.bar.alerts
     timeout: 15000
-- assertVisible: Let Moni add the rest
+- assertVisible: Tap Maybank to turn on alerts
 - assertVisible:
     id: guide.glow.home-first-wallet
 - takeScreenshot: ob5-10-landed
@@ -155,7 +160,7 @@ tags:
 - tapOn:
     id: guide.next
 - extendedWaitUntil:
-    visible: Everything you spend, with filters
+    visible: Every transaction, in one list
     timeout: 10000
 - takeScreenshot: ob5-14-stop-activity
 - tapOn:
@@ -164,7 +169,7 @@ tags:
     visible:
       id: guide.bar.tour-budget
     timeout: 10000
-- assertVisible: Your month, and what is left
+- assertVisible: Plan what you spend each month
 - takeScreenshot: ob5-15-stop-budget
 - tapOn:
     id: guide.next
@@ -172,7 +177,7 @@ tags:
     visible:
       id: guide.bar.tour-debts
     timeout: 10000
-- assertVisible: Who owes who
+- assertVisible: Keep track of who owes who
 - takeScreenshot: ob5-16-stop-debts
 - tapOn:
     id: guide.next
@@ -180,17 +185,21 @@ tags:
     visible:
       id: guide.bar.tour-ask-moni
     timeout: 10000
-- assertVisible: Ask Moni about your money
+- assertVisible: Ask Moni anything about your money
 - assertVisible:
     id: guide.glow.home-ask
 - takeScreenshot: ob5-17-stop-ask-moni
 - tapOn:
     id: guide.done
 
-# Home without the guide.
+# A short celebration, then Home without the guide.
+- extendedWaitUntil:
+    visible: You're all set
+    timeout: 10000
+- takeScreenshot: ob5-18-finished-moment
 - extendedWaitUntil:
     notVisible:
-      id: 'guide\.bar\..*'
+      id: 'guide\.(bar|moment)\..*'
     timeout: 10000
 - assertVisible:
     id: home.avatar

@@ -311,7 +311,7 @@ export default function HomeScreen() {
               <NetWorth
                 amountMinor={netWorthMinor}
                 currency={currency}
-                firstRun={firstRun}
+                firstRun={firstRun && !guided}
                 onPress={() => router.push('/wallets')}
               />
               {groups.length > 0 || guided ? (
@@ -332,7 +332,7 @@ export default function HomeScreen() {
           <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
           <SyncBanner screen="home" />
           {showSetup ? <SetupTiles steps={steps} /> : null}
-          <FreshStartCard userId={userId} />
+          {guided ? null : <FreshStartCard userId={userId} />}
           <GuideGlow
             screen="home"
             target="home.ask"
@@ -359,59 +359,66 @@ export default function HomeScreen() {
           />
           {guideHolds ? null : <CaptureAlertCard />}
           <View className="h-1" />
-          <RecentList
-            transactions={recent}
-            lookups={lookups}
-            onOpen={openTransaction}
-            onSeeAll={() => router.navigate('/activity')}
-            onAdd={() => void openCaptureChooser()}
-          />
-          <View
-            onLayout={(event) => {
-              byCategoryY.current = event.nativeEvent.layout.y;
-            }}
-          >
-            <CategorySpendCard
-              ref={byCategory}
-              ledger={ledger}
-              categoriesById={overview.categoriesById}
-              currency={currency}
-            />
-          </View>
-          {overview.transactions.length > 0 ? (
-            <MapTeaser
-              places={places}
-              currency={currency}
-              onOpen={() => router.push('/map')}
-            />
-          ) : null}
-          {firstRun ? (
-            <EmptyTile
-              tone="quiet"
-              icon="calendar-clock"
-              title="No bills yet"
-              body="Each bill shows here a few days before it's due."
-              action={{
-                testID: tid('home', 'bills', 'add'),
-                label: 'Add a bill',
-                icon: 'plus',
-                onPress: () => router.push('/bill/new'),
-              }}
-            />
-          ) : (
-            <BillsStrip
-              month={month}
-              currency={currency}
-              now={now}
-              onPress={() =>
-                router.push({
-                  pathname: '/bill/[seriesKey]',
-                  params: { seriesKey: month.billsDue[0]!.seriesKey },
-                })
-              }
+          {guided && recent.length === 0 ? null : (
+            <RecentList
+              transactions={recent}
+              lookups={lookups}
+              onOpen={openTransaction}
+              onSeeAll={() => router.navigate('/activity')}
+              onAdd={() => void openCaptureChooser()}
             />
           )}
-          <CheckInCard currency={currency} />
+          {/* While guided, nothing below asks for a tap the guide bar isn't pointing at. */}
+          {guided ? null : (
+            <>
+              <View
+                onLayout={(event) => {
+                  byCategoryY.current = event.nativeEvent.layout.y;
+                }}
+              >
+                <CategorySpendCard
+                  ref={byCategory}
+                  ledger={ledger}
+                  categoriesById={overview.categoriesById}
+                  currency={currency}
+                />
+              </View>
+              {overview.transactions.length > 0 ? (
+                <MapTeaser
+                  places={places}
+                  currency={currency}
+                  onOpen={() => router.push('/map')}
+                />
+              ) : null}
+              {firstRun ? (
+                <EmptyTile
+                  tone="quiet"
+                  icon="calendar-clock"
+                  title="No bills yet"
+                  body="Each bill shows here a few days before it's due."
+                  action={{
+                    testID: tid('home', 'bills', 'add'),
+                    label: 'Add a bill',
+                    icon: 'plus',
+                    onPress: () => router.push('/bill/new'),
+                  }}
+                />
+              ) : (
+                <BillsStrip
+                  month={month}
+                  currency={currency}
+                  now={now}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/bill/[seriesKey]',
+                      params: { seriesKey: month.billsDue[0]!.seriesKey },
+                    })
+                  }
+                />
+              )}
+              <CheckInCard currency={currency} />
+            </>
+          )}
         </PageScroll>
       )}
       {field.statusBar}

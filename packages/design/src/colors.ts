@@ -85,6 +85,13 @@ export const colorGroups = [
       'Blocks, pills and buttons: pastel in light, tonal in dark. mint, lemon, lilac... below are marks.',
     ],
     ['block-lemon', '#f2dc72', '#352b0c'],
+    [
+      'guide',
+      '#f2dc72',
+      '#f0c42c',
+      "The onboarding guide bar: Lemon in both themes, so Moni's voice reads the same over any page.",
+    ],
+    ['on-guide', '#17181a', '#17181a'],
     ['block-lilac', '#c9b6f0', '#2d2452'],
     ['block-peach', '#f5be98', '#3d2616'],
     ['deep-mint', '#236b47', '#72de97'],

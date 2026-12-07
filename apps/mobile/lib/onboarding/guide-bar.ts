@@ -35,10 +35,10 @@ export type GuideBarSpec = {
 
 /** Each tour stop's screen and words; the order is the guide's (`GUIDE_STEPS`). */
 export const TOUR_STOPS = {
-  tour_activity: { screen: 'activity', text: 'Everything you spend, with filters', glow: null },
-  tour_budget: { screen: 'budget', text: 'Your month, and what is left', glow: null },
-  tour_debts: { screen: 'debts', text: 'Who owes who', glow: null },
-  tour_ask_moni: { screen: 'home', text: 'Ask Moni about your money', glow: 'home.ask' },
+  tour_activity: { screen: 'activity', text: 'Every transaction, in one list', glow: null },
+  tour_budget: { screen: 'budget', text: 'Plan what you spend each month', glow: null },
+  tour_debts: { screen: 'debts', text: 'Keep track of who owes who', glow: null },
+  tour_ask_moni: { screen: 'home', text: 'Ask Moni anything about your money', glow: 'home.ask' },
 } as const satisfies Record<
   TourStep,
   { screen: GuideScreen; text: string; glow: GlowTarget | null }
@@ -91,7 +91,13 @@ export function guideBar(
         : null;
     case 'alerts':
       if (screen === 'home')
-        return { text: 'Let Moni add the rest', glow: 'home.first-wallet', button: null };
+        return {
+          text: context.walletName
+            ? `Tap ${context.walletName} to turn on alerts`
+            : 'Tap your wallet to turn on alerts',
+          glow: 'home.first-wallet',
+          button: null,
+        };
       if (screen === 'wallet')
         return {
           text: context.walletName

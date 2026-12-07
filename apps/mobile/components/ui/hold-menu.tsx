@@ -32,6 +32,7 @@ import { Press, PressRows } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { holdCommit } from '@/lib/haptics';
+import { useGuide } from '@/lib/onboarding/guide-store';
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
 import { springs } from '@repo/design';
 import { tid, type Screen } from '@/lib/test-ids';
@@ -416,7 +417,9 @@ export function HoldHint({ screen }: { screen: Screen }) {
   const seen = useSyncExternalStore(subscribeHint, readHintSeen);
   const tokens = useThemeTokens();
   const reduceMotion = useReducedMotion();
-  if (seen) return null;
+  // The guide's bar is the one hint while onboarding.
+  const guided = useGuide().kind !== 'off';
+  if (seen || guided) return null;
   return (
     <Animated.View
       exiting={

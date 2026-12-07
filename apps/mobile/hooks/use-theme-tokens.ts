@@ -72,6 +72,8 @@ function buildThemeTokens(values: readonly (string | number | undefined)[]) {
     onMintKey: t['on-mint-key'],
     blockMint: t['block-mint'],
     blockLemon: t['block-lemon'],
+    guide: t.guide,
+    onGuide: t['on-guide'],
     blockLilac: t['block-lilac'],
     blockPeach: t['block-peach'],
     deepMint: t['deep-mint'],
