@@ -6,6 +6,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { askForBackgroundLocation } from '../background-location';
 
 jest.mock('expo-location', () => ({
+  getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   getBackgroundPermissionsAsync: jest.fn(),
   requestBackgroundPermissionsAsync: jest.fn(),
@@ -18,6 +19,7 @@ const answer = (granted: boolean, canAskAgain = true) =>
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(answer(true));
   jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(answer(true));
   jest.mocked(Location.getBackgroundPermissionsAsync).mockResolvedValue(answer(false));
   jest.mocked(Location.requestBackgroundPermissionsAsync).mockResolvedValue(answer(true));
@@ -47,11 +49,36 @@ it('skips the sheet when location is already allowed all the time', async () => 
   expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
 });
 
+it('shows Where you pay before any Android prompt when location was never allowed', async () => {
+  const order: string[] = [];
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(answer(false));
+  jest.mocked(openSheet).mockImplementation(async () => (order.push('sheet'), true));
+  jest.mocked(Location.requestForegroundPermissionsAsync).mockImplementation(
+    async () => (order.push('in-use prompt'), answer(true)),
+  );
+  jest.mocked(Location.requestBackgroundPermissionsAsync).mockImplementation(
+    async () => (order.push('background'), answer(true)),
+  );
+
+  expect(await askForBackgroundLocation()).toBe('always');
+  expect(order).toEqual(['sheet', 'in-use prompt', 'background']);
+});
+
+it('asks Android nothing on Not now when location was never allowed', async () => {
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(answer(false));
+  jest.mocked(openSheet).mockResolvedValue(null);
+
+  expect(await askForBackgroundLocation()).toBe('off');
+  expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+});
+
 it('stops at the in-use prompt when the user says no there', async () => {
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(answer(false));
+  jest.mocked(openSheet).mockResolvedValue(true);
   jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(answer(false));
 
   expect(await askForBackgroundLocation()).toBe('off');
-  expect(openSheet).not.toHaveBeenCalled();
   expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
 });
 

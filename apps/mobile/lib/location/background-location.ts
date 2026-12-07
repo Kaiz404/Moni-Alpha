@@ -10,20 +10,25 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 export type LocationAccess = 'always' | 'in_use' | 'off';
 
 /**
- * Asks for location the way Google Play allows background location: Android's in-use prompt, then
- * the Where you pay sheet, and the background request only after Turn on. Not now, back and a tap
- * outside leave background off, and captures just have no place. Permissions › Location and
- * onboarding's alerts step call this.
+ * Asks for location the way Google Play allows background location: the Where you pay sheet first,
+ * so no Android prompt comes before its words, then Android's in-use prompt if Moni lacks it, and
+ * the background request only after Turn on. Not now, back and a tap outside leave background off,
+ * and captures just have no place. Permissions › Location and onboarding's alerts step call this.
  */
 export async function askForBackgroundLocation(): Promise<LocationAccess> {
-  const foreground = await Location.requestForegroundPermissionsAsync();
-  if (!foreground.granted) return 'off';
-  const background = await Location.getBackgroundPermissionsAsync();
+  const [foreground, background] = await Promise.all([
+    Location.getForegroundPermissionsAsync(),
+    Location.getBackgroundPermissionsAsync(),
+  ]);
   if (background.granted) return 'always';
 
   const turnedOn = await openSheet({ kind: 'backgroundLocation' });
-  if (!turnedOn) return 'in_use';
-  if (!background.canAskAgain) {
+  if (!turnedOn) return foreground.granted ? 'in_use' : 'off';
+  if (!foreground.granted && !(await Location.requestForegroundPermissionsAsync()).granted) return 'off';
+  // Android only says whether it will ask for background again once in-use is allowed.
+  const before = foreground.granted ? background : await Location.getBackgroundPermissionsAsync();
+  if (before.granted) return 'always';
+  if (!before.canAskAgain) {
     await Linking.openSettings();
     return 'in_use';
   }
