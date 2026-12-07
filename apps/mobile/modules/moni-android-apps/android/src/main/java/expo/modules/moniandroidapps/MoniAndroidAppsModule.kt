@@ -1,5 +1,6 @@
 package expo.modules.moniandroidapps
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
@@ -111,8 +112,17 @@ class MoniAndroidAppsModule : Module() {
       RNAndroidNotificationListener.rebind(reactContext)
     }
 
+    // Android 11 and later open Moni's own switch; older phones, and builds that refuse it, get the list.
     Function("openListenerSettings") {
-      open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+      val ownSwitch =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+          open(
+            Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+              Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+              ComponentName(reactContext, RNAndroidNotificationListener::class.java).flattenToString(),
+            ),
+          )
+      ownSwitch || open(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
     Function("peekCaptureInbox") {
