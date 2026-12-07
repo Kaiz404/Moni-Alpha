@@ -18,7 +18,8 @@ export type Screen =
   | 'list'
   | 'summary'
   | 'guide'
-  | 'welcome';
+  | 'welcome'
+  | 'create-account';
 
 export type TestId = `${Screen}.${string}`;
 

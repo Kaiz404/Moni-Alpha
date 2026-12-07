@@ -46,7 +46,7 @@ export default function WelcomeScreen() {
         <FieldButton
           testID={tid('welcome', 'get-started')}
           label="Get started"
-          onPress={() => router.push({ pathname: '/(auth)/login', params: { mode: 'createAccount' } })}
+          onPress={() => router.push('/(auth)/create-account')}
         />
         <Press
           testID={tid('welcome', 'sign-in')}

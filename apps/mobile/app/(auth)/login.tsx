@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
-import { Linking, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 
 import { AuthField } from '@/components/auth/auth-field';
 import { Lockup } from '@/components/brand/lockup';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
+import { TermsLine } from '@/components/auth/terms-line';
 import {
   LoginError,
   LoginNotice,
@@ -15,7 +16,6 @@ import { Page } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
-import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/links';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
@@ -34,14 +34,19 @@ const MODES = [
 const WRONG_DETAILS =
   "That email and password don't match. Check both and try again.";
 
-/** V2H-Login: sign in and account creation on one page, switched by the mode toggle. */
+/**
+ * V2H-Login: sign in and account creation on one page, switched by the mode toggle. Continue with
+ * email on Create your account opens it as `mode=email`: the sign-up form alone under a back button,
+ * since that page already offered Google and named the step.
+ */
 export default function LoginScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const tokens = useThemeTokens();
   const params = useLocalSearchParams<{ mode?: string }>();
+  const emailOnly = params.mode === 'email';
   const [{ mode, status }, dispatch] = useReducer(
     loginReducer,
-    params.mode === 'createAccount'
+    params.mode === 'createAccount' || emailOnly
       ? { ...initialLoginState, mode: 'createAccount' as const }
       : initialLoginState,
   );
@@ -117,10 +122,15 @@ export default function LoginScreen() {
     dispatch({ type: 'signedIn' });
   };
 
+  const title = creating ? 'Create your Moni account' : 'Welcome back';
+  const header = emailOnly
+    ? ({ kind: 'pushed', title } as const)
+    : ({ kind: 'bare' } as const);
+
   return (
     <Page
       screen="auth"
-      kind="bare"
+      {...header}
     >
       <ScrollView
         className="flex-1"
@@ -128,39 +138,43 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View className="gap-3">
-          <Lockup
-            kind="horizontal"
-            size={44}
-          />
-          <Text
-            variant="body"
-            className="text-ink-2"
-          >
-            See where you spend.
-          </Text>
-        </View>
+        {emailOnly ? null : (
+          <>
+            <View className="gap-3">
+              <Lockup
+                kind="horizontal"
+                size={44}
+              />
+              <Text
+                variant="body"
+                className="text-ink-2"
+              >
+                See where you spend.
+              </Text>
+            </View>
 
-        <View className="mt-3">
-          <Segmented
-            screen="auth"
-            name="mode"
-            accessibilityLabel="Sign in or create an account"
-            options={MODES}
-            value={mode}
-            disabled={busy}
-            onChange={(next) =>
-              dispatch({ type: 'setMode', mode: next })
-            }
-          />
-        </View>
+            <View className="mt-3">
+              <Segmented
+                screen="auth"
+                name="mode"
+                accessibilityLabel="Sign in or create an account"
+                options={MODES}
+                value={mode}
+                disabled={busy}
+                onChange={(next) =>
+                  dispatch({ type: 'setMode', mode: next })
+                }
+              />
+            </View>
 
-        <Text
-          variant="screenTitle"
-          className="text-foreground"
-        >
-          {creating ? 'Create your Moni account' : 'Welcome back'}
-        </Text>
+            <Text
+              variant="screenTitle"
+              className="text-foreground"
+            >
+              {title}
+            </Text>
+          </>
+        )}
 
         <LoginNotice status={status} />
 
@@ -259,53 +273,40 @@ export default function LoginScreen() {
             onPress={() => void submit()}
           />
           {creating ? (
-            <Text className="text-center text-[13px] leading-[18px] text-ink-2">
-              By creating an account, you agree to Moni&apos;s{' '}
-              <Text
-                testID={tid('auth', 'terms')}
-                accessibilityRole="link"
-                className="text-foreground underline"
-                onPress={() => void Linking.openURL(TERMS_URL)}
-              >
-                Terms
-              </Text>{' '}
-              and{' '}
-              <Text
-                testID={tid('auth', 'privacy-policy')}
-                accessibilityRole="link"
-                className="text-foreground underline"
-                onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
-              >
-                Privacy policy
-              </Text>
-              .
-            </Text>
+            <TermsLine
+              screen="auth"
+              lead="By creating an account"
+            />
           ) : null}
         </View>
 
-        <GoogleSignInButton
-          busy={busy && status.via === 'google'}
-          disabled={busy && status.via === 'password'}
-          onPress={() => void continueWithGoogle()}
-        />
+        {emailOnly ? null : (
+          <>
+            <GoogleSignInButton
+              busy={busy && status.via === 'google'}
+              disabled={busy && status.via === 'password'}
+              onPress={() => void continueWithGoogle()}
+            />
 
-        <Button
-          testID={tid('auth', 'swap-mode')}
-          variant="tertiary"
-          className="self-center"
-          label={
-            creating
-              ? 'Already have an account? Sign in'
-              : 'New to Moni? Create an account'
-          }
-          onPress={() =>
-            !busy &&
-            dispatch({
-              type: 'setMode',
-              mode: creating ? 'signIn' : 'createAccount',
-            })
-          }
-        />
+            <Button
+              testID={tid('auth', 'swap-mode')}
+              variant="tertiary"
+              className="self-center"
+              label={
+                creating
+                  ? 'Already have an account? Sign in'
+                  : 'New to Moni? Create an account'
+              }
+              onPress={() =>
+                !busy &&
+                dispatch({
+                  type: 'setMode',
+                  mode: creating ? 'signIn' : 'createAccount',
+                })
+              }
+            />
+          </>
+        )}
       </ScrollView>
     </Page>
   );
