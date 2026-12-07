@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { usePathname } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { GuideGlow } from '@/components/onboarding/guide-glow';
 import { GUIDE_BAR_SPACE, type GuideScreen } from '@/lib/onboarding/guide-bar';
-import { useGuide } from '@/lib/onboarding/guide-store';
+import { useGuideBar } from '@/components/onboarding/use-guide';
 import {
   RING_SIZE,
   PlusButton,
@@ -46,6 +47,14 @@ const GUIDE_SCREEN_OF_TAB = {
   debts: 'debts',
 } as const satisfies Record<TabName, GuideScreen>;
 
+/** The tab in front, by path, so the guide bar's room is kept only where a bar shows. */
+const GUIDE_SCREEN_OF_PATH: Record<string, GuideScreen> = {
+  '/': 'home',
+  '/activity': 'activity',
+  '/budget': 'budget',
+  '/debts': 'debts',
+};
+
 const PLUS_CELL = 2;
 /** Five equal cells as a share of the bar, so a cell's content cannot change its width. */
 const CELL_WIDTH = '20%';
@@ -73,8 +82,11 @@ export function useKeyboardUp() {
  */
 export function useTabBarClearance() {
   const insets = useSafeAreaInsets();
-  const guided = useGuide().kind === 'step';
-  return tabBarBottom(insets.bottom) + TAB_BAR_REACH + 8 + (guided ? GUIDE_BAR_SPACE : 0);
+  const screen = GUIDE_SCREEN_OF_PATH[usePathname()];
+  const bar = useGuideBar(screen ?? 'wallet');
+  const takeover = useTabBarTakeover();
+  const room = screen && bar && !takeover ? GUIDE_BAR_SPACE : 0;
+  return tabBarBottom(insets.bottom) + TAB_BAR_REACH + 8 + room;
 }
 
 /**

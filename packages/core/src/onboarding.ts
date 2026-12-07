@@ -21,10 +21,12 @@ export const GUIDE_STEPS = [
 ] as const satisfies readonly OnboardingStep[];
 export type GuideStep = (typeof GUIDE_STEPS)[number];
 
-/** What the phone knows that the stored record may not have caught up with yet. */
+/**
+ * What the phone knows that the stored record may not have caught up with yet. Whether the account
+ * is new is not one of them: only the server's clock stores `signed_up`, since a phone's clock can be
+ * behind the account's creation (#164).
+ */
 export type GuideFacts = {
-  /** Made in the last day, so `signed_up` counts before the server has stored it. */
-  accountNew: boolean;
   hasWallet: boolean;
   hasEntry: boolean;
   /** The alerts and battery steps apply only where Moni reads bank alerts (Android). */
@@ -45,14 +47,13 @@ const GUIDE_OFF: Guide = { kind: 'off' };
  * when alerts were turned on.
  */
 export function guideAt(progress: OnboardingProgress, facts: GuideFacts): Guide {
+  if (!progress.signed_up || progress.finished) return GUIDE_OFF;
   const stub = { at: '1970-01-01T00:00:00Z', platform: 'android' } as const;
   const reached: OnboardingProgress = {
     ...progress,
-    signed_up: progress.signed_up ?? (facts.accountNew ? stub : undefined),
     wallet_made: progress.wallet_made ?? (facts.hasWallet ? stub : undefined),
     first_entry: progress.first_entry ?? (facts.hasEntry ? stub : undefined),
   };
-  if (!reached.signed_up || reached.finished) return GUIDE_OFF;
   const resume = onboardingResumePoint(reached);
   const after = ONBOARDING_STEPS.slice(resume ? ONBOARDING_STEPS.indexOf(resume) + 1 : 0);
   for (const step of after) {

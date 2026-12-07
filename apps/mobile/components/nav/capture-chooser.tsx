@@ -28,8 +28,8 @@ import {
 import { openWithAi } from '@/lib/ai/consent/use-ai-gate';
 import { changeAiConsent, currentAiConsent } from '@/lib/ai/consent/state';
 import { GuideRing } from '@/components/onboarding/guide-glow';
-import { currentGuide, useGuide } from '@/lib/onboarding/guide-store';
-import { turnOnFor, type Guide } from '@repo/core';
+import { currentGuide, useGuide, type GuideNow } from '@/lib/onboarding/guide-store';
+import { turnOnFor } from '@repo/core';
 import { tid } from '@/lib/test-ids';
 
 type Choice = {
@@ -99,7 +99,7 @@ export async function openCaptureChooser() {
   open();
 }
 
-function isFirstEntryStep(guide: Guide): boolean {
+function isFirstEntryStep(guide: GuideNow): boolean {
   return guide.kind === 'step' && guide.step === 'first_entry';
 }
 

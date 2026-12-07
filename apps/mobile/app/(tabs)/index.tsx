@@ -230,10 +230,12 @@ export default function HomeScreen() {
       onPress: () => router.push('/capture-sources'),
     },
   ];
-  // The guide walks a new account through these itself.
-  const guided = useGuide().kind !== 'off';
+  // The guide walks a new account through these itself, and they wait while its record loads.
+  const guideKind = useGuide().kind;
+  const guided = guideKind === 'step' || guideKind === 'finishing';
+  const guideHolds = guideKind !== 'off';
   const showSetup =
-    !guided &&
+    !guideHolds &&
     overview.transactions.length === 0 &&
     steps.some((step) => !step.done);
 
@@ -355,7 +357,7 @@ export default function HomeScreen() {
               })
             }
           />
-          {guided ? null : <CaptureAlertCard />}
+          {guideHolds ? null : <CaptureAlertCard />}
           <View className="h-1" />
           <RecentList
             transactions={recent}
