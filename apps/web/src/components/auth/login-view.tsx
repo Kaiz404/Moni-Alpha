@@ -20,10 +20,20 @@ import { QrPanel } from './qr-panel';
 
 export type LoginMode = 'signIn' | 'createAccount';
 
+/** Each door's title and the link to the other one, in the phone's words. */
+const DOORS = {
+  signIn: { title: 'Welcome back', swapLead: 'New to Moni? ', swapLabel: 'Create an account', swapTo: 'createAccount' },
+  createAccount: { title: 'Create your account', swapLead: '', swapLabel: 'I have an account', swapTo: 'signIn' },
+} as const satisfies Record<LoginMode, { title: string; swapLead: string; swapLabel: string; swapTo: LoginMode }>;
+
 /** What `?error=auth` on /login opens with: the callback failed. */
 const CALLBACK_FAILED: FormStatus = { kind: 'failed', message: "Moni couldn't finish signing you in. Try again." };
 
-/** W2-Auth's sign in and create account, one page with the mode in the URL (`?mode=create`). */
+/**
+ * W2-Auth's two doors, worded as the phone's (OB5-02, Welcome back): Google first, then email, with the
+ * mode in the URL (`?mode=create`). The phone asks for email on a page of its own; the web has the room to
+ * show the form under Google.
+ */
 export function LoginView({
   initialMode,
   next,
@@ -43,15 +53,15 @@ export function LoginView({
   const [name, setName] = useState('');
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
-  const [agreed, setAgreed] = useState(false);
 
-  const details = { name, email, password, agreed };
+  const details = { name, email, password };
   const busy = status.kind === 'busy';
   const message = statusMessage(status);
 
   function switchMode(nextMode: LoginMode) {
     setMode(nextMode);
     setStatus({ kind: 'idle' });
+    setPassword('');
     const params = new URLSearchParams(window.location.search);
     if (nextMode === 'createAccount') params.set('mode', 'create');
     else params.delete('mode');
@@ -108,149 +118,130 @@ export function LoginView({
     if (error) setStatus(authErrorStatus('signIn', error.message));
   }
 
-  const googleButton = (
-    <button type="button" className="btn btn-sand btn-lg press" onClick={google} disabled={busy}>
-      <Icon name="google" size={20} />
-      Continue with Google
-    </button>
-  );
-
+  const door = DOORS[mode];
   return (
     <AuthFrame panel={mode === 'signIn' ? <QrPanel next={next} /> : <PromoPanel />}>
-      <div className="auth-modes" role="group" aria-label="Sign in or create an account">
-        <button type="button" aria-pressed={mode === 'signIn'} onClick={() => switchMode('signIn')}>
-          Sign in
+      <div className="auth-door">
+        <h1 className="auth-title">{door.title}</h1>
+        <button type="button" className="btn btn-ink btn-lg press" onClick={google} disabled={busy}>
+          <Icon name="google" size={20} />
+          {status.kind === 'busy' && status.via === 'google' ? 'Opening Google…' : 'Continue with Google'}
         </button>
-        <button type="button" aria-pressed={mode === 'createAccount'} onClick={() => switchMode('createAccount')}>
-          Create account
-        </button>
-      </div>
+        <div className="auth-or">or</div>
 
-      {mode === 'signIn' ? (
-        <form onSubmit={signIn} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <h1 className="auth-title">Welcome back</h1>
-          <TextField
-            id="email"
-            label="Email"
-            icon="email-outline"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => edited(setEmail)(e.target.value)}
-          />
-          <div>
+        {mode === 'signIn' ? (
+          <form onSubmit={signIn} noValidate className="auth-form">
+            <TextField
+              id="email"
+              label="Email"
+              icon="email-outline"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => edited(setEmail)(e.target.value)}
+            />
+            <div>
+              <PasswordField
+                id="password"
+                label="Password"
+                autoComplete="current-password"
+                value={password}
+                invalid={status.kind === 'wrongDetails'}
+                onChange={(e) => edited(setPassword)(e.target.value)}
+              />
+              {message && <FieldError>{message}</FieldError>}
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                <Link className="link" style={{ fontSize: 14 }} href={`/login/forgot${email ? `?email=${encodeURIComponent(email)}` : ''}`}>
+                  Forgot password?
+                </Link>
+              </div>
+            </div>
+            <button type="submit" className="btn btn-sand btn-lg press" disabled={busy} aria-busy={busy}>
+              {status.kind === 'busy' && status.via === 'password' ? (
+                <>
+                  <span className="auth-busy-dot" aria-hidden="true" />
+                  Signing in…
+                </>
+              ) : (
+                <>
+                  Sign in <span className="kbd">Enter</span>
+                </>
+              )}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={createAccount} noValidate className="auth-form">
+            <TextField
+              id="name"
+              label="Name"
+              icon="account-outline"
+              autoComplete="given-name"
+              value={name}
+              onChange={(e) => edited(setName)(e.target.value)}
+            />
+            <TextField
+              id="email"
+              label="Email"
+              icon="email-outline"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => edited(setEmail)(e.target.value)}
+            />
             <PasswordField
-              id="password"
+              id="new-password"
               label="Password"
-              autoComplete="current-password"
+              autoComplete="new-password"
               value={password}
-              invalid={status.kind === 'wrongDetails'}
               onChange={(e) => edited(setPassword)(e.target.value)}
+              hint={
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
+                  }}
+                >
+                  {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
+                  At least 8 characters
+                </span>
+              }
             />
             {message && <FieldError>{message}</FieldError>}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
-              <Link className="link" style={{ fontSize: 14 }} href={`/login/forgot${email ? `?email=${encodeURIComponent(email)}` : ''}`}>
-                Forgot password?
-              </Link>
-            </div>
-          </div>
-          <button type="submit" className="btn btn-ink btn-lg press" disabled={busy} aria-busy={busy}>
-            {status.kind === 'busy' && status.via === 'password' ? (
-              <>
-                <span className="auth-busy-dot" aria-hidden="true" />
-                Signing in…
-              </>
-            ) : (
-              <>
-                Sign in <span className="kbd kbd-on-ink">Enter</span>
-              </>
-            )}
-          </button>
-          <div className="auth-or">or</div>
-          {googleButton}
-          <p style={{ margin: 0, textAlign: 'center', fontSize: 15, color: 'var(--color-ink-2)' }}>
-            New to Moni?{' '}
-            <button type="button" className="link" onClick={() => switchMode('createAccount')}>
-              Create an account
+            <button type="submit" className="btn btn-sand btn-lg press" disabled={busy || !canCreate(details)} aria-busy={busy}>
+              {status.kind === 'busy' && status.via === 'password' ? (
+                <>
+                  <span className="auth-busy-dot" aria-hidden="true" />
+                  Creating your account…
+                </>
+              ) : (
+                'Create account'
+              )}
             </button>
-          </p>
-        </form>
-      ) : (
-        <form onSubmit={createAccount} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h1 className="auth-title">Make your Moni</h1>
-          <TextField
-            id="name"
-            label="Name"
-            icon="account-outline"
-            autoComplete="given-name"
-            value={name}
-            onChange={(e) => edited(setName)(e.target.value)}
-          />
-          <TextField
-            id="email"
-            label="Email"
-            icon="email-outline"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            value={email}
-            onChange={(e) => edited(setEmail)(e.target.value)}
-          />
-          <PasswordField
-            id="new-password"
-            label="Password"
-            autoComplete="new-password"
-            value={password}
-            onChange={(e) => edited(setPassword)(e.target.value)}
-            hint={
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
-                }}
-              >
-                {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
-                At least 8 characters
-              </span>
-            }
-          />
-          <label className="auth-check">
-            <input type="checkbox" checked={agreed} onChange={(e) => edited(setAgreed)(e.target.checked)} />
-            <span>
-              I agree to Moni&apos;s{' '}
-              <Link className="link" href="/terms">
-                Terms
-              </Link>{' '}
-              and{' '}
-              <Link className="link" href="/privacy">
-                Privacy Policy
-              </Link>
-              , which say what Moni stores and where.
-            </span>
-          </label>
-          {message && <FieldError>{message}</FieldError>}
-          <button
-            type="submit"
-            className="btn btn-ink btn-lg press"
-            disabled={busy || !canCreate(details)}
-            aria-busy={busy}
-          >
-            {busy ? (
-              <>
-                <span className="auth-busy-dot" aria-hidden="true" />
-                Creating your account…
-              </>
-            ) : (
-              'Create account'
-            )}
+          </form>
+        )}
+
+        <p className="auth-swap">
+          {door.swapLead}
+          <button type="button" className="link" onClick={() => switchMode(door.swapTo)}>
+            {door.swapLabel}
           </button>
-          <div className="auth-or">or</div>
-          {googleButton}
-        </form>
-      )}
+        </p>
+        <p className="auth-terms">
+          By continuing, you agree to Moni&apos;s{' '}
+          <Link className="link" href="/terms">
+            Terms
+          </Link>{' '}
+          and{' '}
+          <Link className="link" href="/privacy">
+            Privacy policy
+          </Link>
+          .
+        </p>
+      </div>
     </AuthFrame>
   );
 }

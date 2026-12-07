@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { authErrorStatus, canCreate, checkSignIn } from '../auth-form';
 
-const filled = { name: 'Kai', email: 'kai@example.com', password: 'password1', agreed: true };
+const filled = { name: 'Kai', email: 'kai@example.com', password: 'password1' };
 
 describe('checkSignIn', () => {
   it.each([
@@ -16,7 +16,7 @@ describe('checkSignIn', () => {
 describe('canCreate', () => {
   it.each([
     [filled, true],
-    [{ ...filled, agreed: false }, false],
+    [{ ...filled, email: '' }, false],
     [{ ...filled, name: ' ' }, false],
     [{ ...filled, password: 'short' }, false],
   ])('%o: %s', (details, expected) => {

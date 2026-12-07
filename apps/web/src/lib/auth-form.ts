@@ -18,7 +18,6 @@ export type CreateDetails = {
   name: string;
   email: string;
   password: string;
-  agreed: boolean;
 };
 
 export function checkSignIn(details: SignInDetails): FormStatus | null {
@@ -27,13 +26,12 @@ export function checkSignIn(details: SignInDetails): FormStatus | null {
   return null;
 }
 
-/** Create account stays Sand until every field is filled and the terms are ticked. */
+/** Create account waits until every field is filled; the terms line under it covers agreeing. */
 export function canCreate(details: CreateDetails): boolean {
   return (
     details.name.trim() !== '' &&
     details.email.trim() !== '' &&
-    details.password.length >= MIN_PASSWORD_LENGTH &&
-    details.agreed
+    details.password.length >= MIN_PASSWORD_LENGTH
   );
 }
 
