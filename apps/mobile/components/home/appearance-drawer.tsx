@@ -26,8 +26,10 @@ import { setHomeBackground, setHomeTheme, useHomeLook } from '@/lib/theme/home-l
 import { switchTheme } from '@/lib/theme/reveal';
 
 const SWATCH = 60;
-/** A swatch, its 14 gap to the next one. */
-const STEP = SWATCH + 14;
+/** A swatch in its 5 pick ring, as wide as each tile is. */
+const TILE = SWATCH + 10;
+/** A tile, its 14 gap to the next one. */
+const STEP = TILE + 14;
 
 type Tab = 'theme' | 'background';
 const TABS = [
@@ -35,14 +37,17 @@ const TABS = [
   { value: 'background', label: 'Background' },
 ] as const;
 
-const STILL = backgroundIds.filter((id) => !backgrounds[id].moving);
-const MOVING = backgroundIds.filter((id) => backgrounds[id].moving);
+/** One row: the still backgrounds, then the moving ones. */
+const BACKGROUND_ROW = [
+  ...backgroundIds.filter((id) => !backgrounds[id].moving),
+  ...backgroundIds.filter((id) => backgrounds[id].moving),
+];
 
 /**
  * CU-C2: Appearance, the app's sheet with no scrim, low over Home so the page above it changes as the
  * user picks. Theme recolours the field and the accent; Background picks the field's texture; the moon
- * flips dark mode. Done, Back, or a drag down puts it away. Both tabs keep one height, the Background
- * tab's, so the sheet never jumps as they swap.
+ * flips dark mode. Done, Back, or a drag down puts it away. Each tab is one side-scrolling row of the
+ * same height, so the sheet stays short and never jumps as they swap.
  */
 export function AppearanceDrawer(frame: SheetFrameProps) {
   const reduceMotion = useReducedMotion();
@@ -98,7 +103,7 @@ export function AppearanceDrawer(frame: SheetFrameProps) {
           importantForAccessibility={tab === 'background' ? 'auto' : 'no-hide-descendants'}
           accessibilityElementsHidden={tab !== 'background'}
         >
-          <BackgroundRails />
+          <BackgroundRail />
         </Animated.View>
         <Animated.View
           style={[StyleSheet.absoluteFill, themeStyle]}
@@ -147,7 +152,7 @@ function Rail({ picked, children }: { picked: number; children: ReactNode }) {
       showsHorizontalScrollIndicator={false}
       className="-mx-5"
       contentContainerClassName="gap-3.5 px-5 py-1.5"
-      contentOffset={{ x: Math.max(0, picked - 3) * STEP, y: 0 }}
+      contentOffset={{ x: Math.max(0, picked - 2) * STEP, y: 0 }}
     >
       {children}
     </ScrollView>
@@ -207,6 +212,7 @@ function ThemeOrb({ id, selected }: { id: ThemeId; selected: boolean }) {
       accessibilityState={{ selected }}
       pressedClassName=""
       className="items-center gap-1.5"
+      style={{ width: TILE }}
       onPress={() => setHomeTheme(id)}
     >
       <View>
@@ -248,36 +254,19 @@ function ThemeOrb({ id, selected }: { id: ThemeId; selected: boolean }) {
   );
 }
 
-function BackgroundRails() {
+function BackgroundRail() {
   const look = useHomeLook();
   return (
-    <View className="gap-3">
-      {[
-        { label: 'STILL', ids: STILL },
-        { label: 'MOVING', ids: MOVING },
-      ].map((rail) => (
-        <View
-          key={rail.label}
-          accessibilityRole="radiogroup"
-        >
-          <Text
-            variant="caps"
-            className="mb-1 text-muted"
-            accessibilityRole="header"
-          >
-            {rail.label}
-          </Text>
-          <Rail picked={rail.ids.indexOf(look.background)}>
-            {rail.ids.map((id) => (
-              <BackgroundTile
-                key={id}
-                id={id}
-                selected={id === look.background}
-              />
-            ))}
-          </Rail>
-        </View>
-      ))}
+    <View accessibilityRole="radiogroup">
+      <Rail picked={BACKGROUND_ROW.indexOf(look.background)}>
+        {BACKGROUND_ROW.map((id) => (
+          <BackgroundTile
+            key={id}
+            id={id}
+            selected={id === look.background}
+          />
+        ))}
+      </Rail>
     </View>
   );
 }
@@ -300,6 +289,7 @@ function BackgroundTile({ id, selected }: { id: BackgroundId; selected: boolean 
       accessibilityState={{ selected }}
       pressedClassName=""
       className="items-center gap-1.5"
+      style={{ width: TILE }}
       onPress={() => setHomeBackground(id)}
     >
       <Picked

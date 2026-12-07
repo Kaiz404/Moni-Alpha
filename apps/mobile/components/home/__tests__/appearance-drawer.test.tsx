@@ -5,7 +5,7 @@ import { Uniwind } from 'uniwind';
 import { SheetHost } from '@/components/ui/sheet/sheet-host';
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
 import { dismissSheet, openSheet } from '@/lib/sheet/sheet-store';
-import { getHomeLook, resetHomeLookCache } from '@/lib/theme/home-look';
+import { getHomeLook, resetHomeLookCache, setHomeBackground } from '@/lib/theme/home-look';
 
 jest.mock('uniwind', () => ({
   Uniwind: { updateCSSVariables: jest.fn(), setTheme: jest.fn(), currentTheme: 'light' },
@@ -43,6 +43,14 @@ function panelHidden(testID: string): boolean | undefined {
   return node?.props.accessibilityElementsHidden;
 }
 
+/** The side-scrolling row holding this tile. */
+function rowOf(testID: string) {
+  let node = screen.getByTestId(testID, { includeHiddenElements: true }).parent;
+  while (node && node.props.horizontal !== true) node = node.parent;
+  if (!node) throw new Error(`${testID} is in no row`);
+  return node;
+}
+
 describe('Appearance', () => {
   it('opens on Theme with Mint picked, with no scrim over Home', () => {
     render(<SheetHost layer="tabs" />);
@@ -65,17 +73,43 @@ describe('Appearance', () => {
     expect(preferencesMMKV.getString('home-theme')).toBe('berry');
   });
 
-  it('picks a background from the Background tab, still and moving rails', () => {
+  it('picks a background from one Background row, no labelled rails', () => {
     render(<SheetHost layer="tabs" />);
     expect(panelHidden('home.appearance.background.waves')).toBe(true);
     fireEvent.press(screen.getByTestId('home.appearance-tab.background'));
     expect(panelHidden('home.appearance.background.waves')).toBe(false);
     expect(panelHidden('home.appearance.theme.mint')).toBe(true);
-    expect(screen.getByText('STILL')).toBeTruthy();
-    expect(screen.getByText('MOVING')).toBeTruthy();
+    expect(screen.queryByText('STILL')).toBeNull();
+    expect(screen.queryByText('MOVING')).toBeNull();
     fireEvent.press(screen.getByTestId('home.appearance.background.waves'));
     expect(getHomeLook().background).toBe('waves');
     expect(screen.getByLabelText('Waves, moving').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('lays the still backgrounds first and the moving ones last, in one row', () => {
+    render(<SheetHost layer="tabs" />);
+    const row = rowOf('home.appearance.background.plain');
+    expect(rowOf('home.appearance.background.stars')).toBe(row);
+    const order = screen
+      .getAllByRole('radio', { includeHiddenElements: true })
+      .map((tile) => tile.props.testID as string)
+      .filter((id) => id.startsWith('home.appearance.background.'))
+      .map((id) => id.replace('home.appearance.background.', ''));
+    expect(order).toEqual([
+      'plain', 'grain', 'linen', 'contour', 'reeded', 'halftone', 'burst', 'rings', 'mesh',
+      'waves', 'ripples', 'leaves', 'lava', 'aurora', 'shine', 'stars',
+    ]);
+  });
+
+  it('opens the row scrolled to a pick past the screen edge', () => {
+    act(() => dismissSheet());
+    setHomeBackground('stars');
+    act(() => {
+      closed = openSheet({ kind: 'appearance' });
+    });
+    render(<SheetHost layer="tabs" />);
+    expect(rowOf('home.appearance.background.stars').props.contentOffset).toEqual({ x: 13 * 84, y: 0 });
+    expect(rowOf('home.appearance.theme.mint').props.contentOffset).toEqual({ x: 0, y: 0 });
   });
 
   it('goes away on Done', async () => {
