@@ -8,6 +8,7 @@ import { DeleteAccountSheet } from '@/components/profile/delete-account-sheet';
 import { CaptureChooserSheet } from '@/components/nav/capture-chooser';
 import { BackgroundLocationSheet } from '@/components/sheets/background-location-sheet';
 import { BalanceSheet } from '@/components/sheets/balance-sheet';
+import { BatteryExemptionSheet } from '@/components/sheets/battery-exemption-sheet';
 import { CategoryPickerSheet } from '@/components/sheets/category-picker-sheet';
 import { ConfirmSheet } from '@/components/sheets/confirm-sheet';
 import { GridPickerSheet } from '@/components/sheets/grid-picker-sheet';
@@ -187,6 +188,13 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
         <BackgroundLocationSheet
           {...frame}
           onTurnOn={() => sheet.settle(true)}
+        />
+      );
+    case 'batteryExemption':
+      return (
+        <BatteryExemptionSheet
+          {...frame}
+          onOpenSettings={() => sheet.settle(true)}
         />
       );
     case 'gridPicker':

@@ -67,8 +67,11 @@ class MoniAndroidAppsModule : Module() {
       power.isIgnoringBatteryOptimizations(reactContext.packageName)
     }
 
+    // Moni's own App info, where App battery usage (or HyperOS's Battery saver) is one tap away.
+    // The full battery list is the fallback, where the user has to find Moni among every app.
     AsyncFunction("openBatterySettingsAsync") {
-      open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+      open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri())) ||
+        open(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
     }
 
     // MIUI and HyperOS keep Autostart in their own security app, with no public API to read it.

@@ -1,5 +1,6 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
+import { openSheet } from '@/lib/sheet/sheet-store';
 import { showToast } from '@/lib/toast/toast-store';
 
 import MoniAndroidApps, {
@@ -22,9 +23,39 @@ export async function readBatteryExemption(): Promise<BatteryExemption> {
   }
 }
 
-/** Android's battery list, where the user exempts Moni. Play doesn't let a budgeting app ask directly. */
-export async function openBatterySettings(): Promise<void> {
-  await MoniAndroidApps.openBatterySettingsAsync();
+/**
+ * Moni's App info, falling back to Android's battery list, where the user exempts Moni. Play
+ * doesn't let a budgeting app ask directly. False when neither page opened.
+ */
+export async function openBatterySettings(): Promise<boolean> {
+  return MoniAndroidApps.openBatterySettingsAsync();
+}
+
+/** `done` when Moni ends up exempt; `skipped` covers Not now, leaving it on Optimized, and phones that can't tell. */
+export type BatteryAsk = 'done' | 'skipped';
+
+/**
+ * The "Catch every alert" sheet, then Moni's App info. Skips the sheet when Moni is already exempt,
+ * and reads the setting again once the user is back from settings. Onboarding's alerts step calls this.
+ */
+export async function askForBatteryExemption(): Promise<BatteryAsk> {
+  const before = await readBatteryExemption();
+  if (before !== 'not_exempt') return before === 'exempt' ? 'done' : 'skipped';
+
+  const openSettings = await openSheet({ kind: 'batteryExemption' });
+  if (!openSettings || !(await openBatterySettings())) return 'skipped';
+  await nextReturnToMoni();
+  return (await readBatteryExemption()) === 'exempt' ? 'done' : 'skipped';
+}
+
+function nextReturnToMoni(): Promise<void> {
+  return new Promise((resolve) => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      sub.remove();
+      resolve();
+    });
+  });
 }
 
 const AUTOSTART_BRANDS = new Set(['xiaomi', 'redmi', 'poco']);
