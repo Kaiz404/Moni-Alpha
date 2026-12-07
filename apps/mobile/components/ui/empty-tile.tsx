@@ -21,7 +21,7 @@ type EmptyTileLead =
 
 type EmptyTileProps = EmptyTileLead & {
   title: string;
-  body: string;
+  body?: string;
   action?: {
     testID: TestId;
     label: string;
@@ -103,7 +103,7 @@ export function EmptyTile({
         >
           {title}
         </Text>
-        <Text className={`${look.body} text-ink-2 ${centred ? 'text-center' : ''}`}>{body}</Text>
+        {body ? <Text className={`${look.body} text-ink-2 ${centred ? 'text-center' : ''}`}>{body}</Text> : null}
       </View>
       {action ? (
         <Press

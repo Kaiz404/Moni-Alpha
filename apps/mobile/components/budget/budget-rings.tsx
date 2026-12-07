@@ -67,7 +67,8 @@ export function BudgetRings({
 }: BudgetRingsProps) {
   const tokens = useThemeTokens();
   const openEdit = () => router.push('/budget/edit');
-  // The tour's stop on Budget points at nothing to tap, and its bar would cover this button.
+  // The tour's stop on Budget points at nothing to tap, and its bar would cover this button; the
+  // line that asks to set one goes with it.
   const guided = useGuideBar('budget') !== null;
   return (
     <View className="gap-2">
@@ -127,7 +128,7 @@ export function BudgetRings({
         <EmptyTile
           mood="thinking"
           title="No budgets yet"
-          body={emptyBody}
+          body={guided ? undefined : emptyBody}
           action={
             guided
               ? undefined
