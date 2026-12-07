@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
-import { AppState } from 'react-native';
 
 import { turnOnFor } from '@repo/core';
 
 import { aiUseAllowedNow, changeAiConsent, currentAiConsent } from '@/lib/ai/consent/state';
+import { backInMoni } from '@/lib/back-in-moni';
 import { askForBackgroundLocation } from '@/lib/location/background-location';
 import { askForBatteryExemption } from '@/lib/notifications/battery';
 import {
@@ -14,28 +14,6 @@ import { markGuideStep } from '@/lib/onboarding/guide-store';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { updateWallet } from '@/lib/supabase/wallets';
 import type { WalletAlertLink } from '@/lib/wallets/wallet-link';
-
-/** How long Android gets to open its settings page before Moni stops waiting for the user to come back. */
-const LEAVE_MS = 3_000;
-
-/** Resolves the next time Moni comes back to the front, such as after Android's settings. */
-function backInMoni(): Promise<void> {
-  return new Promise((resolve) => {
-    let left = false;
-    const done = () => {
-      subscription.remove();
-      clearTimeout(timer);
-      resolve();
-    };
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') left = true;
-      else if (left) done();
-    });
-    const timer = setTimeout(() => {
-      if (!left) done();
-    }, LEAVE_MS);
-  });
-}
 
 /**
  * Notification access, asked the way Play wants it: the disclosure sheet, then Android's page.
@@ -73,9 +51,19 @@ export async function continueAlerts(walletId: string, link: WalletAlertLink): P
   await runBatteryStep();
 }
 
-/** The battery step (OB5-12b): its answer is recorded either way, then Home opens the tour. */
-export async function runBatteryStep(): Promise<void> {
-  markGuideStep('battery', await askForBatteryExemption());
-  router.dismissTo('/');
+let battery: Promise<void> | null = null;
+
+/**
+ * The battery step (OB5-12b): its answer is recorded either way, then Home opens the tour. A second
+ * tap while it runs joins the first, since a second sheet would settle the first as Not now.
+ */
+export function runBatteryStep(): Promise<void> {
+  battery ??= (async () => {
+    markGuideStep('battery', await askForBatteryExemption());
+    router.dismissTo('/');
+  })().finally(() => {
+    battery = null;
+  });
+  return battery;
 }
 

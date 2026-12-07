@@ -1,5 +1,6 @@
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
+import { backInMoni } from '@/lib/back-in-moni';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { showToast } from '@/lib/toast/toast-store';
 
@@ -43,19 +44,11 @@ export async function askForBatteryExemption(): Promise<BatteryAsk> {
   if (before !== 'not_exempt') return before === 'exempt' ? 'done' : 'skipped';
 
   const openSettings = await openSheet({ kind: 'batteryExemption' });
-  if (!openSettings || !(await openBatterySettings())) return 'skipped';
-  await nextReturnToMoni();
+  if (!openSettings) return 'skipped';
+  const back = backInMoni();
+  if (!(await openBatterySettings())) return 'skipped';
+  await back;
   return (await readBatteryExemption()) === 'exempt' ? 'done' : 'skipped';
-}
-
-function nextReturnToMoni(): Promise<void> {
-  return new Promise((resolve) => {
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      sub.remove();
-      resolve();
-    });
-  });
 }
 
 const AUTOSTART_BRANDS = new Set(['xiaomi', 'redmi', 'poco']);

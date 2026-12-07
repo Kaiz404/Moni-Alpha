@@ -84,9 +84,24 @@ it('skips the sheet on a phone that cannot tell', async () => {
 });
 
 it('is skipped without waiting when no settings page opens', async () => {
+  jest.useFakeTimers();
   jest.mocked(openSheet).mockResolvedValue(true);
   mockNative.openBatterySettingsAsync.mockResolvedValue(false);
 
   expect(await askForBatteryExemption()).toBe('skipped');
-  expect(AppState.addEventListener).not.toHaveBeenCalled();
+  jest.runOnlyPendingTimers();
+  jest.useRealTimers();
+});
+
+it('stops waiting when Android opens nothing Moni leaves for', async () => {
+  jest.useFakeTimers();
+  jest.mocked(openSheet).mockResolvedValue(true);
+  mockNative.openBatterySettingsAsync.mockResolvedValue(true);
+
+  const asked = askForBatteryExemption();
+  await jest.advanceTimersByTimeAsync(3_000);
+
+  expect(await asked).toBe('skipped');
+  expect(appStateListener).toBeNull();
+  jest.useRealTimers();
 });
