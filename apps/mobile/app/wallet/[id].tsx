@@ -18,6 +18,7 @@ import { WalletHero } from '@/components/wallets/wallet-hero';
 import { GuideWalletAlerts, GuideWalletBar } from '@/components/onboarding/guide-wallet-alerts';
 import { useGuideBar } from '@/components/onboarding/use-guide';
 import { GUIDE_BAR_SPACE } from '@/lib/onboarding/guide-bar';
+import { useGuide } from '@/lib/onboarding/guide-store';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { HeaderMenu } from '@/components/ui/header-menu';
 import { ReviewStrip } from '@/components/wallets/wallet-sections';
@@ -58,7 +59,13 @@ export default function WalletScreen() {
   const wallet = useValue(walletById$(id));
   const balanceMinor = useValue(walletBalanceMinor$(id));
   const link = useWalletAlertLink(id);
-  const guided = useGuideBar('wallet') !== null;
+  // Once the page is the guide's, it stays focused while the guide runs on, so it never swaps to the
+  // full page under the battery sheet that follows alerts.
+  const guidedNow = useGuideBar('wallet') !== null;
+  const guideKind = useGuide().kind;
+  const wasGuided = useRef(false);
+  if (guidedNow) wasGuided.current = true;
+  const guided = guidedNow || (wasGuided.current && (guideKind === 'step' || guideKind === 'finishing'));
   const transactions = useValue(
     transactions$({ userId, walletId: id }),
   );
@@ -194,11 +201,13 @@ export default function WalletScreen() {
             balanceMinor={balanceMinor}
             link={link}
             openBalance={params.edit === 'balance'}
+            saysApp={!guided}
           />
         </View>
         <GuideWalletAlerts
           wallet={wallet}
           link={link}
+          held={guided}
         />
         {guided ? null : (
           <>

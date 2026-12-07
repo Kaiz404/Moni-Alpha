@@ -35,6 +35,7 @@ import {
   watchGuideMoments,
   type GuideMoment,
 } from '@/lib/onboarding/guide-moment';
+import { refreshInstalledApps } from '@/lib/notifications/installed-apps';
 import { playCue } from '@/lib/sounds';
 import { tid, type TestId } from '@/lib/test-ids';
 
@@ -200,6 +201,11 @@ export function TabGuideBar() {
   useEffect(watchGuideMoments, []);
   useCaughtMoment();
   useTourStopOnItsTab(screen);
+  const step = state?.step;
+  useEffect(() => {
+    // The app picker on the alerts step lists the phone's apps; start that before it opens.
+    if (step === 'alerts') void refreshInstalledApps();
+  }, [step]);
   if (!screen || takeover || keyboardUp || !(moment || state)) return null;
   return (
     <View

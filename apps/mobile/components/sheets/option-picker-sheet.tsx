@@ -694,7 +694,9 @@ export function NotificationAppSheet({
     ),
   });
   const named = rows.filter((app) => app.named);
-  const options: PickerOption[] = [
+  // Until the phone has listed its apps nothing shows, so no row is picked and then re-sorted.
+  const loading = listing.kind === 'loading';
+  const options: PickerOption[] = loading ? [] : [
     ...named.map(appOption),
     {
       id: NONE,
@@ -730,7 +732,7 @@ export function NotificationAppSheet({
       }
       searchPlaceholder={searchable ? 'Search apps' : undefined}
       options={options}
-      selectedId={linked?.packageName ?? NONE}
+      selectedId={loading ? null : (linked?.packageName ?? NONE)}
       footer={
         listing.kind === 'loading' ? (
           <View className="flex-row items-center gap-3 px-[18px] py-4">

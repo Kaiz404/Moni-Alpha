@@ -24,14 +24,17 @@ import type { WalletAlertLink } from '@/lib/wallets/wallet-link';
 export function GuideWalletAlerts({
   wallet,
   link,
+  held,
 }: {
   wallet: FinanceWallet;
   link: WalletAlertLink;
+  /** Keeps the row after the step has moved on, while the page stays the guide's. */
+  held: boolean;
 }) {
   const guide = useGuideBar('wallet', wallet.name);
   const listenerOn = useListenerOn();
   const [busy, setBusy] = useState(false);
-  if (!guide) return null;
+  if (!guide && !held) return null;
   const app = link.notificationPackage
     ? (link.notificationAppLabel ??
       labelForNotificationPackage(link.notificationPackage))

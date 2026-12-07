@@ -102,6 +102,8 @@ function SplitBalance({ balanceMinor, currency }: { balanceMinor: MinorAmount; c
   );
 }
 
+const NO_APP: WalletAlertLink = { notificationPackage: null, notificationAppLabel: null, notificationAccountHint: null };
+
 /**
  * SX8-11's hero on the wallet's band: its type badge, name and type line, then the split balance
  * with the correction pencil. The balance and the pencil open the balance sheet.
@@ -111,12 +113,15 @@ export function WalletHero({
   balanceMinor,
   link,
   openBalance,
+  saysApp = true,
 }: {
   wallet: FinanceWallet;
   balanceMinor: MinorAmount;
   link: WalletAlertLink;
   /** Opens the balance sheet on arrival, for the Home check-in's Fix it. */
   openBalance: boolean;
+  /** False where a row below already names the app, as the guide's Alerts from does. */
+  saysApp?: boolean;
 }) {
   const tokens = useThemeTokens();
   const currency = wallet.currency;
@@ -156,7 +161,7 @@ export function WalletHero({
             className="text-on-category opacity-70"
             numberOfLines={1}
           >
-            {walletMeta(wallet.type, currency, link)}
+            {walletMeta(wallet.type, currency, saysApp ? link : NO_APP)}
           </Text>
         </View>
       </View>

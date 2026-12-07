@@ -40,7 +40,7 @@ jest.mock('../../../modules/moni-android-apps', () => ({
 }));
 
 // Its own file: the listing is kept for the life of the process, and this needs none yet.
-it('keeps the search and the way out while the phone answers, then shows the apps', async () => {
+it('keeps the search and holds every row while the phone answers, then shows the apps', async () => {
   Object.defineProperty(Platform, 'OS', { configurable: true, get: () => 'android' });
   render(
     <NotificationAppSheet
@@ -54,10 +54,11 @@ it('keeps the search and the way out while the phone answers, then shows the app
 
   expect(screen.getByText('Looking for the apps on this phone')).toBeTruthy();
   expect(screen.getByTestId('sheet.search')).toBeTruthy();
-  expect(screen.getByTestId('sheet.option.none')).toBeTruthy();
+  expect(screen.queryByTestId('sheet.option.none')).toBeNull();
 
   await act(async () => mockAnswer(PHONE));
 
   expect(screen.getByText('Any Bank')).toBeTruthy();
+  expect(screen.getByTestId('sheet.option.none')).toBeTruthy();
   expect(screen.queryByText('Looking for the apps on this phone')).toBeNull();
 });
