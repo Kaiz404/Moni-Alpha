@@ -8,7 +8,7 @@ package=com.monicat.android.e2e
 source "$here/manual-tags.sh"
 
 usage() {
-  echo "usage: run-flows.sh [--sha <key>] [--seed full|empty] [--out <dir>] [--tag <tag>]... [--area <area>]... [<flow.yaml or dir>...]" >&2
+  echo "usage: run-flows.sh [--sha <key>] [--seed full|empty|onboard] [--out <dir>] [--tag <tag>]... [--area <area>]... [<flow.yaml or dir>...]" >&2
   echo "areas: $(cd "$maestro_dir/flows" && ls -d */ | tr -d / | tr '\n' ' ')" >&2
   exit 2
 }
@@ -47,11 +47,13 @@ while (($#)); do
       ;;
   esac
 done
+# onboard: a brand-new account (seed.mjs --user onboard --profile new) for the onboarding flows.
 case $seed in
-  full) other_seed=seed-empty ;;
-  empty) other_seed=seed-full ;;
+  full) other_seeds=(seed-empty seed-onboard) ;;
+  empty) other_seeds=(seed-full seed-onboard) ;;
+  onboard) other_seeds=(seed-full seed-empty) ;;
   *)
-    echo "--seed is full or empty, got $seed" >&2
+    echo "--seed is full, empty or onboard, got $seed" >&2
     usage
     ;;
 esac
@@ -97,10 +99,16 @@ echo "run $run" >&2
 # A -clock build pins JS time, so the seed moves its dates to that same day.
 build_json=${MONI_APK_CACHE:-$HOME/.cache/moni-apk}/$key/build.json
 e2e_now=$(sed -n 's/.*"e2eNow": "\(.*\)".*/\1/p' "$build_json" 2>/dev/null || true)
-seed_args=(--reset --profile "$seed")
-[[ -z $e2e_now ]] || seed_args+=(--today "${e2e_now:0:10}")
-node "$mobile/scripts/e2e/seed.mjs" "${seed_args[@]}" >"$run/seed.log"
-tail -n 2 "$run/seed.log" | head -n 1 >&2
+if [[ $seed == onboard ]]; then
+  node "$mobile/scripts/e2e/seed.mjs" --user onboard --reset --profile new >"$run/seed.log"
+  head -n 1 "$run/seed.log" >&2
+  email=$(sed -n '1s/^user \([^ ]*\) .*/\1/p' "$run/seed.log")
+else
+  seed_args=(--reset --profile "$seed")
+  [[ -z $e2e_now ]] || seed_args+=(--today "${e2e_now:0:10}")
+  node "$mobile/scripts/e2e/seed.mjs" "${seed_args[@]}" >"$run/seed.log"
+  tail -n 2 "$run/seed.log" | head -n 1 >&2
+fi
 # A fresh app reads the new seed; a cached Legend-State store would keep deleted rows.
 adb shell pm clear "$package" >/dev/null
 "$here/install.sh" "$key" >/dev/null
@@ -111,7 +119,7 @@ for fixture in "$maestro_dir"/fixtures/*.png; do
     -d "file:///sdcard/Pictures/moni-e2e/$(basename "$fixture")" >/dev/null 2>&1 || true
 done
 
-exclude=("$other_seed")
+exclude=("${other_seeds[@]}")
 for tag in "${manual_tags[@]}"; do
   [[ " ${tags[*]-} " == *" $tag "* ]] || exclude+=("$tag")
 done

@@ -21,6 +21,7 @@ import { AuthGuard } from '@/components/providers/auth-guard';
 import { EveningNotificationTaps } from '@/components/habit/evening-sync';
 import { ReviewNotificationTaps } from '@/components/review/notification-taps';
 import { StoreSyncActivator } from '@/components/providers/store-sync-activator';
+import { GuideLoader } from '@/components/onboarding/guide-loader';
 import { SheetHost } from '@/components/ui/sheet/sheet-host';
 import { textFonts } from '@/components/ui/text';
 import { ToastHost } from '@/components/ui/toast';
@@ -139,6 +140,7 @@ export default function RootLayout() {
           <ThemeProvider value={navigationTheme}>
             <AuthProvider>
               <StoreSyncActivator />
+              <GuideLoader />
               <AuthGuard>
                 <Stack
                   screenOptions={{

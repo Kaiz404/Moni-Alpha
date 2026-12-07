@@ -151,3 +151,28 @@ test('a web-verify slot past the first seeds its own user', () => {
   assert.equal(slotEmail('e2e+web@example.com', '0'), 'e2e+web@example.com');
   assert.equal(slotEmail('e2e+web@example.com', '2'), 'e2e+web-slot2@example.com');
 });
+
+test('--user onboard is a brand-new account beside the phone user, made only by --profile new', () => {
+  const env = {
+    EXPO_PUBLIC_SUPABASE_URL: 'https://dev.supabase.co',
+    SUPABASE_SECRET_KEY: 'sb_secret_x',
+    E2E_EMAIL: 'e2e+moni@example.com',
+    E2E_PASSWORD: 'phone-pw',
+  };
+  assert.deepEqual(e2eConfig(env, 'onboard'), {
+    url: 'https://dev.supabase.co',
+    email: 'e2e-onboard-test-1@example.com',
+    password: 'phone-pw',
+    secret: 'sb_secret_x',
+  });
+  assert.deepEqual(e2eConfig(env), { url: 'https://dev.supabase.co', email: 'e2e+moni@example.com', password: 'phone-pw', secret: 'sb_secret_x' });
+  assert.deepEqual(parseArgs(['--user', 'onboard', '--reset', '--profile', 'new']), {
+    mode: 'reset',
+    profile: 'new',
+    today: null,
+    name: null,
+    user: 'onboard',
+  });
+  assert.throws(() => parseArgs(['--reset', '--profile', 'new']), (error) => error instanceof SeedError && error.code === 2);
+  assert.throws(() => parseArgs(['--user', 'onboard', '--reset', '--profile', 'full']), (error) => error instanceof SeedError && error.code === 2);
+});
