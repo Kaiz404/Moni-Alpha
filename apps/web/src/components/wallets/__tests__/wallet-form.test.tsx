@@ -1,12 +1,13 @@
+import { planWalletCreate } from '@repo/core';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { editWalletDraft, endRename, newWalletDraft, WalletForm, type WalletDraft } from '../wallet-form';
+import { editWalletDraft, endRename, newWalletDraft, WalletForm, walletToCreate, type WalletDraft } from '../wallet-form';
 
 const none = () => {};
 const touchNGo: WalletDraft = { name: 'Touch N Go', type: 'ewallet', currency: 'MYR', balance: '', colourId: 'violet-dusk', finish: 'holo' };
 
-function form(props: { editing: boolean; draft: WalletDraft; alertsFrom?: string | null }) {
-  return renderToStaticMarkup(<WalletForm {...props} onDraft={none} onSave={none} onClose={none} balanceMinor={9396} finishes />);
+function form(props: { editing: boolean; draft: WalletDraft; alertsFrom?: string | null; finishes?: boolean }) {
+  return renderToStaticMarkup(<WalletForm finishes {...props} onDraft={none} onSave={none} onClose={none} balanceMinor={9396} />);
 }
 
 const count = (html: string, text: string) => html.split(text).length - 1;
@@ -67,12 +68,38 @@ describe('New wallet', () => {
     expect(html).toContain('aria-label="Currency: MYR');
   });
 
-  it('offers no finish', () => {
-    expect(html).not.toContain('>Finish<');
+  it('offers a finish row under Colour once the server keeps one', () => {
+    expect(html.indexOf('>Finish<')).toBeGreaterThan(html.indexOf('>Colour<'));
+    expect(form({ editing: false, draft: newWalletDraft('MYR'), finishes: false })).not.toContain('>Finish<');
+  });
+
+  it('creates the wallet in the finish picked', () => {
+    const ctx = { userId: 'me', now: '2026-12-07T00:00:00.000Z', newId: () => 'new', isMigrated: () => true };
+    const plan = planWalletCreate(walletToCreate({ ...newWalletDraft('MYR'), name: ' Holiday ', balance: '12.50', finish: 'grain' }), ctx);
+    expect(plan.kind === 'writes' && plan.writes.insert?.[0]?.row).toMatchObject({ name: 'Holiday', initial_balance: '12.50', finish: 'grain', card_style_id: 'citrus-pop' });
   });
 
   it("starts from a saved wallet's name and type on Edit", () => {
     const draft = editWalletDraft({ name: 'Maybank', type: 'bank', currency: 'MYR', cardStyleId: 'citrus-pop', finish: 'plain' } as Parameters<typeof editWalletDraft>[0]);
     expect(form({ editing: true, draft })).toContain('data-icon="bank"');
+  });
+});
+
+describe('the colour swatches', () => {
+  const html = form({ editing: false, draft: newWalletDraft('MYR') });
+  const swatch = (label: string) => html.match(new RegExp(`aria-label="${label}"[^>]*style="background:([^"]+)"`))?.[1];
+
+  it('wear the tint the card wears, not the stored hex', () => {
+    expect([swatch('Mint'), swatch('Mint shade'), swatch('Neutral'), swatch('Coral')]).toEqual([
+      'var(--color-mint)',
+      'var(--color-mint)',
+      'var(--color-sand)',
+      'var(--color-coral)',
+    ]);
+  });
+
+  it('match the card for the colour picked', () => {
+    const neutral = form({ editing: false, draft: { ...newWalletDraft('MYR'), colourId: 'slate-steel' } });
+    expect(neutral).toContain('--wallet-tint:var(--color-sand)');
   });
 });

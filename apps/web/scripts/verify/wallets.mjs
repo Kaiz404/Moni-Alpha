@@ -146,6 +146,21 @@ export async function verifyWallets(t) {
     typeShown === 'Type: Cash' && currencyRows > 1 && listClosed && (await form.isVisible()) && (await form.locator('select').count()) === 0,
     { typeShown, currencyRows, listClosed },
   );
+  const worn = {};
+  for (const colour of ['Mint shade', 'Neutral', 'Coral']) {
+    const swatch = form.getByRole('radio', { name: colour, exact: true });
+    await swatch.click();
+    await form.locator('.wallet-face').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))));
+    worn[colour] = [
+      await swatch.evaluate((el) => getComputedStyle(el).backgroundColor),
+      await form.locator('.wallet-face').evaluate((el) => getComputedStyle(el).backgroundColor),
+    ];
+  }
+  check("New wallet's colour swatches are the colour the card wears once picked", Object.values(worn).every(([swatch, card]) => swatch === card), worn);
+  const grain = form.getByRole('radiogroup', { name: 'Finish' }).getByRole('radio', { name: 'Grain' });
+  await grain.click();
+  const finishWorn = await form.locator('.wallet-face > .finish').getAttribute('data-finish');
+  check('New wallet offers a Finish row under Colour, and the pick lands on the card', finishWorn === 'grain', { finishWorn });
   await p.keyboard.press('Escape');
   await form.waitFor({ state: 'detached' }).catch(() => {});
   check('New wallet opens in the side panel and Esc closes it', !(await form.isVisible()) && !p.url().includes('new='), p.url());

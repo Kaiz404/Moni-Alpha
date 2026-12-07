@@ -1,7 +1,6 @@
 'use client';
 
-import { balanceIndex, currencyName, formatMoney, keptApartLine, nextWalletOrder, planWalletCreate, walletColour, walletGroups, walletListMeta } from '@repo/core';
-import type { MinorAmount } from '@repo/types';
+import { balanceIndex, currencyName, formatMoney, keptApartLine, nextWalletOrder, planWalletCreate, walletGroups, walletListMeta } from '@repo/core';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
@@ -10,13 +9,13 @@ import { SidePanel } from '@/components/ledger/side-panel';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
 import { commit, planContext } from '@/lib/ledger/commit';
+import { moniStore } from '@/lib/moni-store';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { useScreenKeys } from '@/lib/screen-keys';
-import { parseBalance } from '@/lib/setup';
 import { assetsAndOwed, monthChanges, walletsCsv } from '@/lib/wallets-view';
 import { BalanceCard } from './balance-card';
 import { CheckInCard } from './check-in-card';
-import { newWalletDraft, typeIcon, WalletForm, type WalletDraft } from './wallet-form';
+import { newWalletDraft, typeIcon, WalletForm, walletToCreate, type WalletDraft } from './wallet-form';
 import '@/components/ledger/ledger.css';
 import '@/components/ledger/table-pane.css';
 import './wallets.css';
@@ -81,21 +80,8 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
     setParams({ new: 'wallet' }, 'push');
   };
   const save = () => {
-    const colour = walletColour(draft.colourId);
     const created = commit(
-      planWalletCreate(
-        {
-          name: draft.name.trim(),
-          type: draft.type,
-          currency: draft.currency,
-          initialBalanceMinor: parseBalance(draft.balance) ?? (0 as MinorAmount),
-          color: colour.hex,
-          icon: typeIcon(draft.type),
-          cardStyleId: colour.id,
-        },
-        planContext(userId),
-        nextWalletOrder(ledger.projection),
-      ),
+      planWalletCreate(walletToCreate(draft), planContext(userId), nextWalletOrder(ledger.projection)),
       `${draft.name.trim()} added`,
     );
     if (created) close();
@@ -204,7 +190,7 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
           </button>
         </div>
         <SidePanel name="wallet" label="New wallet" back="Wallets" open={adding} onClose={close}>
-          {adding && <WalletForm editing={false} draft={draft} onDraft={setDraft} onSave={save} onClose={close} />}
+          {adding && <WalletForm editing={false} draft={draft} onDraft={setDraft} onSave={save} onClose={close} finishes={moniStore().isMigrated('wallet_finish')} />}
         </SidePanel>
       </div>
     </Frame>

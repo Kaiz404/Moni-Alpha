@@ -1,8 +1,8 @@
 'use client';
 
-import { formatMoney, WALLET_COLOURS, WALLET_TYPES, walletTint, type FinanceWallet } from '@repo/core';
+import { formatMoney, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
-import type { MinorAmount, WalletType } from '@repo/types';
+import type { CreateWallet, MinorAmount, WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { Select } from '@/components/controls/select';
@@ -27,6 +27,21 @@ export function editWalletDraft(wallet: FinanceWallet): WalletDraft {
     balance: '',
     colourId: known ? wallet.cardStyleId! : WALLET_COLOURS[0].id,
     finish: wallet.finish,
+  };
+}
+
+/** New wallet's Create wallet: the wallet as typed, with the colour and finish it wears. */
+export function walletToCreate(draft: WalletDraft): CreateWallet {
+  const colour = walletColour(draft.colourId);
+  return {
+    name: draft.name.trim(),
+    type: draft.type,
+    currency: draft.currency,
+    initialBalanceMinor: parseBalance(draft.balance) ?? (0 as MinorAmount),
+    color: colour.hex,
+    icon: typeIcon(draft.type),
+    cardStyleId: colour.id,
+    finish: draft.finish,
   };
 }
 
@@ -73,7 +88,7 @@ export function WalletForm({
   alertsFrom?: string | null;
   /** Edit wallet: the wallet as saved, whose linked app's icon is its badge. */
   linked?: { userId: string; notificationPackage: string | null };
-  /** Edit wallet offers a finish once the server keeps one. */
+  /** New wallet and Edit wallet offer a finish once the server keeps one. */
   finishes?: boolean;
 }) {
   const set = (patch: Partial<WalletDraft>) => onDraft({ ...draft, ...patch });
@@ -200,13 +215,13 @@ export function WalletForm({
               aria-checked={option.id === draft.colourId}
               aria-label={option.label}
               className="wallet-swatch press"
-              style={{ background: option.hex }}
+              style={{ background: `var(--color-${option.tint})` }}
               onClick={() => set({ colourId: option.id })}
             />
           ))}
         </div>
       </div>
-      {editing && finishes && (
+      {finishes && (
         <div className="wallet-pick">
           <span id="wallet-finish-label" className="caps">
             Finish
