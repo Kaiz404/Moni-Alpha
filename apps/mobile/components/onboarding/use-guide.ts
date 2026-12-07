@@ -14,6 +14,7 @@ import {
 } from '@repo/core';
 
 import { runBatteryStep } from '@/lib/onboarding/alerts-step';
+import { useGuideMoment } from '@/lib/onboarding/guide-moment';
 import { alertsOutcome$, markGuideStep, useGuide } from '@/lib/onboarding/guide-store';
 import { wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
@@ -41,8 +42,11 @@ export function useGuideBar(
   return spec ? { step: guide.step, spec } : null;
 }
 
+/** The control the bar points at glows, but not while a moment holds the bar: it doesn't say to tap yet. */
 export function useGuideGlow(screen: GuideScreen, target: GlowTarget): boolean {
-  return useGuideBar(screen)?.spec.glow === target;
+  const moment = useGuideMoment();
+  const glow = useGuideBar(screen)?.spec.glow;
+  return moment === null && glow === target;
 }
 
 const TAB_PATH = {

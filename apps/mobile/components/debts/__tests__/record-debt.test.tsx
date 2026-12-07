@@ -30,7 +30,7 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('@/lib/supabase/debts', () => ({
   createDebt: jest.fn(async () => ({ id: 'saved' })),
 }));
-jest.mock('@/lib/toast/toast-store', () => ({ showToast: jest.fn() }));
+jest.mock('@/lib/toast/toast-store', () => ({ showToast: jest.fn(), undoWindowMs: (ms: number) => ms }));
 jest.mock('@/lib/haptics', () => ({
   approve: jest.fn(),
   keypadTap: jest.fn(),

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
+  FadeIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -78,7 +79,8 @@ export function GuideRing({
     opacity: 0.35 + 0.4 * breath.get(),
   }));
   return (
-    <View
+    <Animated.View
+      entering={reduceMotion ? undefined : FadeIn.duration(300)}
       pointerEvents="none"
       testID={tid('guide', 'glow', name)}
       className="absolute"
@@ -112,6 +114,6 @@ export function GuideRing({
           borderColor: tokens.lemon,
         }}
       />
-    </View>
+    </Animated.View>
   );
 }
