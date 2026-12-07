@@ -925,13 +925,13 @@ describe('the wallet form edits on its card', () => {
         .map((child) => /\bbg-[a-z]+\b/.exec(String(child.props.className ?? ''))?.[0])
         .find(Boolean);
     const worn: Record<string, (string | undefined)[]> = {};
-    for (const colour of ['emerald-grain', 'midnight-mint', 'slate-steel', 'coral-bloom']) {
+    expect(screen.queryByTestId(tid('wallet', 'colour', 'midnight-mint'))).toBeNull();
+    for (const colour of ['emerald-grain', 'slate-steel', 'coral-bloom']) {
       await press(tid('wallet', 'colour', colour));
       worn[colour] = [fill(screen.getByTestId(tid('wallet', 'colour', colour))), fill(screen.getByTestId(tid('wallet', 'form', 'card')))];
     }
     expect(worn).toEqual({
       'emerald-grain': ['bg-mint', 'bg-mint'],
-      'midnight-mint': ['bg-mint', 'bg-mint'],
       'slate-steel': ['bg-sand', 'bg-sand'],
       'coral-bloom': ['bg-coral', 'bg-coral'],
     });

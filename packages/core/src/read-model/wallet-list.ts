@@ -35,6 +35,18 @@ export const WALLET_COLOURS = [
 
 export type WalletColour = (typeof WALLET_COLOURS)[number];
 
+/**
+ * The colours the pickers offer. Mint shade takes the same tint as Mint, so it isn't offered; a wallet
+ * that already has it keeps it and shows Mint as its pick.
+ */
+export const PICKABLE_WALLET_COLOURS = WALLET_COLOURS.filter((colour) => colour.id !== 'midnight-mint');
+
+/** The picker's ringed colour for a stored one: the pickable colour with the same tint. */
+export function pickedWalletColour(id: string): string {
+  const tint = WALLET_COLOURS.find((colour) => colour.id === id)?.tint;
+  return PICKABLE_WALLET_COLOURS.find((colour) => colour.id === id || colour.tint === tint)?.id ?? id;
+}
+
 const TYPE_TINT: Record<string, WalletTint> = {
   bank: 'lemon',
   cash: 'mint',

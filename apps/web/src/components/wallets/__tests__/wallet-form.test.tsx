@@ -90,12 +90,13 @@ describe('the colour swatches', () => {
   const swatch = (label: string) => html.match(new RegExp(`aria-label="${label}"[^>]*style="background:([^"]+)"`))?.[1];
 
   it('wear the tint the card wears, not the stored hex', () => {
-    expect([swatch('Mint'), swatch('Mint shade'), swatch('Neutral'), swatch('Coral')]).toEqual([
-      'var(--color-mint)',
-      'var(--color-mint)',
-      'var(--color-sand)',
-      'var(--color-coral)',
-    ]);
+    expect([swatch('Mint'), swatch('Neutral'), swatch('Coral')]).toEqual(['var(--color-mint)', 'var(--color-sand)', 'var(--color-coral)']);
+  });
+
+  it('offer Mint once, ringing it for a wallet saved as Mint shade', () => {
+    const html = form({ editing: true, draft: { ...newWalletDraft('MYR'), colourId: 'midnight-mint' } });
+    expect(html).not.toContain('aria-label="Mint shade"');
+    expect(html).toMatch(/aria-checked="true" aria-label="Mint"/);
   });
 
   it('match the card for the colour picked', () => {

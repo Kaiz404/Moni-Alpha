@@ -147,7 +147,7 @@ export async function verifyWallets(t) {
     { typeShown, currencyRows, listClosed },
   );
   const worn = {};
-  for (const colour of ['Mint shade', 'Neutral', 'Coral']) {
+  for (const colour of ['Mint', 'Neutral', 'Coral']) {
     const swatch = form.getByRole('radio', { name: colour, exact: true });
     await swatch.click();
     await form.locator('.wallet-face').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))));

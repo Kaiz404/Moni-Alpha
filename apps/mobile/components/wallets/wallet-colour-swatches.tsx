@@ -4,6 +4,7 @@ import { Press } from '@/components/ui/press';
 import { PickRail } from '@/components/wallets/pick-rail';
 import { WALLET_TINT_CLASS } from '@/components/wallets/wallet-icon';
 import { WALLET_CARD_STYLES } from '@/constants/wallet-card-styles';
+import { PICKABLE_WALLET_COLOURS, pickedWalletColour } from '@repo/core';
 import { tid } from '@/lib/test-ids';
 
 type Props = {
@@ -13,14 +14,16 @@ type Props = {
 
 /** CU-EW A: Colour, one side-scrolling row of 34 circles in the tint each colour puts on the card, the pick ringed in Ink. */
 export function WalletColourSwatches({ value, onChange }: Props) {
+  const picked = pickedWalletColour(value);
+  const styles = WALLET_CARD_STYLES.filter((style) => PICKABLE_WALLET_COLOURS.some((colour) => colour.id === style.id));
   return (
     <PickRail
       label="Colour"
       gap={2}
-      selected={WALLET_CARD_STYLES.findIndex((style) => style.id === value)}
+      selected={styles.findIndex((style) => style.id === picked)}
     >
-      {WALLET_CARD_STYLES.map((style) => {
-        const selected = style.id === value;
+      {styles.map((style) => {
+        const selected = style.id === picked;
         return (
           <Press
             key={style.id}

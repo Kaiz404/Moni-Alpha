@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
+import { formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 import type { CreateWallet, MinorAmount, WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
@@ -207,12 +207,12 @@ export function WalletForm({
           Colour
         </span>
         <div className="wallet-rail wallet-colours" role="radiogroup" aria-labelledby="wallet-colour-label">
-          {WALLET_COLOURS.map((option) => (
+          {PICKABLE_WALLET_COLOURS.map((option) => (
             <button
               key={option.id}
               type="button"
               role="radio"
-              aria-checked={option.id === draft.colourId}
+              aria-checked={option.id === pickedWalletColour(draft.colourId)}
               aria-label={option.label}
               className="wallet-swatch press"
               style={{ background: `var(--color-${option.tint})` }}
