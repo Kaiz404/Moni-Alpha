@@ -74,6 +74,20 @@ describe('WalletBalanceChart', () => {
     expect(shown()).toEqual({ window: 'October', earlier: true, later: false });
   });
 
+  it('counts spending on the day a new wallet began, rather than saying nothing changed', () => {
+    render(
+      <WalletBalanceChart
+        wallet={financeWallet({ createdAt: on(10, 14) })}
+        color="#f7cf3a"
+        balanceMinor={decimalToMinor('2269.80')}
+        now={now}
+        transactions={[expense('parking', on(10, 14), { amountMinor: decimalToMinor('12') })]}
+      />,
+    );
+    expect(screen.getByText('Down RM12.00 since 14 Oct')).toBeTruthy();
+    expect(figures()).toEqual(['In RM0.00', 'Out RM12.00', 'Moved RM0.00']);
+  });
+
   it('steps any range by its own length, starts a new range at today, and has no steps on All', () => {
     chart();
     fireEvent.press(screen.getByTestId('wallet.chart.30d'));

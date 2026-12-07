@@ -17,10 +17,12 @@ import {
   type FinanceWallet,
   addDays,
   CHART_RANGES,
+  type BalanceIndex,
   type ChartRange,
   formatMoney,
   monthName,
   monthShort,
+  walletEffect,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { mixHex, withAlpha } from '@/lib/theme/glyph-on';
@@ -59,6 +61,26 @@ export function walletFlows(
     }
   }
   return { inMinor, outMinor, movedMinor };
+}
+
+/**
+ * The balance before the window's first day, so the change counts that day as In and Out do. The
+ * index holds closing balances only, so on its own first day the opening is that day's close less
+ * the day's own entries.
+ */
+function openingBalance(
+  index: BalanceIndex,
+  from: number,
+  walletId: string,
+  transactions: readonly FinanceTransaction[],
+): number {
+  if (from > 0) return index.total[from - 1]!;
+  let opening = index.total[0]!;
+  for (const transaction of transactions) {
+    if (deviceCalendar.dayKey(transaction.transactionDate) === index.firstDay)
+      opening -= Number(walletEffect(transaction, walletId));
+  }
+  return opening;
 }
 
 /** "3 Nov", with the year when it is not this year's. */
@@ -147,8 +169,7 @@ export function WalletBalanceChart({
   const end = deviceCalendar.startOfDay(addDays(index.firstDay, to));
   const label = windowLabel(range, back, start, end, now);
   const flows = walletFlows(wallet.id, transactions, deviceCalendar.dayKey(start), deviceCalendar.dayKey(end));
-  // The balance before the window's first day, so the change counts that day as In and Out do.
-  const opening = from > 0 ? index.total[from - 1]! : index.total[from]!;
+  const opening = openingBalance(index, from, wallet.id, transactions);
   const change = index.total[to]! - opening;
   const since = shortDate(start, now);
   const amount = formatMoney(Math.abs(change), wallet.currency);
