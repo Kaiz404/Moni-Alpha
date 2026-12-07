@@ -176,3 +176,23 @@ test('--user onboard is a brand-new account beside the phone user, made only by 
   assert.throws(() => parseArgs(['--reset', '--profile', 'new']), (error) => error instanceof SeedError && error.code === 2);
   assert.throws(() => parseArgs(['--user', 'onboard', '--reset', '--profile', 'full']), (error) => error instanceof SeedError && error.code === 2);
 });
+
+test('--user web-onboard is a brand-new account beside the web user, made only by --profile new', () => {
+  const env = {
+    EXPO_PUBLIC_SUPABASE_URL: 'https://dev.supabase.co',
+    SUPABASE_SECRET_KEY: 'sb_secret_x',
+    E2E_EMAIL: 'e2e+moni@example.com',
+    E2E_PASSWORD: 'phone-pw',
+    E2E_WEB_EMAIL: 'e2e+web@example.com',
+    E2E_WEB_PASSWORD: 'web-pw',
+  };
+  assert.deepEqual(e2eConfig(env, 'web-onboard'), {
+    url: 'https://dev.supabase.co',
+    email: 'e2e-onboard-web-1@example.com',
+    password: 'web-pw',
+    secret: 'sb_secret_x',
+  });
+  assert.equal(e2eConfig(env, 'onboard').email, 'e2e-onboard-test-1@example.com');
+  assert.equal(parseArgs(['--user', 'web-onboard', '--reset', '--profile', 'new']).user, 'web-onboard');
+  assert.throws(() => parseArgs(['--user', 'web-onboard', '--reset', '--profile', 'empty']), (error) => error instanceof SeedError && error.code === 2);
+});

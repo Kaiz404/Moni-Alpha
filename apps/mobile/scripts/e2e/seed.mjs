@@ -12,14 +12,19 @@ const usage = () => `usage: seed.mjs [--user <${Object.keys(USERS).join('|')}>] 
 
 /**
  * Each test lane owns one user, so a phone run that reseeds never changes rows under a web check.
- * `phone` is Maestro's user on Moni E2E; `web` is web-verify's; `onboard` is a brand-new account for
- * the onboarding flow, named from the phone user's address (`onboardEmail`).
+ * `phone` is Maestro's user on Moni E2E; `web` is web-verify's; `onboard` and `web-onboard` are
+ * brand-new accounts for the phone's and the web's onboarding, named from the phone's and the web's
+ * addresses (`onboardEmail`).
  */
 export const USERS = {
   phone: { email: 'E2E_EMAIL', password: 'E2E_PASSWORD' },
   web: { email: 'E2E_WEB_EMAIL', password: 'E2E_WEB_PASSWORD' },
   onboard: { email: 'E2E_EMAIL', password: 'E2E_PASSWORD' },
+  'web-onboard': { email: 'E2E_WEB_EMAIL', password: 'E2E_WEB_PASSWORD' },
 };
+
+/** The users `--profile new` makes again, each with its own address. */
+const ONBOARD_NAMES = { onboard: 'e2e-onboard-test-1', 'web-onboard': 'e2e-onboard-web-1' };
 
 /**
  * `--profile new` is only the onboard user's: it deletes the account and makes it again, so it is
@@ -27,8 +32,8 @@ export const USERS = {
  */
 export const NEW = 'new';
 
-export function onboardEmail(email) {
-  return email.replace(/^[^@]*/, 'e2e-onboard-test-1');
+export function onboardEmail(email, user = 'onboard') {
+  return email.replace(/^[^@]*/, ONBOARD_NAMES[user]);
 }
 
 /** web-verify slot n>0 (MONI_WEB_SLOT) gets its own user beside the web's, so runs in parallel never share rows. */
@@ -62,8 +67,8 @@ export function parseArgs(argv) {
   }
   if (args.mode === 'reset' && ![...PROFILES, NEW].includes(args.profile ?? ''))
     throw new SeedError(`--reset needs --profile ${[...PROFILES, NEW].join(' or ')}`, 2);
-  if (args.mode === 'reset' && (args.profile === NEW) !== (args.user === 'onboard'))
-    throw new SeedError('--profile new goes with --user onboard, and only it', 2);
+  if (args.mode === 'reset' && (args.profile === NEW) !== (args.user in ONBOARD_NAMES))
+    throw new SeedError('--profile new goes with --user onboard or web-onboard, and only them', 2);
   if (args.mode === 'query' && !(args.name in QUERIES)) throw new SeedError(`unknown query ${args.name}`, 2);
   if (!(args.user in USERS)) throw new SeedError(`--user is ${Object.keys(USERS).join(' or ')}`, 2);
   if (args.today && !/^\d{4}-\d{2}-\d{2}$/.test(args.today)) throw new SeedError('--today is YYYY-MM-DD', 2);
@@ -103,11 +108,11 @@ export function e2eConfig(env, user = 'phone') {
   const url = env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
   const given = env[keys.email]?.trim().toLowerCase();
   const email =
-    given && user === 'web' ? slotEmail(given, env.MONI_WEB_SLOT) : given && user === 'onboard' ? onboardEmail(given) : given;
+    given && user === 'web' ? slotEmail(given, env.MONI_WEB_SLOT) : given && user in ONBOARD_NAMES ? onboardEmail(given, user) : given;
   if (!email || !/^e2e[^@]*@/.test(email))
     throw new SeedError(`${keys.email} must be a dedicated test user whose address starts with e2e, got ${email ? email.replace(/^(.).*@/, '$1…@') : 'nothing'}`, 2);
   const other = Object.entries(USERS).find(
-    ([name, k]) => name !== user && name !== 'onboard' && env[k.email]?.trim().toLowerCase() === email,
+    ([name, k]) => name !== user && !(name in ONBOARD_NAMES) && env[k.email]?.trim().toLowerCase() === email,
   );
   if (other) throw new SeedError(`${keys.email} must differ from ${other[1].email}, or the two lanes share rows`, 2);
   const missing = ['EXPO_PUBLIC_SUPABASE_URL', 'SUPABASE_SECRET_KEY', keys.password].filter((key) => !env[key]);
