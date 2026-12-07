@@ -118,6 +118,7 @@ export default function TypeItScreen() {
     paramType === 'income' ? 'income' : 'expense',
   );
   const [typed, setTyped] = useState(first(params.amount) ?? '');
+  const [saveOnPick, setSaveOnPick] = useState(false);
   const [categoryId, setCategoryId] = useState<string | null>(
     first(params.categoryId) ?? null,
   );
@@ -327,6 +328,7 @@ export default function TypeItScreen() {
         : {}),
     });
     if (picked) setCategoryId(picked);
+    return picked ?? null;
   };
 
   const pickPlace = async () => {
@@ -505,6 +507,12 @@ export default function TypeItScreen() {
     amount.minor > 0 && !!wallet && (kind !== 'transfer' || !!toWallet);
   // A new user's first entry with no category lands on Home as a grey "Transaction".
   const asksCategory = firstEntry && kind !== 'transfer' && !category;
+  // Save was the tap that asked, so the pick finishes it once the category is in place.
+  useEffect(() => {
+    if (!saveOnPick || !category) return;
+    setSaveOnPick(false);
+    void save({ checkRepeat: true });
+  }, [saveOnPick, category, save]);
 
   return (
     <>
@@ -533,7 +541,9 @@ export default function TypeItScreen() {
         action={{
           label: COPY[kind].save,
           onPress: () =>
-            void (asksCategory ? pickCategory() : save({ checkRepeat: true })),
+            void (asksCategory
+              ? pickCategory().then((picked) => picked && setSaveOnPick(true))
+              : save({ checkRepeat: true })),
           loading: saving,
           loadingLabel: 'Saving',
           disabled: !ready,

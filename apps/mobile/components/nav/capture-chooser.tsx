@@ -104,7 +104,7 @@ function isFirstEntryStep(guide: GuideNow): boolean {
 }
 
 /** Onboarding's first entry is Say it or Scan, read by Moni; the other two wait until it is in. */
-const GUIDED_CHOICES = new Set<CaptureChoice>(['scan', 'say']);
+const GUIDED_CHOICES = new Set<CaptureChoice>(['type', 'scan', 'say']);
 
 type CaptureChooserSheetProps = SheetFrameProps & {
   onPick: (choice: CaptureChoice) => void;

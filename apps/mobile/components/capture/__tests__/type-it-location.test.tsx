@@ -476,15 +476,8 @@ describe("a new user's first typed entry", () => {
 
     if (sheet?.kind !== 'category') return;
     await act(async () => sheet.settle(FOOD));
-    expect(await addExpenseAfterPick()).toMatchObject({ categoryId: FOOD });
+    await waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(createTransaction).mock.calls[0][0]).toMatchObject({ categoryId: FOOD });
     store.categories$.set({});
   });
 });
-
-async function addExpenseAfterPick() {
-  await act(async () => {
-    fireEvent.press(screen.getByTestId('capture.submit'));
-  });
-  await waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
-  return jest.mocked(createTransaction).mock.calls[0][0];
-}
