@@ -1,6 +1,6 @@
 import { momentFor, momentText } from '../guide-moment';
 
-jest.mock('@/lib/onboarding/guide-store', () => ({ guide$: { onChange: jest.fn() } }));
+jest.mock('@/lib/onboarding/guide-store', () => ({ guide$: { get: jest.fn() } }));
 jest.mock('@/lib/mmkv/preferences', () => ({ preferencesMMKV: { getBoolean: jest.fn(), set: jest.fn() } }));
 
 describe('guide moments', () => {

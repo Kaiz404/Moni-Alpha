@@ -1,4 +1,4 @@
-import { observable } from '@legendapp/state';
+import { observable, observe } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
@@ -48,8 +48,11 @@ let watching = false;
 export function watchGuideMoments(): void {
   if (watching) return;
   watching = true;
-  guide$.onChange(({ value, getPrevious }) => {
-    const kind = momentFor(getPrevious(), value);
+  let last: GuideNow | undefined;
+  observe(() => {
+    const value = guide$.get();
+    const kind = momentFor(last, value);
+    last = value;
     if (kind) moment$.set({ kind, id: nextId++ });
   });
 }
