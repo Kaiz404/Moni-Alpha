@@ -16,9 +16,9 @@ This app uses native modules (camera, notifications, Google Sign-In) — **Expo 
 | Build                           | Command                                       |
 | ------------------------------- | --------------------------------------------- |
 | **Local (WSL / macOS / Linux)** | `cd apps/mobile && npx expo run:android`      |
-| **GitHub Actions**              | Push a branch or run the CI workflow manually |
+| **GitHub Actions**              | Run the CI workflow manually                  |
 
-GitHub Actions creates a debug APK without EAS on every PR and `main` push. Download the APK from the workflow run for successful `main` or manual builds; it is retained for seven days. See [docs/SETUP.md](../../docs/SETUP.md#github-actions-android-ci).
+GitHub Actions creates a debug APK without EAS on a manual run or an `android/v*` tag; download it from the workflow run within seven days. See [docs/SETUP.md](../../docs/SETUP.md#github-actions-ci).
 
 Rebuild the dev client when you change `app.json` plugins, native deps, or local modules (`modules/moni-android-apps`, `modules/moni-document-scanner`, `modules/moni-theme-reveal`).
 
@@ -122,8 +122,18 @@ apps/mobile/scripts/device/with-device.sh -- apps/mobile/scripts/device/install.
 ```
 
 - `--preview` builds `com.monicat.android` as a release from `.env` only (worktree, then main checkout) on the real AI, then re-signs it with `apksigner` using the EAS keystore named in `~/.config/moni/signing/signing.properties` (override with `MONI_SIGNING`). The daily app was first installed from an EAS build, so only that key can update it in place. It exits 5 when the file is missing; see `docs/SETUP.md`. The key ends in `-preview`.
-- `--release-aab` is the Google Play upload: the same app and env as `--preview`, built with `bundleRelease` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, its debug signature removed with `zip -d` and replaced by the upload key with `jarsigner` (override with `MONI_JARSIGNER`). It writes `app-release.aab` under a key ending in `-release-aab` and prints `versionCode <n>`, the minutes since 2026-01-01 UTC (override with `MONI_VERSION_CODE`), passed to Gradle as `moniVersionCode`, which `plugins/with-version-code-property.js` writes into `defaultConfig`; a property, so a new code changes neither the native fingerprint nor prebuild. Upload steps: `docs/SETUP.md` › Play upload bundle.
+- `--release-aab` is the Google Play upload: the same app and env as `--preview`, built with `bundleRelease` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, its debug signature removed with `zip -d` and replaced by the upload key with `jarsigner` (override with `MONI_JARSIGNER`). It writes `app-release.aab` under a key ending in `-release-aab` and prints `versionCode <n>`, the minutes since 2026-01-01 UTC (override with `MONI_VERSION_CODE`), passed to Gradle as `moniVersionCode`, which `plugins/with-version-code-property.js` writes into `defaultConfig`; a property, so a new code changes neither the native fingerprint nor prebuild. Release it with `scripts/release/android.sh`, below.
 - `install.sh --preview <key>` installs only `com.monicat.android`, with `install -r` and no `-d`, clear, uninstall, or permission grants, so the app keeps its data. It records the key in `/data/local/tmp/moni-preview.sha`, which the `moni-issues` skill reads for an issue's build.
+
+To release to Google Play, from a clean checkout whose HEAD is on `origin/main`:
+
+```bash
+scripts/release/android.sh --dry-run   # then without --dry-run
+node scripts/release/play.mjs status
+```
+
+- `android.sh` checks the commit out in `~/projects/moni-build` (`MONI_BUILD_DIR`), runs the gate there, deletes the cached `<sha>-release-aab` so the versionCode is fresh, builds with `--release-aab`, checks the signature (`jarsigner -verify`, one signer, its SHA-1 equal to the upload key's from `signing.properties`) and the manifest (`aab.mjs` decodes the bundle's protobuf `AndroidManifest.xml`: package and versionCode), uploads to internal with `play.mjs`, tags `android/v<versionName>+<versionCode>`, and checks the Sentry release.
+- `play.mjs` has no dependencies: it signs an RS256 JWT for the service account with `node:crypto`, trades it for an access token, and makes each command one edit (insert, change, commit; deleted on failure). `upload` refuses a versionCode not above the track's highest. `promote`, `rollout`, `halt` and `resume` change track releases without uploading. Its tests (`scripts/release/play.test.mjs`) run in the gate's `verify-scripts` check. Setup and commands: `docs/SETUP.md` › Play publishing.
 
 ### The e2e APK
 

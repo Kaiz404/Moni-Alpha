@@ -36,8 +36,8 @@ Requires Node >= 18, pnpm 9, Go >= 1.26. Mobile needs a native dev client (`npx 
 
 - Branches: `feat/<name>`, `fix/<name>`, or `chore/<name>`.
 - Commits follow Conventional Commits (for example, `feat: add receipt scan`). PRs merge with merge commits and are deleted after merge.
-- GitHub Actions runs lint, typechecks, and a debug Android build on every PR and push to `main`. These checks are advisory; investigate failures before the next release.
-- Successful `main` and manually dispatched runs upload a debug APK for seven days. It is a development build and needs Metro; a standalone tester build comes later through Google Play Internal Testing. See [docs/SETUP.md](docs/SETUP.md#github-actions-android-ci).
+- GitHub Actions runs `scripts/verify/gate.sh` on every PR and push to `main`. These checks are advisory; investigate failures before the next release.
+- A manual run or an `android/v*` tag also builds a debug APK, kept for seven days. Testers get the Play build from `scripts/release/android.sh`. See [docs/SETUP.md](docs/SETUP.md#github-actions-ci).
 
 ## Documentation
 

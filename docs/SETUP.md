@@ -6,7 +6,7 @@
 - Go >= 1.26 (for `apps/backend`)
 - Supabase CLI (`npx supabase`) logged in and linked to the project
 - Deno 2, only to test the Edge Functions (`deno test supabase/functions/`; [supabase/README.md](../supabase/README.md#edge-functions))
-- **Android dev client** — native modules (camera, notifications, Google Sign-In); Expo Go is not enough. Local build: `cd apps/mobile && npx expo run:android`. GitHub Actions builds debug APKs in CI. On Windows, use **WSL2** for local Android builds ([toolchain below](#wsl-android-toolchain); day-to-day workflow in [apps/mobile/README.md](../apps/mobile/README.md)).
+- **Android dev client** — native modules (camera, notifications, Google Sign-In); Expo Go is not enough. Local build: `cd apps/mobile && npx expo run:android`. GitHub Actions builds a debug APK on a release tag or a manual run. On Windows, use **WSL2** for local Android builds ([toolchain below](#wsl-android-toolchain); day-to-day workflow in [apps/mobile/README.md](../apps/mobile/README.md)).
 
 ## Install
 
@@ -98,9 +98,40 @@ apps/mobile/scripts/device/build-apk.sh --release-aab
 # versionCode <n>
 ```
 
-It builds `com.monicat.android` from `.env` only, as `--preview` does, for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and signs it with the upload key. Sentry stays on with environment `production`. The versionCode is the minutes since 2026-01-01 UTC, so each new build is higher than every earlier upload; a cached build for the same commit keeps its code, which Play refuses a second time. The versionName comes from `version` in `app.json`. Upload the file to Play Console › Test and release › Internal testing › Create new release.
+It builds `com.monicat.android` from `.env` only, as `--preview` does, for `arm64-v8a`, `armeabi-v7a` and `x86_64`, and signs it with the upload key. Sentry stays on with environment `production`. The versionCode is the minutes since 2026-01-01 UTC, so each new build is higher than every earlier upload; a cached build for the same commit keeps its code, which Play refuses a second time. The versionName comes from `version` in `app.json`. A release goes through `scripts/release/android.sh` ([Play publishing](#play-publishing)), which builds it this way; upload a bundle by hand in Play Console › Test and release › Internal testing only when the API is unavailable.
 
 After the first upload, copy every SHA-1 from Play Console › Test and release › App integrity › Play app signing (the app-signing key, and the upload key if missing) into the Android OAuth client for `com.monicat.android` and the Android Maps key restriction, or Google sign-in and the map fail for Play installs.
+
+### Play publishing
+
+`scripts/release/play.mjs` talks to the Google Play Developer API for `com.monicat.android` with a service-account key, and `scripts/release/android.sh` is the one release command. Nothing about Play lives in GitHub.
+
+The key is the service account's JSON key at `~/.config/moni/play-service-account.json` (or the path in `MONI_PLAY_KEY`), `chmod 600`, never committed, backed up with the signing key. Create it once: in Google Cloud (project `moni-487408`), enable the Google Play Android Developer API, create a service account and download a JSON key; in Play Console › Users and permissions, invite the service account's email with **Release apps to testing tracks** on Moni only. Add **Release to production, exclude devices, and use Play App Signing** only if production should be promoted from here. A 401 or 403 from `play.mjs` names the account and this permission. Check the key with:
+
+```bash
+node scripts/release/play.mjs status    # every track, its releases, versionCodes and rollout fractions
+```
+
+Release HEAD to internal testing from a clean checkout whose HEAD is on `origin/main` (`--allow-branch` lifts that):
+
+```bash
+scripts/release/android.sh --dry-run    # everything but the upload, the tag and the push
+scripts/release/android.sh              # [--track <id>] [--notes <text>]
+```
+
+It checks out the commit in the build worktree `~/projects/moni-build` (`MONI_BUILD_DIR`; created when missing, refused when dirty), runs `gate.sh` there, builds a fresh AAB with `build-apk.sh --release-aab`, checks that `jarsigner` verifies it, that its only signer is the upload key from `signing.properties`, and that its manifest is `com.monicat.android` with the built versionCode, then uploads it with release notes. The notes default to the `feat`, `fix` and `perf` commit subjects since the previous `android/*` tag, cut at whole lines to Play's 500 characters. Last, it pushes an annotated tag `android/v<versionName>+<versionCode>` and looks up the Sentry release `com.monicat.android@<versionName>+<versionCode>` with `SENTRY_AUTH_TOKEN` from `apps/mobile/.env`, warning when it is missing or Sentry is unreachable. Until the app's first release is rolled out in Play Console, Play accepts only drafts: `play.mjs` then sends the release as a draft and says to roll it out there once.
+
+After internal, move the same versionCodes on without a new upload. Track ids are `internal`, `alpha` (the first closed testing track), `beta`, `production`, or a custom closed track's id from `status`:
+
+```bash
+node scripts/release/play.mjs promote --from internal --to alpha
+node scripts/release/play.mjs promote --from alpha --to production    # a staged rollout, 5% unless --fraction <f>
+node scripts/release/play.mjs rollout --track production --fraction 0.2    # 1 completes it
+node scripts/release/play.mjs halt --track production
+node scripts/release/play.mjs resume --track production
+```
+
+Widen a production rollout only after a day with no new crash in Sentry for that release (5%, 20%, 50%, 100%; `docs/research/cicd-release-2026-12.md`).
 
 ### `apps/web/.env`
 
@@ -290,13 +321,13 @@ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
 # EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME=com.googleusercontent.apps.<ios-client-prefix>
 ```
 
-After changing native config or env, rebuild: `npx expo run:android` locally or trigger GitHub Actions for a CI APK.
+After changing native config or env, rebuild: `npx expo run:android` locally, or run the CI workflow by hand for a debug APK.
 
-## GitHub Actions Android CI
+## GitHub Actions CI
 
-The repository workflow is intentionally advisory. On every PR and `main` push it runs three jobs: `Lint and typecheck` (lint, typecheck, the mobile copy and testID lints, and `next build` for the web app), `Tests` (`pnpm test`: Jest, Vitest for the packages and web, and `go test ./...`), and `Android debug build`, which generates the Expo Android project and runs Gradle `assembleDebug`. A failed check does not block merging, but resolve it before the next release.
+The CI workflow runs `scripts/verify/gate.sh` on every PR and `main` push, so CI checks exactly what an agent's local gate checks. It needs no secret; the web build reads the two `NEXT_PUBLIC_*` values from repository variables. A failed check does not block merging, but resolve it before the next release.
 
-Successful `main` and manually dispatched runs upload `app-debug.apk` as a seven-day Actions artifact. PR builds verify compilation but do not publish an APK. This is a development APK, so it needs Metro. Testers get the Play build ([Play upload bundle](#play-upload-bundle)).
+The `Android debug build` job (Expo prebuild and Gradle `assembleDebug`, 17 to 28 minutes) runs only on an `android/v*` tag and on a manual run (**Actions › CI › Run workflow**), because the release build on the owner's machine catches the same native breakage. It uploads `app-debug.apk` as a seven-day artifact. This is a development APK, so it needs Metro. Testers get the Play build ([Play publishing](#play-publishing)).
 
 ### GitHub configuration
 
@@ -305,7 +336,7 @@ In **Repository → Settings → Secrets and variables → Actions**, add:
 | Kind     | Name                                   | Purpose                                                                                       |
 | -------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Secret   | `ANDROID_GOOGLE_MAPS_API_KEY`          | Injected into every Android CI build. Restrict it in Google Cloud; it is embedded in the APK. |
-| Secret   | `ANDROID_DEBUG_KEYSTORE_BASE64`        | A stable debug keystore so CI APKs have a stable SHA-1 for Maps restrictions.                 |
+| Secret   | `ANDROID_DEBUG_KEYSTORE_BASE64`        | Optional: a stable debug keystore so CI APKs have a stable SHA-1 for Maps restrictions.       |
 | Variable | `EXPO_PUBLIC_SUPABASE_URL`             | Mobile client configuration, when CI needs it.                                                |
 | Variable | `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Mobile client configuration, when CI needs it.                                                |
 | Variable | `EXPO_PUBLIC_AI_API_URL`               | Mobile client configuration, when CI needs it.                                                |
@@ -327,7 +358,7 @@ Paste the clipboard content into **New repository secret**. GitHub does not prov
 
 In **Repository → Settings → General → Pull Requests**, enable merge commits and disable squash and rebase merging. Do not add a `main` branch protection rule: direct pushes and advisory CI are intentional while the project is solo-maintained.
 
-Do not add release keystores or Play credentials to GitHub. The signed Play AAB is built locally ([Play upload bundle](#play-upload-bundle)).
+Do not add release keystores or Play credentials to GitHub. The signed Play AAB is built and uploaded locally ([Play publishing](#play-publishing)).
 
 ## Android notification listener
 
