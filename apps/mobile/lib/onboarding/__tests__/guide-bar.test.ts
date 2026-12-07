@@ -30,14 +30,14 @@ describe('the guide bar', () => {
 
   it('passes each stop on its own tab and ends on Done at the Ask box', () => {
     expect(guideBar('tour_activity', 'activity', none)).toEqual({
-      text: 'Every transaction, in one list',
+      text: 'All your transactions',
       glow: null,
       button: { label: 'Next', action: { kind: 'pass', stop: 'tour_activity' } },
     });
-    expect(guideBar('tour_budget', 'budget', none)?.text).toBe('Plan what you spend each month');
-    expect(guideBar('tour_debts', 'debts', none)?.text).toBe('Keep track of who owes who');
+    expect(guideBar('tour_budget', 'budget', none)?.text).toBe('Plan each month');
+    expect(guideBar('tour_debts', 'debts', none)?.text).toBe('Track who owes who');
     expect(guideBar('tour_ask_moni', 'home', none)).toEqual({
-      text: 'Ask Moni anything about your money',
+      text: 'Ask Moni anything',
       glow: 'home.ask',
       button: { label: 'Done', action: { kind: 'pass', stop: 'tour_ask_moni' } },
     });
@@ -45,7 +45,7 @@ describe('the guide bar', () => {
 
   it('sends a stop seen from another tab to its own tab', () => {
     expect(guideBar('tour_budget', 'activity', none)).toEqual({
-      text: 'Plan what you spend each month',
+      text: 'Plan each month',
       glow: null,
       button: { label: 'Next', action: { kind: 'go', stop: 'tour_budget' } },
     });

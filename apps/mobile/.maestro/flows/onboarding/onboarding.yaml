@@ -169,7 +169,7 @@ tags:
 - tapOn:
     id: guide.next
 - extendedWaitUntil:
-    visible: Every transaction, in one list
+    visible: All your transactions
     timeout: 10000
 - takeScreenshot: ob5-14-stop-activity
 - tapOn:
@@ -178,7 +178,7 @@ tags:
     visible:
       id: guide.bar.tour-budget
     timeout: 10000
-- assertVisible: Plan what you spend each month
+- assertVisible: Plan each month
 - takeScreenshot: ob5-15-stop-budget
 - tapOn:
     id: guide.next
@@ -186,7 +186,7 @@ tags:
     visible:
       id: guide.bar.tour-debts
     timeout: 10000
-- assertVisible: Keep track of who owes who
+- assertVisible: Track who owes who
 - takeScreenshot: ob5-16-stop-debts
 - tapOn:
     id: guide.next
@@ -194,7 +194,7 @@ tags:
     visible:
       id: guide.bar.tour-ask-moni
     timeout: 10000
-- assertVisible: Ask Moni anything about your money
+- assertVisible: Ask Moni anything
 - assertVisible:
     id: guide.glow.home-ask
 - takeScreenshot: ob5-17-stop-ask-moni
