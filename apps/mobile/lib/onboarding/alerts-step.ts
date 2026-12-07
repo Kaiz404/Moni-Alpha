@@ -5,6 +5,7 @@ import { turnOnFor } from '@repo/core';
 
 import { aiUseAllowedNow, changeAiConsent, currentAiConsent } from '@/lib/ai/consent/state';
 import { askForBackgroundLocation } from '@/lib/location/background-location';
+import { askForBatteryExemption } from '@/lib/notifications/battery';
 import {
   openNotificationListenerSettings,
   readNotificationListenerPermission,
@@ -74,10 +75,7 @@ export async function continueAlerts(walletId: string, link: WalletAlertLink): P
 
 /** The battery step (OB5-12b): its answer is recorded either way, then Home opens the tour. */
 export async function runBatteryStep(): Promise<void> {
-  markGuideStep('battery', await askBatteryExemption());
+  markGuideStep('battery', await askForBatteryExemption());
   router.dismissTo('/');
 }
 
-async function askBatteryExemption(): Promise<'done' | 'skipped'> {
-  return 'skipped';
-}
