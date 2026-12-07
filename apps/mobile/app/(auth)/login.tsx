@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
 import { Linking, ScrollView, TextInput, View } from 'react-native';
 
@@ -38,9 +38,12 @@ const WRONG_DETAILS =
 export default function LoginScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const tokens = useThemeTokens();
+  const params = useLocalSearchParams<{ mode?: string }>();
   const [{ mode, status }, dispatch] = useReducer(
     loginReducer,
-    initialLoginState,
+    params.mode === 'createAccount'
+      ? { ...initialLoginState, mode: 'createAccount' as const }
+      : initialLoginState,
   );
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

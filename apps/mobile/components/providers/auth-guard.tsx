@@ -17,7 +17,7 @@ export function AuthGuard({
     const inAuthGroup = (segments[0] as string) === '(auth)';
 
     if (!user) {
-      if (!inAuthGroup) router.replace('/(auth)/login');
+      if (!inAuthGroup) router.replace('/(auth)/welcome');
     } else if (inAuthGroup) {
       router.replace('/(tabs)');
     }

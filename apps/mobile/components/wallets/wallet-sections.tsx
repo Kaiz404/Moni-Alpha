@@ -37,7 +37,7 @@ import { useWalletNamesLinkedTo, type WalletAlertLink } from '@/lib/wallets/wall
 import { type FinanceProposal, type FinanceWallet, waitingLine } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
-function DetailRow({
+export function DetailRow({
   testID,
   icon,
   tint,
@@ -133,7 +133,7 @@ export function ReviewStrip({
   );
 }
 
-function useListenerOn(): boolean {
+export function useListenerOn(): boolean {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const read = () =>

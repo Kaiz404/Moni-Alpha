@@ -45,6 +45,8 @@ import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { useOpenSheet } from '@/lib/sheet/sheet-store';
+import { GuideGlow } from '@/components/onboarding/guide-glow';
+import { useGuide } from '@/lib/onboarding/guide-store';
 import {
   amountsBetween,
   categoryLedger,
@@ -228,7 +230,10 @@ export default function HomeScreen() {
       onPress: () => router.push('/capture-sources'),
     },
   ];
+  // The guide walks a new account through these itself.
+  const guided = useGuide().kind !== 'off';
   const showSetup =
+    !guided &&
     overview.transactions.length === 0 &&
     steps.some((step) => !step.done);
 
@@ -307,7 +312,7 @@ export default function HomeScreen() {
                 firstRun={firstRun}
                 onPress={() => router.push('/wallets')}
               />
-              {groups.length > 0 ? (
+              {groups.length > 0 || guided ? (
                 <WalletStrip
                   groups={groups}
                   balances={overview.balancesByWallet}
@@ -325,14 +330,20 @@ export default function HomeScreen() {
           <SyncBanner screen="home" />
           {showSetup ? <SetupTiles steps={steps} /> : null}
           <FreshStartCard userId={userId} />
-          <AskBox
-            onPress={() =>
-              router.push({
-                pathname: '/chat',
-                params: { focus: '1' },
-              })
-            }
-          />
+          <GuideGlow
+            screen="home"
+            target="home.ask"
+            radius={24}
+          >
+            <AskBox
+              onPress={() =>
+                router.push({
+                  pathname: '/chat',
+                  params: { focus: '1' },
+                })
+              }
+            />
+          </GuideGlow>
           <ReviewBlock
             proposals={proposals}
             currency={currency}
@@ -343,7 +354,7 @@ export default function HomeScreen() {
               })
             }
           />
-          <CaptureAlertCard />
+          {guided ? null : <CaptureAlertCard />}
           <View className="h-1" />
           <RecentList
             transactions={recent}

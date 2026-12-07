@@ -4,6 +4,7 @@ import { AlertsConsentPrompt } from '@/components/ai/alerts-consent-prompt';
 import { BillReminderSync } from '@/components/budget/bill-reminder-sync';
 import { EveningSync } from '@/components/habit/evening-sync';
 import { TabBar, TABS } from '@/components/nav/tab-bar';
+import { TabGuideBar } from '@/components/onboarding/guide-bar';
 import { SheetHost } from '@/components/ui/sheet/sheet-host';
 
 export default function TabLayout() {
@@ -28,6 +29,7 @@ export default function TabLayout() {
           />
         ))}
       </Tabs>
+      <TabGuideBar />
       <SheetHost layer="tabs" />
       <BillReminderSync />
       <EveningSync />

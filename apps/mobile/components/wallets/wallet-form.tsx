@@ -26,6 +26,7 @@ import { getWalletCardStyle } from '@/constants/wallet-card-styles';
 import { getWalletTypeIcon, type WalletKind } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openSheet } from '@/lib/sheet/sheet-store';
+import { useGuide } from '@/lib/onboarding/guide-store';
 import { isMigrated } from '@/lib/store';
 import { walletBalanceMinor$ } from '@/lib/finance/selectors';
 import { createWallet, editWallet } from '@/lib/supabase/wallets';
@@ -104,8 +105,11 @@ export function WalletForm({
   const sharedWith = useWalletNamesLinkedTo(values.link.notificationPackage, null);
   const style = getWalletCardStyle(values.cardStyleId);
   const name = values.name.trim();
+  const guide = useGuide();
+  // Onboarding's first wallet is the form trimmed to name, balance and colour (OB5-05).
+  const trimmed = mode.kind === 'new' && guide.kind === 'step' && guide.step === 'wallet_made';
   // New wallet and Edit wallet offer a finish once the server keeps one.
-  const finishes = isMigrated('wallet_finish');
+  const finishes = isMigrated('wallet_finish') && !trimmed;
 
   const pickType = async () => {
     const picked = await openSheet({
@@ -258,7 +262,7 @@ export function WalletForm({
             />
           ) : null}
 
-          {mode.kind === 'new' ? (
+          {mode.kind === 'new' && !trimmed ? (
             <WalletNotificationLinkSection
               value={values.link}
               onChange={(next) => set({ link: next })}

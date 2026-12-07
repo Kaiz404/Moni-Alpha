@@ -15,6 +15,9 @@ import { useFieldBand } from '@/components/home/home-field';
 import { WalletBand } from '@/components/wallets/wallet-band';
 import { WalletBalanceChart } from '@/components/wallets/wallet-balance-chart';
 import { WalletHero } from '@/components/wallets/wallet-hero';
+import { GuideWalletAlerts, GuideWalletBar } from '@/components/onboarding/guide-wallet-alerts';
+import { useGuideBar } from '@/components/onboarding/use-guide';
+import { GUIDE_BAR_SPACE } from '@/lib/onboarding/guide-bar';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { HeaderMenu } from '@/components/ui/header-menu';
 import { ReviewStrip } from '@/components/wallets/wallet-sections';
@@ -54,6 +57,7 @@ export default function WalletScreen() {
   const wallet = useValue(walletById$(id));
   const balanceMinor = useValue(walletBalanceMinor$(id));
   const link = useWalletAlertLink(id);
+  const guided = useGuideBar('wallet') !== null;
   const transactions = useValue(
     transactions$({ userId, walletId: id }),
   );
@@ -172,6 +176,7 @@ export default function WalletScreen() {
         ref={scroll}
         className="flex-1"
         contentContainerClassName="gap-3.5 px-5 pb-10"
+        contentContainerStyle={guided ? { paddingBottom: GUIDE_BAR_SPACE + 40 } : undefined}
         showsVerticalScrollIndicator={false}
         onScroll={band.onScroll}
         scrollEventThrottle={16}
@@ -188,6 +193,10 @@ export default function WalletScreen() {
             openBalance={params.edit === 'balance'}
           />
         </View>
+        <GuideWalletAlerts
+          wallet={wallet}
+          link={link}
+        />
         {wallet.currency === mainCurrency ? (
           <WalletBalanceChart
             color={color}
@@ -246,6 +255,7 @@ export default function WalletScreen() {
         </View>
       </PageScroll>
       {hold.menu}
+      <GuideWalletBar walletName={wallet.name} />
       {band.statusBar}
     </Page>
   );

@@ -16,7 +16,9 @@ export type Screen =
   | 'map' | 'import'
   | 'ai'
   | 'list'
-  | 'summary';
+  | 'summary'
+  | 'guide'
+  | 'welcome';
 
 export type TestId = `${Screen}.${string}`;
 

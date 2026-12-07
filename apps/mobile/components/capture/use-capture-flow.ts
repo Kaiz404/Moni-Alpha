@@ -20,6 +20,7 @@ import { keepScannedReceipt } from '@/lib/receipts/upload-queue';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { showToast } from '@/lib/toast/toast-store';
+import { currentGuide } from '@/lib/onboarding/guide-store';
 import { getDefaultWalletId } from '@/lib/wallets/default-wallet';
 import {
   prefetchTransactionLocation,
@@ -49,6 +50,11 @@ export function useCaptureFlow(source: CaptureSource) {
 
   const heldId = useRef<string | null>(null);
   const left = useRef(false);
+  // Onboarding's first entry goes straight back to Home, where it lands (OB5-10).
+  const [guided] = useState(() => {
+    const guide = currentGuide();
+    return guide.kind === 'step' && guide.step === 'first_entry';
+  });
 
   const keepHeld = useCallback(() => {
     const id = heldId.current;
@@ -137,6 +143,10 @@ export function useCaptureFlow(source: CaptureSource) {
       );
       if (transaction && stage.quote.source === 'camera')
         void keepScannedReceipt(stage.quote.imageUri, transaction.id).catch(() => {});
+      if (guided) {
+        router.dismissTo('/');
+        return;
+      }
       setAdded(true);
       dispatch({ type: 'approved' });
     } catch (error) {

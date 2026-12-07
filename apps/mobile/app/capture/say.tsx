@@ -3,7 +3,7 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, TextInput, View } from 'react-native';
 import {
   Easing,
   useReducedMotion,
@@ -19,6 +19,8 @@ import {
   CaptureReading,
 } from '@/components/capture/scan-stages';
 import { useCaptureFlow } from '@/components/capture/use-capture-flow';
+import { isE2eBuild } from '@/lib/app-variant';
+import { tid } from '@/lib/test-ids';
 import {
   buildSpeechRecognitionOptions,
   micLevel,
@@ -136,13 +138,26 @@ export default function SayScreen() {
           }
         />
       ) : (
-        <Listening
-          seconds={seconds}
-          transcript={transcript}
-          level={level}
-          onDone={done}
-          onStartOver={startOver}
-        />
+        <View className="flex-1">
+          <Listening
+            seconds={seconds}
+            transcript={transcript}
+            level={level}
+            onDone={done}
+            onStartOver={startOver}
+          />
+          {isE2eBuild() ? (
+            <TextInput
+              testID={tid('capture', 'e2e-speech')}
+              accessibilityLabel="Speech for tests"
+              className="absolute right-5 top-16 h-10 w-28 rounded-field bg-sand px-2 text-[12px] text-foreground"
+              onChangeText={(text) => {
+                committed.current = text;
+                setTranscript(text);
+              }}
+            />
+          ) : null}
+        </View>
       );
     case 'reading':
       return <CaptureReading quote={stage.quote} />;

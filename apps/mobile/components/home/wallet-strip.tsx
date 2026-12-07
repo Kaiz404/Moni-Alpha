@@ -1,8 +1,9 @@
-import { Fragment } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset, type SharedValue } from 'react-native-reanimated';
 import { walletFinishes } from '@repo/design';
 
+import { GuideGlow } from '@/components/onboarding/guide-glow';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
@@ -21,6 +22,8 @@ const PAD = 20;
 /** The divider's 1.5 line with 2 either side, between two gaps. */
 const DIVIDER_SPAN = GAP + 2 + 1.5 + 2 + GAP;
 const TILE = 96;
+/** Room above and below the cards for the guide's ring, which a horizontal scroll would clip. */
+const GLOW_ROOM = 16;
 
 type Props = {
   groups: readonly WalletGroup[];
@@ -67,7 +70,8 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
       horizontal
       accessibilityLabel="Wallets"
       className="-mx-5"
-      contentContainerStyle={{ paddingHorizontal: PAD, gap: GAP, alignItems: 'center' }}
+      style={{ marginVertical: -GLOW_ROOM }}
+      contentContainerStyle={{ paddingHorizontal: PAD, paddingVertical: GLOW_ROOM, gap: GAP, alignItems: 'center' }}
       showsHorizontalScrollIndicator={false}
       snapToOffsets={snaps}
       decelerationRate="fast"
@@ -82,6 +86,7 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
           ) : null}
           <StripGroup
             group={group}
+            lead={i === 0}
             names={names}
             balances={balances}
             onOpen={onOpen}
@@ -91,13 +96,20 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
           />
         </Fragment>
       ))}
-      <NewWalletTile onPress={onAdd} />
+      <GuideGlow
+        screen="home"
+        target="home.new-wallet"
+        radius={22}
+      >
+        <NewWalletTile onPress={onAdd} />
+      </GuideGlow>
     </Animated.ScrollView>
   );
 }
 
 function StripGroup({
   group,
+  lead,
   names,
   balances,
   onOpen,
@@ -106,6 +118,8 @@ function StripGroup({
   edge,
 }: {
   group: WalletGroup;
+  /** The strip's first group, whose first card the guide points at. */
+  lead: boolean;
   clock: SharedValue<number>;
   names: Record<string, string>;
   balances: Props['balances'];
@@ -134,24 +148,40 @@ function StripGroup({
           id={wallet.id}
           index={index}
         >
-          <WalletCard
-            testID={tid('home', 'wallets', 'card', wallet.id)}
-            wallet={wallet}
-            name={names[wallet.id] ?? wallet.name}
-            balance={formatMoney(balances[wallet.id] ?? 0, wallet.currency)}
-            onPress={() => onOpen(wallet.id)}
-            clock={clock}
-            accessibilityActions={[
-              { name: 'decrement', label: 'Move left' },
-              { name: 'increment', label: 'Move right' },
-            ]}
-            onAccessibilityAction={(event) =>
-              onMove(moveWallet([group], wallet.id, index + (event.nativeEvent.actionName === 'increment' ? 1 : -1)))
-            }
-          />
+          <LeadGlow on={lead && index === 0}>
+            <WalletCard
+              testID={tid('home', 'wallets', 'card', wallet.id)}
+              wallet={wallet}
+              name={names[wallet.id] ?? wallet.name}
+              balance={formatMoney(balances[wallet.id] ?? 0, wallet.currency)}
+              onPress={() => onOpen(wallet.id)}
+              clock={clock}
+              accessibilityActions={[
+                { name: 'decrement', label: 'Move left' },
+                { name: 'increment', label: 'Move right' },
+              ]}
+              onAccessibilityAction={(event) =>
+                onMove(moveWallet([group], wallet.id, index + (event.nativeEvent.actionName === 'increment' ? 1 : -1)))
+              }
+            />
+          </LeadGlow>
         </ReorderItem>
       ))}
     </View>
+  );
+}
+
+/** The guide's ring round the strip's first card, during onboarding's alerts step. */
+function LeadGlow({ on, children }: { on: boolean; children: ReactNode }) {
+  if (!on) return children;
+  return (
+    <GuideGlow
+      screen="home"
+      target="home.first-wallet"
+      radius={22}
+    >
+      {children}
+    </GuideGlow>
   );
 }
 

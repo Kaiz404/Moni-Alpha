@@ -6,7 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarTakeover } from '@/components/nav/tab-bar-takeover';
+import { GuideGlow } from '@/components/onboarding/guide-glow';
+import { GUIDE_BAR_SPACE, type GuideScreen } from '@/lib/onboarding/guide-bar';
+import { useGuide } from '@/lib/onboarding/guide-store';
 import {
+  RING_SIZE,
   PlusButton,
   TAB_BAR_HEIGHT,
   TAB_BAR_REACH,
@@ -33,11 +37,20 @@ export const TABS = [
   icon: IconSymbolName;
 }[];
 
+type TabName = (typeof TABS)[number]['name'];
+
+const GUIDE_SCREEN_OF_TAB = {
+  index: 'home',
+  activity: 'activity',
+  budget: 'budget',
+  debts: 'debts',
+} as const satisfies Record<TabName, GuideScreen>;
+
 const PLUS_CELL = 2;
 /** Five equal cells as a share of the bar, so a cell's content cannot change its width. */
 const CELL_WIDTH = '20%';
 
-function useKeyboardUp() {
+export function useKeyboardUp() {
   const [up, setUp] = useState(Keyboard.isVisible());
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () =>
@@ -60,7 +73,8 @@ function useKeyboardUp() {
  */
 export function useTabBarClearance() {
   const insets = useSafeAreaInsets();
-  return tabBarBottom(insets.bottom) + TAB_BAR_REACH + 8;
+  const guided = useGuide().kind === 'step';
+  return tabBarBottom(insets.bottom) + TAB_BAR_REACH + 8 + (guided ? GUIDE_BAR_SPACE : 0);
 }
 
 /**
@@ -75,6 +89,8 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
   const keyboardUp = useKeyboardUp();
   const takeover = useTabBarTakeover();
   const bottom = tabBarBottom(insets.bottom);
+  const guideScreen =
+    GUIDE_SCREEN_OF_TAB[state.routes[state.index]?.name as TabName] ?? 'home';
 
   // V2F-Components "Hidden when": the bar leaves while the keyboard is up.
   if (keyboardUp) return null;
@@ -132,11 +148,17 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       className="items-center self-start"
       style={{ width: CELL_WIDTH }}
     >
-      <PlusButton
-        testID={tid('nav', 'plus')}
-        open={false}
-        onPress={() => void openCaptureChooser()}
-      />
+      <GuideGlow
+        screen={guideScreen}
+        target="nav.plus"
+        radius={RING_SIZE / 2}
+      >
+        <PlusButton
+          testID={tid('nav', 'plus')}
+          open={false}
+          onPress={() => void openCaptureChooser()}
+        />
+      </GuideGlow>
     </View>,
   );
 

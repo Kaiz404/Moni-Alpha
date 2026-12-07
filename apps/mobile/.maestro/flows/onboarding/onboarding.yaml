@@ -1,0 +1,198 @@
+# OB5 onboarding end to end for a brand-new account: welcome, sign in, the guide bar on the real
+# Home, a wallet from the trimmed form, Say it with the mock AI sentence, alerts from the wallet's
+# own page, the four tour stops, then Home without the guide.
+# Needs the onboard seed, a minutes-old account with nothing in it. run-flows.sh signs in as that
+# account and grants notification access, so the alerts step skips Android's settings page.
+# Speech goes in through the e2e build's test field on Say it (capture.e2e-speech).
+# Run: scripts/device/run-flows.sh --seed onboard .maestro/flows/onboarding/onboarding.yaml
+appId: com.monicat.android.e2e
+name: OB5 onboarding
+tags:
+  - ob5
+  - seed-onboard
+---
+- launchApp:
+    permissions: {}
+- extendedWaitUntil:
+    visible:
+      id: welcome.get-started
+    timeout: 20000
+- assertVisible: See where you spend
+- assertVisible:
+    id: welcome.sign-in
+- takeScreenshot: ob5-01-welcome
+- tapOn:
+    id: welcome.sign-in
+- runFlow: ../../subflows/sign-in.yaml
+
+# Home, first open: the guide points at New wallet.
+- extendedWaitUntil:
+    visible:
+      id: guide.bar.wallet-made
+    timeout: 20000
+- assertVisible: Start with a wallet
+- assertVisible:
+    id: guide.glow.home-new-wallet
+- assertNotVisible:
+    id: home.setup.wallet
+- takeScreenshot: ob5-04-home-first-open
+
+# The real form, trimmed: name, balance and colour.
+- tapOn:
+    id: home.wallets.new
+- assertVisible: New wallet
+- assertNotVisible:
+    id: wallet.alerts-from
+- tapOn:
+    id: wallet.form.name
+- inputText: Maybank
+- tapOn:
+    id: wallet.form.starting-balance
+- inputText: '2281.80'
+- hideKeyboard
+- tapOn:
+    id: wallet.colour.citrus-pop
+- takeScreenshot: ob5-05-wallet-form
+- tapOn:
+    id: wallet.form.submit
+
+# The wallet is in; the + is next.
+- extendedWaitUntil:
+    visible:
+      id: guide.bar.first-entry
+    timeout: 10000
+- assertVisible: Add what you bought last
+- assertVisible:
+    id: guide.glow.nav-plus
+- takeScreenshot: ob5-06-plus-next
+- tapOn:
+    id: nav.plus
+- assertVisible: Moni uses AI providers that don't keep your data.
+- assertVisible:
+    id: guide.glow.chooser-say
+- takeScreenshot: ob5-07-chooser
+
+# Say it, with the e2e mock's sentence.
+- tapOn:
+    id: nav.chooser.say
+- extendedWaitUntil:
+    visible:
+      id: capture.done-speaking
+    timeout: 15000
+- tapOn:
+    id: capture.e2e-speech
+- inputText: paid 6 ringgit parking at KLCC
+- hideKeyboard
+- takeScreenshot: ob5-08-say-it
+- tapOn:
+    id: capture.done-speaking
+- extendedWaitUntil:
+    visible: Check and approve
+    timeout: 20000
+- assertVisible: −RM6.00
+- takeScreenshot: ob5-09-approve
+- tapOn:
+    id: capture.approve
+
+# It lands on Home, and the wallet glows.
+- extendedWaitUntil:
+    visible:
+      id: guide.bar.alerts
+    timeout: 15000
+- assertVisible: Let Moni add the rest
+- assertVisible:
+    id: guide.glow.home-first-wallet
+- takeScreenshot: ob5-10-landed
+- tapOn:
+    id: 'home\.wallets\.card\..*'
+    index: 0
+
+# Alerts from, on the wallet's own page.
+- extendedWaitUntil:
+    visible:
+      id: guide.alerts
+    timeout: 10000
+- assertVisible: Turn on alerts from Maybank
+- assertVisible:
+    id: guide.later
+- takeScreenshot: ob5-11-alerts-from
+- tapOn:
+    id: guide.alerts
+- extendedWaitUntil:
+    visible:
+      id: sheet.search
+    timeout: 15000
+- tapOn:
+    id: sheet.search
+- inputText: Settings
+- hideKeyboard
+- tapOn:
+    id: sheet.option.com-android-settings
+- runFlow:
+    when:
+      visible:
+        id: sheet.where-you-pay.not-now
+    commands:
+      - takeScreenshot: ob5-11b-where-you-pay
+      - tapOn:
+          id: sheet.where-you-pay.not-now
+- runFlow:
+    when:
+      visible:
+        id: sheet.catch-every-alert.not-now
+    commands:
+      - takeScreenshot: ob5-12b-battery
+      - tapOn:
+          id: sheet.catch-every-alert.not-now
+
+# Back home with alerts on, then the tour.
+- extendedWaitUntil:
+    visible:
+      id: guide.bar.tour-activity
+    timeout: 15000
+- assertVisible: Alerts are on
+- takeScreenshot: ob5-13-alerts-on
+- tapOn:
+    id: guide.next
+- extendedWaitUntil:
+    visible: Everything you spend, with filters
+    timeout: 10000
+- takeScreenshot: ob5-14-stop-activity
+- tapOn:
+    id: guide.next
+- extendedWaitUntil:
+    visible:
+      id: guide.bar.tour-budget
+    timeout: 10000
+- assertVisible: Your month, and what is left
+- takeScreenshot: ob5-15-stop-budget
+- tapOn:
+    id: guide.next
+- extendedWaitUntil:
+    visible:
+      id: guide.bar.tour-debts
+    timeout: 10000
+- assertVisible: Who owes who
+- takeScreenshot: ob5-16-stop-debts
+- tapOn:
+    id: guide.next
+- extendedWaitUntil:
+    visible:
+      id: guide.bar.tour-ask-moni
+    timeout: 10000
+- assertVisible: Ask Moni about your money
+- assertVisible:
+    id: guide.glow.home-ask
+- takeScreenshot: ob5-17-stop-ask-moni
+- tapOn:
+    id: guide.done
+
+# Home without the guide.
+- extendedWaitUntil:
+    notVisible:
+      id: 'guide\.bar\..*'
+    timeout: 10000
+- assertVisible:
+    id: home.avatar
+- assertVisible: −RM6.00
+- takeScreenshot: ob5-19-home-guide-gone
