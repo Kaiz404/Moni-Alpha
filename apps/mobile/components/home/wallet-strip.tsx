@@ -22,7 +22,10 @@ const PAD = 20;
 /** The divider's 1.5 line with 2 either side, between two gaps. */
 const DIVIDER_SPAN = GAP + 2 + 1.5 + 2 + GAP;
 const TILE = 96;
-/** Room above and below the cards for the guide's ring, which a horizontal scroll would clip. */
+/**
+ * Room above and below the cards for the guide's ring, which a horizontal scroll would clip. Only
+ * while guided: the room overlaps Net worth's touch area above.
+ */
 const GLOW_ROOM = 16;
 
 type Props = {
@@ -33,6 +36,8 @@ type Props = {
   onReorder: (order: string[]) => void;
   /** Home has focus and the strip is in view, so moving finishes run. */
   moving?: boolean;
+  /** Onboarding's guide may ring a card, so the strip leaves room for it. */
+  guided?: boolean;
 };
 
 /** Where each currency's cards start and end in the strip's content, and the New wallet tile after them. */
@@ -56,7 +61,7 @@ function stripLayout(groups: readonly WalletGroup[]) {
  * V2H-Home's wallet strip under net worth: the main currency's cards, then each other currency's behind a
  * divider, then New wallet. Hold a card to lift it and drag it within its currency (XW-WalletCards-Reorder).
  */
-export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving = false }: Props) {
+export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving = false, guided = false }: Props) {
   const tokens = useThemeTokens();
   const ref = useAnimatedRef<Animated.ScrollView>();
   const offset = useScrollOffset(ref);
@@ -70,8 +75,8 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
       horizontal
       accessibilityLabel="Wallets"
       className="-mx-5"
-      style={{ marginVertical: -GLOW_ROOM }}
-      contentContainerStyle={{ paddingHorizontal: PAD, paddingVertical: GLOW_ROOM, gap: GAP, alignItems: 'center' }}
+      style={guided ? { marginVertical: -GLOW_ROOM } : undefined}
+      contentContainerStyle={{ paddingHorizontal: PAD, paddingVertical: guided ? GLOW_ROOM : 0, gap: GAP, alignItems: 'center' }}
       showsHorizontalScrollIndicator={false}
       snapToOffsets={snaps}
       decelerationRate="fast"

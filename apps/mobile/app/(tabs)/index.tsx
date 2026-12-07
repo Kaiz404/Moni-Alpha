@@ -322,6 +322,7 @@ export default function HomeScreen() {
                   onAdd={() => router.push('/wallet/new')}
                   onReorder={reorderWallets}
                   moving={field.running}
+                  guided={guided}
                 />
               ) : null}
             </View>
