@@ -8,6 +8,7 @@ import { LoginNotice } from '@/components/auth/login-notice';
 import { TermsLine } from '@/components/auth/terms-line';
 import { Button } from '@/components/ui/button';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
+import { FieldStatusBar } from '@/components/ui/field-status-bar';
 import { Text } from '@/components/ui/text';
 import { useAuth } from '@/lib/auth/auth-context';
 import { isGoogleSignInConfigured } from '@/lib/auth/google-signin';
@@ -19,7 +20,7 @@ const DOORS = {
     screen: 'create-account',
     title: 'Create your account',
     emailMode: 'email',
-    swap: null,
+    swap: { label: 'Have an account? Sign in', href: '/(auth)/welcome-back' },
   },
   signIn: {
     screen: 'welcome-back',
@@ -57,6 +58,7 @@ export function AuthDoor({ kind }: { kind: AuthDoorKind }) {
 
   return (
     <View className="flex-1 bg-field-bottom">
+      <FieldStatusBar />
       <View
         className="flex-[4] px-5"
         style={{ paddingTop: insets.top + 8 }}

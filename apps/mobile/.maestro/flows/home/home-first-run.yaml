@@ -8,7 +8,7 @@ tags:
   - seed-empty
 ---
 - runFlow: ../../subflows/launch.yaml
-- assertVisible: 'Welcome to Moni.*'
+- assertVisible: '(Morning|Afternoon|Evening).*'
 - assertVisible: Add a wallet and Moni adds up what you have.
 - assertVisible:
     id: home.setup.wallet

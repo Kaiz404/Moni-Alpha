@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CatRings } from '@/components/auth/cat-rings';
 import { FieldButton } from '@/components/auth/field-button';
 import { Wordmark } from '@/components/brand/wordmark';
+import { FieldStatusBar } from '@/components/ui/field-status-bar';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -24,6 +25,7 @@ export default function WelcomeScreen() {
       className="flex-1 bg-field-bottom px-5"
       style={{ paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16 }}
     >
+      <FieldStatusBar />
       <View className="items-center">
         <Wordmark
           size={34}

@@ -231,7 +231,7 @@ function MonthView({
           currency,
           { whole: true },
         )} a month from ${monthName(history[2].month)} to ${monthName(history[0].month)}. Set budgets and Moni starts each category from there.`
-      : 'Set a budget for each category and this tab shows what is left as you spend.';
+      : "Set one to see what's left as you spend.";
   const firstExpense = budget.isCurrent && budget.spentMinor === 0;
   const slices = useMemo(
     () =>
