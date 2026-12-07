@@ -4,12 +4,10 @@ import { useEffect } from 'react';
 
 import {
   autoAddedTargetOf,
-  ensureReviewNotificationPermission,
   handleReviewNotificationResponse,
   reviewProposalIdOf,
   showReviewNotificationsInForeground,
 } from '@/lib/notifications/review-notification';
-import { useGuideSettled } from '@/lib/onboarding/guide-store';
 
 /**
  * A tap on the review notification's body opens the deck on that capture, including the tap
@@ -19,15 +17,10 @@ import { useGuideSettled } from '@/lib/onboarding/guide-store';
  */
 export function ReviewNotificationTaps() {
   const response = Notifications.useLastNotificationResponse();
-  const settled = useGuideSettled();
 
   useEffect(() => {
     showReviewNotificationsInForeground();
   }, []);
-
-  useEffect(() => {
-    if (settled) void ensureReviewNotificationPermission().catch(() => {});
-  }, [settled]);
 
   useEffect(() => {
     if (!response) return;

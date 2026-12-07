@@ -438,14 +438,6 @@ export function autoAddedTargetOf(
   return data?.kind === 'auto-added' ? { transactionId: data.transactionId, count: data.count } : null;
 }
 
-/** Android 13+ needs POST_NOTIFICATIONS. Asked once an app is linked, never before. */
-export async function ensureReviewNotificationPermission(): Promise<void> {
-  if (Platform.OS !== 'android' || readLinkedPackagesFromCache().length === 0) return;
-  const current = await Notifications.getPermissionsAsync();
-  if (current.granted || !current.canAskAgain) return;
-  await Notifications.requestPermissionsAsync();
-}
-
 /** While Moni is open its review notification still shows, quietly. */
 export function showReviewNotificationsInForeground(): void {
   Notifications.setNotificationHandler({

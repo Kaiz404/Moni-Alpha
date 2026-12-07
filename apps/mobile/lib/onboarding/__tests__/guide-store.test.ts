@@ -1,6 +1,5 @@
 import { observable } from '@legendapp/state';
 import type { OnboardingProgress } from '@repo/types';
-import { act, renderHook } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import { onboardingMMKV } from '@/lib/mmkv/onboarding';
@@ -12,7 +11,7 @@ import {
   markGuideStep,
   readCachedRecord,
   retryGuide,
-  useGuideSettled,
+  guidePhase$,
 } from '../guide-store';
 
 const mockRecord = jest.fn<Promise<OnboardingProgress>, unknown[]>();
@@ -207,38 +206,32 @@ describe('marking steps', () => {
   });
 });
 
-describe('waiting to ask for system prompts', () => {
-  it('holds on a cold start mid-guide, before the loader has run and while it reads', async () => {
+describe('the guide phase system prompts wait on', () => {
+  it('is unknown on a cold start before the loader runs, then on while a mid-guide account reads', async () => {
     mockRecord.mockResolvedValue({ signed_up: at, wallet_made: at, first_entry: at });
     await loadGuide(USER);
     clearGuide();
     mockRecord.mockReturnValue(new Promise(() => {}));
 
-    const { result } = renderHook(() => useGuideSettled());
-    expect(result.current).toBe(false);
+    expect(guidePhase$.get()).toBe('unknown');
 
-    await act(async () => {
-      void loadGuide(USER);
-    });
-    expect(result.current).toBe(false);
+    void loadGuide(USER);
+    expect(guidePhase$.get()).toBe('on');
   });
 
-  it('holds on a cold start of a new account whose first read failed', async () => {
+  it('stays unknown for a new account whose first read failed', async () => {
     mockRecord.mockRejectedValue(new Error('offline'));
-    const { result } = renderHook(() => useGuideSettled());
 
-    await act(() => loadGuide(USER));
+    await loadGuide(USER);
 
-    expect(result.current).toBe(false);
+    expect(guidePhase$.get()).toBe('unknown');
   });
 
-  it('asks at once for an account that finished the guide before this launch', async () => {
+  it('is off for an account that finished the guide', async () => {
     mockRecord.mockResolvedValue({ signed_up: at, finished: at });
-    const { result } = renderHook(() => useGuideSettled());
-    expect(result.current).toBe(false);
 
-    await act(() => loadGuide(USER));
+    await loadGuide(USER);
 
-    expect(result.current).toBe(true);
+    expect(guidePhase$.get()).toBe('off');
   });
 });

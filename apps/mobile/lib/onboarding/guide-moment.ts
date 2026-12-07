@@ -31,6 +31,11 @@ export function useGuideMoment(): GuideMoment | null {
   return useValue(moment$);
 }
 
+/** The moment in the bar now, for code outside React. */
+export function currentMoment(): GuideMoment | null {
+  return moment$.peek();
+}
+
 export function endGuideMoment(id: number): void {
   if (moment$.peek()?.id === id) moment$.set(null);
 }

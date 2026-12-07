@@ -9,8 +9,7 @@ import {
   type OnboardingMark,
   type OnboardingProgress,
 } from '@repo/types';
-import { useEffect, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { z } from 'zod';
 
 import { onboardingMMKV } from '@/lib/mmkv/onboarding';
@@ -105,34 +104,12 @@ export function useGuide(): GuideNow {
   return useValue(guide$);
 }
 
-/**
- * Off for an account whose record this phone knows. Before the loader's first run on a cold start
- * the record is unknown and `guide$` reads off, which is not the same as being done with it.
- */
-const knownOff$ = computed(() => record$.get()?.progress != null && guide$.get().kind === 'off');
-
-/**
- * True once the signed-in account's guide is known to be off and the user has left Moni and come
- * back since it was last on. A system prompt such as Android's notification permission waits for
- * this, so it never covers a guide step or the finish, even on a cold start mid-guide.
- */
-export function useGuideSettled(): boolean {
-  const kind = useGuide().kind;
-  const knownOff = useValue(knownOff$);
-  const on = kind === 'step' || kind === 'finishing';
-  const [held, setHeld] = useState(false);
-  useEffect(() => {
-    if (on) setHeld(true);
-  }, [on]);
-  useEffect(() => {
-    if (!held || on) return;
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') setHeld(false);
-    });
-    return () => subscription.remove();
-  }, [held, on]);
-  return knownOff && !held;
-}
+/** Whether the signed-in account's guide is on or off, or `unknown` while this phone has no record of it. */
+export const guidePhase$ = computed<'unknown' | 'on' | 'off'>(() => {
+  if (record$.get()?.progress == null) return 'unknown';
+  const kind = guide$.get().kind;
+  return kind === 'off' ? 'off' : kind === 'loading' ? 'unknown' : 'on';
+});
 
 const isCurrent = (userId: string) => record$.peek()?.userId === userId;
 
