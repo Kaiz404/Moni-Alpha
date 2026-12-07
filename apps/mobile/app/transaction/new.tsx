@@ -50,6 +50,7 @@ import {
   createTransaction,
   createTransfer,
 } from '@/lib/supabase/transactions';
+import { useGuide } from '@/lib/onboarding/guide-store';
 import { tid } from '@/lib/test-ids';
 import {
   prefetchTransactionLocation,
@@ -97,6 +98,8 @@ function walletOption(wallet: FinanceWallet): WalletOption {
 /** V2A-CaptureType: Type it, the amount page for a new expense, income or transfer. */
 export default function TypeItScreen() {
   const { user } = useAuth();
+  const guide = useGuide();
+  const firstEntry = guide.kind === 'step' && guide.step === 'first_entry';
   const userId = user?.id ?? null;
   const mainCurrency = useMainCurrency();
   const params = useLocalSearchParams<{
@@ -500,6 +503,8 @@ export default function TypeItScreen() {
 
   const ready =
     amount.minor > 0 && !!wallet && (kind !== 'transfer' || !!toWallet);
+  // A new user's first entry with no category lands on Home as a grey "Transaction".
+  const asksCategory = firstEntry && kind !== 'transfer' && !category;
 
   return (
     <>
@@ -527,7 +532,8 @@ export default function TypeItScreen() {
         }
         action={{
           label: COPY[kind].save,
-          onPress: () => void save({ checkRepeat: true }),
+          onPress: () =>
+            void (asksCategory ? pickCategory() : save({ checkRepeat: true })),
           loading: saving,
           loadingLabel: 'Saving',
           disabled: !ready,

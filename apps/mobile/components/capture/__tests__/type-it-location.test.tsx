@@ -55,6 +55,10 @@ jest.mock('uniwind', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+const mockGuide: { current: { kind: 'off' } | { kind: 'step'; step: 'first_entry' } } = {
+  current: { kind: 'off' },
+};
+jest.mock('@/lib/onboarding/guide-store', () => ({ useGuide: () => mockGuide.current }));
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return {
@@ -133,6 +137,7 @@ async function addExpense() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGuide.current = { kind: 'off' };
   seedWallet(true);
   permission('granted');
   location.getCurrentPositionAsync.mockResolvedValue({
@@ -440,3 +445,46 @@ describe('Type it place offer', () => {
     expect(offered()).toBe(false);
   });
 });
+
+describe("a new user's first typed entry", () => {
+  it('asks for a category before it saves, so Home never shows a grey Transaction', async () => {
+    mockGuide.current = { kind: 'step', step: 'first_entry' };
+    const store = jest.requireMock('@/lib/store') as {
+      categories$: { set: (value: unknown) => void };
+    };
+    store.categories$.set({
+      [FOOD]: {
+        id: FOOD,
+        user_id: 'user_1',
+        name: 'Food & Dining',
+        type: 'expense',
+        icon: 'shape-outline',
+        color: null,
+        is_active: true,
+        display_order: 0,
+        deleted: false,
+      },
+    });
+    await openPage();
+    fireEvent.press(screen.getByTestId('capture.key.5'));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('capture.submit'));
+    });
+    const sheet = getOpenSheet();
+    expect(sheet?.kind).toBe('category');
+    expect(createTransaction).not.toHaveBeenCalled();
+
+    if (sheet?.kind !== 'category') return;
+    await act(async () => sheet.settle(FOOD));
+    expect(await addExpenseAfterPick()).toMatchObject({ categoryId: FOOD });
+    store.categories$.set({});
+  });
+});
+
+async function addExpenseAfterPick() {
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('capture.submit'));
+  });
+  await waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
+  return jest.mocked(createTransaction).mock.calls[0][0];
+}
