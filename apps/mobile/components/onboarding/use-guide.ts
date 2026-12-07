@@ -1,5 +1,6 @@
 import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import {
   guideBar,
   screenAfter,
@@ -9,6 +10,7 @@ import {
   type GuideBarSpec,
   type GuideScreen,
   type GuideStep,
+  type TourStep,
 } from '@repo/core';
 
 import { runBatteryStep } from '@/lib/onboarding/alerts-step';
@@ -52,6 +54,22 @@ const TAB_PATH = {
 
 function openScreen(screen: GuideScreen) {
   if (screen !== 'wallet') router.navigate(TAB_PATH[screen]);
+}
+
+/**
+ * On a cold start mid-tour the tabs open on Home; the stop the guide is on opens its own tab, so
+ * its line shows once, where it belongs.
+ */
+export function useTourStopOnItsTab(screen: GuideScreen | undefined): void {
+  const guide = useGuide();
+  const checked = useRef(false);
+  useEffect(() => {
+    if (checked.current || guide.kind !== 'step' || !screen) return;
+    checked.current = true;
+    if (!(guide.step in TOUR_STOPS)) return;
+    const stop = TOUR_STOPS[guide.step as TourStep];
+    if (stop.screen !== screen) openScreen(stop.screen);
+  }, [guide, screen]);
 }
 
 /** Runs the bar's button. */

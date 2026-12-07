@@ -19,6 +19,7 @@ import { useTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import {
   actOnGuide,
   useGuideBar,
+  useTourStopOnItsTab,
   type GuideBarState,
 } from '@/components/onboarding/use-guide';
 import { useCaughtMoment } from '@/components/onboarding/use-caught-moment';
@@ -198,6 +199,7 @@ export function TabGuideBar() {
   const moment = useGuideMoment();
   useEffect(watchGuideMoments, []);
   useCaughtMoment();
+  useTourStopOnItsTab(screen);
   if (!screen || takeover || keyboardUp || !(moment || state)) return null;
   return (
     <View
