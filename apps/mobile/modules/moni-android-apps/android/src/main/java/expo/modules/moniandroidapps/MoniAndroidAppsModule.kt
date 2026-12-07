@@ -153,10 +153,11 @@ class MoniAndroidAppsModule : Module() {
   private fun packageUri(): Uri = Uri.parse("package:${reactContext.packageName}")
 
   // NEW_TASK alone brings back a settings task as the user left it, such as HyperOS's App info
-  // still on Battery details; CLEAR_TOP opens the page asked for.
+  // still on Battery details, and Back then walks every page Moni opened before. CLEAR_TASK starts
+  // the task afresh with only the page asked for, so one Back returns to Moni.
   private fun open(intent: Intent): Boolean {
     return try {
-      reactContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+      reactContext.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
       true
     } catch (error: Exception) {
       Log.w(TAG, "Could not open ${intent.action ?: intent.component}", error)
