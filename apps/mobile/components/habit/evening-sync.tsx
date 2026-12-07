@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import { useAuth } from '@/lib/auth/auth-context';
+import { useGuideSettled } from '@/lib/onboarding/guide-store';
 import { transactions$ } from '@/lib/finance/selectors';
 import {
   eveningDataOf,
@@ -30,7 +31,8 @@ function useForegroundNow(): Date {
 /**
  * Keeps the evening notifications planned from the store: whenever the chain, the rhythm, today's
  * spending or what waits in Review changes. Asks for Android's notification permission once the
- * user has logged something, since the evening summary is the daily habit.
+ * user has logged something, since the evening summary is the daily habit, but never during
+ * onboarding: a new account is asked the next time it opens Moni after the guide.
  */
 export function EveningSync() {
   const { user } = useAuth();
@@ -45,18 +47,19 @@ export function EveningSync() {
   const latest = useRef(wanted);
   latest.current = wanted;
   const hasLogged = useValue(() => transactions$({ userId }).get().length > 0);
+  const settled = useGuideSettled();
 
   useEffect(() => {
     syncEveningNotifications(latest.current).catch((error: unknown) => console.warn('[Evening] not scheduled', error));
   }, [key]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || !hasLogged) return;
+    if (Platform.OS !== 'android' || !hasLogged || !settled) return;
     void (async () => {
       const current = await Notifications.getPermissionsAsync();
       if (!current.granted && current.canAskAgain) await Notifications.requestPermissionsAsync();
     })().catch(() => {});
-  }, [hasLogged]);
+  }, [hasLogged, settled]);
 
   return null;
 }
