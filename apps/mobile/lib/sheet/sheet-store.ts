@@ -145,7 +145,7 @@ type Sheets = {
   /** "Let Moni read alerts?": the disclosure before Android's notification access page. */
   notificationAccess: { request: object; result: true };
   /** "Where you pay": the disclosure before Android's background location request. */
-  backgroundLocation: { request: object; result: true };
+  backgroundLocation: { request: { inUseFirst: boolean }; result: true };
   /** "Catch every alert": why Moni wants Unrestricted battery, before Moni's App info. */
   batteryExemption: { request: object; result: true };
   /** A compact grid of months, years or days, a page at a time; resolves to the picked cell's id. */

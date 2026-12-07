@@ -22,7 +22,7 @@ export async function askForBackgroundLocation(): Promise<LocationAccess> {
   ]);
   if (background.granted) return 'always';
 
-  const turnedOn = await openSheet({ kind: 'backgroundLocation' });
+  const turnedOn = await openSheet({ kind: 'backgroundLocation', inUseFirst: !foreground.granted });
   if (!turnedOn) return foreground.granted ? 'in_use' : 'off';
   if (!foreground.granted && !(await Location.requestForegroundPermissionsAsync()).granted) return 'off';
   // Android only says whether it will ask for background again once in-use is allowed.

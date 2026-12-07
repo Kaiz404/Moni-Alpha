@@ -87,7 +87,7 @@ export function NotificationAccessSheet({
         {/* HyperOS puts its own Danger dialog, with a box to tick and a countdown, after the switch. */}
         {isXiaomiPhone() ? (
           <Text className="text-[15px] leading-[21px] text-ink-2">
-            Your phone shows a warning next. Tick the box, then tap OK.
+            Your phone shows a safety warning next. Tick the box, then tap OK after the countdown.
           </Text>
         ) : null}
         <Button

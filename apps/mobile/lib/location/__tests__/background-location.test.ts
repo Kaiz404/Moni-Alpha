@@ -29,7 +29,7 @@ it('asks Android for background location only after Turn on', async () => {
   jest.mocked(openSheet).mockResolvedValue(true);
 
   expect(await askForBackgroundLocation()).toBe('always');
-  expect(openSheet).toHaveBeenCalledWith({ kind: 'backgroundLocation' });
+  expect(openSheet).toHaveBeenCalledWith({ kind: 'backgroundLocation', inUseFirst: false });
   expect(Location.requestBackgroundPermissionsAsync).toHaveBeenCalledTimes(1);
 });
 

@@ -29,6 +29,7 @@ it('says location is read with the app closed, and continues only on Turn on', (
       onDismiss={onDismiss}
       onExited={() => {}}
       onTurnOn={onTurnOn}
+      inUseFirst
     />,
   );
 
@@ -38,6 +39,7 @@ it('says location is read with the app closed, and continues only on Turn on', (
       "Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use.",
     ),
   ).toBeTruthy();
+  expect(screen.getByText('Pick While using the app, then Allow all the time.')).toBeTruthy();
 
   fireEvent.press(screen.getByTestId('sheet.where-you-pay.not-now'));
   expect(onDismiss).toHaveBeenCalledTimes(1);

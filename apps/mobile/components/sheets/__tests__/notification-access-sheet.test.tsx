@@ -65,7 +65,7 @@ it('warns a Xiaomi phone of the Danger dialog that follows, and no other phone',
   const sheet = (
     <NotificationAccessSheet open onDismiss={() => {}} onExited={() => {}} onConfirm={() => {}} />
   );
-  const warning = 'Your phone shows a warning next. Tick the box, then tap OK.';
+  const warning = 'Your phone shows a safety warning next. Tick the box, then tap OK after the countdown.';
   jest.replaceProperty(Platform, 'OS', 'android');
 
   const constants = jest.spyOn(Platform, 'constants', 'get');

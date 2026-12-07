@@ -187,6 +187,7 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
       return (
         <BackgroundLocationSheet
           {...frame}
+          inUseFirst={sheet.request.inUseFirst}
           onTurnOn={() => sheet.settle(true)}
         />
       );

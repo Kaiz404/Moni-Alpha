@@ -15,8 +15,13 @@ import { tid } from '@/lib/test-ids';
  */
 export function BackgroundLocationSheet({
   onTurnOn,
+  inUseFirst,
   ...frame
-}: SheetFrameProps & { onTurnOn: () => void }) {
+}: SheetFrameProps & {
+  onTurnOn: () => void;
+  /** Android asks for location while in use before it opens the page with Allow all the time. */
+  inUseFirst: boolean;
+}) {
   const tokens = useThemeTokens();
   return (
     <Sheet
@@ -57,6 +62,9 @@ export function BackgroundLocationSheet({
     >
       <Text className="text-[15px] leading-[21px] text-ink-2">
         {"Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use."}
+      </Text>
+      <Text className="mt-2 text-[15px] leading-[21px] text-ink-2">
+        {inUseFirst ? 'Pick While using the app, then Allow all the time.' : 'Next, pick Allow all the time.'}
       </Text>
     </Sheet>
   );
