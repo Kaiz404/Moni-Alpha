@@ -1,6 +1,6 @@
 import type { OnboardingOutcome, OnboardingPlatform } from '@repo/types';
 
-import type { Guide, GuideStep } from './onboarding';
+import { GUIDE_STEPS, type Guide, type GuideStep } from './onboarding';
 
 /** The guide, or `loading` while the first read of an account the app has no record of is out. */
 export type GuideNow = Guide | { kind: 'loading' };
@@ -115,7 +115,11 @@ export type GuideMomentKind = keyof typeof GUIDE_MOMENTS;
 /** The moment a change in the guide earns, if any. */
 export function momentFor(before: GuideNow | undefined, after: GuideNow): GuideMomentKind | null {
   if (before?.kind !== 'step' || after.kind === 'off' || after.kind === 'loading') return null;
-  if (before.step === 'first_entry' && !(after.kind === 'step' && after.step === 'first_entry')) return 'first-entry';
+  if (before.step === 'first_entry' && (after.kind === 'finishing' || isAfter(after.step, 'first_entry'))) return 'first-entry';
   if (before.step === 'tour_ask_moni' && after.kind === 'finishing') return 'finished';
   return null;
+}
+
+function isAfter(step: GuideStep, than: GuideStep): boolean {
+  return GUIDE_STEPS.indexOf(step) > GUIDE_STEPS.indexOf(than);
 }

@@ -75,6 +75,10 @@ describe('guide moments', () => {
     expect(momentFor({ kind: 'step', step: 'first_entry' }, { kind: 'step', step: 'first_entry' })).toBe(null);
   });
 
+  it('says nothing when undoing the first wallet takes the guide back', () => {
+    expect(momentFor({ kind: 'step', step: 'first_entry' }, { kind: 'step', step: 'wallet_made' })).toBe(null);
+  });
+
   it('celebrates the end only when Done leads to finishing', () => {
     expect(momentFor({ kind: 'step', step: 'tour_ask_moni' }, { kind: 'finishing' })).toBe('finished');
     expect(momentFor({ kind: 'step', step: 'tour_ask_moni' }, { kind: 'off' })).toBe(null);
