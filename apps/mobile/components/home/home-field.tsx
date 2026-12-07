@@ -1,5 +1,6 @@
 import { Canvas, Group, LinearGradient, Path, vec } from '@shopify/react-native-skia';
 import { useFocusEffect } from 'expo-router';
+import { LinearGradient as ViewGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState, type ReactNode } from 'react';
 import {
@@ -67,6 +68,15 @@ export function HomeField({ edge, running = true }: { edge: number; running?: bo
   const style = { position: 'absolute', left: 0, top: 0, width, height } as const;
   return (
     <>
+      {/* Skia's first frame can come seconds after a sign-in; until then this holds the field's
+          colours, so the white text and the light status bar icons never sit on Cream. */}
+      <ViewGradient
+        pointerEvents="none"
+        colors={[tokens.fieldTop, tokens.fieldBottom]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: (edge + 40) / edge }}
+        style={{ position: 'absolute', left: 0, top: 0, width, height: edge }}
+      />
       <Canvas
         pointerEvents="none"
         style={style}
