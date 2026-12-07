@@ -136,6 +136,64 @@ export function Listening({
   );
 }
 
+/**
+ * OB5-08: a new user's first Say it shows one line to copy before the mic starts, so Android's
+ * record-audio prompt follows their own tap. The line has no currency because Moni reads the
+ * amount in the main one, whatever the country.
+ */
+export function SayFirstTime({ onStart }: { onStart: () => void }) {
+  const tokens = useThemeTokens();
+  return (
+    <Page
+      screen="capture"
+      kind="task"
+      title="Say it"
+    >
+      <View className="flex-1 items-center justify-center gap-7 px-7 pb-10">
+        <View className="h-64 w-64 items-center justify-center rounded-full bg-lilac/40">
+          <View className="h-48 w-48 items-center justify-center rounded-full bg-lilac/60">
+            <View className="h-36 w-36 items-center justify-center rounded-full bg-lilac">
+              <IconSymbol
+                name="microphone"
+                size={44}
+                color={tokens.foreground}
+              />
+            </View>
+          </View>
+        </View>
+        <View className="items-center gap-2.5">
+          <Text
+            variant="screenTitle"
+            className="text-center text-foreground"
+          >
+            {'“Coffee, 5”'}
+          </Text>
+          <Text
+            variant="body"
+            className="text-center text-ink-2"
+          >
+            Say it like this
+          </Text>
+        </View>
+      </View>
+      <View className="gap-2.5 px-5 pb-3">
+        <Button
+          testID={tid('capture', 'start-speaking')}
+          pinned
+          label="Start speaking"
+          onPress={onStart}
+        />
+        <Text
+          variant="meta"
+          className="text-center text-ink-2"
+        >
+          Moni uses AI providers that don&apos;t keep your data.
+        </Text>
+      </View>
+    </Page>
+  );
+}
+
 /** V2A-CaptureSayDenied: the microphone is off for Moni. */
 export function SayDenied({ onTurnOn }: { onTurnOn: () => void }) {
   const tokens = useThemeTokens();

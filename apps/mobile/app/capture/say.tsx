@@ -12,7 +12,7 @@ import {
 } from 'react-native-reanimated';
 
 import { CaptureResult } from '@/components/capture/capture-result-card';
-import { Listening, SayDenied } from '@/components/capture/listening';
+import { Listening, SayDenied, SayFirstTime } from '@/components/capture/listening';
 import {
   CaptureAdded,
   CaptureFailed,
@@ -48,6 +48,7 @@ export default function SayScreen() {
   const flow = useCaptureFlow('voice');
   const { stage, read, dispatch } = flow;
   const [mic, setMic] = useState<Mic>('starting');
+  const [started, setStarted] = useState(!flow.guided);
   const [seconds, setSeconds] = useState(0);
   const [transcript, setTranscript] = useState('');
   const committed = useRef('');
@@ -72,10 +73,10 @@ export default function SayScreen() {
   }, []);
 
   useEffect(() => {
-    if (stage.name !== 'capture') return;
+    if (stage.name !== 'capture' || !started) return;
     void listen();
     return stopListening;
-  }, [listen, stage.name]);
+  }, [listen, stage.name, started]);
 
   useEffect(() => {
     if (stage.name !== 'capture' || mic !== 'listening') return;
@@ -129,6 +130,7 @@ export default function SayScreen() {
 
   switch (stage.name) {
     case 'capture':
+      if (!started) return <SayFirstTime onStart={() => setStarted(true)} />;
       return mic === 'denied' ? (
         <SayDenied
           onTurnOn={() =>

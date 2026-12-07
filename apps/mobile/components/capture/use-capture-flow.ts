@@ -177,5 +177,6 @@ export function useCaptureFlow(source: CaptureSource) {
     added,
     categoryName,
     here,
+    guided,
   };
 }

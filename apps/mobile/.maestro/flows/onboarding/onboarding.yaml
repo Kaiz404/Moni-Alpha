@@ -4,7 +4,8 @@
 # hold the bar for about 3 s with a celebration, so the flow reads them straight away.
 # Needs the onboard seed, a minutes-old account with nothing in it. run-flows.sh signs in as that
 # account and grants notification access, so the alerts step skips Android's settings page.
-# Speech goes in through the e2e build's test field on Say it (capture.e2e-speech).
+# Speech goes in through the e2e build's test field on Say it (capture.e2e-speech), after
+# Start speaking (capture.start-speaking) on the first-time page.
 # Run: scripts/device/run-flows.sh --seed onboard .maestro/flows/onboarding/onboarding.yaml
 appId: com.monicat.android.e2e
 name: OB5 onboarding
@@ -73,9 +74,17 @@ tags:
     id: guide.glow.chooser-say
 - takeScreenshot: ob5-07-chooser
 
-# Say it, with the e2e mock's sentence.
+# Say it: the first-time page shows a line to copy, and Start speaking turns the mic on.
 - tapOn:
     id: nav.chooser.say
+- extendedWaitUntil:
+    visible:
+      id: capture.start-speaking
+    timeout: 15000
+- assertVisible: Say it like this
+- takeScreenshot: ob5-08-say-it-first-time
+- tapOn:
+    id: capture.start-speaking
 - extendedWaitUntil:
     visible:
       id: capture.done-speaking
