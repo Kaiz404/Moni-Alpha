@@ -34,8 +34,15 @@ export const guide$ = computed<GuideNow>(() => {
   });
 });
 
-/** Home holds back its cards while the guide is on or still loading, as the phone's guided Home does. */
-export const guideHolds$ = computed(() => guide$.get().kind !== 'off');
+/**
+ * Home holds back its cards while the guide is on, as the phone's guided Home does. Unlike the phone it
+ * doesn't hold while the first read is out: most accounts are older than onboarding, and a fresh browser
+ * has no memo of them yet.
+ */
+export const guideHolds$ = computed(() => {
+  const kind = guide$.get().kind;
+  return kind === 'step' || kind === 'finishing';
+});
 
 /** What alerts became, when the phone answered them, for the bar that opens the tour. */
 export const alertsOutcome$ = computed(() => record$.get()?.progress?.alerts?.outcome ?? null);
