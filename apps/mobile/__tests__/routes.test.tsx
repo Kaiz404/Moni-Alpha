@@ -25,7 +25,9 @@ import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import type { ReactTestInstance } from 'react-test-renderer';
 
+import { walletById$ } from '@/lib/finance/selectors';
 import { authMMKV } from '@/lib/mmkv/auth';
+import { saveAppIcon } from '@/lib/notifications/app-icon-cache';
 import { dismissSheet } from '@/lib/sheet/sheet-store';
 import { clearStore, debts$ } from '@/lib/store';
 import { patchRow } from '@/lib/store/helpers';
@@ -840,9 +842,83 @@ describe('one wallet order for Wallets and the Home strip', () => {
   });
 });
 
-it('the new wallet form reads the starting balance with its currency', async () => {
-  await mount('/wallet/new', { profile: 'full', theme: 'light' });
-  expect(screen.getByTestId(tid('wallet', 'form', 'starting-balance')).props.accessibilityLabel).toBe('Starting balance in MYR');
+describe('the wallet form edits on its card', () => {
+  const [maybank, tng, cash] = ['maybank', 'tng', 'cash'].map((key) => id('wallet', key));
+  const press = async (testID: string) => {
+    fireEvent.press(screen.getByTestId(testID));
+    await settle();
+  };
+  const isBadge = (kind: 'app' | 'type') => (node: ReactTestInstance) =>
+    typeof node.type === 'string' && node.props.testID === tid('wallet', 'badge', kind);
+  const badges = (kind: 'app' | 'type') => screen.queryAllByTestId(tid('wallet', 'badge', kind)).length;
+
+  it('shows the name, type and icon only on the card, and renaming there saves the new name', async () => {
+    await mount(`/wallet/edit?id=${cash}`, { profile: 'full', theme: 'light' });
+    expect(screen.getAllByDisplayValue('Cash')).toHaveLength(1);
+    expect(screen.getByTestId(tid('wallet', 'type')).props.accessibilityLabel).toBe('Type, Cash');
+    expect(screen.queryByText('Name')).toBeNull();
+    expect(textsOf(screen.getByTestId(tid('wallet', 'form', 'balance')))).toEqual(['RM63.60']);
+
+    act(() => fireEvent.changeText(screen.getByTestId(tid('wallet', 'form', 'name')), 'Pocket cash'));
+    await press(tid('wallet', 'form', 'submit'));
+    expect(walletById$(cash!).get()?.name).toBe('Pocket cash');
+  });
+
+  it('the type pill opens the wallet type sheet, and the pick lands on the card', async () => {
+    await mount(`/wallet/edit?id=${cash}`, { profile: 'full', theme: 'light' });
+    await press(tid('wallet', 'type'));
+    expect(screen.getByText('Wallet type')).toBeTruthy();
+    await press('sheet.option.bank');
+    expect(screen.getByTestId(tid('wallet', 'type')).props.accessibilityLabel).toBe('Type, Bank');
+  });
+
+  describe("a wallet linked to an app wears that app's icon; one with none keeps its type glyph", () => {
+    beforeEach(() => saveAppIcon('my.com.tngdigital.ewallet', 'data:image/png;base64,iVBORw0KGgo='));
+
+    it('on the Edit wallet card', async () => {
+      await mount(`/wallet/edit?id=${tng}`, { profile: 'full', theme: 'light' });
+      expect([badges('app'), badges('type')]).toEqual([1, 0]);
+    });
+
+    it('on the Edit wallet card of an unlinked wallet', async () => {
+      await mount(`/wallet/edit?id=${cash}`, { profile: 'full', theme: 'light' });
+      expect([badges('app'), badges('type')]).toEqual([0, 1]);
+    });
+
+    it('on the wallet page', async () => {
+      await mount(`/wallet/${tng}`, { profile: 'full', theme: 'light' });
+      expect(badges('app')).toBe(1);
+    });
+
+    it('on the Wallets list', async () => {
+      await mount('/wallets', { profile: 'full', theme: 'light' });
+      const row = (wallet: string) => screen.getByTestId(tid('wallet', 'list', 'row', wallet));
+      expect(row(tng!).findAll(isBadge('app'))).toHaveLength(1);
+      expect(row(cash!).findAll(isBadge('type'))).toHaveLength(1);
+      // Maybank links an app whose icon this phone has never shown, so it keeps its glyph.
+      expect(row(maybank!).findAll(isBadge('type'))).toHaveLength(1);
+    });
+
+    it('on the Home strip', async () => {
+      await mount('/', { profile: 'full', theme: 'light' });
+      const card = (wallet: string) => screen.getByTestId(tid('home', 'wallets', 'card', wallet));
+      expect(card(tng!).findAll(isBadge('app'))).toHaveLength(1);
+      expect(card(cash!).findAll(isBadge('type'))).toHaveLength(1);
+    });
+  });
+
+  it('New wallet types its starting balance and picks its currency on the card', async () => {
+    await mount('/wallet/new', { profile: 'full', theme: 'light' });
+    const balance = screen.getByTestId(tid('wallet', 'form', 'starting-balance'));
+    expect(balance.props.accessibilityLabel).toBe('Starting balance in MYR');
+    act(() => fireEvent.changeText(balance, 'RM12a.50'));
+    expect(screen.getByTestId(tid('wallet', 'form', 'starting-balance')).props.value).toBe('12.50');
+
+    await press(tid('wallet', 'currency'));
+    await press('sheet.option.usd');
+    expect(screen.getByTestId(tid('wallet', 'currency')).props.accessibilityLabel).toBe('Currency, USD');
+    expect(screen.getByTestId(tid('wallet', 'form', 'starting-balance')).props.accessibilityLabel).toBe('Starting balance in USD');
+  });
 });
 
 it.each([

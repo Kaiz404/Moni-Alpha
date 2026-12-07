@@ -1,18 +1,15 @@
 import { Canvas } from '@shopify/react-native-skia';
-import { useIsFocused } from 'expo-router';
 import { View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
-import { walletFinishes, type WalletFinish } from '@repo/design';
+import type { WalletFinish } from '@repo/design';
 
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import type { BubbleTint } from '@/components/ui/nav-row';
 import { Press, type PressProps } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { FinishArt } from '@/components/wallets/finish-art';
-import { resolveWalletIcon } from '@/constants/wallet-form';
+import { WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
-import { useMotionClock } from '@/lib/theme/motion-clock';
 import { type FinanceWallet, walletTint } from '@repo/core';
 
 /** A wallet's colour as a fill: its 42 list bubble and its Home card. */
@@ -33,8 +30,8 @@ export const WALLET_CARD_HEIGHT = 96;
 /**
  * XW-WalletCardStyle-Final: the wallet's colour with its finish (Soft's two blobs unless the wallet
  * has another, CU-Wallets), a type badge, the name and the balance in its own currency. The card
- * keeps one size. A moving finish runs on `clock` when a strip shares one, or on its own clock while
- * `moving` and its screen has focus.
+ * keeps one size. A moving finish runs on the strip's shared `clock`. The badge is the linked app's
+ * icon when the wallet reads alerts from one.
  */
 export function WalletCard({
   testID,
@@ -42,7 +39,6 @@ export function WalletCard({
   name,
   balance,
   onPress,
-  moving = false,
   clock,
   ...accessibility
 }: {
@@ -52,7 +48,6 @@ export function WalletCard({
   name: string;
   balance: string;
   onPress: () => void;
-  moving?: boolean;
   clock?: SharedValue<number>;
 } & Pick<PressProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const tokens = useThemeTokens();
@@ -68,27 +63,22 @@ export function WalletCard({
       pressedClassName="bg-transparent"
       className={`h-[96px] w-[148px] overflow-hidden rounded-[22px] ${WALLET_TINT_CLASS[tint]}`}
     >
-      {finish === 'plain' ? null : clock || !walletFinishes[finish].moving ? (
+      {finish === 'plain' ? null : (
         <CardFinish
           finish={finish}
           color={color}
           clock={clock}
         />
-      ) : (
-        <OwnClockFinish
-          finish={finish}
-          color={color}
-          moving={moving}
-        />
       )}
       <View className="absolute left-3 right-3 top-3 flex-row items-center gap-2">
-        <View className="h-[26px] w-[26px] items-center justify-center rounded-[8px] bg-primary-foreground">
-          <IconSymbol
-            name={resolveWalletIcon(null, wallet.type)}
-            size={16}
-            color={tokens.primary}
-          />
-        </View>
+        <WalletBadge
+          wallet={{ id: wallet.id, type: wallet.type }}
+          size={26}
+          radius={8}
+          tileClassName="bg-primary-foreground"
+          glyphSize={16}
+          glyphColor={tokens.primary}
+        />
         <Text
           numberOfLines={1}
           className="min-w-0 flex-1 text-[14px] leading-[18px] font-display-semibold text-on-category"
@@ -122,17 +112,5 @@ function CardFinish({ finish, color, clock }: { finish: WalletFinish; color: str
         clock={clock ?? resting}
       />
     </Canvas>
-  );
-}
-
-/** A card on its own, as Edit wallet's preview is, runs its finish while its screen has focus. */
-function OwnClockFinish({ finish, color, moving }: { finish: WalletFinish; color: string; moving: boolean }) {
-  const clock = useMotionClock(useIsFocused() && moving);
-  return (
-    <CardFinish
-      finish={finish}
-      color={color}
-      clock={clock}
-    />
   );
 }

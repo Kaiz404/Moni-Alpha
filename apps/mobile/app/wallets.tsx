@@ -13,7 +13,7 @@ import { Text } from '@/components/ui/text';
 import { NetWorthChart, netWorthLayout } from '@/components/wallets/net-worth-chart';
 import { ReorderHandle, ReorderItem, useReorder } from '@/components/wallets/reorder';
 import { WALLET_TINT_CLASS } from '@/components/wallets/wallet-card';
-import { resolveWalletIcon } from '@/constants/wallet-form';
+import { WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -211,15 +211,14 @@ function WalletRow({
       }
       className="min-h-[66px] flex-row items-center gap-3.5 py-3 pl-[18px] pr-3"
     >
-      <View
-        className={`h-[42px] w-[42px] items-center justify-center rounded-full ${WALLET_TINT_CLASS[tint]}`}
-      >
-        <IconSymbol
-          name={resolveWalletIcon(wallet.icon, wallet.type)}
-          size={20}
-          color={tint === 'sand' ? tokens.foreground : tokens.onCategory}
-        />
-      </View>
+      <WalletBadge
+        wallet={wallet}
+        size={42}
+        radius={21}
+        tileClassName={WALLET_TINT_CLASS[tint]}
+        glyphSize={20}
+        glyphColor={tint === 'sand' ? tokens.foreground : tokens.onCategory}
+      />
       <View className="min-w-0 flex-1">
         <Text
           variant="rowTitle"
@@ -320,15 +319,14 @@ function ReorderRow({
       className="flex-row items-center gap-3.5 pl-[18px] pr-2.5"
       style={{ height: ROW }}
     >
-      <View
-        className={`h-[42px] w-[42px] items-center justify-center rounded-full ${WALLET_TINT_CLASS[tint]}`}
-      >
-        <IconSymbol
-          name={resolveWalletIcon(wallet.icon, wallet.type)}
-          size={20}
-          color={tint === 'sand' ? tokens.foreground : tokens.onCategory}
-        />
-      </View>
+      <WalletBadge
+        wallet={wallet}
+        size={42}
+        radius={21}
+        tileClassName={WALLET_TINT_CLASS[tint]}
+        glyphSize={20}
+        glyphColor={tint === 'sand' ? tokens.foreground : tokens.onCategory}
+      />
       <Text
         variant="rowTitle"
         className="min-w-0 flex-1 text-foreground"

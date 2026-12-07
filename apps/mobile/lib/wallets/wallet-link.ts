@@ -56,3 +56,8 @@ export function useWalletNamesLinkedTo(
   );
   return useMemo(() => (joined ? joined.split('\n') : []), [joined]);
 }
+
+/** The app a wallet reads alerts from, or null: its icon is the wallet's icon. */
+export function useWalletAppPackage(walletId: string | null): string | null {
+  return useValue(() => (walletId ? (rows()[walletId]?.notification_package ?? null) : null));
+}

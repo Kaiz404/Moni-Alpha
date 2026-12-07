@@ -5,7 +5,7 @@ import type { MinorAmount } from '@repo/types';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
-import { WalletIcon } from '@/components/wallets/wallet-icon';
+import { WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { minorToNumber } from '@/lib/finance/money';
 import { openSheet } from '@/lib/sheet/sheet-store';
@@ -133,14 +133,15 @@ export function WalletHero({
   return (
     <View className="gap-6 pt-1.5">
       <View className="flex-row items-center gap-2.5">
-        <View className="h-10 w-10 items-center justify-center rounded-[12px] bg-primary-foreground">
-          <WalletIcon
-            color={tokens.primary}
-            icon={wallet.icon}
-            type={wallet.type}
-            size={22}
-          />
-        </View>
+        <WalletBadge
+          wallet={wallet}
+          app={link.notificationPackage}
+          size={40}
+          radius={12}
+          tileClassName="bg-primary-foreground"
+          glyphSize={22}
+          glyphColor={tokens.primary}
+        />
         <View className="min-w-0 flex-1">
           <Text
             testID={tid('wallet', 'name')}
