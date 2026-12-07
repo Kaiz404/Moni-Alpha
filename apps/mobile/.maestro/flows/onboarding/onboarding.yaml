@@ -106,11 +106,13 @@ tags:
 - tapOn:
     id: capture.approve
 
-# It lands on Home with a short celebration, then the wallet glows.
+# It lands on Home with a celebration that holds until a touch, then the wallet glows.
 - extendedWaitUntil:
     visible: That's your first one
     timeout: 15000
 - takeScreenshot: ob5-10-first-entry-moment
+- tapOn:
+    id: guide.moment.first-entry
 - extendedWaitUntil:
     visible:
       id: guide.bar.alerts
