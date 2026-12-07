@@ -29,3 +29,18 @@ describe('transactionRow for a balance correction', () => {
     ]);
   });
 });
+
+describe('rowMeta for a row titled by its category', () => {
+  it('leads with the wallet, so the category is said once', () => {
+    const row = transactionRow(
+      expense('t1', '2026-10-14T06:06:00.000Z', {
+        merchant: null,
+        description: null,
+        categoryId: 'food',
+        amountMinor: decimalToMinor('12.00'),
+      }),
+      { ...lookups, categoriesById: { food: { name: 'Food & Dining', icon: null, color: null } } },
+    );
+    expect([row.title, rowMeta(row, 'category')]).toEqual(['Food & Dining', 'Maybank']);
+  });
+});

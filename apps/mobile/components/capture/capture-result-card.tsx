@@ -350,32 +350,37 @@ export function CaptureResult({
           value={draft.merchant}
           onChangeText={(merchant) => onEdit({ merchant })}
         />
-        <View className="flex-row gap-1.5 px-1 pt-1">
-          <View className="mt-px">
-            <MoniGlyph
-              size={16}
-              color={tokens.ink2}
-            />
+        {/* A voice capture's quote card already says what was heard. */}
+        {voice && !sentence ? null : (
+          <View className="flex-row gap-1.5 px-1 pt-1">
+            <View className="mt-px">
+              <MoniGlyph
+                size={16}
+                color={tokens.ink2}
+              />
+            </View>
+            <View className="flex-1 gap-1">
+              {voice ? null : (
+                <Text
+                  testID={tid('capture', 'evidence')}
+                  variant="meta"
+                  className="text-ink-2"
+                >
+                  {draft.evidence}
+                </Text>
+              )}
+              {sentence ? (
+                <Text
+                  variant="meta"
+                  className={sentence.over ? 'text-over' : 'text-ink-2'}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {sentence.text}
+                </Text>
+              ) : null}
+            </View>
           </View>
-          <View className="flex-1 gap-1">
-            <Text
-              testID={tid('capture', 'evidence')}
-              variant="meta"
-              className="text-ink-2"
-            >
-              {draft.evidence}
-            </Text>
-            {sentence ? (
-              <Text
-                variant="meta"
-                className={sentence.over ? 'text-over' : 'text-ink-2'}
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
-                {sentence.text}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+        )}
       </ScrollView>
       </Animated.View>
       </InPlaceGroup>

@@ -74,12 +74,6 @@ export function GuideWalletAlerts({
           />
         </ListCard>
       </GuideGlow>
-      <Text
-        variant="meta"
-        className="mt-2 px-1 text-ink-2"
-      >
-        Moni uses AI providers that don&apos;t keep your data.
-      </Text>
     </View>
   );
 }

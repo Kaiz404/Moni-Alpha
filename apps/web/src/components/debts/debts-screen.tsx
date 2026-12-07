@@ -238,7 +238,7 @@ function DebtsLoaded({ ledger }: { ledger: Ledger }) {
             <section className="card debts-empty empty">
               <Cat mood="happy" size={72} id="debts-empty" />
               <h2 className="empty-title">No debts yet</h2>
-              <p className="empty-line">Lent a friend money, or they covered you? Note it here. Moni shows who owes who.</p>
+              <p className="empty-line">Lent a friend money, or they covered you? Note it here.</p>
               <button type="button" className="btn btn-ink press" onClick={() => startRecord()}>
                 <Glyph name="plus" />
                 Record a debt

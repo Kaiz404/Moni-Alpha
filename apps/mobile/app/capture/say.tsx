@@ -147,6 +147,7 @@ export default function SayScreen() {
             level={level}
             onDone={done}
             onStartOver={startOver}
+            hint={!flow.guided}
           />
           {isE2eBuild() ? (
             <TextInput

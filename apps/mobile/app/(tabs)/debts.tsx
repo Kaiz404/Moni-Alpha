@@ -210,7 +210,7 @@ function NoDebtsTile() {
     <EmptyTile
       mood="happy"
       title="No debts yet"
-      body="Lent a friend money, or they covered you? Note it here. Moni shows who owes who."
+      body="Lent a friend money, or they covered you? Note it here."
       action={{
         testID: tid('debts', 'empty', 'record-debt'),
         label: 'Record a debt',

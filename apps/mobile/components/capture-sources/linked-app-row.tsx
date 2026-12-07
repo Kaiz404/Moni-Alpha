@@ -58,15 +58,12 @@ export function LinkedAppRow({
   onChange: () => void;
 }) {
   const tokens = useThemeTokens();
-  const meta = [
-    accessOff ? 'Notification access is off' : null,
-    quiet ? 'Gone quiet' : null,
-    lastCapturedLine(source),
-    reportedMissedLine(source),
-    unreached,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  // With access off nothing else about the app can change, so that is the one fact.
+  const meta = accessOff
+    ? 'Notification access is off'
+    : [quiet ? 'Gone quiet' : null, lastCapturedLine(source), reportedMissedLine(source), unreached]
+        .filter(Boolean)
+        .join(', ');
   return (
     <View>
       <Press

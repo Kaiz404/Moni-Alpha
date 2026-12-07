@@ -40,7 +40,9 @@ export function rowMeta(
       ? (row.category ??
         (row.kind === 'income' ? 'Income' : 'No category'))
       : dayLabel(deviceCalendar.dayKey(row.date), deviceCalendar.dayKey(now ?? new Date()));
-  return `${lead}, ${row.wallet ?? 'no wallet yet'}`;
+  const wallet = row.wallet ?? 'no wallet yet';
+  // A row with no shop is titled by its category, so the category doesn't lead its meta too.
+  return lead === row.title ? wallet : `${lead}, ${wallet}`;
 }
 
 export function rowAmount(row: TransactionRowData): string {

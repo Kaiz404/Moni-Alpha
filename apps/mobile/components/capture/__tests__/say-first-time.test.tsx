@@ -48,7 +48,6 @@ describe('Say it for a new user', () => {
     render(<SayScreen />);
     expect(screen.getByText('“Coffee, 5”')).toBeTruthy();
     expect(screen.getByText('Say it like this')).toBeTruthy();
-    expect(screen.getByText("Moni uses AI providers that don't keep your data.")).toBeTruthy();
     expect(permission).not.toHaveBeenCalled();
 
     await act(async () => {
@@ -56,6 +55,7 @@ describe('Say it for a new user', () => {
     });
     expect(permission).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('capture.done-speaking')).toBeTruthy();
+    expect(screen.queryByText('Say the shop, the amount and how you paid.')).toBeNull();
   });
 
   it('listens at once for everyone else', async () => {

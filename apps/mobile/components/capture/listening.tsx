@@ -62,7 +62,10 @@ export function Listening({
   level,
   onDone,
   onStartOver,
+  hint = true,
 }: {
+  /** Off after the first-time page, which already showed how to say it. */
+  hint?: boolean;
   seconds: number;
   transcript: string;
   /** Mic loudness from 0 to 1. */
@@ -104,9 +107,11 @@ export function Listening({
         >
           {transcript || 'Listening…'}
         </Text>
-        <Text className="text-center text-[14px] leading-[20px] text-ink-2">
-          Say the shop, the amount and how you paid.
-        </Text>
+        {hint ? (
+          <Text className="text-center text-[14px] leading-[20px] text-ink-2">
+            Say the shop, the amount and how you paid.
+          </Text>
+        ) : null}
         <Button
           testID={tid('capture', 'start-over')}
           variant="secondary"
@@ -176,19 +181,13 @@ export function SayFirstTime({ onStart }: { onStart: () => void }) {
           </Text>
         </View>
       </View>
-      <View className="gap-2.5 px-5 pb-3">
+      <View className="px-5 pb-3">
         <Button
           testID={tid('capture', 'start-speaking')}
           pinned
           label="Start speaking"
           onPress={onStart}
         />
-        <Text
-          variant="meta"
-          className="text-center text-ink-2"
-        >
-          Moni uses AI providers that don&apos;t keep your data.
-        </Text>
       </View>
     </Page>
   );

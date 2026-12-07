@@ -34,7 +34,7 @@ async function notificationAccess(): Promise<boolean> {
  * access, then the battery. Back out of any of them and the guide stays on alerts.
  */
 export async function continueAlerts(walletId: string, link: WalletAlertLink): Promise<void> {
-  // The page shows the one AI line under this row; the tap is the yes.
+  // The + chooser showed the one AI line at the guide's first AI use; this tap is the yes for alerts.
   if (!(await aiUseAllowedNow('alerts')))
     await changeAiConsent(turnOnFor(await currentAiConsent(), 'alerts')).catch(() => {});
   if (!link.notificationPackage) {
