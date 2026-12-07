@@ -103,6 +103,8 @@ function walletFor(extraction: ExtractedTransaction, context: ReadContext): { wa
   if (extraction.walletId && ids.has(extraction.walletId)) {
     return { walletId: extraction.walletId, evidence: null };
   }
+  const [only, ...others] = context.wallets;
+  if (only && others.length === 0) return { walletId: only.id, evidence: null };
   const key = merchantKey(extraction.merchant);
   const visits = key ? context.history.filter((row) => ids.has(row.walletId) && merchantKey(row.merchant) === key) : [];
   const last = visits[0];

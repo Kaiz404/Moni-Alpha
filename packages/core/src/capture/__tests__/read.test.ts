@@ -211,6 +211,17 @@ describe('draft from extraction', () => {
     );
   });
 
+  it('names no wallet pick when there is only one wallet to pay with', () => {
+    const result = draftFromExtraction(
+      { status: 'ok', extraction: heard },
+      { ...context, wallets: [wallet('maybank', 'Maybank')], history: [] },
+      capturedAt,
+    );
+
+    expect(result.status === 'ok' && result.draft.walletId).toBe('maybank');
+    expect(result.status === 'ok' && result.draft.evidence).toBe('Heard an amount and a shop.');
+  });
+
   it('fails with no total, and passes an unavailable reader through', () => {
     expect(
       draftFromExtraction(

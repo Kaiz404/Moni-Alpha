@@ -93,7 +93,7 @@ export function FieldGlyph({ name }: { name: IconSymbolName }) {
   );
 }
 
-/** The field's label 12/16 Ink 2 over its 15/20 600 value. */
+/** The field's label 12/16 Ink 2 over its 15/20 600 value, which shrinks to fit before it truncates. */
 export function FieldText({
   label,
   value,
@@ -118,6 +118,9 @@ export function FieldText({
         <Text
           className={`min-w-0 flex-1 text-[15px] leading-[20px] font-display-semibold ${muted ? 'text-muted' : 'text-foreground'}`}
           numberOfLines={1}
+          // A half-width field fits "Transportation" a little smaller instead of cutting it short.
+          adjustsFontSizeToFit
+          minimumFontScale={0.72}
         >
           {value}
         </Text>
