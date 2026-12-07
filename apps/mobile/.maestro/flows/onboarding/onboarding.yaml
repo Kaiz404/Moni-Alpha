@@ -25,6 +25,8 @@ tags:
 - takeScreenshot: ob5-01-welcome
 - tapOn:
     id: welcome.sign-in
+- tapOn:
+    id: welcome-back.email
 - runFlow: ../../subflows/sign-in.yaml
 
 # Home, first open: the guide points at New wallet.

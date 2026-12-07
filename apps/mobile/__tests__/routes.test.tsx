@@ -228,6 +228,7 @@ const differ = (href: string, seeded: string, empty: string): Pick<RouteSpec, 's
 const ROUTES: Record<string, RouteSpec> = {
   '(auth)/create-account.tsx': { ...same('/create-account', 'Create your account'), signedOut: true },
   '(auth)/login.tsx': { ...same('/login', 'Welcome back'), signedOut: true },
+  '(auth)/welcome-back.tsx': { ...same('/welcome-back', 'New to Moni? Create an account'), signedOut: true },
   '(auth)/welcome.tsx': { ...same('/welcome', 'See where you spend'), signedOut: true },
   '(tabs)/index.tsx': differ('/', 'Netflix RM54.90 is due tomorrow', 'Let Moni read bank alerts'),
   '(tabs)/activity.tsx': differ('/activity', 'Food & Dining, Cash', 'No spending yet'),
@@ -546,12 +547,27 @@ describe('signing up from the welcome page (#164)', () => {
     expect(noise).toEqual([]);
   });
 
-  it('I have an account still opens sign in with its mode switch', async () => {
+  it('I have an account opens the sign-in twin of Create your account, and email opens sign in alone', async () => {
     await mount('/welcome', { profile: 'empty', theme: 'light', signedOut: true });
     fireEvent.press(screen.getByTestId('welcome.sign-in'));
     await settle();
-    expect(screen.queryAllByText('Welcome back').length).toBeGreaterThan(0);
-    expect(screen.queryByTestId('auth.swap-mode')).not.toBeNull();
+    expect(screen.queryAllByText('Welcome back')).toHaveLength(1);
+    expect(screen.queryByTestId('welcome-back.swap')).not.toBeNull();
+    fireEvent.press(screen.getByTestId('welcome-back.email'));
+    await settle();
+    expect(screen.queryByTestId('auth.email')).not.toBeNull();
+    expect(screen.queryByTestId('auth.sign-in')).not.toBeNull();
+    expect(screen.queryByTestId('auth.name')).toBeNull();
+    expect(screen.queryByTestId('auth.swap-mode')).toBeNull();
+    expect(screen.queryByText('See where you spend.')).toBeNull();
+    expect(noise).toEqual([]);
+  });
+
+  it("the welcome-back page's link opens Create your account", async () => {
+    await mount('/welcome-back', { profile: 'empty', theme: 'light', signedOut: true });
+    fireEvent.press(screen.getByTestId('welcome-back.swap'));
+    await settle();
+    expect(screen.queryAllByText('Create your account')).toHaveLength(1);
   });
 });
 

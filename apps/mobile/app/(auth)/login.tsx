@@ -35,18 +35,19 @@ const WRONG_DETAILS =
   "That email and password don't match. Check both and try again.";
 
 /**
- * V2H-Login: sign in and account creation on one page, switched by the mode toggle. Continue with
- * email on Create your account opens it as `mode=email`: the sign-up form alone under a back button,
- * since that page already offered Google and named the step.
+ * V2H-Login: sign in and account creation on one page, switched by the mode toggle, where signing out
+ * lands. Continue with email on Create your account opens it as `mode=email`, and on the welcome
+ * page's sign in as `mode=emailSignIn`: that one form alone under a back button, since the page before
+ * already offered Google, named the step and showed the terms.
  */
 export default function LoginScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const tokens = useThemeTokens();
   const params = useLocalSearchParams<{ mode?: string }>();
-  const emailOnly = params.mode === 'email';
+  const emailOnly = params.mode === 'email' || params.mode === 'emailSignIn';
   const [{ mode, status }, dispatch] = useReducer(
     loginReducer,
-    params.mode === 'createAccount' || emailOnly
+    params.mode === 'createAccount' || params.mode === 'email'
       ? { ...initialLoginState, mode: 'createAccount' as const }
       : initialLoginState,
   );
@@ -124,7 +125,7 @@ export default function LoginScreen() {
 
   const title = creating ? 'Create your Moni account' : 'Welcome back';
   const header = emailOnly
-    ? ({ kind: 'pushed', title } as const)
+    ? ({ kind: 'pushed', title: creating ? 'Sign up with email' : 'Sign in with email' } as const)
     : ({ kind: 'bare' } as const);
 
   return (
@@ -272,7 +273,7 @@ export default function LoginScreen() {
             disabled={busy && status.via === 'google'}
             onPress={() => void submit()}
           />
-          {creating ? (
+          {creating && !emailOnly ? (
             <TermsLine
               screen="auth"
               lead="By creating an account"

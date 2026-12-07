@@ -53,7 +53,7 @@ export default function WelcomeScreen() {
           accessibilityLabel="I have an account"
           className="h-11 items-center justify-center"
           pressedClassName="bg-transparent opacity-70"
-          onPress={() => router.push({ pathname: '/(auth)/login', params: { mode: 'signIn' } })}
+          onPress={() => router.push('/(auth)/welcome-back')}
         >
           <Text className="text-[15px] font-display-semibold text-on-field">I have an account</Text>
         </Press>

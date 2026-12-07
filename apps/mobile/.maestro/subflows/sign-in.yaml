@@ -6,8 +6,14 @@ appId: com.monicat.android.e2e
     visible:
       id: auth.email
     timeout: 15000
-- tapOn:
-    id: auth.mode.sign-in
+# The page signing out lands on has a mode switch; the welcome page's email sign in has none.
+- runFlow:
+    when:
+      visible:
+        id: auth.mode.sign-in
+    commands:
+      - tapOn:
+          id: auth.mode.sign-in
 - tapOn:
     id: auth.email
 - eraseText: 80
