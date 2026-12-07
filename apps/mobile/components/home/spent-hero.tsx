@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, {
   useAnimatedProps,
@@ -35,13 +36,25 @@ let sweptThisSession = false;
 
 export type HeroPart = CategoryLook & { amountMinor: number };
 
-function RingArc({ radius, share, color, delay }: { radius: number; share: number; color: string; delay: number }) {
+function RingArc({
+  radius,
+  from,
+  share,
+  color,
+  delay,
+}: {
+  radius: number;
+  from: number;
+  share: number;
+  color: string;
+  delay: number;
+}) {
   const reduceMotion = useReducedMotion();
   const length = 2 * Math.PI * radius;
-  // An arc grows from nothing when it mounts and springs between shares after; the first show of a
-  // session staggers the rings.
+  // An arc grows from `from` (nothing, the first time) when it mounts and springs between shares
+  // after; the first show of a session staggers the rings.
   const [first] = useState(() => !sweptThisSession);
-  const shown = useSharedValue(reduceMotion ? share : 0);
+  const shown = useSharedValue(reduceMotion ? share : from);
   useEffect(() => {
     if (reduceMotion) shown.set(share);
     else shown.set(withDelay(first ? delay : 0, withSpring(share, springs.value)));
@@ -160,6 +173,16 @@ export function SpentHero({
   useEffect(() => {
     if (parts.length) sweptThisSession = true;
   }, [parts.length]);
+  // A frozen screen comes back with each arc's props from its first render, not its animated ones,
+  // so an arc that grew from nothing shows nothing. Leaving the page remounts the arcs from what they
+  // last drew; one that is new since still grows.
+  const [visit, setVisit] = useState(0);
+  useFocusEffect(useCallback(() => () => setVisit((count) => count + 1), []));
+  const drawn = useRef<number[]>([]);
+  const shares = parts.map((part) => (totalMinor > 0 ? part.amountMinor / totalMinor : 0));
+  useEffect(() => {
+    drawn.current = shares;
+  });
   const track = withAlpha(tokens.onField, 0.11);
   const said = parts.length
     ? `${formatMoney(totalMinor, currency)} spent ${period}: ${parts.map((part) => `${part.name} ${formatMoney(part.amountMinor, currency)}`).join(', ')}`
@@ -190,8 +213,10 @@ export function SpentHero({
                 />
                 {part ? (
                   <RingArc
+                    key={visit}
                     radius={radius}
-                    share={totalMinor > 0 ? part.amountMinor / totalMinor : 0}
+                    from={drawn.current[ring] ?? 0}
+                    share={shares[ring]!}
                     color={part.mark}
                     delay={200 + ring * 120}
                   />
