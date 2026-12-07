@@ -57,6 +57,7 @@ jest.mock('@legendapp/state/react', () => ({
 let mockSplitsMigrated = true;
 jest.mock('@/lib/store', () => ({
   transactions$: { t1: { get: () => mockRaw } },
+  wallets$: { get: () => ({}) },
   isMigrated: (migration: string) => migration !== 'splits' || mockSplitsMigrated,
 }));
 jest.mock('@/lib/finance/selectors', () => ({

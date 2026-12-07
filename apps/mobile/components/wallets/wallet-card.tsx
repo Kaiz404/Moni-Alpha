@@ -3,26 +3,13 @@ import { View } from 'react-native';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { WalletFinish } from '@repo/design';
 
-import type { BubbleTint } from '@/components/ui/nav-row';
 import { Press, type PressProps } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { FinishArt } from '@/components/wallets/finish-art';
-import { WalletBadge } from '@/components/wallets/wallet-icon';
+import { WALLET_TINT_CLASS, WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 import { type FinanceWallet, walletTint } from '@repo/core';
-
-/** A wallet's colour as a fill: its 42 list bubble and its Home card. */
-export const WALLET_TINT_CLASS: Record<BubbleTint, string> = {
-  sand: 'bg-sand',
-  mint: 'bg-mint',
-  lemon: 'bg-lemon',
-  lilac: 'bg-lilac',
-  peach: 'bg-peach',
-  coral: 'bg-coral',
-  sky: 'bg-sky',
-  aqua: 'bg-aqua',
-};
 
 export const WALLET_CARD_WIDTH = 148;
 export const WALLET_CARD_HEIGHT = 96;

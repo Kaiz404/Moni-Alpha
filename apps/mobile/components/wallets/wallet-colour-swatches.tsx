@@ -2,6 +2,7 @@ import { Keyboard, View } from 'react-native';
 
 import { Press } from '@/components/ui/press';
 import { PickRail } from '@/components/wallets/pick-rail';
+import { WALLET_TINT_CLASS } from '@/components/wallets/wallet-icon';
 import { WALLET_CARD_STYLES } from '@/constants/wallet-card-styles';
 import { tid } from '@/lib/test-ids';
 
@@ -10,7 +11,7 @@ type Props = {
   onChange: (cardStyleId: string) => void;
 };
 
-/** CU-EW A: Colour, one side-scrolling row of 34 circles, the pick ringed in Ink. */
+/** CU-EW A: Colour, one side-scrolling row of 34 circles in the tint each colour puts on the card, the pick ringed in Ink. */
 export function WalletColourSwatches({ value, onChange }: Props) {
   return (
     <PickRail
@@ -37,10 +38,7 @@ export function WalletColourSwatches({ value, onChange }: Props) {
             <View
               className={`h-11 w-11 items-center justify-center rounded-full border-[2.5px] ${selected ? 'border-foreground' : 'border-transparent'}`}
             >
-              <View
-                className="h-[34px] w-[34px] rounded-full"
-                style={{ backgroundColor: style.swatchHex }}
-              />
+              <View className={`h-[34px] w-[34px] rounded-full ${WALLET_TINT_CLASS[style.tint]}`} />
             </View>
           </Press>
         );

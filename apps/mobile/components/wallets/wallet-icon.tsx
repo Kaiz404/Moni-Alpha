@@ -2,12 +2,28 @@ import { Image } from 'expo-image';
 import { useEffect } from 'react';
 import { View, type ColorValue } from 'react-native';
 
+import { walletTint } from '@repo/core';
+
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import type { BubbleTint } from '@/components/ui/nav-row';
 import { useAppIcon } from '@/components/wallets/notification-source';
 import { resolveWalletIcon } from '@/constants/wallet-form';
+import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { keepAppIconOnline } from '@/lib/wallets/app-icon-upload';
 import { useWalletAppPackage } from '@/lib/wallets/wallet-link';
+
+/** A wallet's colour as a fill: its card, its swatch and its round badge. */
+export const WALLET_TINT_CLASS: Record<BubbleTint, string> = {
+  sand: 'bg-sand',
+  mint: 'bg-mint',
+  lemon: 'bg-lemon',
+  lilac: 'bg-lilac',
+  peach: 'bg-peach',
+  coral: 'bg-coral',
+  sky: 'bg-sky',
+  aqua: 'bg-aqua',
+};
 
 type WalletIconProps = {
   icon?: string | null;
@@ -86,5 +102,32 @@ export function WalletBadge({
         size={glyphSize}
       />
     </View>
+  );
+}
+
+const ROUND_GLYPH = { 32: 17, 42: 20 } as const;
+
+/**
+ * A wallet's round badge wherever it leads a row: the Wallets list, the wallet picker, a capture
+ * field. Its linked app's icon, else its type glyph on the tint its card wears.
+ */
+export function WalletRoundBadge({
+  wallet,
+  size,
+}: {
+  wallet: { id: string; type: string | null; icon?: string | null; cardStyleId: string | null };
+  size: keyof typeof ROUND_GLYPH;
+}) {
+  const tokens = useThemeTokens();
+  const tint = walletTint(wallet.cardStyleId, wallet.type ?? 'other');
+  return (
+    <WalletBadge
+      wallet={wallet}
+      size={size}
+      radius={size / 2}
+      tileClassName={WALLET_TINT_CLASS[tint]}
+      glyphSize={ROUND_GLYPH[size]}
+      glyphColor={tint === 'sand' ? tokens.foreground : tokens.onCategory}
+    />
   );
 }

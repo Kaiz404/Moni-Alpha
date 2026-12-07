@@ -29,7 +29,7 @@ import { walletById$ } from '@/lib/finance/selectors';
 import { authMMKV } from '@/lib/mmkv/auth';
 import { saveAppIcon } from '@/lib/notifications/app-icon-cache';
 import { dismissSheet } from '@/lib/sheet/sheet-store';
-import { clearStore, debts$ } from '@/lib/store';
+import { clearStore, debts$, wallets$ } from '@/lib/store';
 import { patchRow } from '@/lib/store/helpers';
 import { createTransaction, updateTransaction } from '@/lib/supabase/transactions';
 import { dismissToast, showToast } from '@/lib/toast/toast-store';
@@ -905,6 +905,45 @@ describe('the wallet form edits on its card', () => {
       expect(card(tng!).findAll(isBadge('app'))).toHaveLength(1);
       expect(card(cash!).findAll(isBadge('type'))).toHaveLength(1);
     });
+
+    it("in a capture's wallet field and in the wallet picker it opens", async () => {
+      await mount(`/transaction/new?walletId=${tng}`, { profile: 'full', theme: 'light' });
+      expect(screen.getByTestId(tid('capture', 'wallet')).findAll(isBadge('app'))).toHaveLength(1);
+
+      await press(tid('capture', 'wallet'));
+      const option = (wallet: string) => screen.getByTestId(tid('sheet', 'option', wallet));
+      expect(option(tng!).findAll(isBadge('app'))).toHaveLength(1);
+      expect(option(cash!).findAll(isBadge('type'))).toHaveLength(1);
+    });
+  });
+
+  it('draws each colour swatch in the tint the card wears once it is picked', async () => {
+    await mount('/wallet/new', { profile: 'full', theme: 'light' });
+    const fill = (node: ReactTestInstance): string | undefined =>
+      node
+        .findAll((child) => typeof child.type === 'string')
+        .map((child) => /\bbg-[a-z]+\b/.exec(String(child.props.className ?? ''))?.[0])
+        .find(Boolean);
+    const worn: Record<string, (string | undefined)[]> = {};
+    for (const colour of ['emerald-grain', 'midnight-mint', 'slate-steel', 'coral-bloom']) {
+      await press(tid('wallet', 'colour', colour));
+      worn[colour] = [fill(screen.getByTestId(tid('wallet', 'colour', colour))), fill(screen.getByTestId(tid('wallet', 'form', 'card')))];
+    }
+    expect(worn).toEqual({
+      'emerald-grain': ['bg-mint', 'bg-mint'],
+      'midnight-mint': ['bg-mint', 'bg-mint'],
+      'slate-steel': ['bg-sand', 'bg-sand'],
+      'coral-bloom': ['bg-coral', 'bg-coral'],
+    });
+  });
+
+  it('New wallet saves the finish picked as it is created', async () => {
+    await mount('/wallet/new', { profile: 'full', theme: 'light' });
+    act(() => fireEvent.changeText(screen.getByTestId(tid('wallet', 'form', 'name')), 'Holiday'));
+    await press(tid('wallet', 'finish', 'grain'));
+    await press(tid('wallet', 'form', 'submit'));
+    const created = Object.values(wallets$.get() ?? {}).find((row) => row?.name === 'Holiday');
+    expect(created?.finish).toBe('grain');
   });
 
   it('New wallet types its starting balance and picks its currency on the card', async () => {

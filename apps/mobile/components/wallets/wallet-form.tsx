@@ -44,7 +44,7 @@ export type WalletFormValues = {
   type: WalletKind;
   currency: string;
   cardStyleId: string;
-  /** Set on Edit wallet only; a new wallet starts Soft. */
+  /** A new wallet starts Soft. */
   finish: WalletFinish;
   link: WalletAlertLink;
 };
@@ -104,8 +104,8 @@ export function WalletForm({
   const sharedWith = useWalletNamesLinkedTo(values.link.notificationPackage, null);
   const style = getWalletCardStyle(values.cardStyleId);
   const name = values.name.trim();
-  // Edit wallet offers a finish once the server keeps one.
-  const finishes = editing && isMigrated('wallet_finish');
+  // New wallet and Edit wallet offer a finish once the server keeps one.
+  const finishes = isMigrated('wallet_finish');
 
   const pickType = async () => {
     const picked = await openSheet({
@@ -148,6 +148,7 @@ export function WalletForm({
       }
       const parsed = createWalletSchema.safeParse({
         ...fields(),
+        finish: values.finish,
         ...values.link,
         currency: values.currency,
         initialBalanceMinor: decimalToMinor(balance),

@@ -12,8 +12,7 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { NetWorthChart, netWorthLayout } from '@/components/wallets/net-worth-chart';
 import { ReorderHandle, ReorderItem, useReorder } from '@/components/wallets/reorder';
-import { WALLET_TINT_CLASS } from '@/components/wallets/wallet-card';
-import { WalletBadge } from '@/components/wallets/wallet-icon';
+import { WalletRoundBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -31,7 +30,6 @@ import {
   type WalletGroup,
   walletGroups,
   walletListMeta,
-  walletTint,
 } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 
@@ -201,7 +199,6 @@ function WalletRow({
   meta: string;
 }) {
   const tokens = useThemeTokens();
-  const tint = walletTint(wallet.cardStyleId, wallet.type);
   return (
     <Press
       testID={tid('wallet', 'list', 'row', wallet.id)}
@@ -211,14 +208,7 @@ function WalletRow({
       }
       className="min-h-[66px] flex-row items-center gap-3.5 py-3 pl-[18px] pr-3"
     >
-      <WalletBadge
-        wallet={wallet}
-        size={42}
-        radius={21}
-        tileClassName={WALLET_TINT_CLASS[tint]}
-        glyphSize={20}
-        glyphColor={tint === 'sand' ? tokens.foreground : tokens.onCategory}
-      />
+      <WalletRoundBadge wallet={wallet} size={42} />
       <View className="min-w-0 flex-1">
         <Text
           variant="rowTitle"
@@ -313,20 +303,12 @@ function ReorderRow({
   onStep: (by: number) => void;
 }) {
   const tokens = useThemeTokens();
-  const tint = walletTint(wallet.cardStyleId, wallet.type);
   return (
     <View
       className="flex-row items-center gap-3.5 pl-[18px] pr-2.5"
       style={{ height: ROW }}
     >
-      <WalletBadge
-        wallet={wallet}
-        size={42}
-        radius={21}
-        tileClassName={WALLET_TINT_CLASS[tint]}
-        glyphSize={20}
-        glyphColor={tint === 'sand' ? tokens.foreground : tokens.onCategory}
-      />
+      <WalletRoundBadge wallet={wallet} size={42} />
       <Text
         variant="rowTitle"
         className="min-w-0 flex-1 text-foreground"

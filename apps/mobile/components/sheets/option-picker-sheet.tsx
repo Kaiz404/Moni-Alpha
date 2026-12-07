@@ -21,13 +21,12 @@ import {
   NotificationAppIcon,
   useInstalledApps,
 } from '@/components/wallets/notification-source';
-import { WalletIcon } from '@/components/wallets/wallet-icon';
+import { WalletIcon, WalletRoundBadge } from '@/components/wallets/wallet-icon';
 import {
   CURRENCY_OPTIONS,
   resolveCurrencyOption,
 } from '@/constants/currencies';
 import { labelForNotificationPackage } from '@/constants/notification-apps';
-import { getWalletCardStyle } from '@/constants/wallet-card-styles';
 import { WALLET_TYPE_OPTIONS } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -64,18 +63,9 @@ export type PickerOption = {
   suggested?: boolean;
 };
 
-function Bubble({
-  children,
-  color,
-}: {
-  children: ReactNode;
-  color?: string;
-}) {
+function Bubble({ children }: { children: ReactNode }) {
   return (
-    <View
-      className={`h-[42px] w-[42px] items-center justify-center rounded-full ${color ? '' : 'bg-sand'}`}
-      style={color ? { backgroundColor: color } : undefined}
-    >
+    <View className="h-[42px] w-[42px] items-center justify-center rounded-full bg-sand">
       {children}
     </View>
   );
@@ -252,7 +242,6 @@ function useWalletOptions(
     wallets.map((wallet) => walletBalanceMinor$(wallet.id).get()),
   );
   return wallets.map((wallet, index) => {
-    const style = getWalletCardStyle(wallet.cardStyleId);
     const suggested = wallet.id === suggestedId;
     const balance = formatMoney(balances[index] ?? 0, wallet.currency);
     return {
@@ -260,16 +249,7 @@ function useWalletOptions(
       name: wallet.name,
       meta: suggested ? `${balance}, suggested` : balance,
       suggested,
-      leading: (
-        <Bubble color={wallet.color ?? style.swatchHex}>
-          <WalletIcon
-            color={style.contentColor}
-            icon={wallet.icon}
-            type={wallet.type}
-            size={20}
-          />
-        </Bubble>
-      ),
+      leading: <WalletRoundBadge wallet={wallet} size={42} />,
     };
   });
 }
