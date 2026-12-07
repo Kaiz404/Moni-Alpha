@@ -12,6 +12,7 @@ import {
 import { Text } from '@/components/ui/text';
 import { PRIVACY_POLICY_URL } from '@/constants/links';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { isXiaomiPhone } from '@/lib/notifications/battery';
 import { tid } from '@/lib/test-ids';
 
 /**
@@ -83,6 +84,12 @@ export function NotificationAccessSheet({
             </Text>
           </View>
         ))}
+        {/* HyperOS puts its own Danger dialog, with a box to tick and a countdown, after the switch. */}
+        {isXiaomiPhone() ? (
+          <Text className="text-[15px] leading-[21px] text-ink-2">
+            Your phone shows a warning next. Tick the box, then tap OK.
+          </Text>
+        ) : null}
         <Button
           testID={tid('sheet', 'privacy-policy')}
           variant="tertiary"

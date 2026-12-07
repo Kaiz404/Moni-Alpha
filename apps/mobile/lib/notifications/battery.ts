@@ -62,6 +62,11 @@ export function phoneBrand(): string | undefined {
   return Platform.OS === 'android' ? Platform.constants.Brand : undefined;
 }
 
+/** A Xiaomi, Redmi or POCO phone, whose MIUI or HyperOS settings differ from stock Android's. */
+export function isXiaomiPhone(): boolean {
+  return hasAutostartSetting(phoneBrand());
+}
+
 /** What to tell the user after asking for Autostart: Moni cannot read the setting itself. */
 export function autostartFallbackMessage(opened: AutostartOpened): string | null {
   switch (opened) {

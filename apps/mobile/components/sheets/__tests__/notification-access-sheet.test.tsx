@@ -1,6 +1,6 @@
 import 'react-native-gesture-handler/jestSetup';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { NotificationAccessSheet } from '../notification-access-sheet';
 
@@ -59,4 +59,21 @@ it('says what Moni sees, keeps and stores, links the policy, and continues only 
 
   fireEvent.press(screen.getByTestId('sheet.confirm'));
   expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+it('warns a Xiaomi phone of the Danger dialog that follows, and no other phone', () => {
+  const sheet = (
+    <NotificationAccessSheet open onDismiss={() => {}} onExited={() => {}} onConfirm={() => {}} />
+  );
+  const warning = 'Your phone shows a warning next. Tick the box, then tap OK.';
+  jest.replaceProperty(Platform, 'OS', 'android');
+
+  const constants = jest.spyOn(Platform, 'constants', 'get');
+  constants.mockReturnValue({ ...Platform.constants, Brand: 'Redmi' });
+  render(sheet);
+  expect(screen.getByText(warning)).toBeTruthy();
+
+  constants.mockReturnValue({ ...Platform.constants, Brand: 'samsung' });
+  render(sheet);
+  expect(screen.queryByText(warning)).toBeNull();
 });
