@@ -44,7 +44,8 @@ const WALLET_MENU = [
 /**
  * SX8-11 and SX8-12 at `/wallet/<id>`, for looking: the wallet's own colour as a band behind the
  * header and the balance, the month chart, and the wallet's transactions a page at a time. Its settings live on Edit wallet. `?edit=balance` opens it with
- * the balance sheet up: the Home check-in's Fix it uses it.
+ * the balance sheet up: the Home check-in's Fix it uses it. While the guide is on alerts the page
+ * holds only the wallet and Alerts from (OB5-11), so the step is the one thing on it.
  */
 export default function WalletScreen() {
   const params = useLocalSearchParams<{
@@ -156,20 +157,22 @@ export default function WalletScreen() {
       onBand
       backdrop={band.backdrop}
       trailing={
-        <HeaderMenu
-          screen="wallet"
-          accessibilityLabel={`More actions for ${wallet.name}`}
-          filled
-          items={WALLET_MENU}
-          onAction={(action) =>
-            action === 'edit'
-              ? router.push({
-                  pathname: '/wallet/edit',
-                  params: { id: wallet.id },
-                })
-              : void confirmDeleteWallet(wallet, ownRows)
-          }
-        />
+        guided ? undefined : (
+          <HeaderMenu
+            screen="wallet"
+            accessibilityLabel={`More actions for ${wallet.name}`}
+            filled
+            items={WALLET_MENU}
+            onAction={(action) =>
+              action === 'edit'
+                ? router.push({
+                    pathname: '/wallet/edit',
+                    params: { id: wallet.id },
+                  })
+                : void confirmDeleteWallet(wallet, ownRows)
+            }
+          />
+        )
       }
     >
       <PageScroll
@@ -197,62 +200,66 @@ export default function WalletScreen() {
           wallet={wallet}
           link={link}
         />
-        {wallet.currency === mainCurrency ? (
-          <WalletBalanceChart
-            color={color}
-            wallet={wallet}
-            balanceMinor={Number(balanceMinor)}
-            transactions={transactions}
-            now={now}
-          />
-        ) : null}
-        <ReviewStrip
-          proposals={waiting}
-          walletId={wallet.id}
-          currency={wallet.currency}
-        />
-        <View
-          className="gap-2 pt-2"
-          onLayout={(event) => {
-            listY.current = event.nativeEvent.layout.y;
-          }}
-        >
-          <Text
-            variant="sectionTitle"
-            className="text-foreground"
-            accessibilityRole="header"
-          >
-            Transactions
-          </Text>
-          {named.length === 0 ? (
-            <Text
-              variant="body"
-              className="px-1 text-ink-2"
-            >
-              Nothing in this wallet yet. Add spending with + or tell Moni.
-            </Text>
-          ) : (
-            <>
-              <HoldHint screen="wallet" />
-              <PagedTransactions
-                screen="wallet"
-                transactions={named}
-                lookups={lookups}
-                currency={wallet.currency}
+        {guided ? null : (
+          <>
+            {wallet.currency === mainCurrency ? (
+              <WalletBalanceChart
+                color={color}
+                wallet={wallet}
+                balanceMinor={Number(balanceMinor)}
+                transactions={transactions}
                 now={now}
-                page={page}
-                onPage={turnPage}
-                onOpen={(transaction) =>
-                  router.push({
-                    pathname: '/transaction/[id]',
-                    params: { id: transaction.id },
-                  })
-                }
-                holdFor={hold.holdFor}
               />
-            </>
-          )}
-        </View>
+            ) : null}
+            <ReviewStrip
+              proposals={waiting}
+              walletId={wallet.id}
+              currency={wallet.currency}
+            />
+            <View
+              className="gap-2 pt-2"
+              onLayout={(event) => {
+                listY.current = event.nativeEvent.layout.y;
+              }}
+            >
+              <Text
+                variant="sectionTitle"
+                className="text-foreground"
+                accessibilityRole="header"
+              >
+                Transactions
+              </Text>
+              {named.length === 0 ? (
+                <Text
+                  variant="body"
+                  className="px-1 text-ink-2"
+                >
+                  Nothing in this wallet yet. Add spending with + or tell Moni.
+                </Text>
+              ) : (
+                <>
+                  <HoldHint screen="wallet" />
+                  <PagedTransactions
+                    screen="wallet"
+                    transactions={named}
+                    lookups={lookups}
+                    currency={wallet.currency}
+                    now={now}
+                    page={page}
+                    onPage={turnPage}
+                    onOpen={(transaction) =>
+                      router.push({
+                        pathname: '/transaction/[id]',
+                        params: { id: transaction.id },
+                      })
+                    }
+                    holdFor={hold.holdFor}
+                  />
+                </>
+              )}
+            </View>
+          </>
+        )}
       </PageScroll>
       {hold.menu}
       <GuideWalletBar walletName={wallet.name} />

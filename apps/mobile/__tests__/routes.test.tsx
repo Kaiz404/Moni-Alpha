@@ -18,6 +18,7 @@ global.fetch = fakeFetch as typeof fetch;
 
 /* eslint-disable import/first */
 import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import type { Guide } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { router } from 'expo-router';
 import { Share, StyleSheet } from 'react-native';
@@ -37,6 +38,8 @@ import { tid } from '@/lib/test-ids';
 /* eslint-enable import/first */
 
 let mockTheme: 'light' | 'dark' = 'light';
+/** Puts the onboarding guide on a step; null leaves it to the store, which is off for these accounts. */
+let mockGuide: Guide | null = null;
 let mockOnline = true;
 
 // expo-router's testing library swaps in Reanimated's bare mock, which lacks these.
@@ -63,6 +66,16 @@ jest.mock('react-native/Libraries/Utilities/Platform', () => ({
   },
 }));
 jest.mock('../global.css', () => ({}));
+jest.mock('@/lib/onboarding/guide-store', () => {
+  const actual = jest.requireActual('@/lib/onboarding/guide-store');
+  return {
+    ...actual,
+    useGuide: () => {
+      const stored = actual.useGuide();
+      return mockGuide ?? stored;
+    },
+  };
+});
 // Uniwind's stylesheet is a Metro build product. The token values are the real generated ones.
 jest.mock('uniwind', () => {
   const { darkThemeTokens, lightThemeTokens } = jest.requireActual(
@@ -865,6 +878,32 @@ describe('one wallet order for Wallets and the Home strip', () => {
     act(() => router.dismissTo('/'));
     await settle();
     expect(order(/^home\.wallets\.card\./)).toEqual([cash, maybank, tng, wise]);
+  });
+});
+
+describe('the wallet page on the alerts step (OB5-11)', () => {
+  afterEach(() => {
+    mockGuide = null;
+  });
+
+  it('holds only the wallet and Alerts from', async () => {
+    mockGuide = { kind: 'step', step: 'alerts' };
+    await mount(`/wallet/${WALLET}`, { profile: 'full', theme: 'light' });
+    expect(screen.getByTestId(tid('guide', 'alerts'))).toBeTruthy();
+    expect(screen.getByTestId(tid('guide', 'later'))).toBeTruthy();
+    expect(screen.getByTestId(tid('wallet', 'balance', 'amount'))).toBeTruthy();
+    expect(screen.queryByTestId(tid('wallet', 'chart', 'window'))).toBeNull();
+    expect(screen.queryByText('Transactions')).toBeNull();
+    expect(screen.queryByTestId(tid('wallet', 'more'))).toBeNull();
+  });
+
+  it('gets its chart, list and menu back once the step is passed', async () => {
+    mockGuide = { kind: 'step', step: 'tour_activity' };
+    await mount(`/wallet/${WALLET}`, { profile: 'full', theme: 'light' });
+    expect(screen.queryByTestId(tid('guide', 'alerts'))).toBeNull();
+    expect(screen.getByTestId(tid('wallet', 'chart', 'window'))).toBeTruthy();
+    expect(screen.getByText('Transactions')).toBeTruthy();
+    expect(screen.getByTestId(tid('wallet', 'more'))).toBeTruthy();
   });
 });
 
