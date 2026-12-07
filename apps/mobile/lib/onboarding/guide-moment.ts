@@ -17,7 +17,10 @@ export type GuideMoment =
 /** What a caught payment opens: the transaction, or Review while it waits there. */
 export type Caught = { kind: 'transaction'; id: string } | { kind: 'review'; id: string };
 
-/** How long a moment holds the bar before the guide comes back; a flow-run build holds it longer. */
+/**
+ * How long the first-entry and finish moments hold the bar before the guide comes back; a flow-run
+ * build holds them longer.
+ */
 export const MOMENT_MS = undoWindowMs(3200);
 
 const moment$ = observable<GuideMoment | null>(null);
@@ -29,6 +32,16 @@ export function useGuideMoment(): GuideMoment | null {
 
 export function endGuideMoment(id: number): void {
   if (moment$.peek()?.id === id) moment$.set(null);
+}
+
+/** Lets the user read a caught payment: it leaves after their next tap or scroll, not on a timer. */
+const CAUGHT_AFTER_TOUCH_MS = 400;
+
+/** Any touch on the tabs. Waits a beat, so a tap on See it still lands on the bar first. */
+export function touchedWhileMoment(): void {
+  const moment = moment$.peek();
+  if (moment?.kind !== 'caught') return;
+  setTimeout(() => endGuideMoment(moment.id), CAUGHT_AFTER_TOUCH_MS);
 }
 
 /** The moment a change in the guide earns, if any. Pure, for the tests. */

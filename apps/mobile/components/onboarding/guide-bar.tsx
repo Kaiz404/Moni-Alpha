@@ -152,9 +152,10 @@ function MomentBar({ moment }: { moment: GuideMoment }) {
   useEffect(() => {
     celebrate();
     playCue('chime');
+    if (moment.kind === 'caught') return;
     const timer = setTimeout(() => endGuideMoment(moment.id), MOMENT_MS);
     return () => clearTimeout(timer);
-  }, [moment.id]);
+  }, [moment.id, moment.kind]);
   const open = moment.kind === 'caught' ? moment.open : null;
   return (
     <Bar
