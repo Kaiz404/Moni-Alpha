@@ -1,12 +1,12 @@
 'use client';
 
-import { WALLET_COLOURS, WALLET_TYPES, walletColour, type FinanceWallet } from '@repo/core';
+import { formatMoney, WALLET_COLOURS, WALLET_TYPES, walletTint, type FinanceWallet } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
-import type { WalletType } from '@repo/types';
+import type { MinorAmount, WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { Select } from '@/components/controls/select';
-import { Bubble, Glyph } from '@/components/ledger/glyph';
+import { Glyph } from '@/components/ledger/glyph';
 import { currencyChoices, parseBalance } from '@/lib/setup';
 import { FinishLayer } from './wallet-finish';
 
@@ -29,14 +29,26 @@ export function editWalletDraft(wallet: FinanceWallet): WalletDraft {
   };
 }
 
+/** A wallet name's longest, on the card and on the phone. */
+export const WALLET_NAME_MAX = 30;
+
+/** The name a key leaves when renaming on the card: Enter keeps the typed one, Escape puts back the one from before, other keys go on typing (null). */
+export function endRename(key: string, typed: string, before: string): string | null {
+  if (key === 'Enter') return typed;
+  if (key === 'Escape') return before;
+  return null;
+}
+
 /** The wallet's glyph for its type. */
 export function typeIcon(type: string): string {
   return WALLET_TYPES.find((option) => option.value === type)?.icon ?? 'wallet';
 }
 
 /**
- * V2H-WalletForm in the side panel: name, type, currency (locked once made), starting balance on a new
- * wallet, and colour. Edit wallet shows which banking app's alerts land here; linking one happens on the phone.
+ * New wallet and Edit wallet in the side panel (canvas CU-EW, A): the wallet's card at the panel's width is
+ * the one place its name, type and icon show, each edited on the card. Colour and finish land on it as
+ * they are picked. A wallet keeps its currency once made, and its balance moves by Edit amount on its page.
+ * Linking a banking app happens on the phone; the web has no app's icon, so the badge is the type's glyph.
  */
 export function WalletForm({
   editing,
@@ -44,6 +56,7 @@ export function WalletForm({
   onDraft,
   onSave,
   onClose,
+  balanceMinor,
   alertsFrom,
   finishes = false,
 }: {
@@ -52,6 +65,8 @@ export function WalletForm({
   onDraft: (draft: WalletDraft) => void;
   onSave: () => void;
   onClose: () => void;
+  /** Edit wallet: the balance the card shows. */
+  balanceMinor?: MinorAmount | number;
   /** Edit wallet: the banking app linked to it, if any. */
   alertsFrom?: string | null;
   /** Edit wallet offers a finish once the server keeps one. */
@@ -65,9 +80,10 @@ export function WalletForm({
   const name = draft.name.trim();
   const balanceOk = editing || parseBalance(draft.balance) !== null;
   const ready = Boolean(name) && balanceOk;
-  const colour = walletColour(draft.colourId);
+  const tint = `var(--color-${walletTint(draft.colourId, draft.type)})`;
   const typeLabel = WALLET_TYPES.find((option) => option.value === draft.type)?.label ?? 'Wallet';
-  const keys = (event: React.KeyboardEvent) => {
+  const nameBefore = useRef(draft.name);
+  const keys = (event: KeyboardEvent) => {
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
       event.preventDefault();
       if (ready) onSave();
@@ -76,6 +92,15 @@ export function WalletForm({
       event.stopPropagation();
       onClose();
     }
+  };
+  /** Ends the rename, not the form. */
+  const nameKeys = (event: KeyboardEvent<HTMLInputElement>) => {
+    const kept = endRename(event.key, draft.name, nameBefore.current);
+    if (kept === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (kept !== draft.name) set({ name: kept });
+    event.currentTarget.blur();
   };
 
   return (
@@ -88,87 +113,104 @@ export function WalletForm({
           {editing ? 'Edit wallet' : 'New wallet'}
         </h2>
       </div>
-      <div className="wallet-preview">
-        <Bubble mdi icon={typeIcon(draft.type)} color={colour.hex} size={52} glyph={24} />
-        <span className="row-text">
-          <b data-empty={!name || undefined}>{name || 'New wallet'}</b>
-          <span className="meta">
-            {typeLabel}, {draft.currency}
-            {alertsFrom ? `, alerts from ${alertsFrom}` : ''}
+      <section className="wallet-face" aria-label="Card" style={{ '--wallet-tint': tint, '--finish-colour': tint } as CSSProperties}>
+        <FinishLayer finish={draft.finish} />
+        <div className="wallet-face-top">
+          <span className="wallet-face-badge" data-icon={typeIcon(draft.type)} aria-hidden="true">
+            <Glyph name={typeIcon(draft.type)} size={26} />
           </span>
-        </span>
-      </div>
-      <label className="wallet-input">
-        <span className="label-text">Name</span>
-        <input value={draft.name} placeholder="e.g. Everyday bank" maxLength={100} autoFocus onChange={(event) => set({ name: event.target.value })} />
-      </label>
-      <div className="wallet-pair">
-        <Select
-          label="Type"
-          className="wallet-input wallet-select press"
-          value={draft.type}
-          options={WALLET_TYPES.map((option) => ({ value: option.value as WalletType, label: option.label, lead: <Glyph name={option.icon} size={18} /> }))}
-          onChange={(type) => set({ type })}
-        >
-          <span className="label-text">Type</span>
-          <span className="select-value">{typeLabel}</span>
-          <Glyph name="chevron-down" size={18} />
-        </Select>
+          <div className="wallet-face-id">
+            <label className="wallet-face-name">
+              <input
+                value={draft.name}
+                aria-label="Wallet name"
+                placeholder="Name it"
+                maxLength={WALLET_NAME_MAX}
+                autoComplete="off"
+                spellCheck={false}
+                onFocus={() => (nameBefore.current = draft.name)}
+                onKeyDown={nameKeys}
+                onChange={(event) => set({ name: event.target.value })}
+              />
+              <Glyph name="pencil-outline" size={18} className="wallet-face-pencil" />
+            </label>
+            <Select
+              label="Type"
+              className="wallet-face-pill press"
+              value={draft.type}
+              options={WALLET_TYPES.map((option) => ({ value: option.value as WalletType, label: option.label, lead: <Glyph name={option.icon} size={18} /> }))}
+              onChange={(type) => set({ type })}
+            >
+              {typeLabel}
+              <Glyph name="chevron-down" size={16} />
+            </Select>
+          </div>
+          {editing ? (
+            <span className="wallet-face-currency" aria-label={`Currency, ${draft.currency}. A wallet keeps its currency.`}>
+              {draft.currency}
+              <Glyph name="lock-outline" size={14} />
+            </span>
+          ) : (
+            <Select
+              label="Currency"
+              className="wallet-face-currency wallet-face-pill press"
+              align="end"
+              value={draft.currency}
+              options={(choices.some((choice) => choice.code === draft.currency) ? choices : [{ code: draft.currency, name: draft.currency }, ...choices]).map((choice) => ({
+                value: choice.code,
+                label: choice.name === choice.code ? choice.code : `${choice.code} ${choice.name}`,
+              }))}
+              onChange={(currency) => set({ currency })}
+            >
+              {draft.currency}
+              <Glyph name="chevron-down" size={16} />
+            </Select>
+          )}
+        </div>
         {editing ? (
-          <span className="wallet-input wallet-locked" aria-label={`Currency, ${draft.currency}. A wallet keeps its currency.`}>
-            <span className="label-text">Currency</span>
-            <b>{draft.currency}</b>
-            <Glyph name="lock-outline" size={16} />
-          </span>
+          <span className="wallet-face-balance num">{formatMoney(balanceMinor ?? 0, draft.currency)}</span>
         ) : (
-          <Select
-            label="Currency"
-            className="wallet-input wallet-select press"
-            align="end"
-            value={draft.currency}
-            options={(choices.some((choice) => choice.code === draft.currency) ? choices : [{ code: draft.currency, name: draft.currency }, ...choices]).map((choice) => ({
-              value: choice.code,
-              label: choice.name === choice.code ? choice.code : `${choice.code} ${choice.name}`,
-            }))}
-            onChange={(currency) => set({ currency })}
-          >
-            <span className="label-text">Currency</span>
-            <span className="select-value">{draft.currency}</span>
-            <Glyph name="chevron-down" size={18} />
-          </Select>
-        )}
-      </div>
-      {!editing && (
-        <label className="wallet-input" data-bad={!balanceOk || undefined}>
-          <span className="label-text">Starting balance</span>
-          <input className="num" inputMode="decimal" placeholder="0.00" value={draft.balance} aria-label={`Starting balance in ${draft.currency}`} onChange={(event) => set({ balance: event.target.value })} />
-        </label>
-      )}
-      <div className="wallet-colours" role="radiogroup" aria-label="Colour">
-        {WALLET_COLOURS.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            role="radio"
-            aria-checked={option.id === draft.colourId}
-            aria-label={option.label}
-            className="wallet-swatch press"
-            style={{ background: option.hex }}
-            onClick={() => set({ colourId: option.id })}
+          <input
+            className="wallet-face-balance num"
+            inputMode="decimal"
+            placeholder="0.00"
+            value={draft.balance}
+            aria-label={`Starting balance in ${draft.currency}`}
+            aria-invalid={!balanceOk || undefined}
+            onChange={(event) => set({ balance: event.target.value })}
           />
-        ))}
+        )}
+      </section>
+      <div className="wallet-pick">
+        <span id="wallet-colour-label" className="caps">
+          Colour
+        </span>
+        <div className="wallet-rail wallet-colours" role="radiogroup" aria-labelledby="wallet-colour-label">
+          {WALLET_COLOURS.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={option.id === draft.colourId}
+              aria-label={option.label}
+              className="wallet-swatch press"
+              style={{ background: option.hex }}
+              onClick={() => set({ colourId: option.id })}
+            />
+          ))}
+        </div>
       </div>
       {editing && finishes && (
-        <div className="wallet-finish-group">
-          <span id="wallet-finish-label" className="label-text">
+        <div className="wallet-pick">
+          <span id="wallet-finish-label" className="caps">
             Finish
           </span>
           <RadioGroup
             aria-labelledby="wallet-finish-label"
-            className="wallet-finishes"
+            className="wallet-rail wallet-finishes"
             value={draft.finish}
             onValueChange={(next) => next && set({ finish: next as WalletFinish })}
-            style={{ '--finish-colour': `var(--color-${colour.tint})` } as CSSProperties}
+            style={{ '--finish-colour': tint } as CSSProperties}
           >
             {walletFinishIds.map((id) => (
               <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">

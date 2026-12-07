@@ -1,8 +1,9 @@
 // All wallets and a wallet's page in web-verify (`--only wallets`): the sidebar's Wallets and Map
 // open their pages and light themselves, All wallets asks the check-in, every
 // wallet's balance against the e2e user's wallet_balances, Home's wallet strip with a mouse drag undone by Ctrl Z, net worth in the main currency, a wallet's
-// page with its transactions, Edit amount saved then undone with Ctrl Z, and the New wallet and Edit
-// wallet panes closing on Esc, and deleting the default wallet then Ctrl Z. Each write is undone before the part ends.
+// page with its transactions, Edit amount saved then undone with Ctrl Z, New wallet and Edit wallet as the one
+// card edited in place (renamed on the card with Escape and Enter, saved, then named back) at 1440 and 390,
+// both closing on Esc, and deleting the default wallet then Ctrl Z. Each write is undone before the part ends.
 
 function ringgit(text) {
   const match = /(−|-)?[^\d−-]*([\d,]+(?:\.\d+)?)/.exec((text ?? '').replace(/\s/g, ''));
@@ -123,6 +124,15 @@ export async function verifyWallets(t) {
   await p.getByRole('button', { name: 'New wallet' }).click();
   const form = p.getByRole('form', { name: 'New wallet' });
   await form.waitFor();
+  const newName = form.getByRole('textbox', { name: 'Wallet name' });
+  check(
+    "New wallet's name and starting balance are typed on the card, the name first after the heading",
+    (await newName.isVisible()) && (await form.getByRole('textbox', { name: /^Starting balance in / }).isVisible()) && (await p.keyboard.press('Tab').then(() => newName.evaluate((input) => input === document.activeElement))),
+  );
+  await newName.fill('Grab wallet');
+  await form.getByRole('textbox', { name: /^Starting balance in / }).fill('25');
+  await settle(p);
+  await shot(p, 'wallet-new-1440-light');
   await form.getByRole('combobox', { name: /^Type: / }).click();
   await p.getByRole('listbox', { name: 'Type' }).getByRole('option', { name: 'Cash' }).click();
   const typeShown = await form.getByRole('combobox', { name: /^Type: / }).getAttribute('aria-label');
@@ -176,6 +186,49 @@ export async function verifyWallets(t) {
   await p.keyboard.press('Escape');
   await edit.waitFor({ state: 'detached' }).catch(() => {});
   check('Edit wallet opens filled in and Esc closes it unsaved', typed === name && !(await edit.isVisible()), { typed, name });
+
+  await p.getByRole('button', { name: 'Edit wallet' }).click();
+  await edit.waitFor();
+  const title = edit.getByRole('textbox', { name: 'Wallet name' });
+  const panelText = await edit.innerText();
+  check(
+    'Edit wallet says the name only on the card, with no Name, Type or Currency field',
+    !panelText.includes(name) && (await edit.getByText(/^(Name|Type|Currency)$/).count()) === 0 && (await title.inputValue()) === name && (await title.getAttribute('maxlength')) === '30',
+    { panelText },
+  );
+  const focused = () => title.evaluate((input) => input === document.activeElement);
+  await title.click();
+  await title.fill('Not kept');
+  await p.keyboard.press('Escape');
+  check('Escape on the card name puts the name back and ends the rename, not Edit wallet', (await title.inputValue()) === name && !(await focused()) && (await edit.isVisible()));
+  const renamed = 'Renamed by drive';
+  await title.click();
+  await title.fill(renamed);
+  await p.keyboard.press('Enter');
+  check('Enter keeps the new name and ends the rename, not Edit wallet', (await title.inputValue()) === renamed && !(await focused()) && (await edit.isVisible()));
+  await edit.getByRole('button', { name: /^Save changes/ }).click();
+  await edit.waitFor({ state: 'detached' }).catch(() => {});
+  const savedName = await until('wallets', (rows) => rows.some((row) => row.name === renamed));
+  check('Save changes writes the name renamed on the card, and the page shows it', savedName && (await p.locator('.wallet-hero-name').textContent()) === renamed, { savedName });
+  await p.getByRole('button', { name: 'Edit wallet' }).click();
+  await edit.waitFor();
+  await title.fill(name);
+  await edit.getByRole('button', { name: /^Save changes/ }).click();
+  check('the wallet takes its name back', await until('wallets', (rows) => rows.some((row) => row.name === name) && !rows.some((row) => row.name === renamed)));
+
+  const phone = await pinned({ viewport: { width: 390, height: 844 }, storageState: storage });
+  const pp = await phone.newPage();
+  await open(pp, `${new URL(p.url()).pathname}?edit=wallet`);
+  await pp.getByRole('form', { name: 'Edit wallet' }).waitFor({ timeout: 20_000 });
+  await settle(pp);
+  const phoneWide = await pp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  check('Edit wallet at 390 is the pushed page with the card at its width and no sideways scroll', phoneWide);
+  await shot(pp, 'wallet-390-light-edit');
+  await open(pp, '/home/wallets?new=wallet');
+  await pp.getByRole('form', { name: 'New wallet' }).waitFor({ timeout: 20_000 });
+  await settle(pp);
+  await shot(pp, 'wallet-new-390-light');
+  await phone.close();
 
   const defaultId = query('preferences')?.default_wallet_id;
   await open(p, `/home/wallets/${defaultId}`);
