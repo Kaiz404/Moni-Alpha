@@ -1,10 +1,12 @@
 import { Image } from 'expo-image';
+import { useEffect } from 'react';
 import { View, type ColorValue } from 'react-native';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useAppIcon } from '@/components/wallets/notification-source';
 import { resolveWalletIcon } from '@/constants/wallet-form';
 import { tid } from '@/lib/test-ids';
+import { keepAppIconOnline } from '@/lib/wallets/app-icon-upload';
 import { useWalletAppPackage } from '@/lib/wallets/wallet-link';
 
 type WalletIconProps = {
@@ -31,7 +33,8 @@ export function WalletIcon({
 
 /**
  * A wallet's icon: the launcher icon of the app it reads alerts from, or its type glyph on a tile
- * when it links none or the phone can't show that app's icon.
+ * when it links none or the phone can't show that app's icon. A saved link's icon is uploaded once, so the
+ * web shows it too.
  */
 export function WalletBadge({
   wallet,
@@ -53,7 +56,12 @@ export function WalletBadge({
   glyphColor: ColorValue;
 }) {
   const stored = useWalletAppPackage(wallet.id);
-  const iconUri = useAppIcon(app === undefined ? stored : app);
+  const shown = app === undefined ? stored : app;
+  const iconUri = useAppIcon(shown);
+  const saved = shown === stored ? stored : null;
+  useEffect(() => {
+    if (saved && iconUri) void keepAppIconOnline(saved, iconUri);
+  }, [saved, iconUri]);
   if (iconUri) {
     return (
       <Image

@@ -46,24 +46,29 @@ export function useInstalledApps(): AppListing {
   return { kind: 'listed', apps, everyApp: canListEveryApp() };
 }
 
-/** The app's launcher icon: what's kept if anything, otherwise asked of the phone by name. */
+const kept = (packageName: string | null) => (packageName ? getCachedAppIcon(packageName) : null);
+
+/**
+ * The app's launcher icon: what's kept if anything, otherwise asked of the phone by name. Never the last
+ * package's icon while a new one is looked up.
+ */
 export function useAppIcon(packageName: string | null): string | null {
-  const [icon, setIcon] = useState(() => (packageName ? getCachedAppIcon(packageName) : null));
+  const [found, setFound] = useState(() => ({ packageName, icon: kept(packageName) }));
 
   useEffect(() => {
-    const cached = packageName ? getCachedAppIcon(packageName) : null;
-    setIcon(cached);
+    const cached = kept(packageName);
+    setFound({ packageName, icon: cached });
     if (!packageName || cached) return;
     let cancelled = false;
     void getInstalledAppInfo(packageName).then((app) => {
-      if (!cancelled) setIcon(app?.iconUri ?? null);
+      if (!cancelled) setFound({ packageName, icon: app?.iconUri ?? null });
     });
     return () => {
       cancelled = true;
     };
   }, [packageName]);
 
-  return icon;
+  return found.packageName === packageName ? found.icon : kept(packageName);
 }
 
 export function useNotificationSourcePermission() {

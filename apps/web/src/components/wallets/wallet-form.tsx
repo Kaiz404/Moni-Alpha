@@ -8,6 +8,7 @@ import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { Select } from '@/components/controls/select';
 import { Glyph } from '@/components/ledger/glyph';
 import { currencyChoices, parseBalance } from '@/lib/setup';
+import { WalletBadge } from './wallet-badge';
 import { FinishLayer } from './wallet-finish';
 
 /** New wallet or Edit wallet as typed; it lives with the screen so a resize keeps it. */
@@ -48,7 +49,7 @@ export function typeIcon(type: string): string {
  * New wallet and Edit wallet in the side panel (canvas CU-EW, A): the wallet's card at the panel's width is
  * the one place its name, type and icon show, each edited on the card. Colour and finish land on it as
  * they are picked. A wallet keeps its currency once made, and its balance moves by Edit amount on its page.
- * Linking a banking app happens on the phone; the web has no app's icon, so the badge is the type's glyph.
+ * Linking a banking app happens on the phone; a linked wallet's badge is that app's icon once the phone uploaded it.
  */
 export function WalletForm({
   editing,
@@ -58,6 +59,7 @@ export function WalletForm({
   onClose,
   balanceMinor,
   alertsFrom,
+  linked,
   finishes = false,
 }: {
   editing: boolean;
@@ -69,6 +71,8 @@ export function WalletForm({
   balanceMinor?: MinorAmount | number;
   /** Edit wallet: the banking app linked to it, if any. */
   alertsFrom?: string | null;
+  /** Edit wallet: the wallet as saved, whose linked app's icon is its badge. */
+  linked?: { userId: string; notificationPackage: string | null };
   /** Edit wallet offers a finish once the server keeps one. */
   finishes?: boolean;
 }) {
@@ -116,9 +120,11 @@ export function WalletForm({
       <section className="wallet-face" aria-label="Card" style={{ '--wallet-tint': tint, '--finish-colour': tint } as CSSProperties}>
         <FinishLayer finish={draft.finish} />
         <div className="wallet-face-top">
-          <span className="wallet-face-badge" data-icon={typeIcon(draft.type)} aria-hidden="true">
-            <Glyph name={typeIcon(draft.type)} size={26} />
-          </span>
+          <WalletBadge wallet={linked} size={48} radius={14}>
+            <span className="wallet-face-badge" data-icon={typeIcon(draft.type)} aria-hidden="true">
+              <Glyph name={typeIcon(draft.type)} size={26} />
+            </span>
+          </WalletBadge>
           <div className="wallet-face-id">
             <label className="wallet-face-name">
               <input

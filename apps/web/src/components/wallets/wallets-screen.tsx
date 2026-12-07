@@ -5,6 +5,7 @@ import type { MinorAmount } from '@repo/types';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
+import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
@@ -165,7 +166,9 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
                     return (
                       <li key={wallet.id}>
                         <Link href={`/home/wallets/${wallet.id}`} className="wallet-line press" data-wallet={wallet.id}>
-                          <Bubble mdi icon={wallet.icon ?? typeIcon(wallet.type)} color={wallet.color} size={42} glyph={20} />
+                          <WalletBadge wallet={wallet} size={42} radius={21}>
+                            <Bubble mdi icon={wallet.icon ?? typeIcon(wallet.type)} color={wallet.color} size={42} glyph={20} />
+                          </WalletBadge>
                           <span className="row-text">
                             <span className="row-title">{wallet.name}</span>
                             <span className="row-meta-text">{walletListMeta(wallet, group.main, linked.has(wallet.id))}</span>

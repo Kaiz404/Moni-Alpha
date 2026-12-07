@@ -28,5 +28,13 @@ export {
   type ApplyPlanOptions,
   type ApplyProgress,
 } from './backup';
+export {
+  appIconPath,
+  appIconUploads,
+  appIcons,
+  type AppIconUpload,
+  type AppIcons,
+  type UploadedIcons,
+} from './app-icons';
 export { receiptPhotos, type ReceiptPhotos } from './receipts';
 export { sendReport, type SendReportResult } from './reports';

@@ -80,6 +80,8 @@ When adding a synced table: add those columns, enable RLS + realtime, then regis
 
 Bucket `receipts` (`supabase/migrations/20260323000000_storage_receipts_bucket.sql`, private since `20261124140000_receipts_private.sql`): receipt images uploaded as `{userId}/{proposalId}.jpg`. Mobile saves locally first, uploads via a background queue (`apps/mobile/lib/receipts/upload-queue.ts`), then stores the bucket path on the proposal's `source_image_uri` or, once approved, the transaction's `receipt_image_url` (path `{userId}/{transactionId}.jpg` for those). Rows from before #72 hold the photo's public URL instead; `receiptPath` in `@repo/core` reads both. Both apps show a photo through a signed link from `@repo/data`'s `receiptPhotos` (an hour, kept until five minutes before it expires), never a public URL.
 
+Bucket `app-icons` (`supabase/migrations/20261207130000_app_icons_bucket.sql`, private, PNG only, 256 KiB a file): the launcher icon of the banking app a wallet links, as `{userId}/{android package}.png` (96 px at most), with the same own-folder policies as `receipts`. The phone uploads each icon once from `WalletBadge` and the web draws it on the wallet's badge through a signed link (`@repo/data`'s `appIconUploads` and `appIcons`). Until the migration runs, uploads fail quietly and retry 15 minutes later, and both apps show the type glyph. `delete-account` empties the user's folder here too, and skips this bucket while it does not exist.
+
 ## Applying changes
 
 ```bash

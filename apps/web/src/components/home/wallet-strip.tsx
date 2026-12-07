@@ -4,6 +4,7 @@ import { compactWalletNames, formatMoney, moveWallet, planWalletOrder, reorderSl
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
+import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { FinishLayer } from '@/components/wallets/wallet-finish';
 import { typeIcon } from '@/components/wallets/wallet-form';
 import { commit } from '@/lib/ledger/commit';
@@ -167,9 +168,11 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                   >
                     <FinishLayer finish={wallet.finish} />
                     <span className="wallet-card-head">
-                      <span className="wallet-card-badge">
-                        <Glyph name={typeIcon(wallet.type)} size={16} />
-                      </span>
+                      <WalletBadge wallet={wallet} size={26} radius={8}>
+                        <span className="wallet-card-badge">
+                          <Glyph name={typeIcon(wallet.type)} size={16} />
+                        </span>
+                      </WalletBadge>
                       <span className="wallet-card-name">{names[wallet.id] ?? wallet.name}</span>
                     </span>
                     <span className="wallet-card-balance num">{balance}</span>

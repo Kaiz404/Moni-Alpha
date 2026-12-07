@@ -24,6 +24,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { PhoneField } from '@/components/home/home-field';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
+import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { FromTo } from '@/components/ledger/from-to';
 import { TxnRow } from '@/components/ledger/txn-row';
@@ -198,9 +199,11 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
           <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint, '--finish-colour': tint } as CSSProperties} data-on-field>
             <FinishLayer finish={finish} blobs="hero" />
             <div className="wallet-hero-top">
-              <span className="wallet-hero-badge">
-                <Glyph name={wallet.icon ?? typeIcon(wallet.type)} size={24} />
-              </span>
+              <WalletBadge wallet={wallet} size={48} radius={14}>
+                <span className="wallet-hero-badge">
+                  <Glyph name={wallet.icon ?? typeIcon(wallet.type)} size={24} />
+                </span>
+              </WalletBadge>
               <span className="row-text">
                 <h2 className="wallet-hero-name">{wallet.name}</h2>
                 <span className="meta">
@@ -307,7 +310,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
           </section>
         </div>
         <SidePanel name="wallet" label="Edit wallet" back={wallet.name} open={editing} onClose={close}>
-          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={close} balanceMinor={balanceMinor} alertsFrom={alertsFrom} finishes={moniStore().isMigrated('wallet_finish')} />}
+          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={close} balanceMinor={balanceMinor} alertsFrom={alertsFrom} linked={wallet} finishes={moniStore().isMigrated('wallet_finish')} />}
         </SidePanel>
       </div>
       {confirming && <ConfirmDeleteWallet name={wallet.name} count={deleteCount} onCancel={() => setConfirming(false)} onDelete={remove} />}
