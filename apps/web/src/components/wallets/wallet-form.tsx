@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
+import { currencySymbol, formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 import type { CreateWallet, MinorAmount, WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
@@ -191,15 +191,18 @@ export function WalletForm({
         {editing ? (
           <span className="wallet-face-balance num">{formatMoney(balanceMinor ?? 0, draft.currency)}</span>
         ) : (
-          <input
-            className="wallet-face-balance num"
-            inputMode="decimal"
-            placeholder="0.00"
-            value={draft.balance}
-            aria-label={`Starting balance in ${draft.currency}`}
-            aria-invalid={!balanceOk || undefined}
-            onChange={(event) => set({ balance: event.target.value })}
-          />
+          <label className="wallet-face-balance wallet-face-amount num">
+            {currencySymbol(draft.currency)}
+            <input
+              className="wallet-face-balance num"
+              inputMode="decimal"
+              placeholder="0.00"
+              value={draft.balance}
+              aria-label={`Starting balance in ${draft.currency}`}
+              aria-invalid={!balanceOk || undefined}
+              onChange={(event) => set({ balance: event.target.value })}
+            />
+          </label>
         )}
       </section>
       <div className="wallet-pick">

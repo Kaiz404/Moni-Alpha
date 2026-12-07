@@ -1,21 +1,18 @@
 'use client';
 
-import { balanceIndex, currencyName, formatMoney, keptApartLine, nextWalletOrder, planWalletCreate, walletGroups, walletListMeta } from '@repo/core';
+import { balanceIndex, currencyName, formatMoney, keptApartLine, walletGroups, walletListMeta } from '@repo/core';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { WalletBadge } from '@/components/wallets/wallet-badge';
-import { SidePanel } from '@/components/ledger/side-panel';
-import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
+import { useQueryParams } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
-import { commit, planContext } from '@/lib/ledger/commit';
-import { moniStore } from '@/lib/moni-store';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
-import { useScreenKeys } from '@/lib/screen-keys';
 import { assetsAndOwed, monthChanges, walletsCsv } from '@/lib/wallets-view';
 import { BalanceCard } from './balance-card';
 import { CheckInCard } from './check-in-card';
-import { newWalletDraft, typeIcon, WalletForm, walletToCreate, type WalletDraft } from './wallet-form';
+import { NewWalletPanel } from './new-wallet-panel';
+import { typeIcon } from './wallet-form';
 import '@/components/ledger/ledger.css';
 import '@/components/ledger/table-pane.css';
 import './wallets.css';
@@ -54,11 +51,8 @@ function download(name: string, text: string) {
 }
 
 function WalletsLoaded({ ledger }: { ledger: Ledger }) {
-  const { wallets, balances, currency, transactions, now, calendar, userId } = ledger;
-  const [params, setParams] = useQueryParams();
-  const adding = params.get('new') === 'wallet';
-  const close = useStepBack(adding, () => setParams({ new: null }));
-  const [draft, setDraft] = useState<WalletDraft>(() => newWalletDraft(currency));
+  const { wallets, balances, currency, transactions, now, calendar } = ledger;
+  const [, setParams] = useQueryParams();
   const groups = useMemo(() => walletGroups(wallets, balances, currency), [wallets, balances, currency]);
   const main = groups.find((group) => group.main);
   const changes = useMemo(() => monthChanges(transactions, now, calendar), [transactions, now, calendar]);
@@ -75,25 +69,7 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
   );
   const { assetsMinor, owedMinor } = assetsAndOwed(main, balances);
 
-  const startNew = () => {
-    setDraft(newWalletDraft(currency));
-    setParams({ new: 'wallet' }, 'push');
-  };
-  const save = () => {
-    const created = commit(
-      planWalletCreate(walletToCreate(draft), planContext(userId), nextWalletOrder(ledger.projection)),
-      `${draft.name.trim()} added`,
-    );
-    if (created) close();
-  };
-
-  useScreenKeys((key) => {
-    if (key === 'Escape' && adding) {
-      close();
-      return true;
-    }
-    return false;
-  });
+  const startNew = () => setParams({ new: 'wallet' }, 'push');
 
   const actions = (
     <>
@@ -189,9 +165,7 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
             <Glyph name="chevron-right" size={20} />
           </button>
         </div>
-        <SidePanel name="wallet" label="New wallet" back="Wallets" open={adding} onClose={close}>
-          {adding && <WalletForm editing={false} draft={draft} onDraft={setDraft} onSave={save} onClose={close} finishes={moniStore().isMigrated('wallet_finish')} />}
-        </SidePanel>
+        <NewWalletPanel ledger={ledger} back="Wallets" />
       </div>
     </Frame>
   );

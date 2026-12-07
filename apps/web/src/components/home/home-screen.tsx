@@ -1,7 +1,6 @@
 'use client';
 
 import { SPEND_PERIODS, categoryLedger, formatMoney, type SpendPeriod } from '@repo/core';
-import { useValue } from '@legendapp/state/react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -22,9 +21,10 @@ import {
 import { useLedger, type Ledger, type LedgerPart } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
-import { guideHolds$ } from '@/lib/onboarding/guide';
+import { useGuideHolds } from '@/lib/onboarding/guide';
 import { RecentCard } from './recent-card';
 import { GetAppBanner } from './get-app-banner';
+import { NewWalletPanel } from '@/components/wallets/new-wallet-panel';
 import { ReviewDrawer } from '@/components/review/review-drawer';
 import { ReviewCard } from './review-card';
 import { CheckInCard } from '@/components/wallets/check-in-card';
@@ -103,8 +103,8 @@ function cardFor(card: HomeCard, ledger: Ledger): ReactNode {
  */
 export function HomeScreen() {
   const ledger = useLedger();
-  const { user, run } = useShellApi();
-  const guided = useValue(guideHolds$);
+  const { user, run, guide } = useShellApi();
+  const guided = useGuideHolds(guide.seed);
   const [period, setPeriod] = useState<SpendPeriod>('today');
   const bars = useRef<CategoryBarsHandle>(null);
   const [editing, setEditing] = useState(false);
@@ -258,6 +258,7 @@ export function HomeScreen() {
         {ledger.loaded && !editing && !guided && !ledger.failed.includes('wallets') && <CheckInCard ledger={ledger} only="phone" />}
       </div>
       <ReviewDrawer ledger={ledger} />
+      <NewWalletPanel ledger={ledger} back="Home" />
     </Page>
   );
 

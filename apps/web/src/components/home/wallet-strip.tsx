@@ -182,7 +182,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
           </Fragment>
         );
       })}
-      <Link href="/home/wallets?new=wallet" className="wallet-card-new press" data-glow="home.new-wallet">
+      <Link href="/home?new=wallet" scroll={false} className="wallet-card-new press" data-glow="home.new-wallet">
         <span className="wallet-card-new-plus">
           <Glyph name="plus" size={20} />
         </span>
