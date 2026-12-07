@@ -83,6 +83,7 @@ function headerDate(date: Date): string {
 /** The Mint field's flat edge sits 22 under the wallet strip; the sheet's first card 18 under it. */
 const EDGE_UNDER_STRIP = 22;
 const SHEET_UNDER_EDGE = 18;
+const DAY_MS = 86_400_000;
 
 function firstName(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -234,6 +235,12 @@ export default function HomeScreen() {
   // The guide walks a new account through these itself, and they wait while its record loads.
   const guideKind = useGuide().kind;
   const guided = guideKind === 'step' || guideKind === 'finishing';
+  // A newcomer's first read of the guide can take seconds; the New wallet tile holds its place
+  // meanwhile, so the bar arriving doesn't push Home down.
+  const newcomerWaits =
+    guideKind === 'loading' &&
+    groups.length === 0 &&
+    now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
   // The finish moment keeps Home calm under it, so the blocks coming back never show through the bar.
   const finishing = useGuideMoment()?.kind === 'finished';
   const guideHolds = guideKind !== 'off' || finishing;
@@ -316,7 +323,7 @@ export default function HomeScreen() {
                 firstRun={firstRun && !guideHolds}
                 onPress={() => router.push('/wallets')}
               />
-              {groups.length > 0 || guided ? (
+              {groups.length > 0 || guided || newcomerWaits ? (
                 <WalletStrip
                   groups={groups}
                   balances={overview.balancesByWallet}
@@ -326,7 +333,7 @@ export default function HomeScreen() {
                   onAdd={() => router.push('/wallet/new')}
                   onReorder={reorderWallets}
                   moving={field.running}
-                  guided={guided}
+                  guided={guided || newcomerWaits}
                 />
               ) : null}
             </View>
