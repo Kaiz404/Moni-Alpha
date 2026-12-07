@@ -139,6 +139,8 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <ThemeProvider value={navigationTheme}>
             <AuthProvider>
+              {/* First, so a page's own status bar (Home's field) mounts after it and wins on a cold start. */}
+              <ThemeStatusBar theme={theme} />
               <StoreSyncActivator />
               <GuideLoader />
               <AuthGuard>
@@ -166,7 +168,6 @@ export default function RootLayout() {
                 <EveningNotificationTaps />
               </AuthGuard>
               <ToastHost />
-              <ThemeStatusBar theme={theme} />
             </AuthProvider>
           </ThemeProvider>
         </SafeAreaProvider>
