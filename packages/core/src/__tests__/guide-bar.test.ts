@@ -13,9 +13,9 @@ describe('the guide bar', () => {
     expect(guideBar('alerts', 'home', { ...none, walletName: 'Maybank' })?.text).toBe('Tap Maybank to turn on alerts');
   });
 
-  it('names the wallet on its own page and offers Later', () => {
+  it("asks for alerts on the wallet's own page and offers Later", () => {
     expect(guideBar('alerts', 'wallet', { ...none, walletName: 'Maybank' })).toEqual({
-      text: 'Turn on alerts from Maybank',
+      text: 'Turn on alerts',
       glow: 'wallet.alerts',
       button: { label: 'Later', action: { kind: 'later' } },
     });

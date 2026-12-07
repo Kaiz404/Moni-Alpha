@@ -1,9 +1,9 @@
 import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 import { router, useScrollToTop } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AskBox } from '@/components/home/ask-box';
@@ -46,6 +46,7 @@ import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { useOpenSheet } from '@/lib/sheet/sheet-store';
 import { GuideGlow } from '@/components/onboarding/guide-glow';
+import { useGuideMoment } from '@/lib/onboarding/guide-moment';
 import { useGuide } from '@/lib/onboarding/guide-store';
 import {
   amountsBetween,
@@ -233,7 +234,12 @@ export default function HomeScreen() {
   // The guide walks a new account through these itself, and they wait while its record loads.
   const guideKind = useGuide().kind;
   const guided = guideKind === 'step' || guideKind === 'finishing';
-  const guideHolds = guideKind !== 'off';
+  // The finish moment keeps Home calm under it, so the blocks coming back never show through the bar.
+  const finishing = useGuideMoment()?.kind === 'finished';
+  const guideHolds = guideKind !== 'off' || finishing;
+  const heldBefore = useRef(guideHolds);
+  const comesBack = heldBefore.current && !guideHolds;
+  if (guideHolds) heldBefore.current = true;
   const showSetup =
     !guideHolds &&
     overview.transactions.length === 0 &&
@@ -255,11 +261,7 @@ export default function HomeScreen() {
       initial={initial}
       photoUrl={userPhotoUrl(user)}
       date={headerDate(now)}
-      greeting={
-        firstRun
-          ? `Welcome to Moni${name ? `, ${name}` : ''}`
-          : `${timeAwareGreeting(now)}${name ? `, ${name}` : ''}`
-      }
+      greeting={`${timeAwareGreeting(now)}${name ? `, ${name}` : ''}`}
       onAvatarPress={() => router.push('/profile')}
       trailing={
         <PeriodMenu
@@ -370,7 +372,7 @@ export default function HomeScreen() {
           )}
           {/* While guided, nothing below asks for a tap the guide bar isn't pointing at. */}
           {guideHolds ? null : (
-            <>
+            <CameBack when={comesBack && !reduceMotion}>
               <View
                 onLayout={(event) => {
                   byCategoryY.current = event.nativeEvent.layout.y;
@@ -417,12 +419,25 @@ export default function HomeScreen() {
                 />
               )}
               <CheckInCard currency={currency} />
-            </>
+            </CameBack>
           )}
         </PageScroll>
       )}
       {field.statusBar}
     </Page>
+  );
+}
+
+/** Home's lower blocks fading in once the guide's finish moment has left the bar. */
+function CameBack({ when, children }: { when: boolean; children: ReactNode }) {
+  if (!when) return <>{children}</>;
+  return (
+    <Animated.View
+      entering={FadeIn.delay(180).duration(320)}
+      className="gap-3"
+    >
+      {children}
+    </Animated.View>
   );
 }
 

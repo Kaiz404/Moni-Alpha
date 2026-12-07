@@ -27,6 +27,7 @@ import { Text } from '@/components/ui/text';
 import { celebrate } from '@/lib/haptics';
 import {
   endGuideMoment,
+  holdsUntilTouch,
   MOMENT_MS,
   momentText,
   useGuideMoment,
@@ -147,15 +148,17 @@ export function GuideBar({ state }: { state: GuideBarState }) {
   );
 }
 
-/** A moment holds the bar for a few seconds with a celebrating cat, then gives it back. */
+/** A moment takes the bar with a celebrating cat, until a touch or, at the finish, a few seconds. */
 function MomentBar({ moment }: { moment: GuideMoment }) {
   useEffect(() => {
     celebrate();
     playCue('chime');
-    if (moment.kind === 'caught') return;
+    if (holdsUntilTouch(moment)) return;
     const timer = setTimeout(() => endGuideMoment(moment.id), MOMENT_MS);
     return () => clearTimeout(timer);
-  }, [moment.id, moment.kind]);
+    // The moment's id names it; its kind and words never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moment.id]);
   const open = moment.kind === 'caught' ? moment.open : null;
   return (
     <Bar

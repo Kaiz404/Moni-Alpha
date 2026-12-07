@@ -128,7 +128,7 @@ tags:
     visible:
       id: guide.alerts
     timeout: 10000
-- assertVisible: Turn on alerts from Maybank
+- assertVisible: Turn on alerts
 - assertVisible:
     id: guide.later
 - takeScreenshot: ob5-11-alerts-from

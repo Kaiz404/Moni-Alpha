@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { SpentHero, type HeroPart } from '../spent-hero';
 
-jest.mock('expo-router', () => ({ useFocusEffect: () => undefined }));
+jest.mock('expo-router', () => ({ useFocusEffect: () => undefined, useIsFocused: () => true }));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   withUniwind: <T,>(component: T) => component,

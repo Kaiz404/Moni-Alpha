@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 import Animated, {
@@ -33,6 +33,9 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 // The rings sweep in one after another on the first show of a session.
 let sweptThisSession = false;
+
+/** How long a share held while Home was covered waits after Home is back, for the page above to slide away. */
+const REFOCUS_MS = 380;
 
 export type HeroPart = CategoryLook & { amountMinor: number };
 
@@ -188,8 +191,28 @@ export function SpentHero({
   }, [redraw]);
   const drawn = useRef<number[]>([]);
   const shares = parts.map((part) => (totalMinor > 0 ? part.amountMinor / totalMinor : 0));
+  // A share that changes while another page covers Home (an entry approved from the capture page)
+  // waits, and grows once Home is back in front and the page above has slid away.
+  const focused = useIsFocused();
+  const [seen, setSeen] = useState(shares);
+  const sharesKey = shares.join(',');
+  const wasFocused = useRef(focused);
   useEffect(() => {
-    drawn.current = shares;
+    if (!focused) {
+      wasFocused.current = false;
+      return;
+    }
+    const next = sharesKey ? sharesKey.split(',').map(Number) : [];
+    if (wasFocused.current) {
+      setSeen(next);
+      return;
+    }
+    wasFocused.current = true;
+    const timer = setTimeout(() => setSeen(next), REFOCUS_MS);
+    return () => clearTimeout(timer);
+  }, [focused, sharesKey]);
+  useEffect(() => {
+    drawn.current = seen;
   });
   const track = withAlpha(tokens.onField, 0.11);
   const said = parts.length
@@ -224,7 +247,7 @@ export function SpentHero({
                     key={visit}
                     radius={radius}
                     from={drawn.current[ring] ?? 0}
-                    share={shares[ring]!}
+                    share={seen[ring] ?? 0}
                     color={part.mark}
                     delay={200 + ring * 120}
                   />

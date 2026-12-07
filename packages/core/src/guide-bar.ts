@@ -88,7 +88,7 @@ export function guideBar(step: GuideStep, screen: GuideScreen, context: GuideBar
         };
       if (screen === 'wallet')
         return {
-          text: context.walletName ? `Turn on alerts from ${context.walletName}` : 'Turn on bank alerts',
+          text: 'Turn on alerts',
           glow: 'wallet.alerts',
           button: { label: 'Later', action: { kind: 'later' } },
         };
