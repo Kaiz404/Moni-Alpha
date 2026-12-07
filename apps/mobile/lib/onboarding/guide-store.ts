@@ -109,12 +109,19 @@ export function useGuide(): GuideNow {
 }
 
 /**
- * True once the guide is off and the user has left Moni and come back since it was last on. A
- * system prompt such as Android's notification permission waits for this, so it never covers a
- * guide step or the finish.
+ * Off for an account whose record this phone knows. Before the loader's first run on a cold start
+ * the record is unknown and `guide$` reads off, which is not the same as being done with it.
+ */
+const knownOff$ = computed(() => record$.get()?.progress != null && guide$.get().kind === 'off');
+
+/**
+ * True once the signed-in account's guide is known to be off and the user has left Moni and come
+ * back since it was last on. A system prompt such as Android's notification permission waits for
+ * this, so it never covers a guide step or the finish, even on a cold start mid-guide.
  */
 export function useGuideSettled(): boolean {
   const kind = useGuide().kind;
+  const knownOff = useValue(knownOff$);
   const on = kind === 'step' || kind === 'finishing';
   const [held, setHeld] = useState(false);
   useEffect(() => {
@@ -127,7 +134,7 @@ export function useGuideSettled(): boolean {
     });
     return () => subscription.remove();
   }, [held, on]);
-  return kind === 'off' && !held;
+  return knownOff && !held;
 }
 
 const isCurrent = (userId: string) => record$.peek()?.userId === userId;

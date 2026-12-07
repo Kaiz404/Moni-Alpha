@@ -1,5 +1,6 @@
 import { observable } from '@legendapp/state';
 import type { OnboardingProgress } from '@repo/types';
+import { act, renderHook } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import { onboardingMMKV } from '@/lib/mmkv/onboarding';
@@ -11,6 +12,7 @@ import {
   markGuideStep,
   readCachedRecord,
   retryGuide,
+  useGuideSettled,
 } from '../guide-store';
 
 const mockRecord = jest.fn<Promise<OnboardingProgress>, unknown[]>();
@@ -202,5 +204,41 @@ describe('marking steps', () => {
     wallets$.set({ w1: { id: 'w1' }, w2: { id: 'w2' } });
 
     expect(currentGuide()).toBe(before);
+  });
+});
+
+describe('waiting to ask for system prompts', () => {
+  it('holds on a cold start mid-guide, before the loader has run and while it reads', async () => {
+    mockRecord.mockResolvedValue({ signed_up: at, wallet_made: at, first_entry: at });
+    await loadGuide(USER);
+    clearGuide();
+    mockRecord.mockReturnValue(new Promise(() => {}));
+
+    const { result } = renderHook(() => useGuideSettled());
+    expect(result.current).toBe(false);
+
+    await act(async () => {
+      void loadGuide(USER);
+    });
+    expect(result.current).toBe(false);
+  });
+
+  it('holds on a cold start of a new account whose first read failed', async () => {
+    mockRecord.mockRejectedValue(new Error('offline'));
+    const { result } = renderHook(() => useGuideSettled());
+
+    await act(() => loadGuide(USER));
+
+    expect(result.current).toBe(false);
+  });
+
+  it('asks at once for an account that finished the guide before this launch', async () => {
+    mockRecord.mockResolvedValue({ signed_up: at, finished: at });
+    const { result } = renderHook(() => useGuideSettled());
+    expect(result.current).toBe(false);
+
+    await act(() => loadGuide(USER));
+
+    expect(result.current).toBe(true);
   });
 });
