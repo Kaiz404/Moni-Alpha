@@ -418,8 +418,8 @@ export function HoldHint({ screen }: { screen: Screen }) {
   const tokens = useThemeTokens();
   const reduceMotion = useReducedMotion();
   // The guide's bar is the one hint while onboarding.
-  const guided = useGuide().kind !== 'off';
-  if (seen || guided) return null;
+  const guideKind = useGuide().kind;
+  if (seen || guideKind === 'step' || guideKind === 'finishing') return null;
   return (
     <Animated.View
       exiting={

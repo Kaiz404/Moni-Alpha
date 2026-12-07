@@ -311,7 +311,7 @@ export default function HomeScreen() {
               <NetWorth
                 amountMinor={netWorthMinor}
                 currency={currency}
-                firstRun={firstRun && !guided}
+                firstRun={firstRun && !guideHolds}
                 onPress={() => router.push('/wallets')}
               />
               {groups.length > 0 || guided ? (
@@ -332,7 +332,7 @@ export default function HomeScreen() {
           <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
           <SyncBanner screen="home" />
           {showSetup ? <SetupTiles steps={steps} /> : null}
-          {guided ? null : <FreshStartCard userId={userId} />}
+          {guideHolds ? null : <FreshStartCard userId={userId} />}
           <GuideGlow
             screen="home"
             target="home.ask"
@@ -359,7 +359,7 @@ export default function HomeScreen() {
           />
           {guideHolds ? null : <CaptureAlertCard />}
           <View className="h-1" />
-          {guided && recent.length === 0 ? null : (
+          {guideHolds && recent.length === 0 ? null : (
             <RecentList
               transactions={recent}
               lookups={lookups}
@@ -369,7 +369,7 @@ export default function HomeScreen() {
             />
           )}
           {/* While guided, nothing below asks for a tap the guide bar isn't pointing at. */}
-          {guided ? null : (
+          {guideHolds ? null : (
             <>
               <View
                 onLayout={(event) => {

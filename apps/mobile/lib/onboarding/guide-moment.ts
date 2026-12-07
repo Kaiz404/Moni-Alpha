@@ -1,9 +1,8 @@
 import { observable } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
-import type { Guide } from '@repo/core';
 
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
-import { guide$ } from '@/lib/onboarding/guide-store';
+import { guide$, type GuideNow } from '@/lib/onboarding/guide-store';
 
 /**
  * A short celebration in the guide bar's place, from the user's own data: the first entry, the end
@@ -33,10 +32,10 @@ export function endGuideMoment(id: number): void {
 
 /** The moment a change in the guide earns, if any. Pure, for the tests. */
 export function momentFor(
-  before: Guide | undefined,
-  after: Guide,
+  before: GuideNow | undefined,
+  after: GuideNow,
 ): 'first-entry' | 'finished' | null {
-  if (before?.kind !== 'step' || after.kind === 'off') return null;
+  if (before?.kind !== 'step' || after.kind === 'off' || after.kind === 'loading') return null;
   if (before.step === 'first_entry' && !(after.kind === 'step' && after.step === 'first_entry'))
     return 'first-entry';
   if (before.step === 'tour_ask_moni' && after.kind === 'finishing') return 'finished';

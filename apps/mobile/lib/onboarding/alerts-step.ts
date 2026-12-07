@@ -38,7 +38,7 @@ export async function continueAlerts(walletId: string, link: WalletAlertLink): P
   if (!(await aiUseAllowedNow('alerts')))
     await changeAiConsent(turnOnFor(await currentAiConsent(), 'alerts')).catch(() => {});
   if (!link.notificationPackage) {
-    const pick = await openSheet({ kind: 'notificationApp', selected: null, selectedLabel: null });
+    const pick = await openSheet({ kind: 'notificationApp', selected: null, selectedLabel: null, walletId });
     if (!pick?.app) return;
     await updateWallet(walletId, {
       notificationPackage: pick.app.packageName,
