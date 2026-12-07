@@ -1,6 +1,7 @@
 // The web's onboarding guide (#164) on its own brand-new user (`seed.mjs --user web-onboard --profile new`),
 // made again before each walk so the server's clock counts it as new. The record each walk leaves is read
 // back with the seed's query, so the oracle shares no code with the app.
+import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 
 const PATH_OF = { home: '/home', activity: '/activity', budget: '/budget', debts: '/debts' };
@@ -11,6 +12,24 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     const made = seed('--reset', '--profile', 'new');
     return /user (\S+@\S+) /.exec(made)?.[1];
   };
+  const tokenOf = (email) =>
+    fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
+      method: 'POST',
+      headers: { apikey: publishable, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    })
+      .then((res) => res.json())
+      .then((json) => json.access_token);
+  /** The seed's profile stores MYR; a real sign-up stores no main currency until the wallet step picks one. */
+  async function asSignedUp(email) {
+    const token = await tokenOf(email);
+    const { sub } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+    await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${sub}`, {
+      method: 'PATCH',
+      headers: { apikey: publishable, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ preferences: {} }),
+    });
+  }
   const record = () => JSON.parse(seed('--query', 'onboarding'));
 
   async function signedIn(email, options) {
@@ -22,66 +41,119 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     await p.getByLabel('Email').fill(email);
     await p.getByLabel('Password', { exact: true }).fill(password);
     await p.locator('form button[type="submit"]').click();
-    await p.waitForURL(`${base}/home`, { timeout: 30_000 }).catch(() => {});
+    await p.waitForURL(`${base}/home`, { timeout: 30_000, waitUntil: 'commit' }).catch(() => {});
     return { ctx, p };
   }
 
   const bar = (p) => p.locator('.guide-bar');
   const barText = (p) => bar(p).locator('.guide-text').textContent({ timeout: 15_000 }).catch(() => null);
   const glow = (p) => p.evaluate(() => document.documentElement.dataset.guideGlow ?? null);
-  async function waitForBar(p, text) {
+  async function waitForBar(p, text, timeout = 20_000) {
     return p
       .locator('.guide-bar .guide-text', { hasText: text })
-      .waitFor({ timeout: 20_000 })
+      .waitFor({ timeout })
       .then(() => true, () => false);
   }
   const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  /** What Home showed while it loaded: Spent by category means the busy dashboard flashed; the net worth's currency is what the first paint said. */
+  async function watchLoad(p, ms = 2500) {
+    const end = Date.now() + ms;
+    const seen = { busy: false, worth: new Set() };
+    while (Date.now() < end) {
+      const now = await p
+        .evaluate(() => ({ busy: !!document.querySelector('.home .slot-bars'), worth: document.querySelector('.home .net-worth')?.textContent ?? '' }))
+        .catch(() => ({ busy: false, worth: '' }));
+      seen.busy ||= now.busy;
+      if (now.worth) seen.worth.add(now.worth.replace(/[\d.,\s]/g, ''));
+      await p.waitForTimeout(30);
+    }
+    return { busy: seen.busy, worth: [...seen.worth] };
+  }
+  const status = (p) => p.locator('p.sr-only[role="status"]');
 
-  for (const { width, height, theme } of [
-    { width: 1440, height: 900, theme: 'light' },
-    { width: 390, height: 844, theme: 'light' },
-    { width: 1440, height: 900, theme: 'dark' },
+  for (const { width, height, theme, locale, symbol, later, keys, askByClick } of [
+    { width: 1440, height: 900, theme: 'light', symbol: 'RM', later: true, keys: true },
+    { width: 390, height: 844, theme: 'light', locale: { locale: 'en-GB', timezoneId: 'Europe/London' }, symbol: '£' },
+    { width: 1440, height: 900, theme: 'dark', symbol: 'RM', askByClick: true },
+    { width: 390, height: 844, theme: 'dark', symbol: 'RM' },
   ]) {
     const at = `${width} ${theme}`;
     const tag = `${width}-${theme}`;
     const email = fresh();
-    const { ctx, p } = await signedIn(email, { viewport: { width, height }, colorScheme: theme });
+    await asSignedUp(email);
+    const { ctx, p } = await signedIn(email, { viewport: { width, height }, colorScheme: theme, ...locale });
     const plus = p.locator('[data-glow="nav.plus"]:visible').first();
 
+    const landed = await watchLoad(p);
+    check(`${at}: a brand-new account's first Home never flashes the busy dashboard`, !landed.busy);
+    check(`${at}: and shows its money in ${symbol} from the first paint`, landed.worth.length > 0 && landed.worth.every((each) => each === symbol), landed.worth);
     check(`${at}: a brand-new account lands on Home with "Start with a wallet"`, p.url() === `${base}/home` && (await waitForBar(p, 'Start with a wallet')), p.url());
     check(`${at}: New wallet is the ringed control`, (await glow(p)) === 'home.new-wallet' && (await p.locator('[data-glow="home.new-wallet"]').isVisible()));
-    check(`${at}: the bar offers Later, and nothing on the page scrolls sideways`, (await bar(p).getByRole('button', { name: 'Later' }).isVisible()) && (await wide(p)));
+    check(`${at}: the first step offers no Later, as on the phone, and nothing scrolls sideways`, (await bar(p).getByRole('button').count()) === 0 && (await wide(p)));
+    check(`${at}: one status region says the step`, (await status(p).count()) === 1 && (await status(p).textContent()) === 'Start with a wallet');
     await settle(p);
     await shot(p, `onboarding-01-wallet-${tag}`);
 
-    if (width === 1440 && theme === 'light') {
-      await bar(p).getByRole('button', { name: 'Later' }).click();
-      await bar(p).waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
-      check('Later puts the bar and the ring away', (await bar(p).count()) === 0 && (await glow(p)) === null);
-      await p.reload();
-      await p.waitForTimeout(2500);
-      check('Later holds across a reload in the same tab', (await bar(p).count()) === 0);
-      await shot(p, `onboarding-01b-later-${tag}`);
-      await p.evaluate(() => sessionStorage.clear());
-      await p.reload();
-      check('the next visit brings the guide back where it was', await waitForBar(p, 'Start with a wallet'));
-    }
-
-    await p.locator('[data-glow="home.new-wallet"]').click();
-    await p.getByRole('textbox', { name: 'Wallet name' }).waitFor({ timeout: 15_000 });
-    await p.getByRole('textbox', { name: 'Wallet name' }).fill('Maybank');
-    await p.getByRole('textbox', { name: /^Starting balance in/ }).fill('2,281.80');
+    const makeWallet = async (name) => {
+      await p.locator('[data-glow="home.new-wallet"]').click();
+      await p.getByRole('textbox', { name: 'Wallet name' }).waitFor({ timeout: 15_000 });
+      await p.getByRole('textbox', { name: 'Wallet name' }).fill(name);
+      await p.getByRole('textbox', { name: /^Starting balance in/ }).fill('2,281.80');
+    };
+    await makeWallet('Maybank');
+    check(`${at}: New wallet opens over Home`, p.url() === `${base}/home?new=wallet`, p.url());
+    check(
+      `${at}: the guided wallet asks for its name, balance and colour only, the balance in ${symbol}`,
+      (await p.getByText('Colour', { exact: true }).isVisible()) &&
+        (await p.getByText('Finish', { exact: true }).count()) === 0 &&
+        (await p.locator('.wallet-face-amount').textContent())?.startsWith(symbol),
+    );
     await settle(p);
     await shot(p, `onboarding-02-new-wallet-${tag}`);
     await p.getByRole('button', { name: 'Create wallet' }).click();
     await p.waitForURL(`${base}/home`, { timeout: 15_000 }).catch(() => {});
     check(`${at}: the first wallet returns Home to "Add what you bought last"`, p.url() === `${base}/home` && (await waitForBar(p, 'Add what you bought last')), p.url());
     check(`${at}: Add is the ringed control`, (await glow(p)) === 'nav.plus' && (await plus.isVisible()));
+    check(`${at}: the status region follows the step`, (await status(p).count()) === 1 && (await status(p).textContent()) === 'Add what you bought last');
     await settle(p);
     await shot(p, `onboarding-03-first-entry-${tag}`);
 
+    if (later) {
+      await p.locator('body').click({ position: { x: 5, y: 5 } }).catch(() => {});
+      await p.keyboard.press('Control+z');
+      const back = await waitForBar(p, 'Start with a wallet', 8000);
+      const cheered = await waitForBar(p, "That's your first one", 2500);
+      check("undoing the first wallet takes the guide back to the wallet without \"That's your first one\"", back && !cheered);
+      await makeWallet('Maybank');
+      await p.getByRole('button', { name: 'Create wallet' }).click();
+      await p.waitForURL(`${base}/home`, { timeout: 15_000 }).catch(() => {});
+      await waitForBar(p, 'Add what you bought last');
+    }
+
+    await p.reload({ waitUntil: 'commit' });
+    const reloaded = await watchLoad(p);
+    check(`${at}: a reload mid-guide never flashes the busy dashboard`, !reloaded.busy);
+    check(`${at}: and comes back to "Add what you bought last"`, await waitForBar(p, 'Add what you bought last'));
+    check(`${at}: the first entry offers Later`, await bar(p).getByRole('button', { name: /^Later/ }).isVisible());
+
+    if (later) {
+      await bar(p).getByRole('button', { name: /^Later/ }).click();
+      await bar(p).waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      check('Later puts the bar and the ring away', (await bar(p).count()) === 0 && (await glow(p)) === null);
+      await p.reload();
+      await p.waitForTimeout(2500);
+      check('Later holds across a reload', (await bar(p).count()) === 0);
+      const other = await ctx.newPage();
+      await other.goto(`${base}/home`);
+      await other.waitForTimeout(2500);
+      check('Later is kept for the account, so a new tab keeps the bar away too', (await bar(other).count()) === 0);
+      await other.close();
+      await shot(p, `onboarding-03b-later-${tag}`);
+    }
+
     await plus.click();
     await p.locator('aside[data-pane="add"]').waitFor({ timeout: 10_000 });
+    check(`${at}: the bar steps away while Add is open`, (await p.locator('.guide-slot').count()) === 0 || !(await p.locator('.guide-slot').isVisible()));
     await p.getByRole('button', { name: /^Type it/ }).click();
     await p.getByRole('textbox', { name: 'Amount' }).fill('12.50');
     await p.locator('#add-note').fill('Mamak Ali');
@@ -98,13 +170,30 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     check(`${at}: a picked category lets the entry in`, await p.locator('.add-save').isEnabled());
     await p.locator('.add-save').click();
     const moment = await waitForBar(p, "That's your first one");
-    check(`${at}: the first entry earns "That's your first one" with the celebrating cat`, moment);
+    check(
+      later ? "after Later, adding the first entry anyway brings the guide back with \"That's your first one\"" : `${at}: the first entry earns "That's your first one" with the celebrating cat`,
+      moment,
+    );
     await p.keyboard.press('Escape').catch(() => {});
     await settle(p);
     await shot(p, `onboarding-05-first-one-${tag}`);
     check(`${at}: then the tour opens with where bank alerts come from`, await waitForBar(p, 'Bank alerts come from the phone app'));
     check(`${at}: no alerts or battery step on the web`, !/alerts on|Catch every alert/i.test((await barText(p)) ?? ''));
-    await shot(p, `onboarding-06-tour-intro-${tag}`);
+    const getApp = bar(p).getByRole('button', { name: 'Get the app' });
+    if (width >= 700) {
+      check(`${at}: the tour's intro offers Get the app`, await getApp.isVisible());
+      await shot(p, `onboarding-06-tour-intro-${tag}`);
+      await getApp.click();
+      const dialog = p.getByRole('dialog', { name: 'Get the app' });
+      check(`${at}: Get the app shows the Play listing as a QR and the Play link`, (await dialog.getByRole('img', { name: 'Moni on Google Play' }).isVisible()) && (await dialog.getByText('Google Play').first().isVisible()));
+      await settle(p);
+      await shot(p, `onboarding-06b-get-the-app-${tag}`);
+      await p.keyboard.press('Escape');
+      check(`${at}: Esc closes it and keeps the bar`, (await dialog.count()) === 0 && (await bar(p).count()) === 1);
+    } else {
+      check(`${at}: the phone layout leaves the app to Home's banner after the guide`, (await getApp.count()) === 0 || !(await getApp.isVisible()));
+      await shot(p, `onboarding-06-tour-intro-${tag}`);
+    }
 
     const stops = [
       ['activity', 'All your transactions', 'Next'],
@@ -112,20 +201,29 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
       ['debts', 'Track who owes who', 'Next'],
       ['home', 'Ask Moni anything', 'Done'],
     ];
-    await bar(p).getByRole('button', { name: 'Next' }).click();
+    const pressBar = async (button) => {
+      if (keys) await p.keyboard.press('Control+Enter');
+      else await bar(p).getByRole('button', { name: new RegExp(`^${button}`) }).click();
+    };
+    if (keys) check('the bar\'s button shows its key, Ctrl Enter', (await bar(p).locator('.guide-key').textContent()) === 'Ctrl Enter');
+    await pressBar('Next');
     for (const [screen, text, button] of stops) {
       await p.waitForURL(`${base}${PATH_OF[screen]}`, { timeout: 15_000 }).catch(() => {});
       const shown = await waitForBar(p, text);
-      check(`${at}: the ${screen} stop says "${text}" with ${button}`, p.url() === `${base}${PATH_OF[screen]}` && shown && (await bar(p).getByRole('button', { name: button }).isVisible()), p.url());
+      check(`${at}: the ${screen} stop says "${text}" with ${button}`, p.url() === `${base}${PATH_OF[screen]}` && shown && (await bar(p).getByRole('button', { name: new RegExp(`^${button}`) }).isVisible()), p.url());
       if (screen === 'home') check(`${at}: Ask Moni is the ringed control`, (await glow(p)) === 'home.ask' && (await p.locator('[data-glow="home.ask"]:visible').count()) > 0);
       await settle(p);
       await shot(p, `onboarding-07-${screen}-${tag}`);
-      await bar(p).getByRole('button', { name: button }).click();
+      if (screen === 'home' && askByClick) await p.locator('[data-glow="home.ask"]:visible').first().click();
+      else await pressBar(button);
     }
-    check(`${at}: Done earns "You're all set"`, await waitForBar(p, "You're all set"));
+    check(askByClick ? `${at}: opening the ringed Ask Moni counts as Done and earns "You're all set"` : `${at}: Done earns "You're all set"`, await waitForBar(p, "You're all set"));
+    check(`${at}: Home keeps its cards back while "You're all set" plays`, (await p.locator('.home .slot-bars').count()) === 0);
     await shot(p, `onboarding-08-all-set-${tag}`);
     await bar(p).waitFor({ state: 'detached', timeout: 8000 }).catch(() => {});
     check(`${at}: then Home is the normal app, with no bar and no ring`, (await bar(p).count()) === 0 && (await glow(p)) === null);
+    check(`${at}: and its cards come back after the celebration`, await p.locator('.home .slot-bars').waitFor({ timeout: 5000 }).then(() => true, () => false));
+    if (askByClick) await p.keyboard.press('Escape').catch(() => {});
     await settle(p);
     await shot(p, `onboarding-09-home-${tag}`);
 
@@ -142,18 +240,13 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     await p.reload();
     await p.waitForTimeout(2500);
     check(`${at}: a finished account never sees the guide again`, (await bar(p).count()) === 0);
+    if (symbol !== 'RM') check(`${at}: the suggested currency was saved, so Home still shows ${symbol} after the wallet`, (await p.locator('.home .net-worth').textContent())?.startsWith(symbol));
     await ctx.close();
   }
 
   // A user who started on the phone carries on here from the shared record.
   const email = fresh();
-  const token = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { apikey: publishable, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  })
-    .then((res) => res.json())
-    .then((json) => json.access_token);
+  const token = await tokenOf(email);
   const mark = (step, outcome) =>
     fetch(`${supabaseUrl}/rest/v1/rpc/record_onboarding_step`, {
       method: 'POST',
