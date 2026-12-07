@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import Animated, {
   useAnimatedProps,
   useReducedMotion,
@@ -174,10 +174,18 @@ export function SpentHero({
     if (parts.length) sweptThisSession = true;
   }, [parts.length]);
   // A frozen screen comes back with each arc's props from its first render, not its animated ones,
-  // so an arc that grew from nothing shows nothing. Leaving the page remounts the arcs from what they
-  // last drew; one that is new since still grows.
+  // so an arc that grew from nothing shows nothing. The same happens when a system dialog covers
+  // Moni mid-grow on a cold start. Leaving the page or Moni remounts the arcs from what they last
+  // drew; one that is new since still grows.
   const [visit, setVisit] = useState(0);
-  useFocusEffect(useCallback(() => () => setVisit((count) => count + 1), []));
+  const redraw = useCallback(() => setVisit((count) => count + 1), []);
+  useFocusEffect(useCallback(() => redraw, [redraw]));
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') redraw();
+    });
+    return () => subscription.remove();
+  }, [redraw]);
   const drawn = useRef<number[]>([]);
   const shares = parts.map((part) => (totalMinor > 0 ? part.amountMinor / totalMinor : 0));
   useEffect(() => {
