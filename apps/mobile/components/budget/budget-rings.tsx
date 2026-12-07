@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Ring } from '@/components/budget/ring';
+import { useGuideBar } from '@/components/onboarding/use-guide';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
@@ -66,6 +67,8 @@ export function BudgetRings({
 }: BudgetRingsProps) {
   const tokens = useThemeTokens();
   const openEdit = () => router.push('/budget/edit');
+  // The tour's stop on Budget points at nothing to tap, and its bar would cover this button.
+  const guided = useGuideBar('budget') !== null;
   return (
     <View className="gap-2">
       {budgeted.length ? (
@@ -125,12 +128,16 @@ export function BudgetRings({
           mood="thinking"
           title="No budgets yet"
           body={emptyBody}
-          action={{
-            testID: tid('budget', 'set-budgets'),
-            label: 'Set budgets',
-            icon: 'plus',
-            onPress: openEdit,
-          }}
+          action={
+            guided
+              ? undefined
+              : {
+                  testID: tid('budget', 'set-budgets'),
+                  label: 'Set budgets',
+                  icon: 'plus',
+                  onPress: openEdit,
+                }
+          }
         />
       )}
     </View>
