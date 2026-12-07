@@ -39,6 +39,8 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Example: safe to spend a day then went everywhere: New transaction at 0 ("RM443 left for 18 days, RM24 a day" became "RM443 left for 18 days"), Review's All caught up, Moni chat, the samples on sign in and the landing page, and the terms. The headline became "See where you spend" (3 Dec 2026). `copy-rules.mjs` fails on the words.
 - Owner: "yes remove those too"
 - Owner: "Remove this clutter text." "the charts dont need to have the 'Tap or Drag' text because that is already sort of implied"
+- Example: Edit wallet showed the wallet's name three times (on the preview card, in a header row and in the Name field) and its type icon three times (7 Dec 2026). The redesign makes the card the one place they show.
+- Owner: "having the name of the wallet mentioned 3 different times in this page is obsurd, same goes for the wallet type/icon"
 
 **2. A sheet is a title and one short line.**
 - Do: title, then at most one plain sentence.
@@ -124,6 +126,12 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Example: Review's bank alert was a white card inside the Sand source block, with the source and time said twice; it became one header line and the quote on the Sand block. Home's review rows painted their hover past the list's rounded corners (#119).
 - Owner: "I don't like the box in a box design… Just make it like one sheet." "you seem to only round up the corners of the wrapper components" "I don't like card in the card designs like this"
 
+**14b. Edit the thing itself.** A preview is the real object, large and interactive, not a small fixed copy of it.
+- Do: let the user change an object on the object: tap its name to rename, its icon to change it, and have colour and finish land on it as they pick.
+- Don't: show a small, untouchable rendering above a separate form that edits the same fields.
+- Example: Edit wallet's Home-size card on a Sand tray above Name, Type and Colour fields (7 Dec 2026).
+- Owner: "I also dont like how the preview on the top there is not interactable and just a fixed smaller rendering of the same component, i think we should strive for a minimalist and modern/clean card edit-in-place look. The card can be expanded and look bigger."
+
 ## Sheets and pickers
 
 **15. Confirmations are bottom sheets.**
@@ -131,6 +139,12 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Don't: use a pushed page laid out as a form, `Alert.alert` with buttons, or `window.confirm`.
 - Example: Delete your account was a page, and became a sheet (#74). Archive and write-off moved from `Alert.alert` to the sheet (`3b0830bc`).
 - Owner: "goes against all the common consistent design flow… confirmation drawers are bottom-up app drawers"
+
+**15b. A sheet is as tall as what it holds.**
+- Do: size a sheet to its content; a picker over a live page keeps to one row per choice set so the page stays in view.
+- Don't: give every tab the tallest tab's height, or stack labelled rails when one row does.
+- Example: the Appearance sheet had a STILL and a MOVING rail and kept that height on Theme too; it became one row with the moving backgrounds last (7 Dec 2026).
+- Owner: "I want to lessen the height of the bottom app drawer, same goes for the background tab, it should just have one row, combine the still and the moving rows into 1, where the moving ones can be at the back."
 
 **16. Compact pickers that show only what can be picked.**
 - Do: pick a month, year or day from a grid one page at a time (`grid-picker-sheet.tsx`), and use one date pattern everywhere. On the web, use Moni's popover and calendar. Hide an option or control that can't apply; in a fixed grid (12 months, a month of days) leave its cell empty so the grid keeps its shape.
