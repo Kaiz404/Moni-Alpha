@@ -1,7 +1,14 @@
 'use client';
 
 import { useValue } from '@legendapp/state/react';
-import { GUIDE_MOMENTS, guideBar, screenAfter, TOUR_STOPS, type GuideAction, type GuideBarSpec } from '@repo/core';
+import {
+  GUIDE_MOMENTS,
+  guideBar,
+  screenAfter,
+  TOUR_STOPS,
+  type GuideAction,
+  type GuideBarSpec,
+} from '@repo/core';
 import { updateProfilePreferences } from '@repo/data';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
@@ -25,16 +32,41 @@ import {
   type GuideMoment,
 } from '@/lib/onboarding/guide';
 import { suggestedCurrency } from '@/lib/currencies';
+import { GetTheApp } from './get-the-app';
 import './guide.css';
 
 /** How long a celebration holds the bar before the guide comes back, as on the phone. */
 const MOMENT_MS = 3200;
 
-function Bar({ id, text, celebrating, children }: { id: string; text: string; celebrating: boolean; children?: React.ReactNode }) {
+function Bar({
+  id,
+  text,
+  celebrating,
+  children,
+}: {
+  id: string;
+  text: string;
+  celebrating: boolean;
+  children?: React.ReactNode;
+}) {
   return (
-    <div key={id} className="guide-bar" data-guide={id} role="status">
-      <Cat mood={celebrating ? 'celebrate' : 'happy'} size={44} ground="dark" hop={celebrating} id={`guide-${id}`} />
-      <p className="guide-text" key={text}>
+    <div
+      key={id}
+      className="guide-bar"
+      data-guide={id}
+    >
+      <Cat
+        mood={celebrating ? 'celebrate' : 'happy'}
+        size={44}
+        ground="dark"
+        hop={celebrating}
+        id={`guide-${id}`}
+      />
+      <p
+        className="guide-text"
+        key={text}
+        aria-hidden="true"
+      >
         {text}
       </p>
       {children}
@@ -42,24 +74,31 @@ function Bar({ id, text, celebrating, children }: { id: string; text: string; ce
   );
 }
 
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
 /**
  * The web's onboarding guide (#164, canvas OB5 on the phone): the Lemon bar over the real app names the
- * step with Moni, rings the next control, and offers Later on the set-up steps. The web reads no bank
- * alerts, so it skips alerts and battery and never records them.
+ * step with Moni, rings the next control, and offers Later while the first entry waits. The web reads no
+ * bank alerts, so it skips alerts and battery and never records them.
  */
 export function GuideHost() {
-  const { user } = useShellApi();
+  const { user, pane, guide: start } = useShellApi();
   const router = useRouter();
   const pathname = usePathname();
   const guide = useValue(guide$);
   const moment = useValue(moment$);
   const later = useValue(later$);
   const alerts = useValue(alertsOutcome$);
+  // The server's answer when the page loaded; a refresh later must not restart the guide.
+  const first = useRef(start);
 
   useEffect(() => {
-    readLater();
+    readLater(user.id);
     watchGuideMoments();
-    void loadGuide(user.id);
+    void loadGuide(user.id, first.current.seed);
     return clearGuide;
   }, [user.id]);
 
@@ -68,35 +107,78 @@ export function GuideHost() {
     if (guide.kind === 'finishing') markGuideStep('finished');
   }, [guide.kind]);
 
-  // The first wallet is made on All wallets; the guide's next step is on Home, as the phone's form returns there.
+  // A wallet made on All wallets still sends the guide's next step to Home, as the phone's form returns there.
   const step = guide.kind === 'step' ? guide.step : null;
   const lastStep = useRef(step);
   useEffect(() => {
-    if (lastStep.current === 'wallet_made' && step === 'first_entry' && pathname !== '/home') router.push('/home');
+    if (
+      lastStep.current === 'wallet_made' &&
+      step === 'first_entry' &&
+      pathname !== '/home'
+    )
+      router.push('/home');
     lastStep.current = step;
   }, [pathname, router, step]);
 
-  // A brand-new account starts in the browser's currency, as set-up suggested before; the phone starts in MYR.
-  const suggested = useRef(false);
+  // Opening the ringed Ask Moni is the stop's point, so it counts as Done.
+  const lastPane = useRef(pane);
   useEffect(() => {
-    if (step !== 'wallet_made' || suggested.current) return;
-    suggested.current = true;
+    if (
+      step === 'tour_ask_moni' &&
+      pane === 'chat' &&
+      lastPane.current !== 'chat'
+    )
+      markGuideStep('tour_ask_moni');
+    lastPane.current = pane;
+  }, [pane, step]);
+
+  // A newcomer starts in the browser's currency, which the server already shows; the wallet step saves it.
+  const newcomerCurrency = useRef(first.current.newcomerCurrency);
+  useEffect(() => {
+    const pending = newcomerCurrency.current;
+    if (step !== 'wallet_made' || !pending) return;
+    newcomerCurrency.current = null;
+    const currency =
+      suggestedCurrency(
+        navigator.language,
+        Intl.DateTimeFormat().resolvedOptions().timeZone,
+      ) ??
+      pending.suggested ??
+      user.currency;
     const store = moniStore();
-    if (Object.keys(store.wallets$.peek() ?? {}).length || Object.keys(store.transactions$.peek() ?? {}).length) return;
-    const currency = suggestedCurrency(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone);
-    if (!currency || currency === user.currency) return;
     void updateProfilePreferences(store.supabase, { currency })
       .then((preferences) => {
         store.profilePreferences$.set(preferences);
-        router.refresh();
+        if (currency !== user.currency) router.refresh();
       })
       .catch(() => {});
   }, [router, step, user.currency]);
 
   const screen = guideScreenOf(pathname);
   const spec: GuideBarSpec | null =
-    step && screen ? guideBar(step, screen, { walletName: null, alerts, platform: 'web' }) : null;
+    step && screen
+      ? guideBar(step, screen, {
+          walletName: null,
+          alerts,
+          platform: 'web',
+        })
+      : null;
+  // Later waits with the first entry only; the phone's first step has no Later either.
+  const button =
+    spec?.button ??
+    (step === 'first_entry'
+      ? ({ label: 'Later', action: null } as const)
+      : null);
   const shown = Boolean(moment || (spec && !later));
+  const text = moment
+    ? GUIDE_MOMENTS[moment.kind]
+    : shown
+      ? spec!.text
+      : '';
+  const getsApp =
+    step === 'tour_activity' &&
+    screen === 'home' &&
+    alerts !== 'done';
 
   useEffect(() => {
     const root = document.documentElement;
@@ -114,7 +196,11 @@ export function GuideHost() {
     [],
   );
 
-  const act = (action: GuideAction) => {
+  const act = (action: GuideAction | null) => {
+    if (!action) {
+      if (step) putGuideAway(user.id, step);
+      return;
+    }
     switch (action.kind) {
       case 'pass': {
         markGuideStep(action.stop);
@@ -133,32 +219,89 @@ export function GuideHost() {
     }
   };
 
-  if (!shown) return null;
+  // Ctrl Enter presses the bar's button from anywhere but a field, so the keyboard never tabs across the page to it.
+  const press = useRef<() => void>(() => {});
+  press.current = () => {
+    if (!moment && shown && button) act(button.action);
+  };
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Enter' ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        isTyping(event.target)
+      )
+        return;
+      event.preventDefault();
+      press.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   return (
-    <div className="guide-slot">
-      {moment ? (
-        <MomentBar moment={moment} />
-      ) : (
-        <Bar id={step!} text={spec!.text} celebrating={false}>
-          {spec!.button ? (
-            <button type="button" className="guide-button press" onClick={() => act(spec!.button!.action)}>
-              {spec!.button.label}
-            </button>
+    <>
+      <p
+        className="sr-only"
+        role="status"
+      >
+        {text}
+      </p>
+      {shown && (
+        <div className="guide-slot">
+          {moment ? (
+            <MomentBar moment={moment} />
           ) : (
-            <button type="button" className="guide-button guide-later press" onClick={putGuideAway}>
-              Later
-            </button>
+            <Bar
+              id={step!}
+              text={spec!.text}
+              celebrating={false}
+            >
+              <div className="guide-actions">
+                {getsApp && <GetTheApp />}
+                {button && (
+                  <button
+                    type="button"
+                    className={
+                      button.action
+                        ? 'guide-button press'
+                        : 'guide-button guide-later press'
+                    }
+                    aria-keyshortcuts="Control+Enter"
+                    onClick={() => act(button.action)}
+                  >
+                    {button.label}
+                    <span
+                      className="kbd kbd-on-ink guide-key"
+                      aria-hidden="true"
+                    >
+                      Ctrl Enter
+                    </span>
+                  </button>
+                )}
+              </div>
+            </Bar>
           )}
-        </Bar>
+        </div>
       )}
-    </div>
+    </>
   );
 }
 
 function MomentBar({ moment }: { moment: GuideMoment }) {
   useEffect(() => {
-    const timer = setTimeout(() => endGuideMoment(moment.id), MOMENT_MS);
+    const timer = setTimeout(
+      () => endGuideMoment(moment.id),
+      MOMENT_MS,
+    );
     return () => clearTimeout(timer);
   }, [moment.id]);
-  return <Bar id={`moment-${moment.kind}`} text={GUIDE_MOMENTS[moment.kind]} celebrating />;
+  return (
+    <Bar
+      id={`moment-${moment.kind}`}
+      text={GUIDE_MOMENTS[moment.kind]}
+      celebrating
+    />
+  );
 }

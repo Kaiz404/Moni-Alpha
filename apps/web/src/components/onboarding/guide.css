@@ -5,7 +5,7 @@
   right: 32px;
   bottom: 24px;
   z-index: 20;
-  width: min(440px, calc(100vw - var(--content-left) - 64px));
+  width: min(480px, calc(100vw - var(--content-left) - 64px));
   transition: right var(--duration-sheet) var(--ease-sheet);
 }
 
@@ -17,6 +17,13 @@ html[data-layout='rail'] .shell[data-pane='chat'] .guide-slot {
 
 html:is([data-layout='sidebar'], [data-layout='rail']) .shell:not([data-pane='chat']):has(.side-panel[data-open]) .guide-slot {
   right: calc(var(--side-panel-shown) + 24px + 12px);
+}
+
+/* Add is the step's whole point once open; the bar would only peek out under its pane. On the phone
+   layout a side panel fills the screen, as the phone's form does, so the bar waits under it too. */
+.shell[data-pane='add'] .guide-slot,
+html[data-layout='phone'] .shell:has(.side-panel[data-open]) .guide-slot {
+  display: none;
 }
 
 html[data-layout='phone'] .guide-slot {
@@ -43,8 +50,9 @@ html[data-layout='phone'][data-guide-bar] .toast-slot {
 .guide-bar {
   min-height: 68px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   padding: 10px 10px 10px 12px;
   border-radius: var(--radius-card);
   background: var(--color-guide);
@@ -61,18 +69,36 @@ html[data-layout='phone'][data-guide-bar] .toast-slot {
 }
 
 .guide-text {
-  flex: 1 1 auto;
+  flex: 1 1 180px;
   min-width: 0;
   margin: 0;
   font-family: var(--font-display);
   font-weight: var(--font-weight-display-semibold);
   font-size: 17px;
   line-height: 22px;
+  text-wrap: balance;
   animation: fade-in 180ms ease both;
+}
+
+.guide-bar :focus-visible {
+  outline-color: var(--color-on-guide);
+}
+
+.guide-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.guide-actions:empty {
+  display: none;
 }
 
 .guide-button {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   height: 44px;
   padding: 0 20px;
   border-radius: 22px;
@@ -86,6 +112,84 @@ html[data-layout='phone'][data-guide-bar] .toast-slot {
 .guide-later {
   background: color-mix(in srgb, var(--color-on-guide) 10%, transparent);
   color: var(--color-on-guide);
+}
+
+.guide-button:has(.guide-key) {
+  padding-right: 12px;
+}
+
+/* No keyboard to speak of on the phone layout. */
+html[data-layout='phone'] .guide-key {
+  display: none;
+}
+
+html[data-layout='phone'] .guide-button:has(.guide-key) {
+  padding-right: 20px;
+}
+
+.get-the-app {
+  width: 272px;
+  padding: 20px;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.get-the-app b {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.get-the-app .qr-box {
+  position: relative;
+  color: var(--color-tab-bar);
+}
+
+.get-the-app .qr-box svg {
+  display: block;
+}
+
+.get-the-app .qr-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--color-card);
+  line-height: 0;
+}
+
+.get-the-app-store {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 20px 0 16px;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+.get-the-app-store > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.get-the-app-store small {
+  font-size: 11px;
+  line-height: 13px;
+  font-weight: 600;
+  color: var(--color-on-ink-meta);
+}
+
+.get-the-app-store[aria-disabled] {
+  cursor: default;
 }
 
 /* The ring: the control the guide names glows in Lemon with a soft halo that breathes. */

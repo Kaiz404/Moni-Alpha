@@ -7,7 +7,7 @@ const FINDER = 7;
  * The sign-in link as a QR, drawn the W2-Auth way: rounded finder eyes, square modules, the Moni tile in
  * the middle. Error correction H leaves room for the tile.
  */
-export function QrCode({ value, size }: { value: string; size: number }) {
+export function QrCode({ value, size, label = 'Sign-in code' }: { value: string; size: number; label?: string }) {
   const { data, size: n } = encode(value, { ecc: 'H', border: 0 });
   const logo = Math.ceil(n * 0.24) | 1;
   const lo = (n - logo) / 2;
@@ -29,7 +29,7 @@ export function QrCode({ value, size }: { value: string; size: number }) {
 
   return (
     <div className="qr-box" style={{ width: size, height: size }} data-qr-value={value}>
-      <svg viewBox={`0 0 ${n} ${n}`} width={size} height={size} shapeRendering="crispEdges" role="img" aria-label="Sign-in code">
+      <svg viewBox={`0 0 ${n} ${n}`} width={size} height={size} shapeRendering="crispEdges" role="img" aria-label={label}>
         <path d={modules} fill="currentColor" />
         {eyes.map(([x, y]) => (
           <g key={`${x}-${y}`} fill="none" stroke="currentColor" shapeRendering="geometricPrecision">

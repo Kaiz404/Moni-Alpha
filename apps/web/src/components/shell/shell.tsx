@@ -19,6 +19,7 @@ import { ShellContext, type Pane, type ShellAction, type ShellApi, type ShellUse
 import { SessionDialog } from '@/components/states/session-dialog';
 import { SplitRoute } from '@/components/split/split-route';
 import { GuideHost } from '@/components/onboarding/guide-bar';
+import type { GuideStart } from '@/lib/onboarding/guide-start';
 import { moniStore } from '@/lib/moni-store';
 import { getShell, isSigningOut, setShell, showToast, signOut, undoToast, useShell } from './shell-store';
 
@@ -36,7 +37,7 @@ function parsePane(value: string | null): Pane {
  * the one the viewport picks, so crossing a breakpoint never remounts the page or a half-typed field.
  * The route and `?pane=` say where you are; the shell store holds drafts and the open overlay.
  */
-export function Shell({ user, children }: { user: ShellUser; children: ReactNode }) {
+export function Shell({ user, guide, children }: { user: ShellUser; guide: GuideStart; children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -187,7 +188,7 @@ export function Shell({ user, children }: { user: ShellUser; children: ReactNode
     return () => window.removeEventListener('keydown', onKey);
   }, [overlay, pane, run]);
 
-  const api: ShellApi = useMemo(() => ({ user, pane, run, hrefWithPane }), [user, pane, run, hrefWithPane]);
+  const api: ShellApi = useMemo(() => ({ user, pane, run, hrefWithPane, guide }), [user, pane, run, hrefWithPane, guide]);
 
   return (
     <ShellContext.Provider value={api}>
