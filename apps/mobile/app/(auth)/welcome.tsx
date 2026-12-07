@@ -3,17 +3,13 @@ import { View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Mascot } from '@/components/brand/mascot';
+import { CatRings } from '@/components/auth/cat-rings';
+import { FieldButton } from '@/components/auth/field-button';
 import { Wordmark } from '@/components/brand/wordmark';
-import { Button } from '@/components/ui/button';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
-import { withAlpha } from '@/lib/theme/glyph-on';
-
-/** The rings behind Moni, outermost first, as OB5-01 draws them on the field. */
-const RINGS = [300, 236, 176, 120];
 
 /**
  * OB5-01, the first thing a signed-out phone shows: Moni on the Mint field and one line. Get
@@ -32,26 +28,11 @@ export default function WelcomeScreen() {
         <Wordmark
           size={34}
           color={tokens.onField}
+          dotColor={tokens.mintKey}
         />
       </View>
       <View className="flex-1 items-center justify-center">
-        {RINGS.map((size, index) => (
-          <View
-            key={size}
-            className="absolute rounded-full"
-            style={{
-              width: size,
-              height: size,
-              backgroundColor: withAlpha(tokens.onField, index === 0 ? 0.08 : 0.06),
-            }}
-          />
-        ))}
-        <Mascot
-          alive
-          interactive
-          mood="happy"
-          size={96}
-        />
+        <CatRings size={300} />
       </View>
       <Animated.View entering={FadeInUp.delay(200).duration(360)}>
         <Text
@@ -62,7 +43,7 @@ export default function WelcomeScreen() {
         </Text>
       </Animated.View>
       <View className="gap-2">
-        <Button
+        <FieldButton
           testID={tid('welcome', 'get-started')}
           label="Get started"
           onPress={() => router.push({ pathname: '/(auth)/login', params: { mode: 'createAccount' } })}

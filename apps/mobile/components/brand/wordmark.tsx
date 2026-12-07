@@ -15,10 +15,12 @@ type WordmarkProps = {
   dot?: boolean;
   /** The word colour; defaults to the text colour. */
   color?: string;
+  /** The i-dot's colour where neither default shows, such as the theme's key on the Mint field. */
+  dotColor?: string;
 };
 
 /** "moni" in Funnel Display Bold, lowercase. The cat never goes inside it. */
-export function Wordmark({ size, dot = true, color }: WordmarkProps) {
+export function Wordmark({ size, dot = true, color, dotColor }: WordmarkProps) {
   const dark = useUniwind().theme === 'dark';
   const tokens = useThemeTokens();
   const style = {
@@ -59,9 +61,9 @@ export function Wordmark({ size, dot = true, color }: WordmarkProps) {
               height: d,
               marginLeft: -d / 2,
               borderRadius: d / 2,
-              backgroundColor: dark
-                ? BRAND_COLORS.mintKey
-                : BRAND_COLORS.deepMint,
+              backgroundColor:
+                dotColor ??
+                (dark ? BRAND_COLORS.mintKey : BRAND_COLORS.deepMint),
             }}
           />
         </View>
