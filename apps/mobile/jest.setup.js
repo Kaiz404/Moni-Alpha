@@ -41,6 +41,14 @@ jest.mock('react-native-reanimated', () => ({
   LayoutAnimationConfig: ({ children }) => children,
 }));
 
+// The real module warns that setOptions needs a development build, since Jest passes for Expo Go.
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: jest.fn(async () => true),
+  hide: jest.fn(),
+  hideAsync: jest.fn(async () => {}),
+  setOptions: jest.fn(),
+}));
+
 // expo-audio's player class extends a native object Jest doesn't have; a cue just plays nothing.
 jest.mock('expo-audio', () => ({
   createAudioPlayer: () => ({ play: () => {}, seekTo: () => Promise.resolve() }),

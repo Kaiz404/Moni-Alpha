@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CatRings } from '@/components/auth/cat-rings';
@@ -10,6 +11,7 @@ import { FieldStatusBar } from '@/components/ui/field-status-bar';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { useSplashGone } from '@/lib/splash';
 import { tid } from '@/lib/test-ids';
 
 /**
@@ -20,6 +22,8 @@ import { tid } from '@/lib/test-ids';
 export default function WelcomeScreen() {
   const tokens = useThemeTokens();
   const insets = useSafeAreaInsets();
+  const splashGone = useSplashGone();
+  const [waitedForSplash] = useState(!splashGone);
   return (
     <View
       className="flex-1 bg-field-bottom px-5"
@@ -33,8 +37,13 @@ export default function WelcomeScreen() {
           dotColor={tokens.mintKey}
         />
       </View>
+      {/* On a cold start the splash's own cat fades out lower down, so this one comes after it. */}
       <View className="flex-1 items-center justify-center">
-        <CatRings size={300} />
+        {splashGone && (
+          <Animated.View entering={waitedForSplash ? FadeIn.duration(300) : undefined}>
+            <CatRings size={300} />
+          </Animated.View>
+        )}
       </View>
       <Animated.View entering={FadeInUp.delay(200).duration(360)}>
         <Text

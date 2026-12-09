@@ -21,6 +21,7 @@ import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testi
 import type { Guide } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { Share, StyleSheet } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
@@ -560,6 +561,29 @@ describe('signing up from the welcome page (#164)', () => {
     expect(screen.queryByTestId('auth.name')).toBeNull();
     expect(screen.queryByTestId('auth.swap-mode')).toBeNull();
     expect(screen.queryByText('See where you spend.')).toBeNull();
+    expect(noise).toEqual([]);
+  });
+
+  it("Welcome's cat comes after the splash's cat has faded, never beside it", async () => {
+    serve('empty');
+    await authMMKV.removeItem(sessionStorageEntry('email')[0]);
+    jest.mocked(SplashScreen.hide).mockClear();
+    jest.useFakeTimers({ now: new Date('2026-10-14T05:00:00.000Z') });
+    renderRouter('./app', { initialUrl: '/welcome' });
+    for (let step = 0; step < 6; step += 1) {
+      await act(async () => {
+        await new Promise((resolve) => realSetImmediate(resolve));
+      });
+    }
+    expect(screen.queryByText('See where you spend')).not.toBeNull();
+    expect(screen.queryByLabelText('Moni, happy')).toBeNull();
+    expect(SplashScreen.hide).not.toHaveBeenCalled();
+
+    fireEvent(screen.getByTestId('splash.cat'), 'display');
+    expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
+    await settle();
+    expect(screen.queryByTestId('splash.cat')).toBeNull();
+    expect(screen.queryByLabelText('Moni, happy')).not.toBeNull();
     expect(noise).toEqual([]);
   });
 

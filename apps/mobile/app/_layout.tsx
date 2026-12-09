@@ -6,9 +6,8 @@ import {
 } from 'expo-router/react-navigation';
 import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
-import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -40,9 +39,11 @@ import { applyStoredThemePreference } from '@/lib/theme/preference';
 import { useRevealHeldTheme } from '@/lib/theme/reveal';
 import { useThemeCommit } from '@/lib/theme/theme-commit';
 import { prepareOfflineSpeechModel } from '@/lib/speech/speech-recognition';
+import { SplashVeil } from '@/components/brand/splash-veil';
+import { coverSplash, hideNativeSplash, holdSplash } from '@/lib/splash';
 
 applyStoredThemePreference();
-void SplashScreen.preventAutoHideAsync();
+holdSplash();
 
 export const unstable_settings = {
   anchor: '(tabs)',
@@ -64,6 +65,7 @@ export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(textFonts);
   const fontsSettled = fontsLoaded || fontError !== null;
   const uploadAppState = useRef(AppState.currentState);
+  const [veiled] = useState(coverSplash);
 
   const navigationTheme = useMemo<Theme>(() => {
     const base = theme === 'dark' ? DarkTheme : DefaultTheme;
@@ -128,8 +130,8 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    if (fontsSettled) void SplashScreen.hideAsync();
-  }, [fontsSettled]);
+    if (fontsSettled && !veiled) hideNativeSplash();
+  }, [fontsSettled, veiled]);
 
   if (!fontsSettled) return null;
 
@@ -172,6 +174,7 @@ export default function RootLayout() {
           </ThemeProvider>
         </SafeAreaProvider>
       </ThemeTokensContext>
+      {veiled && <SplashVeil />}
     </GestureHandlerRootView>
   );
 }
