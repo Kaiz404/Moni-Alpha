@@ -39,7 +39,7 @@ it('says location is read with the app closed, and continues only on its button'
       "Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use.",
     ),
   ).toBeTruthy();
-  expect(screen.getByText('Open Permissions, then Location, and pick Allow all the time.')).toBeTruthy();
+  expect(screen.getByText('Tap Permissions, then Location, and pick Allow all the time.')).toBeTruthy();
   expect(screen.getByText('Open settings')).toBeTruthy();
 
   fireEvent.press(screen.getByTestId('sheet.where-you-pay.not-now'));

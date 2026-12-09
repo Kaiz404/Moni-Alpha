@@ -7,13 +7,20 @@ import { Sheet, type SheetFrameProps } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { LocationRoute } from '@/lib/location/background-location';
+import { isXiaomiPhone } from '@/lib/notifications/battery';
 import { tid } from '@/lib/test-ids';
 
-const NEXT: Record<LocationRoute, string> = {
-  allow_prompt: 'Next, tap Allow.',
-  android_page: 'Next, pick Allow all the time.',
-  app_settings: 'Open Permissions, then Location, and pick Allow all the time.',
-};
+/** What the next screen shows. HyperOS names App info's Permissions row App permissions. */
+function nextStep(route: LocationRoute): string {
+  switch (route) {
+    case 'allow_prompt':
+      return 'Next, tap Allow.';
+    case 'android_page':
+      return 'Next, pick Allow all the time.';
+    case 'app_settings':
+      return `Tap ${isXiaomiPhone() ? 'App permissions' : 'Permissions'}, then Location, and pick Allow all the time.`;
+  }
+}
 
 /**
  * "Where you pay" (OB5-11b), Google Play's prominent disclosure before Android's background
@@ -71,7 +78,7 @@ export function BackgroundLocationSheet({
         {"Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use."}
       </Text>
       <Text className="mt-2 text-[15px] leading-[21px] text-ink-2">
-        {NEXT[route]}
+        {nextStep(route)}
       </Text>
     </Sheet>
   );

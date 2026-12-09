@@ -120,11 +120,13 @@ From Android 10, the in-use prompt (Precise or Approximate; While using the app,
 
 | Route | When | After the sheet | Second line, button |
 | --- | --- | --- | --- |
-| `app_settings` | Android 10 and later with location never allowed, or Android no longer asks | Moni's App info; the user opens Permissions, then Location, and picks Allow all the time | "Open Permissions, then Location, and pick Allow all the time.", Open settings |
+| `app_settings` | Android 10 and later with location never allowed, or Android no longer asks | Moni's App info; the user opens Permissions, then Location, and picks Allow all the time | "Tap Permissions, then Location, and pick Allow all the time." ("App permissions" on Xiaomi, Redmi and POCO, whose HyperOS names the row so), Open settings |
 | `android_page` | Location allowed while in use | Android's own page (Android 11 and later) or prompt (Android 10) with Allow all the time | "Next, pick Allow all the time.", Turn on |
 | `allow_prompt` | Android 9 and earlier | The one Allow prompt, which is already all the time | "Next, tap Allow.", Turn on |
 
 Android has no public intent that opens an app's location permission page itself, and an app cannot bring itself back from Settings, so the user returns with Back and Moni reads the setting then.
+
+Checked on the Redmi (HyperOS, Android 16, 9 Dec 2026): Open settings lands on HyperOS's App info, App permissions › Location lists Allow all the time, and that one pick grants precise and background location together. Back three times returns to Moni, whose Location row then reads on.
 
 ### Every permission the phone app asks for
 
