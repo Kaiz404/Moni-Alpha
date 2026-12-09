@@ -17,6 +17,10 @@ function nextStep(route: LocationRoute): string {
       return 'Next, tap Allow.';
     case 'android_page':
       return 'Next, pick Allow all the time.';
+    case 'ios_prompts':
+      return 'Next, tap Allow While Using App, then Change to Always Allow.';
+    case 'ios_settings':
+      return 'Tap Location, then pick Always.';
     case 'app_settings':
       return `Tap ${isXiaomiPhone() ? 'App permissions' : 'Permissions'}, then Location, and pick Allow all the time.`;
   }

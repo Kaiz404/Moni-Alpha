@@ -18,6 +18,7 @@ const answer = (granted: boolean, canAskAgain = true) =>
   ({ granted, status: granted ? 'granted' : 'undetermined', canAskAgain }) as never;
 
 function android(api: number) {
+  jest.replaceProperty(Platform, 'OS', 'android');
   jest.spyOn(Platform, 'Version', 'get').mockReturnValue(api);
 }
 
@@ -40,6 +41,8 @@ describe('locationRoute', () => {
     ['Android 10, allowed while in use', 29, answer(true), answer(false), 'android_page'],
     ['Android 9, never allowed', 28, answer(false), answer(false), 'allow_prompt'],
     ['Android 9, Android stopped asking', 28, answer(false, false), answer(false, false), 'app_settings'],
+    ['iOS, never asked', null, answer(false), answer(false), 'ios_prompts'],
+    ['iOS, iOS stopped asking', null, answer(false, false), answer(false, false), 'ios_settings'],
   ])('%s', (_case, api, foreground, background, route) => {
     expect(locationRoute(foreground, background, api)).toBe(route);
   });
@@ -129,4 +132,17 @@ it('opens Moni settings after Open settings when Android will not ask again', as
   expect(openSheet).toHaveBeenCalledWith({ kind: 'backgroundLocation', route: 'app_settings' });
   expect(Linking.openSettings).toHaveBeenCalledTimes(1);
   expect(Location.requestBackgroundPermissionsAsync).not.toHaveBeenCalled();
+});
+
+it("on iOS asks while using, then always, and says in use when Always isn't allowed", async () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  jest.spyOn(Platform, 'Version', 'get').mockReturnValue('18.2');
+  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(answer(false));
+  jest.mocked(openSheet).mockResolvedValue(true);
+  jest.mocked(Location.requestBackgroundPermissionsAsync).mockResolvedValue(answer(false));
+
+  expect(await askForBackgroundLocation()).toBe('in_use');
+  expect(openSheet).toHaveBeenCalledWith({ kind: 'backgroundLocation', route: 'ios_prompts' });
+  expect(Location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(1);
+  expect(Location.requestBackgroundPermissionsAsync).toHaveBeenCalledTimes(1);
 });
