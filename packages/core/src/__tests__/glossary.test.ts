@@ -65,7 +65,19 @@ describe('formatMoney', () => {
     expect(formatMoney(rm(50), 'SGD')).toBe('S$50.00');
     expect(formatMoney(rm(1200), 'HKD')).toBe('HK$1,200.00');
     expect(formatMoney(rm(80), 'EUR')).toBe('€80.00');
-    expect(formatMoney(rm(80), 'IDR')).toBe('Rp80.00');
+    expect(formatMoney(rm(80), 'IDR')).toBe('Rp80');
+  });
+
+  it('writes yen, won and dong with no decimals', () => {
+    expect(formatMoney(rm(1234), 'JPY')).toBe('¥1,234');
+    expect(formatMoney(rm(-1234), 'JPY')).toBe('−¥1,234');
+    expect(formatMoney(rm(50000), 'KRW')).toBe('₩50,000');
+    expect(formatMoney(rm(25000), 'VND')).toBe('₫25,000');
+    expect(formatSignedMoney('expense', rm(980), 'JPY')).toBe('−¥980');
+  });
+
+  it('keeps ringgit cents as before', () => {
+    expect(formatMoney(rm(1234.5), 'MYR')).toBe('RM1,234.50');
   });
 });
 

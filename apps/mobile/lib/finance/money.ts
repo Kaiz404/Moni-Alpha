@@ -3,7 +3,6 @@ export {
   addMinor,
   currencyCodeSchema,
   decimalToMinor,
-  formatMinorAmount,
   minorToDecimal,
   minorToNumber,
   PLAN_LIMIT_MINOR,

@@ -84,7 +84,8 @@ export function amountDraft(amount: MinorAmount | number, currency: string): str
 
 /**
  * Glossary money: symbol with no space, thousands commas, U+2212 for negatives. `whole` rounds toward
- * zero for forward-looking numbers ("RM100 left"); money that exists keeps two decimals ("RM96.50").
+ * zero for forward-looking numbers ("RM100 left"); money that exists keeps the currency's decimals
+ * ("RM96.50", "¥1,234").
  */
 export function formatMoney(
   amount: MinorAmount | number,
@@ -96,8 +97,8 @@ export function formatMoney(
   const digits = whole
     ? Math.floor(magnitude).toLocaleString('en-US')
     : magnitude.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
+        minimumFractionDigits: currencyDecimals(currency),
+        maximumFractionDigits: currencyDecimals(currency),
       });
   return `${value < 0 ? MINUS : ''}${currencySymbol(currency)}${digits}`;
 }

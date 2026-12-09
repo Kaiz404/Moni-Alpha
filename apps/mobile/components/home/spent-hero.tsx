@@ -105,7 +105,7 @@ function BigAmount({ amountMinor, currency }: { amountMinor: number; currency: s
       >
         {amountMinor ? whole : '0'}
       </Text>
-      {amountMinor ? (
+      {amountMinor && cents ? (
         <Text
           className="font-display-bold text-on-field"
           style={{ fontSize: small, lineHeight: small, marginTop: raised, letterSpacing: -0.01 * small }}

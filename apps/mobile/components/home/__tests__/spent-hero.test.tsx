@@ -10,6 +10,7 @@ jest.mock('uniwind', () => ({
 
 const part = (key: string, name: string, amountMinor: number): HeroPart =>
   ({ key, name, icon: 'food', color: '#FF7F70', mark: '#FF7F70', amountMinor }) as HeroPart;
+const HIDDEN = { includeHiddenElements: true };
 const parts = [part('a', 'Food', 4000), part('b', 'Fun', 3000), part('c', 'Pets', 2000), part('other', 'Other', 1000)];
 
 describe('SpentHero', () => {
@@ -24,5 +25,19 @@ describe('SpentHero', () => {
   it("stays a picture on today's summary, which has no card to open", () => {
     render(<SpentHero parts={parts} totalMinor={10000} currency="MYR" period="today" />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('sets the cents small beside the whole amount', () => {
+    render(<SpentHero parts={parts} totalMinor={467000} currency="MYR" period="today" />);
+    expect(screen.getByText('4,670', HIDDEN)).toBeTruthy();
+    expect(screen.getByText('.00', HIDDEN)).toBeTruthy();
+  });
+
+  it('has no minor part for a currency with no decimals', () => {
+    render(<SpentHero parts={parts} totalMinor={123400} currency="JPY" period="today" />);
+    expect(screen.getByLabelText(/^¥1,234 spent today/)).toBeTruthy();
+    expect(screen.getByText('¥', HIDDEN)).toBeTruthy();
+    expect(screen.getByText('1,234', HIDDEN)).toBeTruthy();
+    expect(screen.queryByText(/^\./, HIDDEN)).toBeNull();
   });
 });

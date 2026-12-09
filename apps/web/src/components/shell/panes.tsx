@@ -315,7 +315,7 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
       { wallets, categories: Object.values(ledger.projection.categoriesById), history: ledger.transactions, defaultWalletId: ledger.defaultWalletId },
       at,
     );
-    if (draft.status === 'ok') return setShell({ addForm: formFromDraft(draft.draft, ledger.calendar), addMode: 'type' });
+    if (draft.status === 'ok') return setShell({ addForm: formFromDraft(draft.draft, ledger.currency, ledger.calendar), addMode: 'type' });
     showToast({
       text: draft.status === 'unreadable' ? "Moni couldn't find an amount. Add one, or type it." : "Moni couldn't read it. Try again.",
       tone: 'error',

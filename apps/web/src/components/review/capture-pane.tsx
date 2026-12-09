@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  amountDraft,
   captureClues,
   dayLabel,
   daysAgo,
@@ -142,7 +143,7 @@ export function CapturePane({
     onEdits({ ...edits, ...patch });
   };
   const startEdit = (kind: 'merchant' | 'amount') => {
-    setDraft(kind === 'merchant' ? captureName(next) : ((next.amountMinor ?? 0) / 100).toFixed(2));
+    setDraft(kind === 'merchant' ? captureName(next) : amountDraft(next.amountMinor ?? 0, capture.currency));
     setEditing(kind);
   };
   const saveEdit = () => {

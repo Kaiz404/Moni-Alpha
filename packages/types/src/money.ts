@@ -83,22 +83,3 @@ export function subtractMinor(
 export function absoluteMinor(value: MinorAmount | number): MinorAmount {
   return assertSafeMinor(Math.abs(Number(value)));
 }
-
-export function formatMinorAmount(
-  amount: MinorAmount | number,
-  currency: CurrencyCode | string,
-  options: Intl.NumberFormatOptions = {},
-): string {
-  const normalizedCurrency = String(currency).toUpperCase();
-  try {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: currencyCodeSchema.parse(normalizedCurrency),
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-      ...options,
-    }).format(minorToNumber(amount));
-  } catch {
-    return `${normalizedCurrency} ${minorToDecimal(amount)}`;
-  }
-}

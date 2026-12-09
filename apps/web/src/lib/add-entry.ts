@@ -1,4 +1,5 @@
 import {
+  amountDraft,
   planTransaction,
   planTransfer,
   refused,
@@ -68,10 +69,10 @@ export function readAmount(text: string): MinorAmount | null {
 }
 
 /** Moni's read of a sentence as the Type it form, for the user to check before Add. */
-export function formFromDraft(draft: ReadDraft, calendar: Calendar): AddForm {
+export function formFromDraft(draft: ReadDraft, currency: string, calendar: Calendar): AddForm {
   return {
     kind: draft.kind,
-    amount: (Number(draft.amountMinor) / 100).toFixed(2),
+    amount: amountDraft(draft.amountMinor, currency),
     walletId: draft.walletId,
     toWalletId: null,
     categoryId: draft.categoryId,

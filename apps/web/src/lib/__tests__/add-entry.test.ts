@@ -60,6 +60,7 @@ describe('formFromDraft', () => {
           itemCount: null,
           receipt: null,
         },
+        'MYR',
         calendar,
       ),
     ).toEqual({

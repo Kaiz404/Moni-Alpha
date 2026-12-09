@@ -1,4 +1,4 @@
-import { decimalToMinor, formatMinorAmount, minorToDecimal } from '@repo/types';
+import { decimalToMinor, minorToDecimal } from '@repo/types';
 
 describe('minor-unit money', () => {
   it('round-trips DECIMAL(12,2) values without float arithmetic', () => {
@@ -10,9 +10,5 @@ describe('minor-unit money', () => {
   it('rejects values with unsupported precision', () => {
     expect(() => decimalToMinor('1.001')).toThrow('Invalid decimal amount');
     expect(() => decimalToMinor(1.005)).toThrow('Invalid decimal amount');
-  });
-
-  it('formats only at the render boundary', () => {
-    expect(formatMinorAmount(1234, 'USD')).toContain('12.34');
   });
 });

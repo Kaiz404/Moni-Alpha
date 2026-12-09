@@ -35,6 +35,10 @@ describe('amountParts', () => {
     expect(amountParts(4670, 'MYR')).toEqual({ unit: 'RM', whole: '46', cents: '.70' });
     expect(amountParts(120470, 'MYR')).toEqual({ unit: 'RM', whole: '1,204', cents: '.70' });
   });
+
+  it('has no cents for a currency with no decimals', () => {
+    expect(amountParts(123400, 'JPY')).toEqual({ unit: '¥', whole: '1,234', cents: '' });
+  });
 });
 
 describe('ringArc', () => {

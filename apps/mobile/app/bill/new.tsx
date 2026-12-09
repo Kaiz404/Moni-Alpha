@@ -19,6 +19,7 @@ import { addBill } from '@/lib/supabase/recurring-overrides';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import {
+  amountDraft,
   billDueFrom,
   billSeriesKey,
   currencySymbol,
@@ -204,7 +205,7 @@ function BillForm({ prefill }: { prefill: Prefill | null }) {
                 pressedClassName="bg-hairline"
                 className="h-9 justify-center bg-sand px-3.5"
                 onPress={() => {
-                  setTyped(`${chip}.00`);
+                  setTyped(amountDraft(Number(chip) * 100, currency));
                   setChipped(true);
                 }}
               >

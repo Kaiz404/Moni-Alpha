@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  amountDraft,
   dateLabel,
   formatMoney,
   itemsLabel,
@@ -169,7 +170,7 @@ export function DetailPane({
               {(myShare ?? amount).text}
             </span>
             {!linked && (
-              <button type="button" className="pencil press" aria-label="Edit amount" onClick={() => inPlace('amount', (Number(transaction.amountMinor) / 100).toFixed(2))}>
+              <button type="button" className="pencil press" aria-label="Edit amount" onClick={() => inPlace('amount', amountDraft(transaction.amountMinor, transaction.currency))}>
                 <Glyph name="pencil-outline" size={16} />
               </button>
             )}
