@@ -766,16 +766,17 @@ html[data-layout='phone'] .pg {
   font-weight: 700;
 }
 
+/* Both names whole (rule C7): a long pair wraps after the arrow rather than cutting either name. */
 .from-to {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 0 4px;
   min-width: 0;
+  white-space: normal;
 }
 
 .from-to > span[aria-hidden] {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
