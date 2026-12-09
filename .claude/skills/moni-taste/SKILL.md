@@ -15,7 +15,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **C2.** Let the design teach. Write no gesture hints, footnotes or how-it-works lines. "the charts dont need to have the 'Tap or Drag' text because that is already sort of implied" (#118, #136)
 - **C3.** Ask only what the user must answer; what the app attaches stays unsaid. "they just need to answer 'What went wrong'" (#195)
 - **C4.** Name things by what the user experiences, in glossary words. "from a user's perspective, it's effectively delete" (#8, #118, #207)
-- **C5.** Label a button with a short, fixed verb phrase, never the form's values. "the button could have text that is like wrapped or truncated" (#37, #92, #137)
+- **C5.** Label a button with a short, fixed verb phrase, never the form's values. "could have text that is like wrapped or truncated" (#37, #92, #137)
 - **C6.** Separate facts by position, weight, colour, icon or plain words, never " · ". "I think it looks very AI-like… Feels a bit kind of sloppy" (#76, #119)
 - **C7.** Finish every sentence and show every name whole. (#95, #122)
 - **C8.** Write money one way everywhere ("RM365.10", "US$120.00", "¥0"), never converted. (#73, #120, 9 Dec)
@@ -25,7 +25,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 ## Layout (L)
 
 - **L1.** Keep it simple. Cut what doesn't earn its place, even if a slot stays empty. "Just keep it simple… less cognitive overload" (#14, #69, #87, #199, 2 and 3 Dec)
-- **L2.** Give each thing one page and one way in, where users look for it. "there are two ways to do one thing" (#15, #50, #78)
+- **L2.** Give each thing one page, reused everywhere, and one way to edit it. "there are two ways to do one thing" (#15, #50, #78)
 - **L3.** Make a list row one tappable row of key facts; details live behind it. "No need for immediate action buttons." (#87, #119)
 - **L4.** Give rows in a list one layout, and a page one button and field style. "I really don't like how messy everything here is" (#86, #87)
 - **L5.** Put content straight on one surface; no card inside a card or sheet. "I don't like the box in a box design… Just make it like one sheet." (#119)
@@ -42,13 +42,13 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 
 - **I1.** Give each kind of field one style; a group shares shape, width and height. "Please keep everything consistent and equal width." (#84, #100)
 - **I2.** Make the whole row or chip the hit area, white space and chevron included. "even if the cursor hovers on the white space… it should select that option" (#98, #101)
-- **I3.** Edit values in place on the phone's own keyboard; no extra layer, no sliders. "it doesnt really make sense to have to trigger a bottom drawer sheet to edit an amount" (#19, #36, #138)
+- **I3.** Edit values in place on the phone's own keyboard; no extra layer, no sliders. "it doesnt really make sense to have to trigger a bottom drawer sheet to edit an amount" (canvas, 18 Oct; #19, #36, #138)
 - **I4.** Pick dates from Moni's compact grids or calendar, never long lists or native controls. "It should not be bottom of drawer like this. It's kind of weird." (#77, #81, #99, #111)
 - **I5.** Hide what can't be picked; in a fixed grid leave its cell empty. "If a button is like not a valid choice, then like why even show it?" (#141, #142)
 - **I6.** Make filters one row of triggers ("All wallets", "2 wallets") over one multi-select sheet. (#44, #45, #135)
 - **I7.** Do the work for the user: guess, prefill and read at once; they confirm. "Moni never places any guess at all" (#127, #128, #215, #216)
 - **I8.** Let every picker create the missing item and return with it picked. "I need to exit and go out before I can create a new category." (#132)
-- **I9.** Keep every option of the full form in guided flows. "the guided wallet form needed the texture picker" (9 Dec)
+- **I9.** Keep every option of the full form in guided flows, wallet textures included. (9 Dec)
 
 ## Sheets (S)
 
@@ -61,7 +61,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 
 - **N1.** Push a drill-down under the same tab, so Back returns. "it redirects the users to the activities page… very weird from a navigation standpoint" (#13, #50, #116)
 - **N2.** Make every count, preview and See all open its full list. "I should be able to click into that" (#50, #94, #140)
-- **N3.** Make anything tappable look tappable; a gesture only shortcuts a visible control. (#120, #211)
+- **N3.** Make tappable things look tappable and lead somewhere; gestures only shortcut visible controls. (#94, #120, #211)
 - **N4.** Keep AI optional, inside Moni chat, never a separate form. "Q&A sessions inside the actual Moni Chat UI instead of like this all like weird form UI" (#80, #139)
 
 ## Charts (G)
@@ -69,22 +69,22 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **G1.** Give each chart one home, one shared component, and one main chart per page. "the pie chart here looks completely different from the main pie chart" (#79, #125, #159, #173)
 - **G2.** Show no legend or resting numbers; values appear under the finger. "I don't want a legend for any of the charts." (#112, #114; Home's ranked ring list is locked in `REDESIGN.md`)
 - **G3.** Make every chart scrub with haptic ticks, morph smoothly, and reset on blur. "when they scroll or blur out of focus it should go back to showing the total amounts" (#10, #124)
-- **G4.** Touching a chart never changes its period or filters. "users end up changing the period by accident, which is confusing" (#42; the hero's Other is the owner's one exception)
+- **G4.** Touching a chart never changes its period or filters. (#42; the hero's Other is the owner's one exception)
 - **G5.** Give every chart a period picker, phone and web. "I dont like that i am not able to pick a time period" (#11, #169)
 - **G6.** Let every category be seen; don't bury most in Other. "Kinda hard to see the categories aside from the top 3, its all collapsed in Other." (#145, #172)
-- **G7.** Show over budget as a full red bar with the amount over. "it shouldnt be extending the bar" (canvas, 18 Oct)
+- **G7.** Show over budget as a full red bar with the amount over, never an action. "it shouldnt be extending the bar" (canvas, 18 Oct)
 
 ## Motion and feedback (M)
 
 - **M1.** Animate every swap from where it was pressed; nothing pops, jumps or bounces. "no animation… it's very flashy. It's not very premium" (#5, #63, #97, #209)
 - **M2.** Keep every interaction hyper smooth, alive with haptics and soft, optional sounds. "optimize it as much as you can for a hyper smooth experience" (#64, #162)
-- **M3.** Say passing messages in the one shared toast; notify quietly, at most once a day. "That should just be treated as a convention" (#32, #103, #163, #195)
-- **M4.** Never show a false value or "empty" while loading or after a failed read. "Never show 'empty' for a log that failed to read." (#46, #182)
-- **M5.** Never lose or block the user's work; errors keep input, Try again redoes it. "Nothing blocks." (#20, #46, #195, #215, 9 Dec)
+- **M3.** Say passing messages in the one shared toast; keep notifications silent and rare. "That should just be treated as a convention" (#32, #103, #163, #195)
+- **M4.** Never show a false value or "empty" while loading or after a failed read. (#46, #182)
+- **M5.** Never lose or block the user's work; errors keep input, Try again redoes it. (#20, #46, #195, #215, 9 Dec)
 
 ## Look and the cat (V)
 
-- **V1.** Use a plain Cream ground, one loud accent, few colours, sharp contrast. "focus on just having a relatively plain background, but have like a loud sort of accent color" (#96, #157)
+- **V1.** Use a plain Cream ground, one loud accent (never blue), few colours, sharp contrast. "focus on just having a relatively plain background, but have like a loud sort of accent color" (#96, #157)
 - **V2.** Give categories their colours on every surface; wallets keep bright stored colours. "I much prefer the original, bright color palettes" (#157, #175)
 - **V3.** Draw every surface from tokens, so pages match and dark mode stays dark. "which might hurt the eyes" (#18, #96, #146)
 - **V4.** Keep each tab's own look; restyle no tab to match Home. "I don't want the debt to match like the Home page" (#177)
@@ -111,7 +111,6 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **W4.** Leave no empty pane or half-empty page; a pane exists only while open. "I don't like how the right spaces just are empty" (#102, #104)
 - **W5.** Keep popovers fully on screen and each key hint on its own control. "there's no positional relativity" (#89, #90, #115)
 - **W6.** Let users resize seams and collapse the sidebar, with visible handles. "a way for the users to sort of easily resize each and every seam" (#91, #95)
-- **W7.** Make maps move like Google Maps. "not exactly interactable like how I would expect a Google map to interact" (#88)
 
 ## Review a screenshot
 
