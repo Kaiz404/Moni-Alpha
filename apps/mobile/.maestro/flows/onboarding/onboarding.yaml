@@ -41,7 +41,7 @@ tags:
     id: home.setup.wallet
 - takeScreenshot: ob5-04-home-first-open
 
-# The real form, trimmed: name, balance and colour.
+# The real form, trimmed: name, balance, colour and finish.
 - tapOn:
     id: home.wallets.new
 - assertVisible: New wallet

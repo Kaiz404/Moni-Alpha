@@ -103,9 +103,9 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     await makeWallet('Maybank');
     check(`${at}: New wallet opens over Home`, p.url() === `${base}/home?new=wallet`, p.url());
     check(
-      `${at}: the guided wallet asks for its name, balance and colour only, the balance in ${symbol}`,
+      `${at}: the guided wallet asks for its name, balance, colour and finish, the balance in ${symbol}`,
       (await p.getByText('Colour', { exact: true }).isVisible()) &&
-        (await p.getByText('Finish', { exact: true }).count()) === 0 &&
+        (await p.getByRole('radiogroup', { name: 'Finish' }).isVisible()) &&
         (await p.locator('.wallet-face-amount').textContent())?.startsWith(symbol),
     );
     await settle(p);
