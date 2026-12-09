@@ -201,7 +201,7 @@ function DebtMoneyForm({
             testID={tid('debts', 'amount', 'note')}
             label="Note"
             icon="note-text-outline"
-            placeholder={debt.note ?? 'What for?'}
+            placeholder="What for?"
             value={note}
             onChangeText={setNote}
             maxLength={1000}

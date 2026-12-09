@@ -108,7 +108,7 @@ export function DebtHistory({
                 <Text
                   variant="meta"
                   className="text-muted"
-                  numberOfLines={1}
+                  numberOfLines={2}
                 >
                   {meta}
                 </Text>
