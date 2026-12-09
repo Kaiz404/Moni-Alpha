@@ -413,7 +413,7 @@ expect "review-pair.sh exits 3 for an unknown board" 3 $?
 mkdir -p "$tmp/guard-home/.maestro/bin"
 printf '#!/usr/bin/env bash\necho "real $*"\n' >"$tmp/guard-home/.maestro/bin/maestro"
 chmod +x "$tmp/guard-home/.maestro/bin/maestro"
-guard() { HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER=$$ "$dir/guard/maestro" "$@" 2>"$tmp/guard.err"; }
+guard() { HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER=$$ FAKE_DEVICES=100.64.0.9:40000 "$dir/guard/maestro" "$@" 2>"$tmp/guard.err"; }
 out=$(guard --device 100.64.0.9:40000 hierarchy)
 expect "the maestro guard refuses hierarchy inside the lock without --no-reinstall-driver" "97 " "$? $out"
 [[ $(cat "$tmp/guard.err") == *"--no-reinstall-driver"*"with-device.sh"* ]] && pass "the hierarchy refusal names the safe call" || fail "hierarchy refusal: $(cat "$tmp/guard.err")"
@@ -429,6 +429,9 @@ expect "the maestro guard still refuses a flow outside the lock" 97 $?
 out=$(FAKE_NO_DRIVER=1 guard --device 100.64.0.9:40000 hierarchy --no-reinstall-driver)
 expect "the maestro guard refuses any phone command while Maestro's driver is missing" "97 " "$? $out"
 [[ $(cat "$tmp/guard.err") == *"install-driver.sh"*"screencap"* && $(cat "$tmp/guard.err") != *"maestro --device"* ]] && pass "the missing-driver refusal points to install-driver.sh and screencap, not to Maestro" || fail "missing-driver refusal: $(cat "$tmp/guard.err")"
+out=$(guard --device 100.64.0.8:40000 hierarchy --no-reinstall-driver)
+expect "the maestro guard refuses a phone adb can't reach" "97 " "$? $out"
+[[ $(cat "$tmp/guard.err") == *"can't reach the phone at 100.64.0.8:40000"*"doctor.sh"* && $(cat "$tmp/guard.err") != *"driver"* ]] && pass "the unreachable refusal names the phone, not the driver" || fail "unreachable refusal: $(cat "$tmp/guard.err")"
 
 echo "$failures failed"
 ((failures == 0))

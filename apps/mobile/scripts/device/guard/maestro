@@ -3,11 +3,15 @@
 # lock (run-flows.sh, parity.sh or with-device.sh), so two agents never drive the phone at once.
 real=$HOME/.maestro/bin/maestro
 
-command= skip=false
+command= skip=false device=
 for arg in "$@"; do
-  if $skip; then skip=false; continue; fi
+  if $skip; then
+    skip=false
+    [[ $flag == --device || $flag == --udid ]] && device=$arg
+    continue
+  fi
   case $arg in
-    -p | --platform | --udid | --device) skip=true ;;
+    -p | --platform | --udid | --device) skip=true flag=$arg ;;
     -*) ;;
     *) command=$arg; break ;;
   esac
@@ -18,9 +22,14 @@ case $command in
 esac
 
 # With the driver app gone, any Maestro command would install it again, and on HyperOS that install
-# waits for the owner's tap. A phone adb can't reach is left to the checks below.
+# waits for the owner's tap. adb's "device not found" also exits 1, so reach the phone first.
 adb=${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb
-serial=${MONI_DEVICE_SERIAL:-$(cat "$HOME/.local/share/moni-device/serial" 2>/dev/null)}
+serial=${device:-${MONI_DEVICE_SERIAL:-$(cat "$HOME/.local/share/moni-device/serial" 2>/dev/null)}}
+if [[ -x $adb ]] && [[ $("$adb" ${serial:+-s "$serial"} get-state 2>/dev/null) != device ]]; then
+  echo "maestro $command refused: adb can't reach the phone${serial:+ at $serial}." >&2
+  echo "  Run apps/mobile/scripts/device/doctor.sh; when the port changed, connect.sh <host:port>." >&2
+  exit 97
+fi
 if [[ -x $adb ]] && driver=$("$adb" ${serial:+-s "$serial"} shell pm path dev.mobile.maestro 2>/dev/null; echo "exit=$?") \
   && [[ $driver != *package:* && $driver == *exit=1 ]]; then
   echo "maestro $command refused: Maestro's driver app (dev.mobile.maestro) is not on the phone, and Maestro would install it." >&2
