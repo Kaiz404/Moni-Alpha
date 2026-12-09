@@ -3,6 +3,7 @@
 import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, notNow, turnOnFor, type FinanceWallet } from '@repo/core';
 import { useValue } from '@legendapp/state/react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
+import { AmountInput } from '@/components/controls/amount-input';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
 import { ConsentDialog } from '@/components/chat/consent-dialog';
@@ -181,15 +182,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
       </div>
       <label className="add-amount">
         <span className="add-currency">{ledger.currency}</span>
-        <input
-          aria-label="Amount"
-          className="num"
-          inputMode="decimal"
-          placeholder="0.00"
-          autoFocus
-          value={form.amount}
-          onChange={(event) => setForm({ amount: event.target.value })}
-        />
+        <AmountInput currency={ledger.currency} aria-label="Amount" className="num" autoFocus value={form.amount} onValue={(amount) => setForm({ amount })} />
       </label>
       {form.evidence && (
         <p className="add-evidence">

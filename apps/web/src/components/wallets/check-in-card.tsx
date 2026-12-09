@@ -1,8 +1,9 @@
 'use client';
 
-import { correctBalance, formatMoney, parseBalanceInput, planCheckIn, walletToCheckIn } from '@repo/core';
+import { amountDraft, correctBalance, formatMoney, parseBalanceInput, planCheckIn, walletToCheckIn } from '@repo/core';
 import { minorToNumber } from '@repo/types';
 import { useMemo, useState } from 'react';
+import { AmountInput } from '@/components/controls/amount-input';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
 import { commit, planContext } from '@/lib/ledger/commit';
@@ -56,7 +57,7 @@ export function CheckInCard({ ledger, only }: { ledger: Ledger; only: string }) 
         >
           <label className="check-in-field">
             <span className="sr-only">{ask.wallet.name} balance now</span>
-            <input inputMode="decimal" autoFocus value={draft} placeholder={minorToNumber(ask.balanceMinor).toFixed(2)} onChange={(event) => setDraft(event.target.value)} />
+            <AmountInput currency={currency} autoFocus value={draft} placeholder={amountDraft(ask.balanceMinor, currency)} onValue={setDraft} />
           </label>
           <button type="button" className="icon-round press" aria-label="Cancel" onClick={() => setDraft(null)}>
             <Icon name="close" size={18} />

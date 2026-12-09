@@ -165,7 +165,7 @@ export default function TypeItScreen() {
     null;
   const category =
     categories.find((item) => item.id === categoryId) ?? null;
-  const amount = readAmount(typed);
+  const amount = readAmount(typed, mainCurrency);
   const phoneAllowed = phoneMayLocate(wallet, date);
   const location =
     kind === 'transfer' ? null : savedLocation({ place, here, phoneAllowed });

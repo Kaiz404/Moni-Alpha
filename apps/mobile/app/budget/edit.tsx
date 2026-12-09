@@ -224,6 +224,7 @@ export default function EditBudgetsScreen() {
             testID={tid('budget', 'total')}
             label="Monthly total"
             kind="amount"
+            currency={currency}
             prefix={currencySymbol(currency)}
             whole
             max={PLAN_LIMIT_MINOR}
@@ -301,6 +302,7 @@ export default function EditBudgetsScreen() {
                     testID={tid('budget', 'cap', category.id)}
                     label={`${category.name} budget`}
                     kind="amount"
+                    currency={currency}
                     prefix={currencySymbol(currency)}
                     whole
                     max={PLAN_LIMIT_MINOR}

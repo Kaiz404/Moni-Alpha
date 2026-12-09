@@ -14,7 +14,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { groupTypedAmount } from '@/lib/amount/amount-input';
 import { tid } from '@/lib/test-ids';
 import { useMotionClock } from '@/lib/theme/motion-clock';
-import { currencySymbol, walletTint } from '@repo/core';
+import { amountPlaceholder, currencyDecimals, currencySymbol, walletTint } from '@repo/core';
 
 export const WALLET_EDIT_CARD_HEIGHT = 214;
 export const WALLET_NAME_MAX = 30;
@@ -195,10 +195,10 @@ export function WalletEditCard({
                 className={`min-w-0 flex-1 p-0 ${BALANCE_CLASS}`}
                 style={{ fontVariant: ['tabular-nums'] }}
                 value={balance.value}
-                onChangeText={(text) => balance.onChange(groupTypedAmount(text, balance.value))}
-                placeholder="0.00"
+                onChangeText={(text) => balance.onChange(groupTypedAmount(text, balance.value, currency))}
+                placeholder={amountPlaceholder(currency)}
                 placeholderTextColor={faint}
-                keyboardType="decimal-pad"
+                keyboardType={currencyDecimals(currency) === 0 ? 'number-pad' : 'decimal-pad'}
                 returnKeyType="done"
               />
             </>

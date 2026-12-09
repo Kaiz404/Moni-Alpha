@@ -38,10 +38,12 @@ const ROWS = [0, 3, 6, 9].map((start) =>
 export function Keypad({
   screen,
   typed,
+  currency,
   onKey,
 }: {
   screen: Screen;
   typed: string;
+  currency: string;
   onKey: (key: AmountKey) => void;
 }) {
   const tokens = useThemeTokens();
@@ -54,7 +56,7 @@ export function Keypad({
         >
           {row.map((key) => {
             const inactive =
-              key !== 'back' && pressAmountKey(typed, key) === typed;
+              key !== 'back' && pressAmountKey(typed, key, currency) === typed;
             return (
               <Press
                 key={key}

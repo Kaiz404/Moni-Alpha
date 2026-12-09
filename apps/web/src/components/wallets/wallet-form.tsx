@@ -1,10 +1,11 @@
 'use client';
 
-import { currencySymbol, formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
+import { fitTypedAmount, currencySymbol, formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 import type { CreateWallet, MinorAmount, WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
 import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
+import { AmountInput } from '@/components/controls/amount-input';
 import { Select } from '@/components/controls/select';
 import { Glyph } from '@/components/ledger/glyph';
 import { currencyChoices, parseBalance } from '@/lib/currencies';
@@ -181,7 +182,7 @@ export function WalletForm({
                 value: choice.code,
                 label: choice.name === choice.code ? choice.code : `${choice.code} ${choice.name}`,
               }))}
-              onChange={(currency) => set({ currency })}
+              onChange={(currency) => set({ currency, balance: fitTypedAmount(draft.balance, currency) })}
             >
               {draft.currency}
               <Glyph name="chevron-down" size={16} />
@@ -193,14 +194,13 @@ export function WalletForm({
         ) : (
           <label className="wallet-face-balance wallet-face-amount num">
             {currencySymbol(draft.currency)}
-            <input
+            <AmountInput
+              currency={draft.currency}
               className="wallet-face-balance num"
-              inputMode="decimal"
-              placeholder="0.00"
               value={draft.balance}
               aria-label={`Starting balance in ${draft.currency}`}
               aria-invalid={!balanceOk || undefined}
-              onChange={(event) => set({ balance: event.target.value })}
+              onValue={(balance) => set({ balance })}
             />
           </label>
         )}

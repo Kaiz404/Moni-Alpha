@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  amountDraft,
   amountsLeft,
   dateLabel,
   definitionOf,
@@ -21,8 +22,9 @@ import {
   type SplitMethod,
   type SplitPreview,
 } from '@repo/core';
-import { ME, minorToDecimal, type SplitDefinition, type SplitPerson } from '@repo/types';
+import { ME, type SplitDefinition, type SplitPerson } from '@repo/types';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { AmountInput } from '@/components/controls/amount-input';
 import { Floating } from '@/components/controls/floating';
 import { useDebts } from '@/components/debts/use-debts';
 import { Icon } from '@/components/icon';
@@ -394,9 +396,10 @@ function BillEditor({
                   <span className="split-row-text">
                     <b>{person.name}</b>
                   </span>
-                  <AmountInput
+                  <PersonAmount
                     label={`${person.name}'s amount`}
                     minor={bill.amounts[person.key] ?? 0}
+                    currency={draft.currency}
                     onChange={(amountMinor) => dispatch({ type: 'amount', bill: bill.transactionId, person: person.key, amountMinor })}
                   />
                 </label>
@@ -448,7 +451,7 @@ function Items({
           onRead={(receipt) => dispatch({ type: 'receipt', bill: bill.transactionId, receipt })}
           onEvenly={() => dispatch({ type: 'method', bill: bill.transactionId, method: 'evenly' })}
         />
-        <NewItem onAdd={(label, amountMinor) => dispatch({ type: 'addItem', bill: bill.transactionId, label, amountMinor })} />
+        <NewItem currency={draft.currency} onAdd={(label, amountMinor) => dispatch({ type: 'addItem', bill: bill.transactionId, label, amountMinor })} />
       </div>
     );
   return (
@@ -492,7 +495,7 @@ function Items({
           onClose={() => setPicking(null)}
         />
       )}
-      <NewItem onAdd={(label, amountMinor) => dispatch({ type: 'addItem', bill: bill.transactionId, label, amountMinor })} />
+      <NewItem currency={draft.currency} onAdd={(label, amountMinor) => dispatch({ type: 'addItem', bill: bill.transactionId, label, amountMinor })} />
       {foot.extrasMinor !== 0 && (
         <div className="split-line">
           <span>{foot.extrasMinor > 0 ? 'Tax and service, by what each had' : 'Discount, by what each had'}</span>
@@ -525,7 +528,7 @@ function ItemPicker({
   const item = bill.items![index]!;
   const holders = holdersOf(item.people, draft);
   const [label, setLabel] = useState(item.label);
-  const [amount, setAmount] = useState((item.amountMinor / 100).toFixed(2));
+  const [amount, setAmount] = useState(amountDraft(item.amountMinor, draft.currency));
   const close = () => {
     dispatch({ type: 'editItem', bill: bill.transactionId, index, label, amountMinor: parseAmountDraft(amount) ?? item.amountMinor });
     onClose();
@@ -534,7 +537,7 @@ function ItemPicker({
     <Floating anchor={anchor} role="dialog" label={`Who had ${item.label}`} side="bottom" className="split-pop" onClose={close}>
       <div className="split-item-fields">
         <input aria-label="Item" value={label} maxLength={120} onChange={(event) => setLabel(event.target.value)} />
-        <input aria-label="Item amount" className="num" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput currency={draft.currency} aria-label="Item amount" className="num" value={amount} onValue={setAmount} />
       </div>
       <div className="split-pick">
         {draft.people.map((person) => (
@@ -564,24 +567,23 @@ function ItemPicker({
 }
 
 /** A typed amount as written, handed on in minor units; text that doesn't read as money is zero. */
-function AmountInput({ label, minor, onChange }: { label: string; minor: number; onChange: (minor: number) => void }) {
-  const [text, setText] = useState(minor ? minorToDecimal(minor) : '');
+function PersonAmount({ label, minor, currency, onChange }: { label: string; minor: number; currency: string; onChange: (minor: number) => void }) {
+  const [text, setText] = useState(minor ? amountDraft(minor, currency) : '');
   return (
-    <input
+    <AmountInput
+      currency={currency}
       className="num split-amount"
-      inputMode="decimal"
-      placeholder="0.00"
       aria-label={label}
       value={text}
-      onChange={(event) => {
-        setText(event.target.value);
-        onChange(parseAmountDraft(event.target.value) ?? 0);
+      onValue={(typed) => {
+        setText(typed);
+        onChange(parseAmountDraft(typed) ?? 0);
       }}
     />
   );
 }
 
-function NewItem({ onAdd }: { onAdd: (label: string, amountMinor: number) => void }) {
+function NewItem({ currency, onAdd }: { currency: string; onAdd: (label: string, amountMinor: number) => void }) {
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
   return (
@@ -596,7 +598,7 @@ function NewItem({ onAdd }: { onAdd: (label: string, amountMinor: number) => voi
       }}
     >
       <input aria-label="New item" placeholder="Add an item" value={label} maxLength={120} onChange={(event) => setLabel(event.target.value)} />
-      <input aria-label="New item amount" className="num" inputMode="decimal" placeholder="0.00" value={amount} onChange={(event) => setAmount(event.target.value)} />
+      <AmountInput currency={currency} aria-label="New item amount" className="num" value={amount} onValue={setAmount} />
       <button type="submit" className="icon-round icon-round-ink press" aria-label="Add the item" disabled={!label.trim() || !amount.trim()}>
         <Glyph name="plus" size={18} />
       </button>

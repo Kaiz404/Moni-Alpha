@@ -289,6 +289,7 @@ export const ReviewCard = memo(function ReviewCard({
               testID={tid('review', 'amount')}
               label="Amount"
               kind="amount"
+              currency={proposal.currency}
               prefix={amountText.replace(/[\d.,]/g, '')}
               value={model.amountMinor}
               onSave={handlers.onSaveAmount}

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  amountDraft,
   balanceIndex,
   correctBalance,
   formatMoney,
@@ -22,6 +23,7 @@ import { minorToNumber } from '@repo/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { AmountInput } from '@/components/controls/amount-input';
 import { PhoneField } from '@/components/home/home-field';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { WalletBadge } from '@/components/wallets/wallet-badge';
@@ -232,7 +234,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
               >
                 <label className="wallet-input">
                   <span className="label-text">Balance now</span>
-                  <input ref={amountRef} className="num" inputMode="decimal" value={amount} placeholder={minorToNumber(balanceMinor).toFixed(2)} onChange={(event) => setAmount(event.target.value)} />
+                  <AmountInput ref={amountRef} currency={wallet.currency} className="num" value={amount} placeholder={amountDraft(balanceMinor, wallet.currency)} onValue={setAmount} />
                 </label>
                 <button type="button" className="btn btn-sand press" onClick={() => setAmount(null)}>
                   Cancel

@@ -1,8 +1,9 @@
 'use client';
 
-import { addDays, dateLabel, formatMoney, type DebtLine } from '@repo/core';
+import { amountDraft, addDays, dateLabel, formatMoney, type DebtLine } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { useState } from 'react';
+import { AmountInput } from '@/components/controls/amount-input';
 import { parseAmountDraft } from '@/lib/budget-view';
 import { NO_WALLET, repaidWords, timeline, WALLET_WORDS, walletField } from '@/lib/debts-view';
 import type { Ledger } from '@/lib/ledger/use-ledger';
@@ -187,13 +188,13 @@ export function PersonPane({
               </span>
               {editing?.id === item.id ? (
                 <span className="tl-edit">
-                  <input
+                  <AmountInput
+                    currency={debt.currency}
                     aria-label={`${item.title}, amount in ringgit`}
                     autoFocus
-                    inputMode="decimal"
                     className="num"
                     value={editing.draft}
-                    onChange={(event) => setEditing({ id: item.id, draft: event.target.value })}
+                    onValue={(typed) => setEditing({ id: item.id, draft: typed })}
                     onKeyDown={stopKeys(saveAmount, () => setEditing(null))}
                   />
                   <button type="button" className="icon-round press" aria-label="Cancel" onClick={() => setEditing(null)}>
@@ -208,7 +209,7 @@ export function PersonPane({
                   type="button"
                   className={`num tl-amount tl-amount-edit press${item.kind === 'repayment' && mine ? ' tone-in' : ''}`}
                   aria-label={`Edit amount, ${item.title} ${item.amount}`}
-                  onClick={() => setEditing({ id: item.id, draft: (item.amountMinor / 100).toFixed(2) })}
+                  onClick={() => setEditing({ id: item.id, draft: amountDraft(item.amountMinor, debt.currency) })}
                 >
                   {item.amount}
                   <Glyph name="pencil-outline" size={14} />
@@ -230,13 +231,13 @@ export function PersonPane({
           <div className="repay-amount">
             <label className="amount-field">
               <span>RM</span>
-              <input
+              <AmountInput
+                currency={debt.currency}
                 type="text"
-                inputMode="decimal"
                 autoFocus
                 aria-label="Amount paid back, in ringgit"
                 value={repay.amount}
-                onChange={(event) => onRepayDraft({ ...repay, amount: event.target.value })}
+                onValue={(typed) => onRepayDraft({ ...repay, amount: typed })}
                 onKeyDown={stopKeys(save, cancel)}
               />
             </label>
@@ -244,7 +245,7 @@ export function PersonPane({
               type="button"
               className="chip press"
               aria-pressed={capped === line.balanceMinor}
-              onClick={() => onRepayDraft({ ...repay, amount: (line.balanceMinor / 100).toFixed(2) })}
+              onClick={() => onRepayDraft({ ...repay, amount: amountDraft(line.balanceMinor, debt.currency) })}
             >
               All of it
             </button>

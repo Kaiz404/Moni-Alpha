@@ -3,6 +3,7 @@
 import { billDueFrom, billSeriesKey, currencySymbol, merchantName, planAddBill, seriesKey, type FinanceTransaction, type NewBill, type RecurringOverrideRow } from '@repo/core';
 import { minorToDecimal } from '@repo/types';
 import { useState } from 'react';
+import { AmountInput } from '@/components/controls/amount-input';
 import { DateField } from '@/components/controls/date-picker';
 import { Icon } from '@/components/icon';
 import { parseAmountDraft } from '@/lib/budget-view';
@@ -81,7 +82,7 @@ export function BillForm({ ledger, transaction, onClose }: { ledger: Ledger; tra
       <label className="bill-input bill-amount">
         <span className="label-text">Amount</span>
         <b>{currencySymbol(currency)}</b>
-        <input className="num" inputMode="decimal" placeholder="0.00" value={amount} aria-label={`Amount in ${currency}`} onChange={(event) => setAmount(event.target.value)} />
+        <AmountInput currency={currency} className="num" value={amount} aria-label={`Amount in ${currency}`} onValue={setAmount} />
       </label>
       <div className="seg-tabs bill-often" role="radiogroup" aria-label="How often">
         {OFTEN.map((option) => (

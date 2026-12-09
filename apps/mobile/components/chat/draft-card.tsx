@@ -223,6 +223,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
           testID={tid('chat', 'draft', 'amount')}
           label="Amount"
           kind="amount"
+          currency={currency}
           prefix={formatSignedMoney(direction, 0, currency).replace(/[\d.,]/g, '')}
           value={current.amountMinor}
           onSave={(amountMinor) => set({ amountMinor })}

@@ -66,6 +66,7 @@ function Fields({
         testID={tid('txn', 'amount')}
         label="Amount"
         kind="amount"
+        currency="MYR"
         prefix="−RM"
         value={rm(3040)}
         onSave={onAmount}
@@ -93,6 +94,30 @@ describe('InPlaceField', () => {
     expect(screen.queryByText('−RM30.40')).toBeNull();
   });
 
+  it('edits yen as a whole amount, dropping a typed point', () => {
+    render(
+      <InPlaceGroup>
+        <InPlaceField
+          testID={tid('txn', 'amount')}
+          label="Amount"
+          kind="amount"
+          currency="JPY"
+          prefix="¥"
+          value={rm(123400)}
+          onSave={jest.fn()}
+        >
+          <Text>¥1,234.00</Text>
+        </InPlaceField>
+      </InPlaceGroup>,
+    );
+    fireEvent.press(screen.getByTestId('txn.amount.edit'));
+    const input = screen.getByTestId('txn.amount.input');
+    expect(input.props.value).toBe('1234');
+    expect(input.props.keyboardType).toBe('number-pad');
+    fireEvent.changeText(input, '1234.5');
+    expect(screen.getByTestId('txn.amount.input').props.value).toBe('1234');
+  });
+
   it('asks the keyboard to open on the same press, with no second tap', () => {
     render(<Fields />);
     fireEvent.press(screen.getByTestId('txn.merchant.edit'));
@@ -109,6 +134,7 @@ describe('InPlaceField', () => {
           testID={id}
           label="Balance"
           kind="amount"
+          currency="MYR"
           prefix="RM"
           signed
           value={rm(5000)}
@@ -191,6 +217,7 @@ describe('InPlaceField', () => {
           testID={tid('budget', 'cap')}
           label="Budget"
           kind="amount"
+          currency="MYR"
           prefix="RM"
           whole
           value={rm(12000)}
@@ -314,6 +341,7 @@ describe('InPlaceField', () => {
           testID={tid('budget', 'bill-amount')}
           label="Amount"
           kind="amount"
+          currency="MYR"
           prefix="RM"
           value={rm(5490)}
           max={10_000_000}
@@ -364,6 +392,7 @@ describe('InPlaceField', () => {
             testID={id}
             label="Food budget"
             kind="amount"
+            currency="MYR"
             prefix="RM"
             whole
             value={null}
@@ -480,6 +509,7 @@ describe('InPlaceField and the keyboard', () => {
             testID={tid('budget', 'cap', 'food')}
             label="Food budget"
             kind="amount"
+            currency="MYR"
             prefix="RM"
             whole
             value={rm(30000)}

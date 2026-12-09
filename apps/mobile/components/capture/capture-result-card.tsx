@@ -264,6 +264,7 @@ export function CaptureResult({
             testID={tid('capture', 'amount')}
             label="Amount"
             kind="amount"
+            currency={currency}
             prefix={`${moneySign(draft.kind === 'expense' ? 'expense' : 'income')}${currencySymbol(currency)}`}
             hint={
               read.amountMinor > 0

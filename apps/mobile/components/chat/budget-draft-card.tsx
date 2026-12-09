@@ -75,6 +75,7 @@ export function BudgetDraftCard({ message }: { message: BudgetDraftMessage }) {
           testID={tid('chat', 'budget', 'amount')}
           label="Suggested budget"
           kind="amount"
+          currency={currency}
           prefix={currencySymbol(currency)}
           whole
           max={PLAN_LIMIT_MINOR}

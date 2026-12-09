@@ -91,7 +91,7 @@ function BillForm({ prefill }: { prefill: Prefill | null }) {
   const [saving, setSaving] = useState(false);
   const [dueOpen, setDueOpen] = useState(false);
 
-  const amountMinor = readAmount(typed).minor;
+  const amountMinor = readAmount(typed, currency).minor;
   const named = billSeriesKey(name, currency) !== null;
   const ready = amountMinor > 0 && named && due !== null && !saving;
   const label =

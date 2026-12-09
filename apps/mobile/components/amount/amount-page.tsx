@@ -74,7 +74,7 @@ export function AmountPage({
   hint,
   action,
 }: AmountPageProps) {
-  const { display } = readAmount(typed);
+  const { display } = readAmount(typed, currency);
   const shown = `${direction === 'plain' ? '' : moneySign(direction)}${currencySymbol(currency)}${display}`;
   return (
     <Page
@@ -127,8 +127,9 @@ export function AmountPage({
         <Keypad
           screen={screen}
           typed={prefilled ? '' : typed}
+          currency={currency}
           onKey={(key) =>
-            onTyped(pressAmountKey(prefilled ? '' : typed, key))
+            onTyped(pressAmountKey(prefilled ? '' : typed, key, currency))
           }
         />
         <Button

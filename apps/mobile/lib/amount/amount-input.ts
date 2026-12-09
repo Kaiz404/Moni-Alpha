@@ -1,3 +1,4 @@
+import { currencyDecimals, fitTypedAmount } from '@repo/core';
 import { decimalToMinor, type MinorAmount } from '@repo/types';
 
 export type AmountKey =
@@ -31,22 +32,23 @@ export const AMOUNT_KEYS = [
 ] as const satisfies readonly AmountKey[];
 
 const MAX_WHOLE_DIGITS = 9;
-const MAX_DECIMALS = 2;
 
 /**
  * Applies one key to what the user has typed so far: digits with at most one
- * point, nine digits before it and two after. A key that would break a limit
- * leaves the text unchanged.
+ * point, nine digits before it and the currency's decimals after. A key that
+ * would break a limit leaves the text unchanged.
  */
-export function pressAmountKey(typed: string, key: AmountKey): string {
+export function pressAmountKey(typed: string, key: AmountKey, currency: string): string {
+  const decimalsAllowed = currencyDecimals(currency);
+  typed = fitTypedAmount(typed, currency);
   if (key === 'back') return typed.slice(0, -1);
   const [whole, decimals] = typed.split('.');
   if (key === '.') {
-    if (decimals !== undefined) return typed;
+    if (decimals !== undefined || decimalsAllowed === 0) return typed;
     return typed === '' ? '0.' : `${typed}.`;
   }
   if (decimals !== undefined) {
-    return decimals.length < MAX_DECIMALS ? typed + key : typed;
+    return decimals.length < decimalsAllowed ? typed + key : typed;
   }
   if (whole === '0') return key;
   return whole.length < MAX_WHOLE_DIGITS ? typed + key : typed;
@@ -62,8 +64,9 @@ export type AmountReading = {
   minor: MinorAmount;
 };
 
-/** A trailing point counts as nothing after it: `20.` is 20. */
-export function readAmount(typed: string): AmountReading {
+/** A trailing point counts as nothing after it: `20.` is 20. Yen reads no decimals: `20.5` is 20. */
+export function readAmount(typed: string, currency: string): AmountReading {
+  typed = fitTypedAmount(typed, currency);
   const [whole, decimals] = typed.split('.');
   const grouped = Number(whole || '0').toLocaleString('en-US');
   const number = typed.replace(/\.$/, '') || '0';
@@ -76,11 +79,12 @@ export function readAmount(typed: string): AmountReading {
 
 /**
  * A typed amount with its thousands grouped as `formatMoney` shows them: "2281.80" reads
- * "2,281.80". Commas the user types count as grouping. Backspace on a comma takes the digit
- * before it, since the comma alone would come straight back.
+ * "2,281.80", and yen drops the point: "1234.5" reads "1,234". Commas the user types count as
+ * grouping. Backspace on a comma takes the digit before it, since the comma alone would come
+ * straight back.
  */
-export function groupTypedAmount(next: string, previous = ''): string {
-  const bare = (text: string) => text.replace(/[^0-9.]/g, '');
+export function groupTypedAmount(next: string, previous: string, currency: string): string {
+  const bare = (text: string) => fitTypedAmount(text.replace(/[^0-9.]/g, ''), currency);
   let typed = bare(next);
   if (typed === bare(previous) && next.length < previous.length) {
     const at = [...next].findIndex((char, index) => char !== previous[index]);

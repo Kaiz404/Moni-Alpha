@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { createCalendar, daysBetween } from '../calendar';
 import type { ChartRange } from '../chart-range';
 import {
+  amountDraft,
+  amountPlaceholder,
   chartTicks,
+  currencyDecimals,
+  fitTypedAmount,
   dateLabel,
   dayHeading,
   dayLabel,
@@ -18,6 +22,29 @@ import {
 } from '../glossary';
 
 const rm = (ringgit: number) => Math.round(ringgit * 100) as MinorAmount;
+
+describe('amount fields', () => {
+  it('types yen, won and dong with no decimals and ringgit with two', () => {
+    expect(['JPY', 'KRW', 'VND', 'MYR', 'usd', 'KWD'].map(currencyDecimals)).toEqual([0, 0, 0, 2, 2, 2]);
+  });
+
+  it('shows a placeholder with the currency’s decimals', () => {
+    expect(amountPlaceholder('JPY')).toBe('0');
+    expect(amountPlaceholder('MYR')).toBe('0.00');
+  });
+
+  it('cuts what is typed after the point in yen only', () => {
+    expect(fitTypedAmount('1234.5', 'JPY')).toBe('1234');
+    expect(fitTypedAmount('1,234.', 'KRW')).toBe('1,234');
+    expect(fitTypedAmount('1234.5', 'MYR')).toBe('1234.5');
+  });
+
+  it('writes a stored amount as the field’s text', () => {
+    expect(amountDraft(rm(1234), 'JPY')).toBe('1234');
+    expect(amountDraft(rm(-56), 'JPY')).toBe('-56');
+    expect(amountDraft(rm(1234.5), 'MYR')).toBe('1234.50');
+  });
+});
 
 describe('formatMoney', () => {
   it('writes ringgit with no space, commas, and two decimals', () => {

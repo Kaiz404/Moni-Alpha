@@ -1,6 +1,7 @@
 'use client';
 
 import { lastDueDate, type NewDebt } from '@repo/core';
+import { AmountInput } from '@/components/controls/amount-input';
 import { parseAmountDraft } from '@/lib/budget-view';
 import { NO_WALLET, WALLET_WORDS, walletField } from '@/lib/debts-view';
 import { DateField } from '@/components/controls/date-picker';
@@ -113,7 +114,7 @@ export function RecordDebt({
       <label className="debt-input debt-amount">
         <span className="label-text">Amount</span>
         <b>RM</b>
-        <input inputMode="decimal" placeholder="0.00" value={draft.amount} onChange={(event) => set({ amount: event.target.value })} aria-label="Amount, in ringgit" className="num" />
+        <AmountInput currency={currency} value={draft.amount} onValue={(amount) => set({ amount })} aria-label="Amount, in ringgit" className="num" />
       </label>
       <div>
         <div className="field-row">

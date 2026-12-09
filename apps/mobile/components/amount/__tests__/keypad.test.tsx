@@ -25,6 +25,7 @@ describe('Keypad', () => {
       <Keypad
         screen="capture"
         typed="12"
+        currency="MYR"
         onKey={onKey}
       />,
     );
@@ -43,6 +44,7 @@ describe('Keypad', () => {
       <Keypad
         screen="capture"
         typed="12.50"
+        currency="MYR"
         onKey={onKey}
       />,
     );
@@ -54,6 +56,25 @@ describe('Keypad', () => {
     expect(keypadTap).not.toHaveBeenCalled();
     expect(
       screen.getByTestId('capture.key.3').props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+  });
+
+  it('has no point key in yen', () => {
+    const onKey = jest.fn();
+    render(
+      <Keypad
+        screen="capture"
+        typed="1234"
+        currency="JPY"
+        onKey={onKey}
+      />,
+    );
+
+    press('point');
+
+    expect(onKey).not.toHaveBeenCalled();
+    expect(
+      screen.getByTestId('capture.key.point').props.accessibilityState,
     ).toMatchObject({ disabled: true });
   });
 });

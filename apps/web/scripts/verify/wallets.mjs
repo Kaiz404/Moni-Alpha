@@ -161,6 +161,15 @@ export async function verifyWallets(t) {
   await grain.click();
   const finishWorn = await form.locator('.wallet-face > .finish').getAttribute('data-finish');
   check('New wallet offers a Finish row under Colour, and the pick lands on the card', finishWorn === 'grain', { finishWorn });
+  const balance = form.getByRole('textbox', { name: /^Starting balance in / });
+  await form.getByRole('combobox', { name: /^Currency: / }).click();
+  await p.getByRole('listbox', { name: 'Currency' }).getByRole('option', { name: /^JPY / }).click();
+  await balance.fill('');
+  const yen = { placeholder: await balance.getAttribute('placeholder'), inputMode: await balance.getAttribute('inputmode') };
+  await balance.fill('1234.5');
+  yen.typed = await balance.inputValue();
+  yen.symbol = await form.locator('.wallet-face-amount').textContent();
+  check('New wallet in yen shows ¥0 and drops typed decimals', yen.placeholder === '0' && yen.inputMode === 'numeric' && yen.typed === '1234' && yen.symbol?.startsWith('¥'), yen);
   await p.keyboard.press('Escape');
   await form.waitFor({ state: 'detached' }).catch(() => {});
   check('New wallet opens in the side panel and Esc closes it', !(await form.isVisible()) && !p.url().includes('new='), p.url());

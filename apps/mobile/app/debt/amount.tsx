@@ -108,7 +108,7 @@ function DebtMoneyForm({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const amountMinor = readAmount(typed).minor;
+  const amountMinor = readAmount(typed, currency).minor;
   const money = (minor: number) => formatMoney(minor, currency);
   const repay = mode === 'repay';
   const over = repay && amountMinor > balanceMinor;

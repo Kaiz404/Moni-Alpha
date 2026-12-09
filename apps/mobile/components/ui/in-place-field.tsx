@@ -1,3 +1,4 @@
+import { currencyDecimals, fitTypedAmount } from '@repo/core';
 import {
   decimalToMinor,
   minorToDecimal,
@@ -201,6 +202,8 @@ type Common = {
 export type AmountFieldProps = Common & {
   kind: 'amount';
   value: MinorAmount | null;
+  /** A currency with no decimals, such as yen, edits whole amounts. */
+  currency: string;
   /** Sign and currency symbol before the digits, 28/700 Meta. */
   prefix: string;
   whole?: boolean;
@@ -305,7 +308,11 @@ function lowerFirst(text: string) {
  * The frame's height is always a number once measured, so a face commits under the old height and
  * siblings reflow with the spring. It only clips while moving: at rest a value may reach outside it.
  */
-export function InPlaceField(props: InPlaceFieldProps) {
+export function InPlaceField(given: InPlaceFieldProps) {
+  const props =
+    given.kind === 'amount' && !given.whole && currencyDecimals(given.currency) === 0
+      ? { ...given, whole: true }
+      : given;
   const tokens = useThemeTokens();
   const group = useGroup();
   const { testID, label } = props;
@@ -441,7 +448,7 @@ export function InPlaceField(props: InPlaceFieldProps) {
     <Editor
       field={props}
       draft={draft}
-      onDraft={setDraft}
+      onDraft={(text) => setDraft(props.kind === 'amount' ? fitTypedAmount(text, props.currency) : text)}
       bound={bound}
       onCancel={cancel}
       onSave={save}

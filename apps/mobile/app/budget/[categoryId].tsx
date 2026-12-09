@@ -313,6 +313,7 @@ export default function CategoryBudgetScreen() {
           testID={tid('budget', 'category-budget')}
           label={`Monthly budget for ${category.name}`}
           kind="amount"
+          currency={currency}
           prefix={currencySymbol(currency)}
           whole
           max={PLAN_LIMIT_MINOR}

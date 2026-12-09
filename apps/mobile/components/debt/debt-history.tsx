@@ -145,6 +145,7 @@ export function DebtHistory({
               testID={tid('debts', 'history', activity.id)}
               label="Amount"
               kind="amount"
+              currency={debt.currency}
               prefix={currencySymbol(debt.currency)}
               max={MAX_MINOR}
               value={activity.amountMinor}

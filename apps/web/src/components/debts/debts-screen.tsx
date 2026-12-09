@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  amountDraft,
   dateLabel,
   daysBetween,
   DEBT_SIDES,
@@ -125,7 +126,7 @@ function DebtsLoaded({ ledger }: { ledger: Ledger }) {
     const usual = line.debt.currency === currency ? data.defaultWalletId : (inCurrency[0] ?? null);
     setRepay({
       debtId: line.debt.id,
-      amount: (line.balanceMinor / 100).toFixed(2),
+      amount: amountDraft(line.balanceMinor, line.debt.currency),
       walletId: repayWallet(line, data.activitiesOf(line.debt.id), inCurrency, usual),
     });
     if (selectedId !== line.debt.id) setParams({ person: line.debt.id, record: null }, selectedId || recording ? 'replace' : 'push');

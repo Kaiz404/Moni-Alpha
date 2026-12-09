@@ -1,6 +1,11 @@
 import { useValue } from '@legendapp/state/react';
 import {
+  amountDraft,
+  amountPlaceholder,
+  currencyDecimals,
+  currencySymbol,
   dateLabel,
+  fitTypedAmount,
   definitionOf,
   extrasMinor,
   formatMoney,
@@ -22,7 +27,7 @@ import {
   type SplitMethod,
   type SplitPreview,
 } from '@repo/core';
-import { decimalToMinor, ME, minorToDecimal, type SplitDefinition } from '@repo/types';
+import { decimalToMinor, ME, type SplitDefinition } from '@repo/types';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, TextInput, View } from 'react-native';
@@ -593,7 +598,7 @@ function EvenlyView({ bill, draft, preview, dispatch }: ViewProps) {
 
 function AmountField({ testID, name, value, currency, onChange }: { testID: ReturnType<typeof tid>; name: string; value: number; currency: string; onChange: (minor: number) => void }) {
   const tokens = useThemeTokens();
-  const [text, setText] = useState(value ? minorToDecimal(value) : '');
+  const [text, setText] = useState(value ? amountDraft(value, currency) : '');
   return (
     <View className="min-h-[60px] flex-row items-center gap-3.5 py-2 pl-[18px] pr-3">
       <Face name={name} />
@@ -608,7 +613,8 @@ function AmountField({ testID, name, value, currency, onChange }: { testID: Retu
         testID={testID}
         accessibilityLabel={`${name}'s amount`}
         value={text}
-        onChangeText={(next) => {
+        onChangeText={(typed) => {
+          const next = fitTypedAmount(typed, currency);
           setText(next);
           try {
             onChange(next.trim() ? decimalToMinor(next.replace(/,/g, '')) : 0);
@@ -616,9 +622,9 @@ function AmountField({ testID, name, value, currency, onChange }: { testID: Retu
             // A half-typed amount keeps the last one that parsed.
           }
         }}
-        keyboardType="decimal-pad"
+        keyboardType={currencyDecimals(currency) === 0 ? 'number-pad' : 'decimal-pad'}
         maxLength={12}
-        placeholder={formatMoney(0, currency)}
+        placeholder={`${currencySymbol(currency)}${amountPlaceholder(currency)}`}
         placeholderTextColor={tokens.muted}
         className="h-11 min-w-[110px] rounded-field bg-sand-light px-3 text-right font-display-semibold text-[16px] text-foreground"
         style={{ fontVariant: ['tabular-nums'] }}

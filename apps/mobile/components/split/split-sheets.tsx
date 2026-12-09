@@ -1,4 +1,4 @@
-import { decimalToMinor, minorToDecimal } from '@repo/types';
+import { decimalToMinor } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, TextInput, View } from 'react-native';
 
@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import type { SplitPerson } from '@repo/types';
-import { formatMoney } from '@repo/core';
+import { amountDraft, amountPlaceholder, currencyDecimals, fitTypedAmount, formatMoney } from '@repo/core';
 
 /** A sheet the split page owns: it stays mounted through its exit, and Back closes it. */
 function PageSheet({ open, onDismiss, children }: { open: boolean; onDismiss: () => void; children: (frame: { open: boolean; onDismiss: () => void; onExited: () => void }) => ReactNode }) {
@@ -207,7 +207,7 @@ export function ItemSheet({
     if (session !== null) {
       setPicked(item?.people ?? people.map((person) => person.key));
       setLabel(item?.label ?? '');
-      setAmount(item ? minorToDecimal(item.amountMinor) : '');
+      setAmount(item ? amountDraft(item.amountMinor, currency) : '');
     }
   }
   const parsed = (() => {
@@ -264,10 +264,10 @@ export function ItemSheet({
                 testID={tid('txn', 'split', 'item', 'amount')}
                 accessibilityLabel="Price"
                 value={amount}
-                onChangeText={setAmount}
-                keyboardType="decimal-pad"
+                onChangeText={(typed) => setAmount(fitTypedAmount(typed, currency))}
+                keyboardType={currencyDecimals(currency) === 0 ? 'number-pad' : 'decimal-pad'}
                 maxLength={12}
-                placeholder="0.00"
+                placeholder={amountPlaceholder(currency)}
                 placeholderTextColor={tokens.muted}
                 className="h-[52px] w-[120px] rounded-field bg-card px-4 text-right font-display-semibold text-[16px] text-foreground"
                 style={{ fontVariant: ['tabular-nums'] }}

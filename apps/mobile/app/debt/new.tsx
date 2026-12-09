@@ -55,7 +55,7 @@ export default function NewDebtScreen() {
       ? chosen
       : null) ?? NO_WALLET;
   const walletId = choice === NO_WALLET ? null : choice;
-  const amountMinor = readAmount(typed).minor;
+  const amountMinor = readAmount(typed, currency).minor;
   const amount = formatMoney(amountMinor, currency);
   const ready = who.length > 0 && amountMinor > 0;
   const walletLabel = words.principalWallet;

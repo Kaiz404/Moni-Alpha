@@ -1,4 +1,3 @@
-import { minorToNumber } from '@repo/types';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
@@ -9,7 +8,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { SheetRequestOf } from '@/lib/sheet/sheet-store';
 import { tid } from '@/lib/test-ids';
-import { currencySymbol } from '@repo/core';
+import { amountDraft, currencySymbol, fitTypedAmount } from '@repo/core';
 
 type BalanceSheetProps = SheetFrameProps & {
   request: SheetRequestOf<'balance'>;
@@ -64,12 +63,12 @@ export function BalanceSheet({ request, onSave, ...frame }: BalanceSheetProps) {
               accessibilityLabel={`New balance in ${currency}`}
               autoFocus
               value={draft}
-              onChangeText={setDraft}
+              onChangeText={(text) => setDraft(fitTypedAmount(text, currency))}
               onSubmitEditing={save}
               returnKeyType="done"
               keyboardType="numeric"
               maxLength={12}
-              placeholder={minorToNumber(balanceMinor).toFixed(2)}
+              placeholder={amountDraft(balanceMinor, currency)}
               placeholderTextColor={tokens.muted}
               cursorColor={tokens.foreground}
               selectionColor={tokens.foreground}

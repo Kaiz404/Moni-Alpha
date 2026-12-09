@@ -37,7 +37,7 @@ import {
   useWalletNamesLinkedTo,
   type WalletAlertLink,
 } from '@/lib/wallets/wallet-link';
-import { type FinanceWallet, formatMoney, walletTint } from '@repo/core';
+import { type FinanceWallet, fitTypedAmount, formatMoney, walletTint } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, type WalletFinish } from '@repo/design';
 
 export type WalletFormValues = {
@@ -127,7 +127,10 @@ export function WalletForm({
       kind: 'currency',
       selected: values.currency,
     });
-    if (picked) set({ currency: picked });
+    if (picked) {
+      set({ currency: picked });
+      setStartingBalance((typed) => fitTypedAmount(typed, picked));
+    }
   };
 
   const fields = () => ({

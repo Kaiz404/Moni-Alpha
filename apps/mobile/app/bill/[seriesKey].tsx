@@ -416,6 +416,7 @@ export default function BillScreen() {
               testID={tid('budget', 'bill-amount')}
               label="Amount"
               kind="amount"
+              currency={bill.currency}
               prefix={currencySymbol(bill.currency)}
               max={PLAN_LIMIT_MINOR}
               value={bill.amountMinor}

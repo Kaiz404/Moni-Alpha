@@ -41,6 +41,47 @@ export function currencySymbol(currency: string): string {
   }
 }
 
+const DECIMALS = new Map<string, 0 | 2>();
+
+/**
+ * How many decimals an amount in `currency` is typed with: 0 for yen, won and dong, else 2. Intl knows each
+ * currency's minor units; amounts are stored to 2 decimals, so a 3-decimal dinar still types 2.
+ */
+export function currencyDecimals(currency: string): 0 | 2 {
+  const code = currency.toUpperCase();
+  let decimals = DECIMALS.get(code);
+  if (decimals === undefined) {
+    try {
+      const fraction = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
+        .formatToParts(1.25)
+        .some((p) => p.type === 'fraction');
+      decimals = fraction ? 2 : 0;
+    } catch {
+      decimals = 2;
+    }
+    DECIMALS.set(code, decimals);
+  }
+  return decimals;
+}
+
+/** An empty amount field's placeholder: "0.00", or "0" in yen. */
+export function amountPlaceholder(currency: string): string {
+  return currencyDecimals(currency) === 0 ? '0' : '0.00';
+}
+
+/** Text typed into an amount field, cut at the point for a currency with no decimals: "1234.5" in yen is "1234". */
+export function fitTypedAmount(text: string, currency: string): string {
+  if (currencyDecimals(currency) === 2) return text;
+  const point = text.indexOf('.');
+  return point === -1 ? text : text.slice(0, point);
+}
+
+/** A stored amount as an amount field's text: "1234.50", or "1234" in yen. */
+export function amountDraft(amount: MinorAmount | number, currency: string): string {
+  const value = minorToNumber(amount);
+  return currencyDecimals(currency) === 0 ? String(Math.trunc(value) || 0) : value.toFixed(2);
+}
+
 /**
  * Glossary money: symbol with no space, thousands commas, U+2212 for negatives. `whole` rounds toward
  * zero for forward-looking numbers ("RM100 left"); money that exists keeps two decimals ("RM96.50").

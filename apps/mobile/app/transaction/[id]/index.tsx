@@ -643,6 +643,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
               testID={tid('txn', 'amount')}
               label="Amount"
               kind="amount"
+              currency={tx.currency}
               prefix={`${sign}${currencySymbol(tx.currency)}`}
               value={tx.amountMinor}
               onSave={(value) =>
