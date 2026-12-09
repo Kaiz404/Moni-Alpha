@@ -12,6 +12,7 @@ This directory is a real directory in `.claude/skills/`. The pstack entries besi
 ## Rules
 
 - Touch the phone only through `apps/mobile/scripts/device/with-device.sh` or `run-flows.sh`, which takes the device lock itself. Only one lane uses the phone at a time. `install-guards.sh` puts `adb` and `maestro` guards first on PATH: outside a lane, a bare `adb shell`, `adb install` or `maestro test` exits 97 with the command to use instead. Run it once per machine; the doctor's checks don't need it.
+- Never let Maestro reinstall its driver: each reinstall removes `dev.mobile.maestro` and the HyperOS install prompt needs the owner. The maestro guard refuses `test` and `hierarchy` without `--no-reinstall-driver`, and `record`, `mcp` and `studio` outright. Read the live tree with `maestro --device "$MONI_DEVICE_SERIAL" hierarchy --no-reinstall-driver` under `with-device.sh`.
 - Never install, clear, or drive `com.monicat.android`. That is the owner's daily app with real data. `install.sh` refuses any other package. The one exception is `install.sh --preview`, which updates the daily app in place when the owner asks for it (see the `moni-issues` skill).
 - If `~/.local/share/moni-device/hold` exists, the owner is using the phone. The scripts exit 4. Do not delete the file. Report "device check pending operator" and move on.
 - Never run `build-apk.sh` in the main checkout `/home/kaiz404/projects/moni`, because `expo prebuild --clean` rewrites its `android/`. The script refuses with exit 3.
@@ -89,7 +90,7 @@ The smoke suite is `flows/smoke/`: `launch`, `sign-in`, `tabs`, `chooser`, `tran
 - Put it in `apps/mobile/.maestro/flows/<area>/<name>.yaml`. Start it with `- runFlow: ../../subflows/launch.yaml` and give it one seed tag, `seed-full`, `seed-empty`, or `seed-any`. `node apps/mobile/scripts/codemods/maestro-flows.mjs --check` fails when you forget either.
 - Select by `id:` only with testIDs that `tid()` in `apps/mobile/lib/test-ids.ts` builds, such as `home.avatar`, `nav.tab.activity`, `nav.plus`, `nav.chooser.type`, `review.card`, or `'activity\.transaction\..*'` with `index: 0`. Maestro reads `id:` as a regex. `pnpm --filter moni lint:flow-ids` fails on an id that no `tid()` call renders.
 - Check syntax with `maestro check-syntax <flow.yaml>`.
-- Read the live tree when a selector does not match: `maestro --device "$MONI_DEVICE_SERIAL" hierarchy` under `with-device.sh`.
+- Read the live tree when a selector does not match: `maestro --device "$MONI_DEVICE_SERIAL" hierarchy --no-reinstall-driver` under `with-device.sh`.
 - Don't use `centerElement`. Its swipe can overshoot and stop with the element under the status bar, where a tap scrolls the page to the top, and it times out on an element that can never reach the centre, such as a list's last row. Scroll until a later element enters from below, or add a `scroll` to reach a list's end. Maestro also counts an element as visible under the floating tab bar, which then takes the tap.
 - After a tap that shows an Undo toast, set `waitToSettleTimeoutMs: 1000` on that tap. The toast's countdown bar keeps the screen moving, so the default settle wait spends most of the toast before the flow reaches Undo.
 - Maestro matches an input's hint text, so `assertNotVisible` on a placeholder fails once the field is filled. Assert the field's value instead.

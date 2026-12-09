@@ -2,12 +2,42 @@
 # Installed ahead of the real maestro on PATH by install-guards.sh. Flows run only inside the device
 # lock (run-flows.sh, parity.sh or with-device.sh), so two agents never drive the phone at once.
 real=$HOME/.maestro/bin/maestro
-case ${1:-} in
-  --version | -v | --help | -h | check-syntax | "") exec "$real" "$@" ;;
+
+command= skip=false
+for arg in "$@"; do
+  if $skip; then skip=false; continue; fi
+  case $arg in
+    -p | --platform | --udid | --device) skip=true ;;
+    -*) ;;
+    *) command=$arg; break ;;
+  esac
+done
+
+case $command in
+  check-syntax | "") exec "$real" "$@" ;;
 esac
+
+# Each of these reinstalls Maestro's driver apps on the phone, and on HyperOS the install waits for
+# the owner's tap, so a run without it leaves the phone with no driver at all.
+case $command in
+  test | hierarchy)
+    if [[ " $* " != *" --no-reinstall-driver "* ]]; then
+      echo "maestro $command refused: without --no-reinstall-driver it reinstalls Maestro's driver, and the phone needs its owner to install it again." >&2
+      echo "  Run flows with apps/mobile/scripts/device/run-flows.sh, or pass --no-reinstall-driver:" >&2
+      echo "  apps/mobile/scripts/device/with-device.sh --skip-doctor --lane <name> -- maestro --device \"\$MONI_DEVICE_SERIAL\" $command --no-reinstall-driver ..." >&2
+      exit 97
+    fi
+    ;;
+  record | mcp | studio)
+    echo "maestro $command refused: it reinstalls Maestro's driver and has no --no-reinstall-driver, and the phone needs its owner to install it again." >&2
+    echo "  Use apps/mobile/scripts/device/run-flows.sh for flows, or maestro hierarchy --no-reinstall-driver inside with-device.sh." >&2
+    exit 97
+    ;;
+esac
+
 if [[ -n ${MONI_DEVICE_LOCK_HOLDER:-} ]] && kill -0 "$MONI_DEVICE_LOCK_HOLDER" 2>/dev/null; then
   exec "$real" "$@"
 fi
-echo "maestro $1 refused: the phone is shared. Use apps/mobile/scripts/device/run-flows.sh, or wrap the call in" >&2
+echo "maestro $command refused: the phone is shared. Use apps/mobile/scripts/device/run-flows.sh, or wrap the call in" >&2
 echo "  apps/mobile/scripts/device/with-device.sh --skip-doctor --lane <name> -- maestro ..." >&2
 exit 97

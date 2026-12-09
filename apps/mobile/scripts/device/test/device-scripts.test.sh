@@ -410,5 +410,22 @@ out=$(MONI_BOARD_RENDERS=$tmp/renders "$dir/review-pair.sh" home V2H-Nope "$tmp/
 expect "review-pair.sh exits 3 for an unknown board" 3 $?
 [[ $out == *"Boards: V2H-Home"* ]] && pass "review-pair.sh lists the boards it has" || fail "review-pair.sh board list: $out"
 
+mkdir -p "$tmp/guard-home/.maestro/bin"
+printf '#!/usr/bin/env bash\necho "real $*"\n' >"$tmp/guard-home/.maestro/bin/maestro"
+chmod +x "$tmp/guard-home/.maestro/bin/maestro"
+guard() { HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER=$$ "$dir/guard/maestro" "$@" 2>"$tmp/guard.err"; }
+out=$(guard --device 100.64.0.9:40000 hierarchy)
+expect "the maestro guard refuses hierarchy inside the lock without --no-reinstall-driver" "97 " "$? $out"
+[[ $(cat "$tmp/guard.err") == *"--no-reinstall-driver"*"with-device.sh"* ]] && pass "the hierarchy refusal names the safe call" || fail "hierarchy refusal: $(cat "$tmp/guard.err")"
+expect "the maestro guard runs hierarchy with --no-reinstall-driver inside the lock" "real --device 100.64.0.9:40000 hierarchy --no-reinstall-driver" "$(guard --device 100.64.0.9:40000 hierarchy --no-reinstall-driver)"
+guard test flow.yaml >/dev/null
+expect "the maestro guard refuses test without --no-reinstall-driver" 97 $?
+guard record flow.yaml >/dev/null
+expect "the maestro guard refuses record, which has no way to keep the driver" 97 $?
+expect "the maestro guard runs check-syntax and --version anywhere" "real check-syntax f.yaml
+real --version" "$(HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER= "$dir/guard/maestro" check-syntax f.yaml; HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER= "$dir/guard/maestro" --version)"
+HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER= "$dir/guard/maestro" test --no-reinstall-driver f.yaml >/dev/null 2>&1
+expect "the maestro guard still refuses a flow outside the lock" 97 $?
+
 echo "$failures failed"
 ((failures == 0))
