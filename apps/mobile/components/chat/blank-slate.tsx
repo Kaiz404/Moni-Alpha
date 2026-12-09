@@ -7,28 +7,15 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
-import { formatMoney } from '@repo/core';
+import { sampleFoodBudget, sampleSpend } from '@/lib/finance/samples';
 
 type Starter = { title: string; meta: string; send: string; icon: IconSymbolName };
 
-/** A lunch and a month's food in the currencies with no decimals; the rest use 12.50 and 450. */
-const SAMPLE_MAJOR: Record<string, { lunch: number; food: number }> = {
-  JPY: { lunch: 1200, food: 45000 },
-  KRW: { lunch: 12000, food: 450000 },
-  VND: { lunch: 120000, food: 4500000 },
-};
-
-/** The chat's sample lunch in the main currency: "12.50", or "1200" in yen. */
-export function sampleLunch(currency: string): string {
-  const lunch = SAMPLE_MAJOR[currency.toUpperCase()]?.lunch;
-  return lunch === undefined ? '12.50' : String(lunch);
-}
-
 export function chatStarters(currency: string): Starter[] {
-  const lunch = sampleLunch(currency);
-  const food = formatMoney((SAMPLE_MAJOR[currency.toUpperCase()]?.food ?? 450) * 100, currency, { whole: true });
+  const spend = sampleSpend(currency);
+  const food = sampleFoodBudget(currency);
   return [
-    { title: 'Log a lunch', meta: `${lunch} at Mamak Ali`, send: `lunch ${lunch} at Mamak Ali`, icon: 'silverware-fork-knife' },
+    { title: 'Log a lunch', meta: spend, send: `lunch ${spend}`, icon: 'silverware-fork-knife' },
     { title: 'Set a budget', meta: `${food} for food`, send: `Set a ${food} food budget`, icon: 'calendar-blank' },
     { title: 'Ask Moni', meta: 'what it can do', send: 'What can you do?', icon: 'chat-question-outline' },
   ];

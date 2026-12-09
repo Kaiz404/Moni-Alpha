@@ -19,6 +19,8 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Page } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { useMainCurrency } from '@/lib/finance/main-currency';
+import { sampleSpoken } from '@/lib/finance/samples';
 import { tid } from '@/lib/test-ids';
 
 import { VoiceWave } from './reading-motion';
@@ -154,10 +156,11 @@ export function Listening({
 
 /**
  * OB5-08: a new user's first Say it shows one line to copy before the mic starts, so Android's
- * record-audio prompt follows their own tap. The line has no currency because Moni reads the
- * amount in the main one, whatever the country.
+ * record-audio prompt follows their own tap. The line has no currency mark because Moni reads the
+ * amount in the main one, so its price is one that fits that currency (5, or 500 in yen).
  */
 export function SayFirstTime({ onStart }: { onStart: () => void }) {
+  const currency = useMainCurrency();
   const tokens = useThemeTokens();
   return (
     <Page
@@ -182,7 +185,7 @@ export function SayFirstTime({ onStart }: { onStart: () => void }) {
             variant="screenTitle"
             className="text-center text-foreground"
           >
-            {'“Coffee, 5”'}
+            {`“${sampleSpoken(currency)}”`}
           </Text>
           <Text
             variant="body"

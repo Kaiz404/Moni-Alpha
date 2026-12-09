@@ -59,7 +59,7 @@ describe('Moni chat first open', () => {
     render(<ChatScreen />);
     expect(screen.getByText('Hi Kai.')).toBeTruthy();
     expect(screen.getByText('What did you spend?')).toBeTruthy();
-    expect(screen.getByTestId('chat.starter.0')).toHaveTextContent('Log a lunch12.50 at Mamak Ali');
+    expect(screen.getByTestId('chat.starter.0')).toHaveTextContent('Log a lunchRM12.50 at Noodle Bar');
     expect(screen.getByTestId('chat.starter.1')).toHaveTextContent('Set a budgetRM450 for food');
     expect(screen.getByTestId('chat.starter.2')).toHaveTextContent('Ask Moniwhat it can do');
   });
@@ -70,7 +70,7 @@ describe('Moni chat first open', () => {
   });
 
   it.each([
-    [0, 'lunch 12.50 at Mamak Ali'],
+    [0, 'lunch RM12.50 at Noodle Bar'],
     [1, 'Set a RM450 food budget'],
     [2, 'What can you do?'],
   ])('starter %i puts %s in the composer without sending it', (index, text) => {

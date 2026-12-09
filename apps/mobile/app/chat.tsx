@@ -21,7 +21,8 @@ import { ChatCat, chatMood } from '@/components/chat/chat-cat';
 import { ChatInputBar } from '@/components/chat/chat-input-bar';
 import { chatTime } from '@/components/chat/chat-time';
 import { BillChips } from '@/components/chat/bill-chips';
-import { BlankGreeting, StarterCards, sampleLunch } from '@/components/chat/blank-slate';
+import { BlankGreeting, StarterCards } from '@/components/chat/blank-slate';
+import { sampleSpend } from '@/lib/finance/samples';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { questionBefore, reportableAnswer } from '@/lib/ai/chat/report';
 import { openReport } from '@/lib/reports/open-report';
@@ -474,7 +475,7 @@ export default function ChatScreen() {
         <ChatInputBar
           input={input}
           onChangeText={setInput}
-          placeholder={blank ? `Try “lunch ${sampleLunch(mainCurrency)} at Mamak Ali”` : 'Ask or add a transaction'}
+          placeholder={blank ? `Try “${sampleSpend(mainCurrency)}”` : 'Ask or add a transaction'}
           attachedImage={attachedImage}
           attachments={
             <BillChips
