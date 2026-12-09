@@ -42,8 +42,6 @@ type AmountPageProps = {
   control?: ReactNode;
   /** Picker fields and the note, between the amount and the keypad. */
   children?: ReactNode;
-  /** One Meta line under the fields. */
-  hint?: string;
   action: {
     label: string;
     icon?: IconSymbolName;
@@ -71,7 +69,6 @@ export function AmountPage({
   sentence,
   control,
   children,
-  hint,
   action,
 }: AmountPageProps) {
   const { display } = readAmount(typed, currency);
@@ -113,15 +110,6 @@ export function AmountPage({
           )}
         </View>
         {children}
-        {hint ? (
-          <Text
-            variant="meta"
-            className="px-1.5 pt-1 text-ink-2"
-            numberOfLines={1}
-          >
-            {hint}
-          </Text>
-        ) : null}
       </ScrollView>
       <View className="gap-3 px-5 pb-3">
         <Keypad

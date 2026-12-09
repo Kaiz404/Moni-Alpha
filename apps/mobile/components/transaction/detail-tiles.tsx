@@ -71,7 +71,7 @@ function DetailTile({ tile }: { tile: Tile }) {
           ) : tile.icon ? (
             <IconSymbol name={tile.icon} size={18} color={tokens.foreground} />
           ) : null}
-          <Text variant="rowTitle" className="min-w-0 flex-shrink text-foreground" numberOfLines={1}>
+          <Text variant="rowTitle" className="min-w-0 flex-shrink text-foreground" numberOfLines={2}>
             {tile.value}
           </Text>
         </View>

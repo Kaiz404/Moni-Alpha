@@ -13,6 +13,8 @@ export const SIDE_WORDS = {
     noted: 'Noted',
     principal: 'Lent',
     repaid: 'Paid you back',
+    /** The repayment action: the debt page's pinned button and the amount page's segment. */
+    repay: 'Paid back',
     more: 'Lend more',
     again: 'Lend again',
     settle: 'Paid back in full',
@@ -24,8 +26,6 @@ export const SIDE_WORDS = {
     repayWallet: 'Paid into',
     principalNone: "Money didn't leave my wallet",
     repayNone: "Money didn't reach my wallet",
-    /** Money leaves the wallet when this side's principal is recorded. */
-    principalLeaves: true,
     owesAfter: (name: string, amount: string) => `${name} will owe you ${amount}`,
     stillOwes: (name: string, amount: string) => `${name} will still owe you ${amount}`,
     settles: (name: string) => `That settles it. ${name} will owe you nothing`,
@@ -46,6 +46,7 @@ export const SIDE_WORDS = {
     noted: 'Noted',
     principal: 'Borrowed',
     repaid: 'You paid back',
+    repay: 'Pay back',
     more: 'Borrow more',
     again: 'Borrow again',
     settle: 'I paid it all',
@@ -57,7 +58,6 @@ export const SIDE_WORDS = {
     repayWallet: 'Paid from',
     principalNone: "Money didn't reach my wallet",
     repayNone: "Money didn't leave my wallet",
-    principalLeaves: false,
     owesAfter: (name: string, amount: string) => `You will owe ${name} ${amount}`,
     stillOwes: (name: string, amount: string) => `You will still owe ${name} ${amount}`,
     settles: (name: string) => `That settles it. You will owe ${name} nothing`,

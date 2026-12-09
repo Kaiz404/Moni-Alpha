@@ -86,7 +86,7 @@ function DebtMoneyForm({
   const { debt, balanceMinor } = line;
   const { counterpartyName: name, direction, currency } = debt;
   const words = SIDE_WORDS[direction];
-  const { wallets, balances } = useDebtWallets(currency);
+  const { wallets } = useDebtWallets(currency);
   const usual = activities.find((activity) =>
     wallets.some((wallet) => wallet.id === activity.walletId),
   )?.walletId;
@@ -135,14 +135,6 @@ function DebtMoneyForm({
             : words.owesAfter(name, money(after));
 
   const wallet = wallets.find((item) => item.id === walletId) ?? null;
-  const leaves = repay
-    ? !words.principalLeaves
-    : words.principalLeaves;
-  const walletAfter =
-    wallet && amountMinor > 0
-      ? (balances[wallet.id] ?? 0) +
-        (leaves ? -amountMinor : amountMinor)
-      : null;
   const walletLabel = repay
     ? words.repayWallet
     : words.principalWallet;
@@ -253,12 +245,12 @@ function DebtMoneyForm({
             options={
               direction === 'i_owe'
                 ? [
-                    { value: 'repay', label: 'Pay back' },
+                    { value: 'repay', label: words.repay },
                     { value: 'more', label: words.more },
                   ]
                 : [
                     { value: 'more', label: words.more },
-                    { value: 'repay', label: 'Paid back' },
+                    { value: 'repay', label: words.repay },
                   ]
             }
             onChange={(next) => {
@@ -267,11 +259,6 @@ function DebtMoneyForm({
             }}
           />
         ) : null
-      }
-      hint={
-        walletAfter !== null && wallet
-          ? `${money(walletAfter)} ${leaves ? 'left in' : 'in'} ${wallet.name} after this`
-          : undefined
       }
       action={{
         label:

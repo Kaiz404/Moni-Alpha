@@ -20,12 +20,28 @@ describe('Listening', () => {
         level={{ get: () => 0.5 } as never}
         onDone={jest.fn()}
         onStartOver={jest.fn()}
+        live
       />,
     );
     expect(screen.getByTestId('capture.timer')).toHaveTextContent('0:32');
     expect(screen.getByText('Listening…')).toBeTruthy();
     expect(screen.queryByText(/works offline/)).toBeNull();
     expect(screen.getByLabelText('Moni, listening')).toBeTruthy();
+  });
+
+  it('shows no timer and no Listening before the microphone is on', () => {
+    render(
+      <Listening
+        seconds={0}
+        transcript=""
+        level={{ get: () => 0 } as never}
+        onDone={jest.fn()}
+        onStartOver={jest.fn()}
+        live={false}
+      />,
+    );
+    expect(screen.queryByTestId('capture.timer')).toBeNull();
+    expect(screen.queryByText('Listening…')).toBeNull();
   });
 
   it('starts over once there are words to clear', () => {
@@ -35,6 +51,7 @@ describe('Listening', () => {
       level: { get: () => 0 } as never,
       onDone: jest.fn(),
       onStartOver,
+      live: true,
     };
     const { rerender } = render(<Listening {...props} transcript="" />);
     fireEvent.press(screen.getByTestId('capture.start-over'));

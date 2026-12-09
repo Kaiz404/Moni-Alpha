@@ -11,6 +11,7 @@ import {
 } from '@/lib/amount/amount-input';
 import { keypadTap } from '@/lib/haptics';
 import { tid, type Screen } from '@/lib/test-ids';
+import { currencyDecimals } from '@repo/core';
 
 const KEY_NAMES: Record<AmountKey, string> = {
   '0': '0',
@@ -33,7 +34,8 @@ const ROWS = [0, 3, 6, 9].map((start) =>
 
 /**
  * The Paper keypad of V2P-AmountPage: 56 tall keys, Keyboard_Tap on each press.
- * A key that cannot change `typed` reads Inactive and does nothing.
+ * A key that cannot change `typed` reads Inactive and does nothing. A currency with no decimals
+ * leaves the point's cell empty, so the grid keeps its shape.
  */
 export function Keypad({
   screen,
@@ -55,6 +57,8 @@ export function Keypad({
           className="flex-row gap-2"
         >
           {row.map((key) => {
+            if (key === '.' && currencyDecimals(currency) === 0)
+              return <View key={key} className="h-14 flex-1" />;
             const inactive =
               key !== 'back' && pressAmountKey(typed, key, currency) === typed;
             return (

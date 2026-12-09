@@ -21,7 +21,7 @@ import { ChatCat, chatMood } from '@/components/chat/chat-cat';
 import { ChatInputBar } from '@/components/chat/chat-input-bar';
 import { chatTime } from '@/components/chat/chat-time';
 import { BillChips } from '@/components/chat/bill-chips';
-import { BlankGreeting, StarterCards } from '@/components/chat/blank-slate';
+import { BlankGreeting, StarterCards, sampleLunch } from '@/components/chat/blank-slate';
 import { MessageBubble } from '@/components/chat/message-bubble';
 import { questionBefore, reportableAnswer } from '@/lib/ai/chat/report';
 import { openReport } from '@/lib/reports/open-report';
@@ -53,6 +53,7 @@ import { useAiGate } from '@/lib/ai/consent/use-ai-gate';
 import { useAuth } from '@/lib/auth/auth-context';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { pendingProposals$ } from '@/lib/finance/selectors';
+import { useMainCurrency } from '@/lib/finance/main-currency';
 import { scanAndNormalizeReceipt } from '@/lib/receipts/scan-receipt';
 import {
   buildSpeechRecognitionOptions,
@@ -213,6 +214,7 @@ const Thread = memo(function Thread({ messages, day, folded, onQuickReply, onNot
 });
 
 export default function ChatScreen() {
+  const mainCurrency = useMainCurrency();
   const tokens = useThemeTokens();
   const insets = useSafeAreaInsets();
   const keyboard = useAnimatedKeyboard();
@@ -468,11 +470,11 @@ export default function ChatScreen() {
           onNoticed={onNoticed}
           onBudgetReply={onBudgetReply}
         />
-        {blank ? <StarterCards onStarter={setInput} /> : null}
+        {blank ? <StarterCards currency={mainCurrency} onStarter={setInput} /> : null}
         <ChatInputBar
           input={input}
           onChangeText={setInput}
-          placeholder={blank ? 'Try “lunch 12.50 at Mamak Ali”' : 'Ask or add a transaction'}
+          placeholder={blank ? `Try “lunch ${sampleLunch(mainCurrency)} at Mamak Ali”` : 'Ask or add a transaction'}
           attachedImage={attachedImage}
           attachments={
             <BillChips

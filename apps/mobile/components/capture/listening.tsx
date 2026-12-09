@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
   Easing,
+  FadeIn,
   type SharedValue,
   useAnimatedStyle,
   useReducedMotion,
@@ -62,8 +63,11 @@ export function Listening({
   level,
   onDone,
   onStartOver,
+  live,
   hint = true,
 }: {
+  /** False until the microphone is on: the timer and Listening wait, keeping their places. */
+  live: boolean;
   /** Off after the first-time page, which already showed how to say it. */
   hint?: boolean;
   seconds: number;
@@ -80,18 +84,25 @@ export function Listening({
       title=""
     >
       <View className="flex-1 items-center justify-center gap-5 px-5 pb-6">
-        <View className="h-8 flex-row items-center gap-2 rounded-full bg-sand px-3.5">
-          <RecordingDot />
-          <Text
-            testID={tid('capture', 'timer')}
-            variant="body"
-            className="font-display-semibold text-foreground"
-            style={{ fontVariant: ['tabular-nums'] }}
-            accessibilityLabel={`Recording for ${seconds} seconds`}
+        {live ? (
+          <Animated.View
+            entering={FadeIn.duration(160)}
+            className="h-8 flex-row items-center gap-2 rounded-full bg-sand px-3.5"
           >
-            {elapsed(seconds)}
-          </Text>
-        </View>
+            <RecordingDot />
+            <Text
+              testID={tid('capture', 'timer')}
+              variant="body"
+              className="font-display-semibold text-foreground"
+              style={{ fontVariant: ['tabular-nums'] }}
+              accessibilityLabel={`Recording for ${seconds} seconds`}
+            >
+              {elapsed(seconds)}
+            </Text>
+          </Animated.View>
+        ) : (
+          <View className="h-8" />
+        )}
         <View className="items-center gap-4">
           <Mascot
             mood="listening"
@@ -105,7 +116,7 @@ export function Listening({
           className="min-h-16 max-w-[320px] text-center text-[26px] leading-[32px] font-display-semibold tracking-[-0.52px] text-foreground"
           numberOfLines={3}
         >
-          {transcript || 'Listening…'}
+          {transcript || (live ? 'Listening…' : '')}
         </Text>
         {hint ? (
           <Text className="text-center text-[14px] leading-[20px] text-ink-2">

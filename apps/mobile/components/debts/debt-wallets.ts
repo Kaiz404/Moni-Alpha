@@ -1,25 +1,20 @@
 import { useValue } from '@legendapp/state/react';
-import type { MinorAmount } from '@repo/types';
 import { useMemo } from 'react';
 
 import { useAuth } from '@/lib/auth/auth-context';
 import type { FinanceWallet } from '@repo/core';
-import { walletBalancesMinor$, walletsForUser$ } from '@/lib/finance/selectors';
+import { walletsForUser$ } from '@/lib/finance/selectors';
 import { openSheet } from '@/lib/sheet/sheet-store';
 
 /** A debt's money moves only through wallets in its own currency. */
-export function useDebtWallets(currency: string): {
-  wallets: FinanceWallet[];
-  balances: Record<string, MinorAmount>;
-} {
+export function useDebtWallets(currency: string): { wallets: FinanceWallet[] } {
   const { user } = useAuth();
   const all = useValue(walletsForUser$(user?.id ?? null));
-  const balances = useValue(walletBalancesMinor$(user?.id ?? null));
   const wallets = useMemo(
     () => all.filter((wallet) => wallet.currency === currency),
     [all, currency],
   );
-  return { wallets, balances };
+  return { wallets };
 }
 
 /** A debt's wallet choice: a wallet's id, `NO_WALLET` when no money moved, or null before one is chosen. */

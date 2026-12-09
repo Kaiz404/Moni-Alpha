@@ -70,11 +70,8 @@ describe('Keypad', () => {
       />,
     );
 
-    press('point');
-
-    expect(onKey).not.toHaveBeenCalled();
-    expect(
-      screen.getByTestId('capture.key.point').props.accessibilityState,
-    ).toMatchObject({ disabled: true });
+    expect(screen.queryByTestId('capture.key.point')).toBeNull();
+    expect(screen.queryByText('.')).toBeNull();
+    expect(screen.getByTestId('capture.key.0')).toBeTruthy();
   });
 });

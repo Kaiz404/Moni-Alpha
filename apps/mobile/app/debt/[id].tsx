@@ -363,7 +363,7 @@ function DebtPage({
             <Button
               testID={tid('debts', 'record-repayment')}
               icon="cash-refund"
-              label="Record repayment"
+              label={words.repay}
               pinned
               className="flex-1"
               onPress={() => toAmount('repay')}

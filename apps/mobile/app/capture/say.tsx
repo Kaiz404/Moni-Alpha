@@ -145,6 +145,7 @@ export default function SayScreen() {
             level={level}
             onDone={done}
             onStartOver={startOver}
+            live={mic === 'listening'}
             hint={!flow.guided}
           />
           {isE2eBuild() ? (

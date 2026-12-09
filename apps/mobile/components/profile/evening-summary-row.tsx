@@ -58,7 +58,7 @@ export function EveningSummaryRow() {
         icon="bell-ring-outline"
         tint="lemon"
         title="Evening summary"
-        value={`${RHYTHMS[rhythm].label}, ${reminderLabel(reminderTime)}`}
+        meta={`${RHYTHMS[rhythm].label} at ${reminderLabel(reminderTime)}`}
         chevron="down"
         onPress={() => setSheet('open')}
       />
