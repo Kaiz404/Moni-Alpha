@@ -63,6 +63,7 @@ export function WalletEditCard({
   const [width, setWidth] = useState(0);
   const [naming, setNaming] = useState(false);
   const nameInput = useRef<TextInput>(null);
+  const balanceInput = useRef<TextInput>(null);
   const typeLabel = WALLET_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
   const faint = `${tokens.onCategory}80`;
 
@@ -188,8 +189,15 @@ export function WalletEditCard({
             </Text>
           ) : (
             <>
-              <Text className={BALANCE_CLASS}>{currencySymbol(currency)}</Text>
+              <Text
+                className={BALANCE_CLASS}
+                suppressHighlighting
+                onPress={() => balanceInput.current?.focus()}
+              >
+                {currencySymbol(currency)}
+              </Text>
               <TextInput
+                ref={balanceInput}
                 testID={tid('wallet', 'form', 'starting-balance')}
                 accessibilityLabel={`Starting balance in ${currency}`}
                 className={`min-w-0 flex-1 p-0 ${BALANCE_CLASS}`}
