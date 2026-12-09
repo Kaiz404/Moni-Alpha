@@ -185,9 +185,18 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
       await shot(p, `onboarding-06-tour-intro-${tag}`);
       await getApp.click();
       const dialog = p.getByRole('dialog', { name: 'Get the app' });
-      check(`${at}: Get the app shows the Play listing as a QR and the Play link`, (await dialog.getByRole('img', { name: 'Moni on Google Play' }).isVisible()) && (await dialog.getByText('Google Play').first().isVisible()));
+      const listed = (await dialog.locator('a.get-the-app-store').getAttribute('aria-disabled')) !== 'true';
+      check(
+        listed ? `${at}: Get the app shows the Play listing as a QR and the Play link` : `${at}: Get the app shows the Play link and no QR while the link is unconfirmed`,
+        (await dialog.getByRole('img', { name: 'Moni on Google Play' }).count()) === (listed ? 1 : 0) && (await dialog.getByText('Google Play').first().isVisible()),
+      );
       await settle(p);
       await shot(p, `onboarding-06b-get-the-app-${tag}`);
+      if (!listed) {
+        await p.keyboard.press('Control+Enter');
+        await p.waitForTimeout(800);
+        check(`${at}: Ctrl Enter under the open Get the app does nothing`, p.url() === `${base}/home` && (await dialog.count()) === 1 && /Bank alerts come from the phone app/.test((await barText(p)) ?? ''), p.url());
+      }
       await p.keyboard.press('Escape');
       check(`${at}: Esc closes it and keeps the bar`, (await dialog.count()) === 0 && (await bar(p).count()) === 1);
     } else {

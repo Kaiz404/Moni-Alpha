@@ -14,6 +14,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { Cat } from '@/components/brand';
 import { useShellApi } from '@/components/shell/shell-context';
+import { getShell } from '@/components/shell/shell-store';
 import { moniStore } from '@/lib/moni-store';
 import {
   alertsOutcome$,
@@ -32,6 +33,7 @@ import {
   type GuideMoment,
 } from '@/lib/onboarding/guide';
 import { suggestedCurrency } from '@/lib/currencies';
+import { pressesGuideBar } from '@/lib/onboarding/guide-key';
 import { GetTheApp } from './get-the-app';
 import './guide.css';
 
@@ -219,20 +221,26 @@ export function GuideHost() {
     }
   };
 
-  // Ctrl Enter presses the bar's button from anywhere but a field, so the keyboard never tabs across the page to it.
+  // Ctrl Enter presses the bar's button from the page itself, so the keyboard never tabs across the page to it.
   const press = useRef<() => void>(() => {});
+  const openPane = useRef(pane);
+  openPane.current = pane;
   press.current = () => {
     if (!moment && shown && button) act(button.action);
   };
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (
-        event.key !== 'Enter' ||
-        !(event.ctrlKey || event.metaKey) ||
-        event.altKey ||
-        isTyping(event.target)
-      )
-        return;
+      const presses = pressesGuideBar({
+        key: event.key,
+        ctrl: event.ctrlKey,
+        meta: event.metaKey,
+        alt: event.altKey,
+        typing: isTyping(event.target),
+        dialogOpen: document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open]') !== null,
+        overlay: getShell().overlay,
+        pane: openPane.current,
+      });
+      if (!presses) return;
       event.preventDefault();
       press.current();
     };

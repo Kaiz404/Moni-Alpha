@@ -14,8 +14,6 @@ import { SITE_FACTS, factText } from '@/lib/site-facts';
 export function GetTheApp() {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const play = factText('googlePlayUrl');
-  const listed = SITE_FACTS.googlePlayUrl.confirmed;
   return (
     <>
       <button
@@ -31,18 +29,31 @@ export function GetTheApp() {
       </button>
       {open && (
         <Floating anchor={anchor} role="dialog" label="Get the app" side="top" align="end" className="get-the-app" onClose={() => setOpen(false)}>
-          <QrCode value={play} size={168} label="Moni on Google Play" />
-          <b>Point your phone&apos;s camera here</b>
-          <a className="get-the-app-store press" href={listed ? play : undefined} target="_blank" rel="noreferrer" aria-disabled={!listed || undefined} data-focus-first>
-            <Glyph name="google-play" size={22} />
-            <span>
-              <small>Get it on</small>
-              Google Play
-            </span>
-          </a>
-          {!listed && <Fact name="googlePlayUrl" />}
+          <GetTheAppCard link={SITE_FACTS.googlePlayUrl.confirmed ? factText('googlePlayUrl') : null} />
         </Floating>
       )}
+    </>
+  );
+}
+
+/** The popover's inside. `link` is the Play listing, null until it is confirmed: no QR of a placeholder. */
+export function GetTheAppCard({ link }: { link: string | null }) {
+  return (
+    <>
+      {link && (
+        <>
+          <QrCode value={link} size={168} label="Moni on Google Play" />
+          <b>Point your phone&apos;s camera here</b>
+        </>
+      )}
+      <a className="get-the-app-store press" href={link ?? undefined} target="_blank" rel="noreferrer" aria-disabled={!link || undefined} data-focus-first>
+        <Glyph name="google-play" size={22} />
+        <span>
+          <small>Get it on</small>
+          Google Play
+        </span>
+      </a>
+      {!link && <Fact name="googlePlayUrl" />}
     </>
   );
 }
