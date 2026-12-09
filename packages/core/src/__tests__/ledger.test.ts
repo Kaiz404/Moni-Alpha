@@ -10,10 +10,12 @@ import {
   debtTotals,
   isFiled,
   debtStatus,
+  repaymentMinor,
   touchesWallet,
   walletEffect,
   type LedgerDebtActivity,
 } from '../ledger';
+import { amountDraft } from '../glossary';
 
 const rm = (ringgit: number) => Math.round(ringgit * 100) as MinorAmount;
 
@@ -110,6 +112,22 @@ describe('a debt', () => {
       balanceMinor: 7450,
     });
     expect(debtBalance([...lent, { kind: 'write_off', amountMinor: rm(10) }])).toBe(6450);
+  });
+
+  it('settles a ¥333.33 balance with All of it, typed as whole yen', () => {
+    const typed = amountDraft(rm(333.33), 'JPY');
+    expect(typed).toBe('333');
+    const recorded = repaymentMinor(rm(Number(typed)), rm(333.33), 'JPY');
+    expect(recorded).toBe(33333);
+    expect(
+      debtStatus([
+        { kind: 'principal', amountMinor: rm(333.33) },
+        { kind: 'repayment', amountMinor: recorded },
+      ]),
+    ).toBe('settled');
+    expect(repaymentMinor(rm(332), rm(333.33), 'JPY')).toBe(33200);
+    expect(repaymentMinor(rm(333.32), rm(333.33), 'MYR')).toBe(33332);
+    expect(repaymentMinor(rm(0), rm(0.5), 'JPY')).toBe(0);
   });
 
   it('is open, due soon, then overdue as its due date nears and passes', () => {

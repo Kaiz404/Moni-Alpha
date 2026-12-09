@@ -1,6 +1,6 @@
 'use client';
 
-import { amountDraft, addDays, dateLabel, formatMoney, type DebtLine } from '@repo/core';
+import { amountDraft, addDays, currencyName, currencySymbol, dateLabel, formatMoney, repaymentMinor, type DebtLine } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
@@ -83,13 +83,16 @@ export function PersonPane({
     const minor = editing ? parseAmountDraft(editing.draft) : undefined;
     if (!editing || !minor) return;
     setEditing(null);
+    const before = activities.find((activity) => activity.id === editing.id);
+    if (before && editing.draft === amountDraft(before.amountMinor, debt.currency)) return;
     onEditAmount(editing.id, minor);
   };
   const paid = repay ? walletField(walletWords.repay, repay.walletId, (id) => data.walletNames[id]) : null;
   const caps = open ? (mine ? 'Owes you' : 'You owe') : line.state === 'settled' ? 'Paid in full' : 'Written off';
   const wallets = data.wallets.filter((wallet) => wallet.currency === debt.currency);
 
-  const amountMinor = repay ? parseAmountDraft(repay.amount) : undefined;
+  const typedMinor = repay ? parseAmountDraft(repay.amount) : undefined;
+  const amountMinor = typedMinor === undefined ? undefined : repaymentMinor(typedMinor, line.balanceMinor, debt.currency);
   const capped = amountMinor !== undefined && amountMinor <= line.balanceMinor ? amountMinor : undefined;
   const save = () => {
     if (!repay || capped === undefined || !repay.walletId) return;
@@ -190,7 +193,7 @@ export function PersonPane({
                 <span className="tl-edit">
                   <AmountInput
                     currency={debt.currency}
-                    aria-label={`${item.title}, amount in ringgit`}
+                    aria-label={`${item.title}, amount in ${currencyName(debt.currency).plural}`}
                     autoFocus
                     className="num"
                     value={editing.draft}
@@ -230,12 +233,12 @@ export function PersonPane({
           </div>
           <div className="repay-amount">
             <label className="amount-field">
-              <span>RM</span>
+              <span>{currencySymbol(debt.currency)}</span>
               <AmountInput
                 currency={debt.currency}
                 type="text"
                 autoFocus
-                aria-label="Amount paid back, in ringgit"
+                aria-label={`Amount paid back, in ${currencyName(debt.currency).plural}`}
                 value={repay.amount}
                 onValue={(typed) => onRepayDraft({ ...repay, amount: typed })}
                 onKeyDown={stopKeys(save, cancel)}

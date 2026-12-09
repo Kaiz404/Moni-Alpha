@@ -26,8 +26,13 @@ import {
 } from '@/lib/supabase/debts';
 import { readAmount } from '@/lib/amount/amount-input';
 import { tid } from '@/lib/test-ids';
-import { minorToDecimal } from '@repo/types';
-import { type DebtLine, type FinanceDebtActivity, formatMoney } from '@repo/core';
+import {
+  amountDraft,
+  type DebtLine,
+  type FinanceDebtActivity,
+  formatMoney,
+  repaymentMinor,
+} from '@repo/core';
 
 type Mode = 'repay' | 'more';
 
@@ -89,11 +94,11 @@ function DebtMoneyForm({
     initial === 'repay' && balanceMinor > 0 ? 'repay' : 'more',
   );
   const [typed, setTyped] = useState(
-    mode === 'repay' ? minorToDecimal(balanceMinor) : '',
+    mode === 'repay' ? amountDraft(balanceMinor, currency) : '',
   );
   const [prefilled, setPrefilled] = useState(mode === 'repay');
   const suggest = (minor: number) => {
-    setTyped(minor > 0 ? minorToDecimal(minor) : '');
+    setTyped(minor > 0 ? amountDraft(minor, currency) : '');
     setPrefilled(minor > 0);
   };
   const [chosen, setChosen] = useState<DebtWalletChoice>(null);
@@ -108,9 +113,12 @@ function DebtMoneyForm({
   const [note, setNote] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const amountMinor = readAmount(typed, currency).minor;
-  const money = (minor: number) => formatMoney(minor, currency);
   const repay = mode === 'repay';
+  const typedMinor = readAmount(typed, currency).minor;
+  const amountMinor = repay
+    ? repaymentMinor(typedMinor, balanceMinor, currency)
+    : typedMinor;
+  const money = (minor: number) => formatMoney(minor, currency);
   const over = repay && amountMinor > balanceMinor;
   const after = repay
     ? balanceMinor - amountMinor

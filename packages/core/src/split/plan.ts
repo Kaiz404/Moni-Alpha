@@ -1,20 +1,22 @@
+import { typedUnitMinor } from '../glossary';
 import { ME, type SplitDefinition, type SplitPlan, type SplitShares, type SplitSource } from '@repo/types';
 
 export type SplitRefusal = { error: string };
 
 /**
- * Shares `total` among `weights` by size, each part rounded down. The cents left over go to Me, or to
- * the first person when Me has no part. Rounding down leaves cents over for a discount (a negative
- * `total`) too, so no one loses more of it than their weight's share and no part drops below zero.
+ * Shares `total` among `weights` by size, each part rounded down to a whole `unit` (100 minor in yen, so
+ * every share can be typed and repaid). What is left over goes to Me, or to the first person when Me has
+ * no part. Rounding down leaves some over for a discount (a negative `total`) too, so no one loses more of
+ * it than their weight's share and no part drops below zero.
  */
-function spread(total: number, weights: SplitShares): SplitShares {
+function spread(total: number, weights: SplitShares, unit: number): SplitShares {
   const keys = Object.keys(weights).filter((k) => weights[k]! > 0);
   const sum = keys.reduce((s, k) => s + weights[k]!, 0);
   const out: SplitShares = {};
   if (sum === 0 || keys.length === 0) return out;
   let given = 0;
   for (const k of keys) {
-    const part = Math.floor((total * weights[k]!) / sum);
+    const part = Math.floor((total * weights[k]!) / (sum * unit)) * unit;
     out[k] = part;
     given += part;
   }
@@ -31,8 +33,8 @@ function equalWeights(people: string[]): SplitShares {
   return Object.fromEntries(people.map((p) => [p, 1]));
 }
 
-function shareSource(source: SplitSource, totalMinor: number): SplitShares | string {
-  if (source.method === 'evenly') return spread(totalMinor, equalWeights(source.people));
+function shareSource(source: SplitSource, totalMinor: number, unit: number): SplitShares | string {
+  if (source.method === 'evenly') return spread(totalMinor, equalWeights(source.people), unit);
   if (source.method === 'amounts') {
     const sum = Object.values(source.amounts).reduce((s, v) => s + v, 0);
     if (sum !== totalMinor) return `amounts add up to ${sum}, the bill is ${totalMinor}`;
@@ -42,9 +44,9 @@ function shareSource(source: SplitSource, totalMinor: number): SplitShares | str
   if (itemsSum + source.extrasMinor !== totalMinor)
     return `items and extras add up to ${itemsSum + source.extrasMinor}, the bill is ${totalMinor}`;
   const had: SplitShares = {};
-  for (const item of source.items) add(had, spread(item.amountMinor, equalWeights(item.people)));
+  for (const item of source.items) add(had, spread(item.amountMinor, equalWeights(item.people), unit));
   const shares = { ...had };
-  add(shares, spread(source.extrasMinor, had));
+  add(shares, spread(source.extrasMinor, had, unit));
   return shares;
 }
 
@@ -70,7 +72,7 @@ export function planSplit(definition: SplitDefinition, totals: Record<string, nu
       : source.items.flatMap((i) => i.people);
     const stranger = named.find((k) => !known.has(k));
     if (stranger) return { error: `${stranger} is not in the split` };
-    const shares = shareSource(source, totalMinor);
+    const shares = shareSource(source, totalMinor, typedUnitMinor(definition.currency));
     if (typeof shares === 'string') return { error: shares };
     const below = Object.keys(shares).find((k) => shares[k]! < 0);
     if (below) return { error: `${definition.people.find((p) => p.key === below)!.name}'s share would be below zero` };

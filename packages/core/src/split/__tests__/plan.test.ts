@@ -24,6 +24,18 @@ describe('planSplit', () => {
     });
   });
 
+  it('splits yen in whole yen and gives the leftover yen to me', () => {
+    const plan = planSplit(
+      { currency: 'JPY', people, sources: [{ transactionId: DINNER, method: 'evenly', people: ['me', 'aisyah', 'ben'] }] },
+      { [DINNER]: 100000 },
+    );
+    expect(plan).toEqual({
+      perSource: [{ transactionId: DINNER, totalMinor: 100000, shares: { me: 33400, aisyah: 33300, ben: 33300 } }],
+      totals: { me: 33400, aisyah: 33300, ben: 33300 },
+      myShareMinor: 33400,
+    });
+  });
+
   it('splits receipt items and spreads tax and service by what each had', () => {
     const plan = planSplit(
       {

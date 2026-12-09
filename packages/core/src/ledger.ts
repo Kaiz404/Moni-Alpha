@@ -5,6 +5,7 @@
 import { addMinor, subtractMinor, type MinorAmount } from '@repo/types';
 
 import { daysBetween, type DayKey } from './calendar';
+import { typedUnitMinor } from './glossary';
 
 /** The fields of a transaction the ledger rules read. */
 export type LedgerTransaction = {
@@ -109,6 +110,14 @@ export function debtTotals(activities: readonly LedgerDebtActivity[]): DebtTotal
 /** Principal less repayments and write-offs. */
 export function debtBalance(activities: readonly LedgerDebtActivity[]): MinorAmount {
   return debtTotals(activities).balanceMinor;
+}
+
+/**
+ * What a repayment typed as `typedMinor` records against a debt with `balanceMinor` left: the exact balance
+ * when a typed amount is within one typed unit of it, so ¥333 settles a ¥333.33 balance, else what was typed.
+ */
+export function repaymentMinor(typedMinor: MinorAmount, balanceMinor: MinorAmount, currency: string): MinorAmount {
+  return typedMinor > 0 && Math.abs(balanceMinor - typedMinor) < typedUnitMinor(currency) ? balanceMinor : typedMinor;
 }
 
 /** The status a debt row stores: still owed, or closed by repayment or by a write-off. */
