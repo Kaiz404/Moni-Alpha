@@ -140,6 +140,12 @@ Known breaks are listed in `taste-allow.txt`, each with an open issue. The list 
 - Example: Delete your account was a page, and became a sheet (#74). Archive and write-off moved from `Alert.alert` to the sheet (`3b0830bc`).
 - Owner: "goes against all the common consistent design flow… confirmation drawers are bottom-up app drawers"
 
+**15c. Moni asks before Android does.** A permission is explained by Moni at the moment the user picks the feature, never fired cold.
+- Do: show Moni's sheet first (a title and one line saying what it is for, Allow and Not now), then Android's prompt only after Allow. Start the feature the moment it is granted. After a no, give a way on: Type it instead, or Open settings once Android stops asking. Make the sheet's line match exactly what Android shows next. The list of permissions and how each is asked is in `docs/REDESIGN.md` "Permissions".
+- Don't: open a page that fires Android's prompt on arrival, leave the user on a live-looking page while the feature warms up, or tell the user to pick an option the next screen doesn't have.
+- Example: Say it fired Android's microphone prompt as the page opened, then sat on Listening until the offline speech model was checked (and, on Android 14 and later, downloaded). It became Moni's microphone sheet, then the prompt, then recording at once (9 Dec 2026). Where you pay told the user to pick Allow all the time, then showed Android's in-use prompt, which has no such option on Android 10 and later; it now opens Moni's settings, where Location offers Allow all the time. Good: Where you pay and Catch every alert.
+- Owner: "the permission pop-ups should be like its own thing, where if the user like wants to access a feature, Moni should make it explicit that we need the feature first. Maybe it could be a screen in the middle to tell them like what the audio is for." "the permission took like a while to activate the app" "it says to ask for always on, but that isn't an option."
+
 **15b. A sheet is as tall as what it holds.**
 - Do: size a sheet to its content; a picker over a live page keeps to one row per choice set so the page stays in view.
 - Don't: give every tab the tallest tab's height, or stack labelled rails when one row does.
@@ -229,7 +235,7 @@ For each screenshot of a changed screen, phone or web, answer each question. Rep
 1. Is any text restating something visible, a hint, a legend, a footnote, or a line about what the app attaches or does behind the scenes? (1, 2)
 2. Is there a " · ", a "→", a sparkle, a robot or a dot-and-label chip? (4, 5, 6)
 3. Do controls in one group differ in shape, width or height? (8)
-4. Is a destructive action anywhere but the header's top right? (9)
+4. Is a destructive action anywhere but the header's top right? Does Android's permission prompt show with no Moni sheet before it? (9, 15c)
 5. Do actions sit inside the content instead of the pinned bar or thumb reach? (7, 10)
 6. On a phone tab root, is the key content below y 744? (11)
 7. Is there a card inside a card or a sheet, or a square fill past a rounded shape? (14)

@@ -104,6 +104,46 @@ Values are in `redesign/tokens.md`, words in `redesign/glossary.md`. The owner's
 - **Approvals:** AI writes to the ledger without Approve only for routine alerts, marked Auto and announced by the Added automatically notification on Android; vocabulary Approve and Not mine everywhere; a capture has no third answer (Later was removed, #69).
 - **Wallet cards on Home** (owner, 21 Nov 2026; boards `XW-WalletCardStyle-Final`, `-Final-Dark`, `-Final-Types`, `XW-WalletCards-Reorder`): a sideways strip of fixed-size soft-blob cards in each wallet's colour sits directly under net worth. Each card has a type-icon badge, the name and its balance. Main-currency wallets come first, then a thin divider, then other currencies in their own currency ("US$120.00"), never converted, while net worth stays the main-currency total. A New wallet tile ends the strip. The user sets the order: hold a card and drag it on Home, or use Reorder in the Wallets header (drag handles, Done). One order is shared by the strip and Wallets, and no card crosses the currency divider. Since 1 Dec 2026 the strip sits on Home's Mint field (Locked look).
 
+## Permissions
+
+Owner, 9 Dec 2026: Moni never fires an Android permission prompt cold. The rule and its owner's words are in `.claude/skills/moni-taste/SKILL.md` rule 15c.
+
+- **Explain first, at the moment.** When the user picks a feature that needs a permission, Moni's sheet shows first: a title and one short line saying what it is for, with Allow and Not now. `askForPermission` (`apps/mobile/lib/permissions/ask-for-permission.ts`) over `components/sheets/permission-sheet.tsx` does it for the microphone, the camera and notifications. The two Play disclosures keep their own sheets: **Where you pay** (`background-location-sheet.tsx`, `askForBackgroundLocation`) and **Catch every alert** (`battery-exemption-sheet.tsx`, `askForBatteryExemption`), and notification access has **Let Moni read alerts?** (`askForNotificationAccess`).
+- **Android's prompt only after Allow.** Not now, back and a tap outside never prompt.
+- **No dead wait after a grant.** The feature starts at once. Say it starts the recognizer as soon as the microphone is allowed and never waits for the offline speech model (`prepareOfflineSpeechModel` only checks and starts the download).
+- **A clear way on after a no.** Say it shows its microphone-off page with Turn on microphone and Type it instead. Once Android stops asking, the sheet's Allow reads Open settings, and Moni reads the answer again when the user is back.
+- **A sheet never promises what the next screen lacks.** Its second line names exactly what Android shows next.
+
+### Location all the time (Android 10 and later)
+
+From Android 10, the in-use prompt (Precise or Approximate; While using the app, Only this time, Don't allow) never offers Allow all the time, and from Android 11 Android refuses a background request until in-use is allowed. Telling the user "Allow all the time" and then showing that prompt contradicted the sheet (owner, 9 Dec 2026, linking Grab on a HyperOS Android 16 phone: "it says to ask for always on, but that isn't an option"). `locationRoute` picks one of three ways, and Where you pay's second line and button follow it:
+
+| Route | When | After the sheet | Second line, button |
+| --- | --- | --- | --- |
+| `app_settings` | Android 10 and later with location never allowed, or Android no longer asks | Moni's App info; the user opens Permissions, then Location, and picks Allow all the time | "Open Permissions, then Location, and pick Allow all the time.", Open settings |
+| `android_page` | Location allowed while in use | Android's own page (Android 11 and later) or prompt (Android 10) with Allow all the time | "Next, pick Allow all the time.", Turn on |
+| `allow_prompt` | Android 9 and earlier | The one Allow prompt, which is already all the time | "Next, tap Allow.", Turn on |
+
+Android has no public intent that opens an app's location permission page itself, and an app cannot bring itself back from Settings, so the user returns with Back and Moni reads the setting then.
+
+### Every permission the phone app asks for
+
+| Permission | Where | State |
+| --- | --- | --- |
+| Microphone | Say it (`app/capture/say.tsx`) | Primed: Moni's sheet, then Android's prompt (was cold, 9 Dec 2026) |
+| Microphone | Moni chat's mic (`ensureSpeechPermissions`) | Primed: the same sheet (was cold) |
+| Microphone, camera | Capture sources rows (`use-phone-access.ts`) | Primed: the same sheet (were cold) |
+| Camera | Profile › Scan to sign in | Primed in the page: "Moni needs the camera to read the code." with Allow the camera |
+| Camera, photos | Scan a receipt, Add a receipt | None asked: ML Kit's scanner and Android's photo picker run outside Moni |
+| Location while in use | Moni chat captures (`captureLocationSnapshot`) | Never asks; reads it only where allowed (asked cold until 9 Dec 2026) |
+| Location while in use | Type it's place sheet, Go to where you are | In context: Android's prompt follows the user's tap on that button, with no Moni sheet, because a sheet can't open over the place sheet |
+| Location while in use | Where you spend map | Primed in the page: the location-off note with Turn on, shown only after a no |
+| Location all the time | Capture sources, onboarding's alerts step | Primed: Where you pay, then the route above |
+| Notification access | Wallets, Capture sources, onboarding | Primed: Let Moni read alerts? |
+| Battery exemption | Capture sources, onboarding | Primed: Catch every alert, then Moni's App info |
+| Notifications | Evening reminder | Primed: "Remind you at 9:00 pm?" sheet |
+| Notifications | A bill's Remind me switch (`ensureBillReminderPermission`) | Primed: Moni's notifications sheet (was cold) |
+
 ## Code gaps (designed but not supported yet)
 
 Checked 21 Oct 2026. Every row is built; new data work adds Zod schemas in `packages/types` and migrations first (see [`DATABASE.md`](DATABASE.md)).
