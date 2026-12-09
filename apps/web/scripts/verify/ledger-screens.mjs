@@ -12,6 +12,14 @@ function money(minor) {
 
 const minorOf = (amount) => Math.round(Number(amount) * 100);
 
+/** Waits up to 5 s for `selector` to match: Home's Customise changes land after a view transition, whose length varies. */
+const shows = (page, selector) =>
+  page
+    .locator(selector)
+    .first()
+    .waitFor({ state: 'attached', timeout: 5_000 })
+    .then(() => true, () => false);
+
 /** The seed's rows for the e2e user, and the day the seed was written for (its newest transaction's day). */
 export async function readSeed({ supabaseUrl, publishable, token }) {
   const get = async (path) => {
@@ -211,12 +219,10 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await h.getByRole('button', { name: 'Customise Home' }).click();
   check('Customise turns the title into "Customise Home"', (await h.locator('h1.page-title').textContent()) === 'Customise Home');
   await h.getByRole('switch', { name: 'Show Where you spend on Home' }).click();
-  await h.waitForTimeout(500);
-  check('a card hides with its switch', (await h.locator('[data-slot-card="map"]').getAttribute('data-hidden')) === 'true');
+  check('a card hides with its switch', await shows(h, '[data-slot-card="map"][data-hidden="true"]'));
   await h.getByRole('button', { name: /^Move Recent/ }).focus();
   await h.keyboard.press('ArrowRight');
-  await h.waitForTimeout(500);
-  check('arrow keys on a grip swap the card into the next slot', (await h.locator('.slot-2').getAttribute('data-slot-card')) === 'recent');
+  check('arrow keys on a grip swap the card into the next slot', await shows(h, '.slot-2[data-slot-card="recent"]'));
   await settle(h);
   await shot(h, 'home-1440-customise');
   await pair('home-customise-1440', 'r2/edit/W2-Home.png', join(OUT, 'home-1440-customise.png'));
@@ -228,8 +234,7 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await h.getByRole('button', { name: 'Customise Home' }).click();
   await h.getByRole('button', { name: 'Reset' }).click();
   await h.keyboard.press('Escape');
-  await h.waitForTimeout(500);
-  check('Reset puts every card back', (await h.locator('.slot-1').getAttribute('data-slot-card')) === 'recent' && (await h.locator('[data-slot-card="map"]').getAttribute('data-hidden')) === null);
+  check('Reset puts every card back', (await shows(h, '.slot-1[data-slot-card="recent"]')) && (await shows(h, '[data-slot-card="map"]:not([data-hidden])')));
   await homeCtx.close();
 
   // Each Home width, light and dark, at the seed's day, against W2-Home and W2-Responsive.
