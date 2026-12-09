@@ -444,6 +444,8 @@ async function mount(href: string, { profile, theme, signedOut = false, via }: M
   else await authMMKV.setItem(key, session);
   jest.useFakeTimers({ now: new Date('2026-10-14T05:00:00.000Z') });
   renderRouter('./app', { initialUrl: href });
+  // The phone's splash cat shows as the app starts, which cuts the native splash and mounts the app.
+  fireEvent(screen.getByTestId('splash.cat'), 'display');
   await settle();
 }
 
@@ -575,12 +577,17 @@ describe('signing up from the welcome page (#164)', () => {
         await new Promise((resolve) => realSetImmediate(resolve));
       });
     }
-    expect(screen.queryByText('See where you spend')).not.toBeNull();
-    expect(screen.queryByLabelText('Moni, happy')).toBeNull();
+    expect(screen.queryByTestId('splash.cat')).not.toBeNull();
+    expect(screen.queryByText('See where you spend')).toBeNull();
     expect(SplashScreen.hide).not.toHaveBeenCalled();
 
     fireEvent(screen.getByTestId('splash.cat'), 'display');
     expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await new Promise((resolve) => realSetImmediate(resolve));
+    });
+    expect(screen.queryByText('See where you spend')).not.toBeNull();
+    expect(screen.queryByLabelText('Moni, happy')).toBeNull();
     await settle();
     expect(screen.queryByTestId('splash.cat')).toBeNull();
     expect(screen.queryByLabelText('Moni, happy')).not.toBeNull();

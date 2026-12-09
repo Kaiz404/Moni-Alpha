@@ -40,7 +40,11 @@ import { useRevealHeldTheme } from '@/lib/theme/reveal';
 import { useThemeCommit } from '@/lib/theme/theme-commit';
 import { prepareOfflineSpeechModel } from '@/lib/speech/speech-recognition';
 import { SplashVeil } from '@/components/brand/splash-veil';
-import { coverSplash, hideNativeSplash, holdSplash } from '@/lib/splash';
+import {
+  coverSplash,
+  hideNativeSplash,
+  holdSplash,
+} from '@/lib/splash';
 
 applyStoredThemePreference();
 holdSplash();
@@ -66,6 +70,9 @@ export default function RootLayout() {
   const fontsSettled = fontsLoaded || fontError !== null;
   const uploadAppState = useRef(AppState.currentState);
   const [veiled] = useState(coverSplash);
+  // A veiled mount draws only the veil until the native splash is cut onto it.
+  const [covered, setCovered] = useState(!veiled);
+  const appShown = fontsSettled && covered;
 
   const navigationTheme = useMemo<Theme>(() => {
     const base = theme === 'dark' ? DarkTheme : DefaultTheme;
@@ -133,48 +140,55 @@ export default function RootLayout() {
     if (fontsSettled && !veiled) hideNativeSplash();
   }, [fontsSettled, veiled]);
 
-  if (!fontsSettled) return null;
+  if (!fontsSettled && !veiled) return null;
 
   return (
     <GestureHandlerRootView style={StyleSheet.absoluteFill}>
-      <ThemeTokensContext value={tokens}>
-        <SafeAreaProvider>
-          <ThemeProvider value={navigationTheme}>
-            <AuthProvider>
-              {/* First, so a page's own status bar (Home's field) mounts after it and wins on a cold start. */}
-              <ThemeStatusBar theme={theme} />
-              <StoreSyncActivator />
-              <GuideLoader />
-              <AuthGuard>
-                <Stack
-                  screenOptions={{
-                    // A theme change recolours every mounted screen, so hidden ones wait until they show.
-                    freezeOnBlur: true,
-                    headerShown: false,
-                    animation: reduceMotion
-                      ? 'fade'
-                      : 'slide_from_right',
-                  }}
-                >
-                  <Stack.Screen
-                    name="(auth)"
-                    options={{ animation: 'fade' }}
-                  />
-                  <Stack.Screen
-                    name="(tabs)"
-                    options={{ animation: 'fade' }}
-                  />
-                </Stack>
-                <SheetHost />
-                <ReviewNotificationTaps />
-                <EveningNotificationTaps />
-              </AuthGuard>
-              <ToastHost />
-            </AuthProvider>
-          </ThemeProvider>
-        </SafeAreaProvider>
-      </ThemeTokensContext>
-      {veiled && <SplashVeil />}
+      {appShown ? (
+        <ThemeTokensContext value={tokens}>
+          <SafeAreaProvider>
+            <ThemeProvider value={navigationTheme}>
+              <AuthProvider>
+                {/* First, so a page's own status bar (Home's field) mounts after it and wins on a cold start. */}
+                <ThemeStatusBar theme={theme} />
+                <StoreSyncActivator />
+                <GuideLoader />
+                <AuthGuard>
+                  <Stack
+                    screenOptions={{
+                      // A theme change recolours every mounted screen, so hidden ones wait until they show.
+                      freezeOnBlur: true,
+                      headerShown: false,
+                      animation: reduceMotion
+                        ? 'fade'
+                        : 'slide_from_right',
+                    }}
+                  >
+                    <Stack.Screen
+                      name="(auth)"
+                      options={{ animation: 'fade' }}
+                    />
+                    <Stack.Screen
+                      name="(tabs)"
+                      options={{ animation: 'fade' }}
+                    />
+                  </Stack>
+                  <SheetHost />
+                  <ReviewNotificationTaps />
+                  <EveningNotificationTaps />
+                </AuthGuard>
+                <ToastHost />
+              </AuthProvider>
+            </ThemeProvider>
+          </SafeAreaProvider>
+        </ThemeTokensContext>
+      ) : null}
+      {veiled && (
+        <SplashVeil
+          onCovered={() => setCovered(true)}
+          appMounted={appShown}
+        />
+      )}
     </GestureHandlerRootView>
   );
 }
