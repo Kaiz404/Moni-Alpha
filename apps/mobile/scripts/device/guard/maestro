@@ -17,6 +17,19 @@ case $command in
   check-syntax | "") exec "$real" "$@" ;;
 esac
 
+# With the driver app gone, any Maestro command would install it again, and on HyperOS that install
+# waits for the owner's tap. A phone adb can't reach is left to the checks below.
+adb=${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb
+serial=${MONI_DEVICE_SERIAL:-$(cat "$HOME/.local/share/moni-device/serial" 2>/dev/null)}
+if [[ -x $adb ]] && driver=$("$adb" ${serial:+-s "$serial"} shell pm path dev.mobile.maestro 2>/dev/null; echo "exit=$?") \
+  && [[ $driver != *package:* && $driver == *exit=1 ]]; then
+  echo "maestro $command refused: Maestro's driver app (dev.mobile.maestro) is not on the phone, and Maestro would install it." >&2
+  echo "  The owner installs it with apps/mobile/scripts/device/install-driver.sh, which needs a tap on the phone." >&2
+  echo "  Until then, check the phone with adb inside the lock, for example:" >&2
+  echo "  apps/mobile/scripts/device/with-device.sh --skip-doctor --lane <name> -- adb exec-out screencap -p > shot.png" >&2
+  exit 97
+fi
+
 # Each of these reinstalls Maestro's driver apps on the phone, and on HyperOS the install waits for
 # the owner's tap, so a run without it leaves the phone with no driver at all.
 case $command in

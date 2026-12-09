@@ -61,7 +61,7 @@ case "$1" in
       "cat /data/local/tmp/moni-e2e.sha") echo "$FAKE_MARKER" ;;
       "pm path com.monicat.android.e2e") echo package:/data/app/moni-e2e/base.apk ;;
       "cat /data/local/tmp/moni-maestro-app.apk.sha" | "cat /data/local/tmp/moni-maestro-server.apk.sha") echo "$FAKE_DRIVER_MARKER" ;;
-      "pm path dev.mobile.maestro" | "pm path dev.mobile.maestro.test") echo package:/data/app/maestro/base.apk ;;
+      "pm path dev.mobile.maestro" | "pm path dev.mobile.maestro.test") [ -z "$FAKE_NO_DRIVER" ] || exit 1; echo package:/data/app/maestro/base.apk ;;
     esac
     ;;
 esac
@@ -426,6 +426,9 @@ expect "the maestro guard runs check-syntax and --version anywhere" "real check-
 real --version" "$(HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER= "$dir/guard/maestro" check-syntax f.yaml; HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER= "$dir/guard/maestro" --version)"
 HOME=$tmp/guard-home MONI_DEVICE_LOCK_HOLDER= "$dir/guard/maestro" test --no-reinstall-driver f.yaml >/dev/null 2>&1
 expect "the maestro guard still refuses a flow outside the lock" 97 $?
+out=$(FAKE_NO_DRIVER=1 guard --device 100.64.0.9:40000 hierarchy --no-reinstall-driver)
+expect "the maestro guard refuses any phone command while Maestro's driver is missing" "97 " "$? $out"
+[[ $(cat "$tmp/guard.err") == *"install-driver.sh"*"screencap"* && $(cat "$tmp/guard.err") != *"maestro --device"* ]] && pass "the missing-driver refusal points to install-driver.sh and screencap, not to Maestro" || fail "missing-driver refusal: $(cat "$tmp/guard.err")"
 
 echo "$failures failed"
 ((failures == 0))
