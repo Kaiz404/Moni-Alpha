@@ -12,23 +12,25 @@ import { Platform } from 'react-native';
 /** As app.json's expo-splash-screen plugin draws it, light and dark; a test holds them equal. */
 export const SPLASH = { backgroundColor: '#236B47', imageWidth: 200, fadeMs: 400 } as const;
 
-const veiled =Platform.OS === 'android' && requireOptionalNativeModule('ExpoSplashScreen') != null;
+const veiled = Platform.OS === 'android' && requireOptionalNativeModule('ExpoSplashScreen') != null;
 
 let gone = !veiled;
 const listeners = new Set<() => void>();
 
 export function holdSplash(): void {
   void SplashScreen.preventAutoHideAsync();
-  if (veiled) SplashScreen.setOptions({ duration: 0 });
 }
 
 /**
  * Whether this root mount gets the veil. A remount with the runtime still warm (Android 11 and
- * older relaunch after Back) comes up under a fresh native splash, so it is veiled again.
+ * older relaunch after Back) comes up under a fresh native splash with its default fade, so it is
+ * cut and veiled again.
  */
 export function coverSplash(): boolean {
-  if (veiled) gone = false;
-  return veiled;
+  if (!veiled) return false;
+  SplashScreen.setOptions({ duration: 0 });
+  gone = false;
+  return true;
 }
 
 export function hideNativeSplash(): void {
