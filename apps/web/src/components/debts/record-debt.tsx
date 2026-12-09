@@ -1,6 +1,6 @@
 'use client';
 
-import { lastDueDate, type NewDebt } from '@repo/core';
+import { currencyName, currencySymbol, fitTypedAmount, lastDueDate, type NewDebt } from '@repo/core';
 import { AmountInput } from '@/components/controls/amount-input';
 import { parseAmountDraft } from '@/lib/budget-view';
 import { NO_WALLET, WALLET_WORDS, walletField } from '@/lib/debts-view';
@@ -42,6 +42,7 @@ export function RecordDebt({
   const owed = draft.direction === 'owed_to_me';
   const wallet = data.wallets.find((item) => item.id === draft.walletId) ?? null;
   const choice = wallet ? wallet.id : NO_WALLET;
+  const debtCurrency = wallet?.currency ?? currency;
   const words = WALLET_WORDS[draft.direction];
   const field = walletField(words.principal, choice, (id) => data.walletNames[id]);
   const ready = Boolean(who && amountMinor);
@@ -57,7 +58,7 @@ export function RecordDebt({
       direction: draft.direction,
       amountMinor,
       walletId: wallet?.id ?? null,
-      currency: wallet?.currency ?? currency,
+      currency: debtCurrency,
       dueDate: draft.dueDate || null,
       note: draft.note.trim() || null,
     });
@@ -113,8 +114,14 @@ export function RecordDebt({
       )}
       <label className="debt-input debt-amount">
         <span className="label-text">Amount</span>
-        <b>RM</b>
-        <AmountInput currency={currency} value={draft.amount} onValue={(amount) => set({ amount })} aria-label="Amount, in ringgit" className="num" />
+        <b>{currencySymbol(debtCurrency)}</b>
+        <AmountInput
+          currency={debtCurrency}
+          value={draft.amount}
+          onValue={(amount) => set({ amount })}
+          aria-label={`Amount, in ${currencyName(debtCurrency).plural}`}
+          className="num"
+        />
       </label>
       <div>
         <div className="field-row">
@@ -130,7 +137,7 @@ export function RecordDebt({
               { value: NO_WALLET, label: words.principalNone, lead: <Glyph name="note-text-outline" size={18} /> },
               ...data.wallets.map((item) => ({ value: item.id, label: item.name, lead: <Glyph name="wallet-outline" size={18} /> })),
             ]}
-            onChange={(walletId) => set({ walletId })}
+            onChange={(walletId) => set({ walletId, amount: fitTypedAmount(draft.amount, data.wallets.find((item) => item.id === walletId)?.currency ?? currency) })}
           />
         </div>
         <div className="field-row">
