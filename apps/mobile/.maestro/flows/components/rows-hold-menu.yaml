@@ -12,9 +12,6 @@ tags:
       id: 'activity\.transaction\..*'
     timeout: 15000
 - takeScreenshot: f4-l1-rows
-- assertVisible:
-    text: Hold a row for quick actions
-    optional: true
 - longPressOn:
     id: 'activity\.transaction\..*'
     index: 0
@@ -31,7 +28,6 @@ tags:
 - tapOn:
     id: sheet.cancel
 - assertNotVisible: Delete this transaction?
-- assertNotVisible: Hold a row for quick actions
 - longPressOn:
     id: 'activity\.transaction\..*'
     index: 0

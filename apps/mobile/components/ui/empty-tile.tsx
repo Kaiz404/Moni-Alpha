@@ -13,11 +13,12 @@ import type { TestId } from '@/lib/test-ids';
 
 /**
  * A tile leads with a glyph, or, at a loud edge of the app (Kit 3 section 4),
- * with Moni's 72 cat in one mood and its words centred under it.
+ * with Moni's 72 cat in one mood and its words centred under it. With neither,
+ * its words sit centred alone, as while the guide bar's cat is on screen (rule V8).
  */
 type EmptyTileLead =
   | { icon: IconSymbolName; mood?: never }
-  | { mood: MascotMood; icon?: never };
+  | { mood?: MascotMood; icon?: never };
 
 type EmptyTileProps = EmptyTileLead & {
   title: string;
@@ -77,7 +78,7 @@ export function EmptyTile({
 }: EmptyTileProps) {
   const tokens = useThemeTokens();
   const look = looks[tone];
-  const centred = mood !== undefined;
+  const centred = icon === undefined;
   return (
     <View
       className={`${centred ? 'items-center' : 'items-start'} rounded-tile border-[1.5px] border-dashed ${look.frame} ${className ?? ''}`}
@@ -87,7 +88,7 @@ export function EmptyTile({
           mood={mood}
           size={72}
         />
-      ) : (
+      ) : icon !== undefined ? (
         <View className="h-[42px] w-[42px] items-center justify-center rounded-full bg-sand">
           <IconSymbol
             name={icon}
@@ -95,7 +96,7 @@ export function EmptyTile({
             color={tokens.foreground}
           />
         </View>
-      )}
+      ) : null}
       <View style={{ gap: look.textGap }}>
         <Text
           variant={look.title}

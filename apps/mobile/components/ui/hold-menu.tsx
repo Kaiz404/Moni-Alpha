@@ -237,12 +237,7 @@ export function HoldMenu({
   useEffect(() => {
     if (!open) return;
     shiftOpen(1);
-    return () => {
-      shiftOpen(-1);
-      // The hint leaves only once the menu has closed: dropping it under the lifted row would
-      // slide the list and show the held row twice.
-      markHoldHintSeen();
-    };
+    return () => shiftOpen(-1);
   }, [open]);
   return (
     <Modal
@@ -387,71 +382,5 @@ function HoldMenuLayer({
         </View>
       </Animated.View>
     </View>
-  );
-}
-
-const HINT_SEEN_KEY = 'hold-hint-seen';
-const hintListeners = new Set<() => void>();
-let hintSeen: boolean | null = null;
-
-function readHintSeen(): boolean {
-  hintSeen ??= preferencesMMKV.getBoolean(HINT_SEEN_KEY) ?? false;
-  return hintSeen;
-}
-
-export function markHoldHintSeen(): void {
-  if (readHintSeen()) return;
-  hintSeen = true;
-  preferencesMMKV.set(HINT_SEEN_KEY, true);
-  hintListeners.forEach((listener) => listener());
-}
-
-function subscribeHint(listener: () => void) {
-  hintListeners.add(listener);
-  return () => {
-    hintListeners.delete(listener);
-  };
-}
-
-export function HoldHint({ screen }: { screen: Screen }) {
-  const seen = useSyncExternalStore(subscribeHint, readHintSeen);
-  const tokens = useThemeTokens();
-  const reduceMotion = useReducedMotion();
-  // The guide's bar is the one hint while onboarding.
-  const guideKind = useGuide().kind;
-  if (seen || guideKind === 'step' || guideKind === 'finishing') return null;
-  return (
-    <Animated.View
-      exiting={
-        reduceMotion
-          ? FadeOut.duration(150)
-          : FadeOutUp.springify()
-              .stiffness(springs.sheet.stiffness)
-              .damping(springs.sheet.damping)
-      }
-      className="h-9 flex-row items-center gap-1.5 self-start rounded-full bg-sand pl-3"
-    >
-      <IconSymbol
-        name="gesture-tap-hold"
-        size={18}
-        color={tokens.foreground}
-      />
-      <Text className="text-[14px] leading-[20px] font-display-semibold text-foreground">
-        Hold a row for quick actions
-      </Text>
-      <Press
-        testID={tid(screen, 'hold-hint', 'dismiss')}
-        accessibilityLabel="Dismiss hint"
-        pressedClassName="bg-hairline"
-        className="-my-1 h-11 w-11 items-center justify-center rounded-full"
-        onPress={markHoldHintSeen}
-      >
-        <IconSymbol
-          name="close"
-          size={18}
-          color={tokens.ink2}
-        />
-      </Press>
-    </Animated.View>
   );
 }

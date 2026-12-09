@@ -103,7 +103,6 @@ jest.mock('@/components/nav/tab-bar', () => ({ useTabBarClearance: () => 100 }))
 jest.mock('@/components/providers/sync-banner', () => ({ SyncBanner: () => null }));
 jest.mock('@/components/ui/hold-menu', () => ({
   ...jest.requireActual('@/components/ui/hold-menu'),
-  HoldHint: () => null,
 }));
 jest.mock('@/components/transaction/use-transaction-hold', () => ({
   useTransactionHold: () => ({ holdFor: () => undefined, menu: null }),

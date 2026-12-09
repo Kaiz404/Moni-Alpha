@@ -8,7 +8,6 @@ import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
 import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
-import { HoldHint } from '@/components/ui/hold-menu';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { useAuth } from '@/lib/auth/auth-context';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
@@ -137,7 +136,6 @@ function ScopedList({ title, scope }: { title: string; scope: ListScope }) {
               listY.current = event.nativeEvent.layout.y;
             }}
           >
-            <HoldHint screen="list" />
             <PagedTransactions
               screen="list"
               transactions={named}

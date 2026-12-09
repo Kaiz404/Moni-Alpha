@@ -126,7 +126,8 @@ export function BudgetRings({
         </View>
       ) : (
         <EmptyTile
-          mood="thinking"
+          // The guide bar's cat is on screen; one cat per screen (rule V8).
+          mood={guided ? undefined : 'thinking'}
           title="No budgets yet"
           body={guided ? undefined : emptyBody}
           action={

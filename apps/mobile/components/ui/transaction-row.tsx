@@ -143,7 +143,8 @@ export function TransactionRowBody({
         >
           {row.title}
         </Text>
-        <View className="flex-row items-center gap-1.5">
+        {/* A transfer's two wallets wrap to a second line rather than cut a name short (rule C7). */}
+        <View className={row.kind === 'transfer' ? 'flex-row flex-wrap items-center gap-x-1.5' : 'flex-row items-center gap-1.5'}>
           {row.kind === 'pending' ? (
             <StatusPill
               tone="review"
@@ -202,11 +203,14 @@ function Tick({ on }: { on: boolean | null }) {
   );
 }
 
-/** A transfer's meta: the two wallets with an arrow icon centred between them. */
+/**
+ * A transfer's meta: the two wallets with an arrow icon between them. The arrow stays with the
+ * wallet it points to, so a long pair breaks before the arrow.
+ */
 function TransferMeta({ from, to }: { from: string; to: string }) {
   const tokens = useThemeTokens();
   return (
-    <View className="min-w-0 flex-shrink flex-row items-center gap-1">
+    <>
       <Text
         variant="meta"
         className="min-w-0 flex-shrink text-muted"
@@ -214,19 +218,21 @@ function TransferMeta({ from, to }: { from: string; to: string }) {
       >
         {from}
       </Text>
-      <IconSymbol
-        name="arrow-right"
-        size={14}
-        color={tokens.muted}
-      />
-      <Text
-        variant="meta"
-        className="min-w-0 flex-shrink text-muted"
-        numberOfLines={1}
-      >
-        {to}
-      </Text>
-    </View>
+      <View className="min-w-0 flex-shrink flex-row items-center gap-1">
+        <IconSymbol
+          name="arrow-right"
+          size={14}
+          color={tokens.muted}
+        />
+        <Text
+          variant="meta"
+          className="min-w-0 flex-shrink text-muted"
+          numberOfLines={1}
+        >
+          {to}
+        </Text>
+      </View>
+    </>
   );
 }
 

@@ -8,7 +8,6 @@ import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { useNow } from '@/components/budget/use-budget';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
 import { NotFound } from '@/components/ui/empty-tile';
-import { HoldHint } from '@/components/ui/hold-menu';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { useFieldBand } from '@/components/home/home-field';
@@ -247,7 +246,6 @@ export default function WalletScreen() {
                 </Text>
               ) : (
                 <>
-                  <HoldHint screen="wallet" />
                   <PagedTransactions
                     screen="wallet"
                     transactions={named}

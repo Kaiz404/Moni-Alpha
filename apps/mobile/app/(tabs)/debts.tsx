@@ -12,6 +12,7 @@ import { PersonRow } from '@/components/debts/person-row';
 import { useDebtSummary } from '@/components/debts/use-debts';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { SyncBanner } from '@/components/providers/sync-banner';
+import { useGuideBar } from '@/components/onboarding/use-guide';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListCard } from '@/components/ui/list-card';
@@ -206,9 +207,11 @@ function RecordDebtCard() {
 
 /** V2P-DebtsEmpty: the dashed tile when there are no debts at all. */
 function NoDebtsTile() {
+  // The guide bar's cat is on screen during the tour; one cat per screen (rule V8).
+  const guided = useGuideBar('debts') !== null;
   return (
     <EmptyTile
-      mood="happy"
+      mood={guided ? undefined : 'happy'}
       title="No debts yet"
       body="Lent a friend money, or they covered you? Note it here."
       action={{

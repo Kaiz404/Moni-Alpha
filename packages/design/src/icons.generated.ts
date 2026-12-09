@@ -115,7 +115,6 @@ export const iconNames = [
   'function',
   'gamepad-variant-outline',
   'gas-station',
-  'gesture-tap-hold',
   'gift-outline',
   'google',
   'grain',

@@ -17,7 +17,6 @@ import { splittable } from '@/lib/split/splittable';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
-import { HoldHint } from '@/components/ui/hold-menu';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -315,7 +314,6 @@ export default function ActivityScreen() {
                 listTop.current = event.nativeEvent.layout.y;
               }}
             >
-              <HoldHint screen="activity" />
               {listed.length === 0 ? (
                 <EmptyTile
                   mood="thinking"

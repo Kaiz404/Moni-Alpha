@@ -79,7 +79,7 @@ Brand (`XB-Brand9C`, Kit 1 and Kit 3 boards): Deep mint #236B47 icon tile, splas
 - Transaction row 66 tall: 42 category bubble (solid category colour, Ink glyph), title 16/600 one line, meta 13 Meta, amount 16/600. No chevron, no ⋯; the whole row opens the detail. Meta: "Category, Wallet" in day-grouped lists, otherwise "Date, Wallet". Transfers "Maybank → Touch 'n Go". "Auto" pill (20 tall Sand, 12/700 Ink 2) first in the meta. Pending: dashed bubble, "To review" pill, unsigned amount in Ink 2.
 - Navigation row (settings, lists of places): trailing value 15 Ink 2, then chevron-right 20 Meta.
 - Press: fill Sand light, scale 0.97 on the press spring, release on control. A row in a list card or menu does not scale, and its fill reaches the card's edges. A press with no corners and no row around it draws no fill.
-- Hold (500 ms; bloom from the finger from 250 ms in #E3D8C2 (`bloom`; dark #3A362F is not on a board), Confirm haptic, row lifts 1.02): menu Paper radius 22, 220 wide, items 44 tall: Edit category, Change wallet, Delete (Over text). Nothing else. A one-time hint chip "Hold a row for quick actions" teaches it and leaves when the first menu closes, so nothing moves under the held row.
+- Hold (500 ms; bloom from the finger from 250 ms in #E3D8C2 (`bloom`; dark #3A362F is not on a board), Confirm haptic, row lifts 1.02): menu Paper radius 22, 220 wide, items 44 tall: Edit category, Change wallet, Delete (Over text). Nothing else. No hint chip teaches it (rule C2).
 
 ## In-place edit (existing values on detail pages)
 

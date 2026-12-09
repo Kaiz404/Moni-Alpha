@@ -7,7 +7,6 @@ import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { useBudgetData, type BudgetData } from '@/components/budget/use-budget';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
 import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
-import { HoldHint } from '@/components/ui/hold-menu';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
@@ -177,7 +176,6 @@ function Spending({
               listY.current = event.nativeEvent.layout.y;
             }}
           >
-            <HoldHint screen="budget" />
             <PagedTransactions
               screen="budget"
               transactions={rows}
