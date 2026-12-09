@@ -1,14 +1,13 @@
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-import { useCaptureAlert } from '@/components/capture-sources/use-capture-alert';
+import type { CaptureAlertModel } from '@/components/capture-sources/use-capture-alert';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { tid } from '@/lib/test-ids';
 
 /** In the check-in card's style, because it asks the same thing: is what Moni knows still right? */
-export function CaptureAlertCard() {
-  const model = useCaptureAlert();
+export function CaptureAlertCard({ model }: { model: CaptureAlertModel | null }) {
   if (!model) return null;
 
   return (

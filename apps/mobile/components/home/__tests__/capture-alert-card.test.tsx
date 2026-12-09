@@ -1,15 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { useCaptureAlert } from '@/components/capture-sources/use-capture-alert';
+import type { CaptureAlertModel } from '@/components/capture-sources/use-capture-alert';
 
 import { CaptureAlertCard } from '../capture-alert-card';
 
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   withUniwind: <T,>(component: T) => component,
-}));
-jest.mock('@/components/capture-sources/use-capture-alert', () => ({
-  useCaptureAlert: jest.fn(),
 }));
 
 const fix = jest.fn();
@@ -22,21 +19,20 @@ beforeEach(() => {
 
 describe('CaptureAlertCard', () => {
   it('shows nothing while capture is healthy', () => {
-    (useCaptureAlert as jest.Mock).mockReturnValue(null);
-    render(<CaptureAlertCard />);
+    render(<CaptureAlertCard model={null} />);
     expect(screen.toJSON()).toBeNull();
   });
 
   it('says what went quiet, and the fix and the dismissal each do their one thing', () => {
-    (useCaptureAlert as jest.Mock).mockReturnValue({
+    const model = {
       title: 'Maybank has gone quiet',
       body: 'Usually every day. Nothing for 4 days. Add anything Moni missed.',
       actionLabel: 'Add it',
       dismissLabel: 'Nothing missed',
       fix,
       dismiss,
-    });
-    render(<CaptureAlertCard />);
+    } as unknown as CaptureAlertModel;
+    render(<CaptureAlertCard model={model} />);
 
     expect(screen.getByText('Maybank has gone quiet')).toBeTruthy();
     expect(

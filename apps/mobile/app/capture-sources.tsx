@@ -67,7 +67,8 @@ export default function CaptureSourcesScreen() {
   const { access, change } = usePhoneAccess();
   const { apps } = useLinkedApps();
   const { unreached } = useCaptureHealth();
-  const captureAlert = useCaptureAlert();
+  const alertCheck = useCaptureAlert();
+  const captureAlert = alertCheck === 'checking' ? null : alertCheck;
   const denied = Platform.OS === 'android' && access.notifications === 'off';
 
   return (

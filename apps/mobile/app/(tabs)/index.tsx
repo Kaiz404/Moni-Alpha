@@ -2,12 +2,13 @@ import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 import { router, useScrollToTop } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AskBox } from '@/components/home/ask-box';
 import { BillsStrip } from '@/components/home/bills-strip';
+import { useCaptureAlert } from '@/components/capture-sources/use-capture-alert';
 import { CaptureAlertCard } from '@/components/home/capture-alert-card';
 import { MapTeaser, useMonthPlaces } from '@/components/map/map-teaser';
 import { CheckInCard } from '@/components/home/check-in-card';
@@ -35,6 +36,7 @@ import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { withAlpha } from '@/lib/theme/glyph-on';
 import { SKELETON_DELAY_MS } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -243,16 +245,22 @@ export default function HomeScreen() {
   const guided = guideKind === 'step' || guideKind === 'finishing';
   // A newcomer's first read of the guide can take seconds; the New wallet tile holds its place
   // meanwhile, so the bar arriving doesn't push Home down.
-  const newcomerWaits =
-    guideKind === 'loading' &&
-    groups.length === 0 &&
-    now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
+  const newAccount = now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
+  const newcomerWaits = guideKind === 'loading' && groups.length === 0 && newAccount;
   // The finish moment keeps Home calm under it, so the blocks coming back never show through the bar.
   const finishing = useGuideMoment()?.kind === 'finished';
   const guideHolds = guideKind !== 'off' || finishing;
   const heldBefore = useRef(guideHolds);
   const comesBack = heldBefore.current && !guideHolds;
   if (guideHolds) heldBefore.current = true;
+  // The Bank alerts card waits on Android's answers; the veil holds for them so it never pops in
+  // above Recent after Home is shown.
+  const captureAlert = useCaptureAlert();
+  const alertSettled = guideHolds || captureAlert !== 'checking';
+  const [contentLaidOut, setContentLaidOut] = useState(false);
+  useEffect(() => {
+    if (contentLaidOut && alertSettled) markFirstScreenDrawn();
+  }, [contentLaidOut, alertSettled]);
   const showSetup =
     !guideHolds &&
     overview.transactions.length === 0 &&
@@ -289,13 +297,13 @@ export default function HomeScreen() {
     >
       {loading ? (
         <PageScroll scrollEnabled={false}>
-          <HomeSkeleton />
+          {newAccount ? <NewcomerSkeleton onBandLayout={field.onBandLayout} /> : <HomeSkeleton />}
         </PageScroll>
       ) : (
         <Animated.View
           className="flex-1"
           entering={splashGone && !reduceMotion ? FadeIn.duration(250) : undefined}
-          onLayout={markFirstScreenDrawn}
+          onLayout={() => setContentLaidOut(true)}
         >
           <PageScroll
             ref={scroll}
@@ -377,7 +385,9 @@ export default function HomeScreen() {
                 })
               }
             />
-            {guideHolds ? null : <CaptureAlertCard />}
+            {guideHolds || captureAlert === 'checking' ? null : (
+              <CaptureAlertCard model={captureAlert} />
+            )}
             <View className="h-1" />
             {guideHolds && recent.length === 0 ? null : (
               <RecentList
@@ -465,12 +475,17 @@ function monthLong(date: Date): string {
 }
 
 /** First sync on a new phone only, after 300 ms; shapes follow the real layout. */
-function HomeSkeleton() {
+function useSkeletonShown(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
+  return shown;
+}
+
+function HomeSkeleton() {
+  const shown = useSkeletonShown();
   if (!shown) return null;
   return (
     <View
@@ -486,6 +501,61 @@ function HomeSkeleton() {
       </View>
       <View className="h-12 rounded-full bg-card" />
       <View className="h-[200px] rounded-card bg-card" />
+    </View>
+  );
+}
+
+/** A first-day account loads into the newcomer's Home: the empty hero, the New wallet tile, Ask. */
+function NewcomerSkeleton({ onBandLayout }: { onBandLayout: (event: LayoutChangeEvent) => void }) {
+  const shown = useSkeletonShown();
+  const tokens = useThemeTokens();
+  if (!shown) return null;
+  const faint = { backgroundColor: withAlpha(tokens.onField, 0.11) };
+  return (
+    <View
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading"
+      className="gap-3 px-5"
+    >
+      <View
+        className="mt-1"
+        onLayout={onBandLayout}
+      >
+        <View className="min-h-[196px] flex-row items-center gap-[18px]">
+          <View
+            className="h-[148px] w-[148px] rounded-full"
+            style={faint}
+          />
+          <View className="gap-2">
+            <View
+              className="h-3 w-14 rounded-full"
+              style={faint}
+            />
+            <View
+              className="h-12 w-12 rounded-full"
+              style={faint}
+            />
+          </View>
+        </View>
+        <View className="mt-6 gap-2.5">
+          <View className="h-[22px] flex-row items-center justify-between">
+            <View
+              className="h-3 w-20 rounded-full"
+              style={faint}
+            />
+            <View
+              className="h-3 w-12 rounded-full"
+              style={faint}
+            />
+          </View>
+          <View
+            className="h-[96px] w-[96px] rounded-[22px]"
+            style={faint}
+          />
+        </View>
+      </View>
+      <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
+      <View className="h-12 rounded-full bg-card" />
     </View>
   );
 }

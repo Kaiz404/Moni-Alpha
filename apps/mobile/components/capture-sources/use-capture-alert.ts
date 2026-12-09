@@ -28,8 +28,8 @@ import {
 
 type ListenerState = 'on' | 'off' | 'unknown' | 'unbound';
 
-function useListenerState(): ListenerState {
-  const [state, setState] = useState<ListenerState>('unknown');
+function useListenerState(): ListenerState | 'checking' {
+  const [state, setState] = useState<ListenerState | 'checking'>('checking');
   const refresh = useCallback(() => {
     void readNotificationListenerPermission().then((permission) =>
       setState(
@@ -62,14 +62,18 @@ export type CaptureAlertModel = CaptureAlertCopy & {
   dismiss: () => void;
 };
 
-/** The one thing worth saying about capture right now, with its fix. Android only. */
-export function useCaptureAlert(): CaptureAlertModel | null {
+/**
+ * The one thing worth saying about capture right now, with its fix. Android only. 'checking' until
+ * Android has answered for notification access and battery, so Home can hold its first draw.
+ */
+export function useCaptureAlert(): CaptureAlertModel | null | 'checking' {
   const listener = useListenerState();
   const battery = useBatteryExemption();
   const { health, refresh } = useCaptureHealth();
   const { apps, wallets } = useLinkedApps();
 
   if (Platform.OS !== 'android') return null;
+  if (listener === 'checking' || battery === 'checking') return 'checking';
 
   const alert = assessCaptureHealth({
     apps: apps.map(({ packageName, label }) => ({ packageName, label })),
