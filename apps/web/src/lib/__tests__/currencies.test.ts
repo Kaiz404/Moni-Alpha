@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { currencyChoices, parseBalance } from '../currencies';
+import { currencyChoices, firstWalletCurrency, parseBalance } from '../currencies';
 
 describe('the main currency', () => {
   it('names each current currency in sentence case with its symbol, by name', () => {
@@ -9,6 +9,14 @@ describe('the main currency', () => {
       { code: 'MYR', name: 'Malaysian ringgit', symbol: 'RM' },
       { code: 'USD', name: 'US dollar', symbol: 'US$' },
     ]);
+  });
+});
+
+describe("a first wallet's currency", () => {
+  it('starts from the time zone, then the language region, else US dollars', () => {
+    expect(firstWalletCurrency('en-US', 'Asia/Kuala_Lumpur')).toBe('MYR');
+    expect(firstWalletCurrency('ja-JP', 'America/New_York')).toBe('JPY');
+    expect(firstWalletCurrency('en', 'Europe/Berlin')).toBe('USD');
   });
 });
 

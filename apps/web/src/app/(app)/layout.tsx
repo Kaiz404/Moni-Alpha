@@ -1,4 +1,3 @@
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { userPhotoUrl } from '@repo/core';
@@ -25,8 +24,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const email = typeof data.claims.email === 'string' ? data.claims.email : '';
   const name = profile?.display_name?.trim() || email.split('@')[0] || 'You';
   const preferences = userPreferencesSchema.safeParse(profile?.preferences ?? {}).data;
-  const guide = guideStart(profile, (await headers()).get('accept-language'), new Date());
-  const currency = guide.newcomerCurrency?.suggested ?? preferences?.currency ?? 'MYR';
+  const guide = guideStart(profile, new Date());
+  const currency = preferences?.currency ?? 'MYR';
   const zone = preferences?.finance_timezone ?? null;
 
   return (

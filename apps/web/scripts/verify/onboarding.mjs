@@ -48,7 +48,7 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
       .then(() => true, () => false);
   }
   const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-  /** What Home showed while it loaded: Spent by category means the busy dashboard flashed; the net worth's currency is what the first paint said. */
+  /** What Home showed while it loaded: Spent by category means the busy dashboard flashed; the net worth's marks are every currency mark it drew. */
   async function watchLoad(p, ms = 2500) {
     const end = Date.now() + ms;
     const seen = { busy: false, worth: new Set() };
@@ -64,10 +64,11 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
   }
   const status = (p) => p.locator('p.sr-only[role="status"]');
 
+  // The 1440 dark walk's browser says en-US but sits in Kuala Lumpur: the time zone wins, as on the phone.
   for (const { width, height, theme, locale, symbol, later, keys, askByClick } of [
     { width: 1440, height: 900, theme: 'light', symbol: 'RM', later: true, keys: true },
     { width: 390, height: 844, theme: 'light', locale: { locale: 'en-GB', timezoneId: 'Europe/London' }, symbol: '£' },
-    { width: 1440, height: 900, theme: 'dark', symbol: 'RM', askByClick: true },
+    { width: 1440, height: 900, theme: 'dark', locale: { locale: 'en-US', timezoneId: 'Asia/Kuala_Lumpur' }, symbol: 'RM', askByClick: true },
     { width: 390, height: 844, theme: 'dark', symbol: 'RM' },
   ]) {
     const at = `${width} ${theme}`;
@@ -78,7 +79,8 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
 
     const landed = await watchLoad(p);
     check(`${at}: a brand-new account's first Home never flashes the busy dashboard`, !landed.busy);
-    check(`${at}: and shows its money in ${symbol} from the first paint`, landed.worth.length > 0 && landed.worth.every((each) => each === symbol), landed.worth);
+    const where = `${locale?.locale ?? 'en-MY'} in ${locale?.timezoneId ?? 'Asia/Kuala_Lumpur'}`;
+    check(`${at}: before the first wallet Home's zeros carry no currency mark from the first paint (${where})`, landed.worth.length > 0 && landed.worth.every((each) => each === ''), landed.worth);
     check(`${at}: a brand-new account lands on Home with "Start with a wallet"`, p.url() === `${base}/home` && (await waitForBar(p, 'Start with a wallet')), p.url());
     check(`${at}: New wallet is the ringed control`, (await glow(p)) === 'home.new-wallet' && (await p.locator('[data-glow="home.new-wallet"]').isVisible()));
     check(`${at}: the first step offers no Later, as on the phone, and nothing scrolls sideways`, (await bar(p).getByRole('button').count()) === 0 && (await wide(p)));
@@ -95,7 +97,7 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     await makeWallet('Maybank');
     check(`${at}: New wallet opens over Home`, p.url() === `${base}/home?new=wallet`, p.url());
     check(
-      `${at}: the guided wallet asks for its name, balance, colour and finish, the balance in ${symbol}`,
+      `${at}: the guided wallet asks for its name, balance, colour and finish, starting in ${symbol} (${where})`,
       (await p.getByText('Colour', { exact: true }).isVisible()) &&
         (await p.getByRole('radiogroup', { name: 'Finish' }).isVisible()) &&
         (await p.locator('.wallet-face-amount').textContent())?.startsWith(symbol),
@@ -107,6 +109,7 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     check(`${at}: the first wallet returns Home to "Add what you bought last"`, p.url() === `${base}/home` && (await waitForBar(p, 'Add what you bought last')), p.url());
     check(`${at}: Add is the ringed control`, (await glow(p)) === 'nav.plus' && (await plus.isVisible()));
     check(`${at}: the status region follows the step`, (await status(p).count()) === 1 && (await status(p).textContent()) === 'Add what you bought last');
+    check(`${at}: the first wallet's currency is the main one, so Home's net worth is in ${symbol}`, (await p.locator('.home .net-worth').textContent())?.startsWith(symbol), await p.locator('.home .net-worth').textContent());
     await settle(p);
     await shot(p, `onboarding-03-first-entry-${tag}`);
 
@@ -238,7 +241,42 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     await p.reload();
     await p.waitForTimeout(2500);
     check(`${at}: a finished account never sees the guide again`, (await bar(p).count()) === 0);
-    if (symbol !== 'RM') check(`${at}: the suggested currency was saved, so Home still shows ${symbol} after the wallet`, (await p.locator('.home .net-worth').textContent())?.startsWith(symbol));
+    check(`${at}: the first wallet's currency was saved, so Home still shows ${symbol} after a reload`, (await p.locator('.home .net-worth').textContent())?.startsWith(symbol));
+    await ctx.close();
+  }
+
+  // Any first wallet, here one in yen, makes its currency the main one; the stored preference is read over REST.
+  {
+    const email = fresh();
+    const token = await tokenOf(email);
+    const storedCurrency = () =>
+      fetch(`${supabaseUrl}/rest/v1/profiles?select=preferences`, { headers: { apikey: publishable, Authorization: `Bearer ${token}` } })
+        .then((res) => res.json())
+        .then((rows) => rows[0]?.preferences?.currency ?? null);
+    const { ctx, p } = await signedIn(email, { viewport: { width: 1440, height: 900 } });
+    await waitForBar(p, 'Start with a wallet');
+    await p.locator('[data-glow="home.new-wallet"]').click();
+    await p.getByRole('textbox', { name: 'Wallet name' }).waitFor({ timeout: 15_000 });
+    await p.getByRole('combobox', { name: /^Currency: / }).click();
+    await p.getByRole('listbox', { name: 'Currency' }).getByRole('option', { name: /^JPY / }).click();
+    await p.getByRole('textbox', { name: 'Wallet name' }).fill('Yucho');
+    await p.getByRole('textbox', { name: 'Starting balance in JPY' }).fill('1000');
+    await p.getByRole('button', { name: 'Create wallet' }).click();
+    await p.waitForURL(`${base}/home`, { timeout: 15_000 }).catch(() => {});
+    await waitForBar(p, 'Add what you bought last');
+    let saved = null;
+    for (let tries = 0; tries < 20 && saved !== 'JPY'; tries += 1) {
+      saved = await storedCurrency();
+      if (saved !== 'JPY') await p.waitForTimeout(250);
+    }
+    check('a first wallet in yen stores JPY as the main currency', saved === 'JPY', saved);
+    const worth = () => p.locator('.home .net-worth').textContent();
+    check("and Home's net worth and Spent are in ¥ beside the ¥1,000 card", (await worth())?.startsWith('¥1,000') && (await p.locator('.home .hero-amount').textContent())?.startsWith('¥'), await worth());
+    await settle(p);
+    await shot(p, 'onboarding-11-jpy-first-wallet-1440-light');
+    await p.reload();
+    await p.locator('.home .net-worth[data-net-worth]').waitFor({ timeout: 15_000 }).catch(() => {});
+    check('a reload keeps Home in ¥', (await worth())?.startsWith('¥'), await worth());
     await ctx.close();
   }
 

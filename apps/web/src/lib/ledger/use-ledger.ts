@@ -118,6 +118,7 @@ function useTables() {
       rules: copy(store.autoAddRules$),
       // Not in `loaded`: it waits on its migration; until it pulls, split bills read as their full amount.
       splits: copy(store.splits$),
+      currency: store.profilePreferences$.get()?.currency,
       monthlyBudget: store.profilePreferences$.get()?.monthly_budget ?? null,
       defaultWalletId: store.profilePreferences$.get()?.default_wallet_id ?? null,
       failed: (
@@ -153,7 +154,8 @@ export function useLedger(): Ledger {
   const clock = useNow();
   const synced = useTables();
   const tables = clock ? synced : null;
-  const currency = user.currency as CurrencyCode;
+  // The store's preferences once pulled, so a first wallet's currency shows before the server's page catches up.
+  const currency = (tables?.currency ?? user.currency) as CurrencyCode;
   const calendar = useMemo(() => {
     try {
       return createCalendar(user.zone ?? browserZone());

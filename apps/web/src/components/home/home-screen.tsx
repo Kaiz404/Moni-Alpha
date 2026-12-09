@@ -104,7 +104,7 @@ function cardFor(card: HomeCard, ledger: Ledger): ReactNode {
 export function HomeScreen() {
   const ledger = useLedger();
   const { user, run, guide } = useShellApi();
-  const guided = useGuideHolds(guide.seed);
+  const guided = useGuideHolds(guide);
   const [period, setPeriod] = useState<SpendPeriod>('today');
   const bars = useRef<CategoryBarsHandle>(null);
   const [editing, setEditing] = useState(false);
@@ -130,6 +130,8 @@ export function HomeScreen() {
   });
 
   const { now, transactions, currency, calendar, projection } = ledger;
+  // The first wallet sets the main currency, so until then Home's zeros carry no mark.
+  const shownCurrency = ledger.wallets.length === 0 && transactions.length === 0 ? '' : currency;
   const spend = useMemo(
     () => categoryLedger({ now, transactions, currency, calendar, categoryIds: Object.keys(projection.categoriesById) }),
     [now, transactions, currency, calendar, projection.categoriesById],
@@ -211,7 +213,7 @@ export function HomeScreen() {
                 spend={spend}
                 period={period}
                 categoriesById={projection.categoriesById}
-                currency={currency}
+                currency={shownCurrency}
                 onOther={() => bars.current?.showAll(period)}
               />
             ) : (
@@ -221,7 +223,7 @@ export function HomeScreen() {
           <Link href="/home/wallets" className="net-worth-row press" data-on-field>
             Net worth
             <span className="net-worth num" data-net-worth={netWorth ?? undefined} aria-busy={!ledger.loaded || undefined}>
-              {netWorth !== null ? formatMoney(netWorth, currency) : !ledger.loaded && <span className="net-worth-wait" />}
+              {netWorth !== null ? formatMoney(netWorth, shownCurrency) : !ledger.loaded && <span className="net-worth-wait" />}
               <Icon name="chevron-right" size={18} />
             </span>
           </Link>
@@ -247,7 +249,7 @@ export function HomeScreen() {
             {ledger.failed.includes('transactions') ? (
               <CardError title="Spent by category" what="your spending" />
             ) : ledger.loaded ? (
-              <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={currency} />
+              <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={shownCurrency} />
             ) : (
               <LoadingCard title="Spent by category" chart />
             )}

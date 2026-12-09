@@ -1,4 +1,4 @@
-import { currencySymbol } from '@repo/core';
+import { currencySymbol, suggestedCurrency } from '@repo/core';
 import { decimalToMinor, type MinorAmount } from '@repo/types';
 
 export type CurrencyChoice = { code: string; name: string; symbol: string };
@@ -12,6 +12,11 @@ export function currencyChoices(codes: readonly string[], locale = 'en'): Curren
       return name && !/\(\d{4}/.test(name) && !/^X/.test(code) ? [{ code, name: sentenceCase(name), symbol: currencySymbol(code) }] : [];
     })
     .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Where a first wallet's currency starts: the browser's time zone or language region, else US dollars. */
+export function firstWalletCurrency(locale: string, zone: string): string {
+  return suggestedCurrency(locale, zone) ?? 'USD';
 }
 
 /** "Malaysian Ringgit" as the glossary writes it: "Malaysian ringgit", the unit in lower case. */

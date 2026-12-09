@@ -3,7 +3,7 @@
 import { createContext, useContext } from 'react';
 import type { CommandAction } from '@/lib/commands';
 import type { ShortcutAction } from '@/lib/keys';
-import type { GuideStart } from '@/lib/onboarding/guide-start';
+import type { GuideSeed } from '@/lib/onboarding/guide-start';
 
 export type ShellAction = CommandAction | ShortcutAction | { kind: 'account' } | { kind: 'closePane' };
 
@@ -28,7 +28,7 @@ export type ShellApi = {
   /** A link to `href` that keeps the docked Moni chat open. */
   hrefWithPane: (href: string) => string;
   /** Where the onboarding guide stood when the server rendered the page. */
-  guide: GuideStart;
+  guide: GuideSeed;
 };
 
 export const ShellContext = createContext<ShellApi | null>(null);

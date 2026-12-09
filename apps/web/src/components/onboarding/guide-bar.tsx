@@ -5,18 +5,15 @@ import {
   GUIDE_MOMENTS,
   guideBar,
   screenAfter,
-  suggestedCurrency,
   TOUR_STOPS,
   type GuideAction,
   type GuideBarSpec,
 } from '@repo/core';
-import { updateProfilePreferences } from '@repo/data';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { Cat } from '@/components/brand';
 import { useShellApi } from '@/components/shell/shell-context';
 import { getShell } from '@/components/shell/shell-store';
-import { moniStore } from '@/lib/moni-store';
 import {
   alertsOutcome$,
   clearGuide,
@@ -100,7 +97,7 @@ export function GuideHost() {
   useEffect(() => {
     readLater(user.id);
     watchGuideMoments();
-    void loadGuide(user.id, first.current.seed);
+    void loadGuide(user.id, first.current);
     return clearGuide;
   }, [user.id]);
 
@@ -133,28 +130,6 @@ export function GuideHost() {
       markGuideStep('tour_ask_moni');
     lastPane.current = pane;
   }, [pane, step]);
-
-  // A newcomer starts in the browser's currency, which the server already shows; the wallet step saves it.
-  const newcomerCurrency = useRef(first.current.newcomerCurrency);
-  useEffect(() => {
-    const pending = newcomerCurrency.current;
-    if (step !== 'wallet_made' || !pending) return;
-    newcomerCurrency.current = null;
-    const currency =
-      suggestedCurrency(
-        navigator.language,
-        Intl.DateTimeFormat().resolvedOptions().timeZone,
-      ) ??
-      pending.suggested ??
-      user.currency;
-    const store = moniStore();
-    void updateProfilePreferences(store.supabase, { currency })
-      .then((preferences) => {
-        store.profilePreferences$.set(preferences);
-        if (currency !== user.currency) router.refresh();
-      })
-      .catch(() => {});
-  }, [router, step, user.currency]);
 
   const screen = guideScreenOf(pathname);
   const spec: GuideBarSpec | null =
