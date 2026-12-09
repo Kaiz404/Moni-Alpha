@@ -18,6 +18,7 @@ import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
+import { AmountInput } from '@/components/controls/amount-input';
 import { DateField } from '@/components/controls/date-picker';
 import { Select } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
@@ -97,6 +98,7 @@ export function DetailPane({
   const commitDraft = () => {
     if (editing === 'merchant' && draft.trim()) save({ merchant: draft.trim() }, 'Name saved');
     else if (editing === 'amount') {
+      if (draft === amountDraft(transaction.amountMinor, transaction.currency)) return setEditing(null);
       try {
         const minor = decimalToMinor(draft.replaceAll(',', ''));
         if (minor > 0) save({ amountMinor: minor }, 'Amount saved');
@@ -104,6 +106,11 @@ export function DetailPane({
         // An unreadable amount keeps the field open.
       }
     } else if (editing === 'note') save({ notes: draft.trim() || null }, 'Note saved');
+  };
+  const escape = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    setEditing(null);
   };
   const editor = (label: string, className: string) => (
     <form
@@ -113,7 +120,11 @@ export function DetailPane({
         commitDraft();
       }}
     >
-      <input aria-label={label} autoFocus value={draft} inputMode={editing === 'amount' ? 'decimal' : undefined} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => event.key === 'Escape' && (event.stopPropagation(), setEditing(null))} />
+      {editing === 'amount' ? (
+        <AmountInput currency={transaction.currency} aria-label={label} autoFocus value={draft} onValue={setDraft} onKeyDown={escape} />
+      ) : (
+        <input aria-label={label} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={escape} />
+      )}
       <button type="button" className="icon-round press" aria-label="Cancel" onClick={() => setEditing(null)}>
         <Icon name="close" size={18} />
       </button>

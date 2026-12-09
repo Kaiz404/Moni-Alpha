@@ -208,6 +208,29 @@ describe('InPlaceField', () => {
     );
   });
 
+  it('opens stray yen cents rounded and saves them untouched when not edited', () => {
+    const onAmount = jest.fn();
+    render(
+      <InPlaceGroup>
+        <InPlaceField
+          testID={tid('txn', 'amount')}
+          label="Amount"
+          kind="amount"
+          currency="JPY"
+          prefix="¥"
+          value={rm(33367)}
+          onSave={onAmount}
+        >
+          <Text>¥334</Text>
+        </InPlaceField>
+      </InPlaceGroup>,
+    );
+    fireEvent.press(screen.getByTestId('txn.amount.edit'));
+    expect(screen.getByTestId('txn.amount.input').props.value).toBe('334');
+    fireEvent.press(screen.getByTestId('txn.amount.save'));
+    expect(onAmount).toHaveBeenCalledWith(33367);
+  });
+
   it('cancels when the input loses focus, but not after a save', () => {
     const onAmount = jest.fn();
     const onCancel = jest.fn();

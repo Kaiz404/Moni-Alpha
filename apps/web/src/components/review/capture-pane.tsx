@@ -22,6 +22,7 @@ import {
 import { decimalToMinor, type MinorAmount, type TransactionType } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
+import { AmountInput } from '@/components/controls/amount-input';
 import { Select, type SelectAction, type SelectOption } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
@@ -148,7 +149,7 @@ export function CapturePane({
   };
   const saveEdit = () => {
     if (editing === 'merchant' && draft.trim()) set({ merchant: draft.trim() });
-    if (editing === 'amount') {
+    if (editing === 'amount' && draft !== amountDraft(next.amountMinor ?? 0, capture.currency)) {
       try {
         const minor = decimalToMinor(draft.replaceAll(',', ''));
         if (minor > 0) set({ amountMinor: minor as MinorAmount });
@@ -159,6 +160,11 @@ export function CapturePane({
     }
     setEditing(null);
   };
+  const escape = (event: React.KeyboardEvent) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    setEditing(null);
+  };
   const editor = (label: string, className: string) => (
     <form
       className={`in-place ${className}`}
@@ -167,18 +173,11 @@ export function CapturePane({
         saveEdit();
       }}
     >
-      <input
-        aria-label={label}
-        autoFocus
-        value={draft}
-        inputMode={editing === 'amount' ? 'decimal' : undefined}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key !== 'Escape') return;
-          event.stopPropagation();
-          setEditing(null);
-        }}
-      />
+      {editing === 'amount' ? (
+        <AmountInput currency={capture.currency} aria-label={label} autoFocus value={draft} onValue={setDraft} onKeyDown={escape} />
+      ) : (
+        <input aria-label={label} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={escape} />
+      )}
       <button type="button" className="icon-round press" aria-label="Cancel" onClick={() => setEditing(null)}>
         <Icon name="chevron-left" size={18} />
       </button>

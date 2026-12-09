@@ -30,7 +30,7 @@ import {
   seriesKey,
   type FinanceTransaction,
 } from '@repo/core';
-import { minorToDecimal, type CurrencyCode } from '@repo/types';
+import type { CurrencyCode } from '@repo/types';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 type Often = 'monthly' | 'once';
@@ -56,7 +56,7 @@ function prefillFrom(tx: FinanceTransaction, name: string): Prefill | null {
   if (!key || tx.type !== 'expense') return null;
   return {
     name: name.slice(0, 30),
-    typed: minorToDecimal(tx.amountMinor),
+    typed: amountDraft(tx.amountMinor, tx.currency),
     currency: tx.currency,
     due: billDueFrom(deviceCalendar.dayKey(tx.transactionDate), deviceCalendar.dayKey(new Date())),
     from: { seriesKey: key, walletId: tx.walletId, categoryId: tx.categoryId },
