@@ -44,6 +44,7 @@ import {
   coverSplash,
   hideNativeSplash,
   holdSplash,
+  useSplashGone,
 } from '@/lib/splash';
 
 applyStoredThemePreference();
@@ -73,6 +74,8 @@ export default function RootLayout() {
   // A veiled mount draws only the veil until the native splash is cut onto it.
   const [covered, setCovered] = useState(!veiled);
   const appShown = fontsSettled && covered;
+  // Under the veil a signed-out start swaps Home for Welcome at once, so the veil fades onto Welcome.
+  const splashGone = useSplashGone();
 
   const navigationTheme = useMemo<Theme>(() => {
     const base = theme === 'dark' ? DarkTheme : DefaultTheme;
@@ -166,7 +169,7 @@ export default function RootLayout() {
                   >
                     <Stack.Screen
                       name="(auth)"
-                      options={{ animation: 'fade' }}
+                      options={{ animation: splashGone ? 'fade' : 'none' }}
                     />
                     <Stack.Screen
                       name="(tabs)"

@@ -29,3 +29,23 @@ it('cuts the native splash on every Android root mount, warm remounts included',
     expect(SplashScreen.setOptions.mock.calls).toEqual([[{ duration: 0 }], [{ duration: 0 }]]);
   });
 });
+
+it("tells the veil once the first screen has drawn, and forgets it on the next root mount", () => {
+  jest.isolateModules(() => {
+    jest.doMock('react-native', () => {
+      const actual = jest.requireActual<typeof import('react-native')>('react-native');
+      return Object.create(actual, { Platform: { value: { ...actual.Platform, OS: 'android' } } });
+    });
+    jest.doMock('expo', () => ({ ...jest.requireActual<object>('expo'), requireOptionalNativeModule: () => ({}) }));
+    const { renderHook, act } = jest.requireActual<typeof import('@testing-library/react-native/pure')>('@testing-library/react-native/pure');
+    const splash = jest.requireActual<typeof import('../splash')>('../splash');
+
+    splash.coverSplash();
+    const { result } = renderHook(() => splash.useFirstScreenDrawn());
+    expect(result.current).toBe(false);
+    act(() => splash.markFirstScreenDrawn());
+    expect(result.current).toBe(true);
+    splash.coverSplash();
+    expect(renderHook(() => splash.useFirstScreenDrawn()).result.current).toBe(false);
+  });
+});

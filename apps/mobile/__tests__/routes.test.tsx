@@ -31,6 +31,7 @@ import { walletById$ } from '@/lib/finance/selectors';
 import { authMMKV } from '@/lib/mmkv/auth';
 import { saveAppIcon } from '@/lib/notifications/app-icon-cache';
 import { dismissSheet } from '@/lib/sheet/sheet-store';
+import { markFirstScreenDrawn } from '@/lib/splash';
 import { clearStore, debts$, wallets$ } from '@/lib/store';
 import { patchRow } from '@/lib/store/helpers';
 import { createTransaction, updateTransaction } from '@/lib/supabase/transactions';
@@ -444,8 +445,13 @@ async function mount(href: string, { profile, theme, signedOut = false, via }: M
   else await authMMKV.setItem(key, session);
   jest.useFakeTimers({ now: new Date('2026-10-14T05:00:00.000Z') });
   renderRouter('./app', { initialUrl: href });
-  // The phone's splash cat shows as the app starts, which cuts the native splash and mounts the app.
+  // The phone's splash cat shows as the app starts, which cuts the native splash and mounts the app;
+  // Jest lays nothing out, so the first screen's layout is told to the veil here.
   fireEvent(screen.getByTestId('splash.cat'), 'display');
+  await act(async () => {
+    await new Promise((resolve) => realSetImmediate(resolve));
+  });
+  act(() => markFirstScreenDrawn());
   await settle();
 }
 
@@ -588,8 +594,21 @@ describe('signing up from the welcome page (#164)', () => {
     });
     expect(screen.queryByText('See where you spend')).not.toBeNull();
     expect(screen.queryByLabelText('Moni, happy')).toBeNull();
-    await settle();
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByTestId('splash.cat')).not.toBeNull();
+    fireEvent(screen.getByTestId(tid('auth', 'first-screen')), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } } });
+    for (let step = 0; step < 3; step += 1) {
+      await act(async () => {
+        await new Promise((resolve) => realSetImmediate(resolve));
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+    }
     expect(screen.queryByTestId('splash.cat')).toBeNull();
+    await settle();
     expect(screen.queryByLabelText('Moni, happy')).not.toBeNull();
     expect(noise).toEqual([]);
   });
