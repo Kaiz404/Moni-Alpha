@@ -54,11 +54,22 @@ var moneyKeys = map[string]rounding{
 	"likelyAfter":                  wholeUnits,
 }
 
+// The currencies the apps' Intl writes with no decimals (@repo/core currencyDecimals): "JPY 1,234".
+var zeroDecimal = map[string]bool{
+	"AFN": true, "ALL": true, "BIF": true, "CLP": true, "COP": true, "DJF": true, "GNF": true, "HUF": true,
+	"IDR": true, "IQD": true, "IRR": true, "ISK": true, "JPY": true, "KMF": true, "KPW": true, "KRW": true,
+	"LAK": true, "LBP": true, "MGA": true, "MMK": true, "PKR": true, "PYG": true, "RWF": true, "SLL": true,
+	"SOS": true, "SYP": true, "UGX": true, "VND": true, "VUV": true, "XAF": true, "XOF": true, "XPF": true,
+	"YER": true,
+}
+
 func formatMoney(value float64, currency string, r rounding) string {
 	magnitude := math.Abs(value)
 	var digits string
 	if r == wholeUnits {
 		digits = strconv.FormatFloat(math.Floor(magnitude), 'f', 0, 64)
+	} else if zeroDecimal[currency] {
+		digits = strconv.FormatFloat(math.Round(magnitude), 'f', 0, 64)
 	} else {
 		digits = strconv.FormatFloat(magnitude, 'f', 2, 64)
 	}
@@ -72,7 +83,7 @@ func formatMoney(value float64, currency string, r rounding) string {
 	return sign + currency + " " + groupThousands(digits)
 }
 
-// FormatMinor writes a minor-unit amount the glossary way, to the cent.
+// FormatMinor writes a minor-unit amount the glossary way, to the cent, or to the unit in yen.
 func FormatMinor(minor int64, currency string) string {
 	return formatMoney(float64(minor)/100, currency, cents)
 }

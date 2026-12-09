@@ -63,6 +63,23 @@ func TestModelSnapshotFormatsAmounts(t *testing.T) {
 	}
 }
 
+func TestFormatMinorDropsDecimalsForYen(t *testing.T) {
+	for _, c := range []struct {
+		minor    int64
+		currency string
+		want     string
+	}{
+		{123400, "JPY", "JPY 1,234"},
+		{-5000000, "KRW", "−KRW 50,000"},
+		{123450, "MYR", "RM1,234.50"},
+		{7840, "SGD", "SGD 78.40"},
+	} {
+		if got := FormatMinor(c.minor, c.currency); got != c.want {
+			t.Errorf("FormatMinor(%d, %s) = %q, want %q", c.minor, c.currency, got, c.want)
+		}
+	}
+}
+
 func TestModelSnapshotPassesOtherShapesThrough(t *testing.T) {
 	for _, in := range []string{`{}`, `{"schema":"finance_assistant_tool_v4"}`, `{"currencies":[1,2]}`, `{"currencies":{"MYR":1}}`, `not-json`} {
 		if got := string(modelSnapshot(json.RawMessage(in))); got != in {
