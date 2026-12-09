@@ -146,6 +146,8 @@ type OptionPickerSheetProps = SheetFrameProps & {
   size?: 'fit' | 'large';
   /** Below the rows, such as while more of them load. */
   footer?: ReactNode;
+  /** What the sheet says when it has no options at all. */
+  empty?: string;
 };
 
 /** Option rows with a radio mark, straight on the sheet. Tapping a row saves and closes. */
@@ -158,6 +160,7 @@ export function OptionPickerSheet({
   searchPlaceholder,
   size = 'fit',
   footer,
+  empty = 'Nothing to pick yet.',
   ...frame
 }: OptionPickerSheetProps) {
   const [query, setQuery] = useState('');
@@ -200,7 +203,7 @@ export function OptionPickerSheet({
           ListEmptyComponent={
             <View className="mx-[18px] rounded-tile border-[1.5px] border-dashed border-hairline p-4">
               <Text className="text-center text-[15px] font-display-semibold text-foreground">
-                Nothing matches “{query.trim()}”.
+                {query.trim() ? `Nothing matches “${query.trim()}”.` : empty}
               </Text>
             </View>
           }
@@ -279,11 +282,8 @@ export function WalletSheet({
     <OptionPickerSheet
       {...frame}
       title={request.title}
-      note={
-        request.wallets.length === 0
-          ? request.emptyMessage
-          : request.note
-      }
+      note={request.note}
+      empty={request.emptyMessage ?? 'No wallets yet.'}
       options={options}
       selectedId={
         request.selectedId === undefined
@@ -445,7 +445,8 @@ export function CurrencySheet({
   onPick,
   ...frame
 }: KindSheetProps<'currency'>) {
-  const main = useMainCurrency();
+  const mainCurrency = useMainCurrency();
+  const main = request.markMain === false ? null : mainCurrency;
   const selected = request.selected.toUpperCase();
   const options = useMemo(() => {
     const rank = (code: string) => (code === main ? 0 : 1);

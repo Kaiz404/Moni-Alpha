@@ -35,7 +35,7 @@ import {
   duplicateCopy,
   findTypedDuplicate,
 } from '@/lib/capture/type-duplicate';
-import { useMainCurrency } from '@/lib/finance/main-currency';
+import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
 import { budgetProgress$, categoriesForUser$, recentExpenseCategories$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { approve, toggleOn } from '@/lib/haptics';
@@ -148,10 +148,7 @@ export default function TypeItScreen() {
   const budgetData = useBudgetData();
   const budgetMonth = useBudgetMonth(budgetData, deviceCalendar.monthKey(budgetData.now));
 
-  const wallets = useMemo(
-    () => allWallets.filter((wallet) => wallet.currency === mainCurrency),
-    [allWallets, mainCurrency],
-  );
+  const wallets = useMemo(() => entryWallets(allWallets, mainCurrency), [allWallets, mainCurrency]);
   const categories = useMemo(
     () =>
       allCategories.filter(
@@ -160,12 +157,13 @@ export default function TypeItScreen() {
     [allCategories, kind],
   );
   const wallet = wallets.find((item) => item.id === walletId) ?? null;
+  const currency = wallet?.currency ?? wallets[0]?.currency ?? mainCurrency;
   const toWallet =
-    wallets.find((item) => item.id === toWalletId && item.id !== walletId) ??
+    wallets.find((item) => item.id === toWalletId && item.id !== walletId && item.currency === currency) ??
     null;
   const category =
     categories.find((item) => item.id === categoryId) ?? null;
-  const amount = readAmount(typed, mainCurrency);
+  const amount = readAmount(typed, currency);
   const phoneAllowed = phoneMayLocate(wallet, date);
   const location =
     kind === 'transfer' ? null : savedLocation({ place, here, phoneAllowed });
@@ -176,7 +174,7 @@ export default function TypeItScreen() {
       ? placeSuggestion({
           transactions,
           here: spot,
-          currency: mainCurrency,
+          currency,
           activeCategoryIds: new Set(categories.map((item) => item.id)),
           locationOffWalletIds: new Set(
             allWallets
@@ -214,7 +212,7 @@ export default function TypeItScreen() {
 
   const sentence = useMemo((): AmountSentence | null => {
     if (kind === 'transfer') {
-      return amountSentence({ kind, currency: mainCurrency });
+      return amountSentence({ kind, currency });
     }
     if (kind === 'income') {
       const month = date.slice(0, 7);
@@ -222,14 +220,14 @@ export default function TypeItScreen() {
         .filter(
           (row) =>
             row.type === 'income' &&
-            row.currency === mainCurrency &&
+            row.currency === currency &&
             deviceCalendar.dayKey(row.transactionDate).startsWith(month),
         )
         .reduce((sum, row) => sum + row.amountMinor, 0) as MinorAmount;
       return amountSentence({
         kind,
         amountMinor: amount.minor,
-        currency: mainCurrency,
+        currency,
         incomeThisMonthMinor,
       });
     }
@@ -241,12 +239,12 @@ export default function TypeItScreen() {
     }
     const progress = budgetProgress.find(
       (row) =>
-        row.categoryId === category?.id && row.currency === mainCurrency,
+        row.categoryId === category?.id && row.currency === currency,
     );
     return amountSentence({
       kind,
       amountMinor: amount.minor,
-      currency: mainCurrency,
+      currency,
       category: category
         ? {
             name: category.name,
@@ -262,7 +260,7 @@ export default function TypeItScreen() {
     category,
     date,
     kind,
-    mainCurrency,
+    currency,
     transactions,
   ]);
 
@@ -283,12 +281,12 @@ export default function TypeItScreen() {
               ? 'Paid into'
               : 'Paid with',
       wallets: wallets
-        .filter((item) => role === 'from' || item.id !== walletId)
+        .filter((item) => role === 'from' || (item.id !== walletId && item.currency === currency))
         .map(walletOption),
       selectedId: role === 'to' ? toWalletId : walletId,
       emptyMessage:
         role === 'to'
-          ? 'Transfers need a second wallet in your main currency.'
+          ? 'Transfers need a second wallet in this currency.'
           : undefined,
     });
     if (!picked?.walletId) return;
@@ -300,11 +298,11 @@ export default function TypeItScreen() {
     const picked = await openSheet({
       kind: 'category',
       title: 'Choose category',
-      currency: mainCurrency,
+      currency,
       categories: toCategoryTiles(
         categories,
         budgetProgress,
-        mainCurrency,
+        currency,
         kind === 'expense' ? recentCategories.map((item) => item.id) : [],
       ),
       selectedId: categoryId,
@@ -335,7 +333,7 @@ export default function TypeItScreen() {
     const picked = await openSheet({
       kind: 'place',
       start: location ?? (here.status === 'found' ? here.location : null),
-      past: { transactions, currency: mainCurrency, aliases },
+      past: { transactions, currency, aliases },
     });
     if (!picked) return;
     const next = applyPlacePick(picked, note);
@@ -522,7 +520,7 @@ export default function TypeItScreen() {
         title={COPY[kind].title}
         typed={typed}
         onTyped={setTyped}
-        currency={wallet?.currency ?? mainCurrency}
+        currency={currency}
         direction={kind}
         sentence={sentence}
         control={

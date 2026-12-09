@@ -88,7 +88,8 @@ type Sheets = {
     };
     result: { walletIds: string[] };
   };
-  currency: { request: { selected: string }; result: string };
+  /** `markMain: false` names no main currency, for the guide's first wallet, which picks it. */
+  currency: { request: { selected: string; markMain?: boolean }; result: string };
   walletType: { request: { selected: WalletKind }; result: WalletKind };
   transactionType: { request: { selected: TransactionType | null }; result: TransactionType };
   /** A short list of plain choices ticked together, such as the Debts filters. An empty list means every choice. */

@@ -4,6 +4,7 @@ export {
   fetchAiConsent,
   fetchOnboardingProgress,
   fetchProfilePreferences,
+  adoptMainCurrency,
   moveDefaultWallet,
   recordAiConsent,
   recordOnboardingStep,

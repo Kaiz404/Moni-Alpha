@@ -54,6 +54,18 @@ export async function updateProfilePreferences(
 }
 
 /**
+ * Makes `currency` the main currency only while none is stored: a newcomer's first wallet sets it,
+ * and an account that already has one keeps it. Returns the stored preferences, or null when nothing changed.
+ */
+export async function adoptMainCurrency(supabase: MoniSupabase, currency: string): Promise<UserPreferences | null> {
+  const userId = await signedInUserId(supabase);
+  if (!userId) throw new Error('User ID required');
+  const stored = await fetchStoredPreferences(supabase, userId);
+  if (typeof stored.currency === 'string' && stored.currency.length > 0) return null;
+  return updateProfilePreferences(supabase, { currency: currency.toUpperCase() });
+}
+
+/**
  * Points the default wallet at `to` only while it is `from`, so a wallet's delete and its Undo never
  * overwrite a default picked since. Returns the stored preferences, or null when nothing changed.
  */

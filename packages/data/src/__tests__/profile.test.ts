@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { moveDefaultWallet, recordAiConsent, updateProfilePreferences } from '../profile';
+import { adoptMainCurrency, moveDefaultWallet, recordAiConsent, updateProfilePreferences } from '../profile';
 import { fakeSupabase } from './fake-supabase';
 
 const { server, supabase } = fakeSupabase();
@@ -57,6 +57,24 @@ describe('updateProfilePreferences', () => {
       'User ID required',
     );
     expect(server.tables.get('profiles')).toEqual([{ id: 'user-1', preferences: { currency: 'SGD' } }]);
+  });
+});
+
+describe('adoptMainCurrency', () => {
+  it("makes a newcomer's first wallet currency the main one", async () => {
+    server.tables.set('profiles', [{ id: 'user-1', preferences: { theme: 'system' } }]);
+
+    const kept = await adoptMainCurrency(supabase, 'jpy');
+
+    expect(kept).toEqual({ currency: 'JPY', theme: 'system', notifications_enabled: true });
+    expect(server.tables.get('profiles')).toEqual([{ id: 'user-1', preferences: { theme: 'system', currency: 'JPY' } }]);
+  });
+
+  it('leaves a main currency already stored, MYR included', async () => {
+    server.tables.set('profiles', [{ id: 'user-1', preferences: { currency: 'MYR' } }]);
+
+    expect(await adoptMainCurrency(supabase, 'JPY')).toBeNull();
+    expect(server.tables.get('profiles')).toEqual([{ id: 'user-1', preferences: { currency: 'MYR' } }]);
   });
 });
 

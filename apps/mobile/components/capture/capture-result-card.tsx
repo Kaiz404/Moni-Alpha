@@ -33,7 +33,7 @@ import {
   savedLocation,
 } from '@/lib/capture/entry-place';
 import { spokenAmount } from '@/lib/capture/spoken-amount';
-import { useMainCurrency } from '@/lib/finance/main-currency';
+import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
 import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
@@ -91,11 +91,11 @@ export function CaptureResult({
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const tokens = useThemeTokens();
-  const currency = useMainCurrency();
+  const mainCurrency = useMainCurrency();
   const [editing, setEditing] = useState<TestId | null>(null);
   const read = useRef(draft).current;
   const allWallets = useValue(walletsForUser$(userId));
-  const wallets = allWallets.filter((wallet) => wallet.currency === currency);
+  const wallets = entryWallets(allWallets, mainCurrency);
   const categories = useValue(categoriesForUser$(userId)).filter(
     (category) => category.isActive && category.type === draft.kind,
   );
@@ -112,6 +112,7 @@ export function CaptureResult({
 
   const category = categories.find((item) => item.id === draft.categoryId);
   const wallet = wallets.find((item) => item.id === draft.walletId) ?? null;
+  const currency = wallet?.currency ?? wallets[0]?.currency ?? mainCurrency;
   const entryPlace = {
     place: draft.place,
     here,

@@ -56,7 +56,10 @@ jest.mock('@/lib/capture/approve-capture', () => ({
   approveCapture: jest.fn(async () => ({ id: 'saved' })),
 }));
 jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'kai' } }) }));
-jest.mock('@/lib/finance/main-currency', () => ({ useMainCurrency: () => 'MYR' }));
+jest.mock('@/lib/finance/main-currency', () => ({
+  ...jest.requireActual('@/lib/finance/main-currency'),
+  useMainCurrency: () => 'MYR',
+}));
 jest.mock('@/lib/wallets/default-wallet', () => ({ getDefaultWalletId: () => null }));
 jest.mock('@/lib/finance/selectors', () => {
   const { observable } = jest.requireActual('@legendapp/state');

@@ -29,6 +29,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { currentGuide } from '@/lib/onboarding/guide-store';
 import { isMigrated } from '@/lib/store';
 import { walletBalanceMinor$ } from '@/lib/finance/selectors';
+import { adoptFirstWalletCurrency } from '@/lib/finance/main-currency';
 import { createWallet, editWallet } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { parseBalanceInput } from '@repo/core';
@@ -126,6 +127,8 @@ export function WalletForm({
     const picked = await openSheet({
       kind: 'currency',
       selected: values.currency,
+      // The guide's first wallet picks the main currency, so none is named yet.
+      markMain: !trimmed,
     });
     if (picked) {
       set({ currency: picked });
@@ -173,6 +176,7 @@ export function WalletForm({
       setSaving(true);
       try {
         await createWallet(parsed.data);
+        if (trimmed) void adoptFirstWalletCurrency(parsed.data.currency);
         router.back();
       } catch (error) {
         setSaving(false);

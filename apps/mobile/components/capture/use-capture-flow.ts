@@ -17,7 +17,7 @@ import {
 import { dropHeldCapture, holdCapture } from '@/lib/capture/held-capture';
 import { readCapture } from '@/lib/capture/read-capture';
 import { keepScannedReceipt } from '@/lib/receipts/upload-queue';
-import { useMainCurrency } from '@/lib/finance/main-currency';
+import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { showToast } from '@/lib/toast/toast-store';
 import { currentGuide } from '@/lib/onboarding/guide-store';
@@ -86,7 +86,7 @@ export function useCaptureFlow(source: CaptureSource) {
       quote.source === 'voice' && !quote.text.trim()
         ? ({ status: 'unreadable', reason: 'Nothing was heard' } as const)
         : await readCapture(quote, {
-            wallets: wallets.filter((wallet) => wallet.currency === currency),
+            wallets: entryWallets(wallets, currency),
             categories,
             history,
             defaultWalletId: getDefaultWalletId(),
