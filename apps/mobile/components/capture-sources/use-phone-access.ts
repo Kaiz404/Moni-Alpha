@@ -6,12 +6,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 
 import { askForBackgroundLocation } from '@/lib/location/background-location';
+import { askForPermission } from '@/lib/permissions/ask-for-permission';
 import {
   askForNotificationAccess,
   openNotificationListenerSettings,
   readNotificationListenerPermission,
 } from '@/lib/notifications/permission';
-import { prepareOfflineSpeechModel } from '@/lib/speech/speech-recognition';
+import { ensureSpeechPermissions, prepareOfflineSpeechModel } from '@/lib/speech/speech-recognition';
 
 export type PhoneAccessId = 'notifications' | 'location' | 'camera' | 'microphone';
 
@@ -32,18 +33,25 @@ const PROBES: Record<Exclude<PhoneAccessId, 'notifications'>, Probe> = {
       const foreground = await Location.getForegroundPermissionsAsync();
       return foreground.granted ? Location.getBackgroundPermissionsAsync() : foreground;
     },
-    ask: askForBackgroundLocation,
+    ask: async () => {
+      const foreground = await Location.getForegroundPermissionsAsync();
+      if (!foreground.granted && !foreground.canAskAgain) return Linking.openSettings();
+      return askForBackgroundLocation();
+    },
   },
   camera: {
     read: ImagePicker.getCameraPermissionsAsync,
-    ask: ImagePicker.requestCameraPermissionsAsync,
+    ask: () =>
+      askForPermission({
+        kind: 'camera',
+        read: ImagePicker.getCameraPermissionsAsync,
+        request: ImagePicker.requestCameraPermissionsAsync,
+      }),
   },
   microphone: {
     read: () => ExpoSpeechRecognitionModule.getPermissionsAsync(),
     ask: async () => {
-      const answer = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-      if (answer.granted) await prepareOfflineSpeechModel({ allowDialog: true });
-      return answer;
+      if (await ensureSpeechPermissions()) await prepareOfflineSpeechModel({ allowDialog: true });
     },
   },
 };
@@ -53,10 +61,7 @@ function stateOf(answer: PermissionAnswer): AccessState {
   return answer.status === 'undetermined' ? 'not_set_up' : 'off';
 }
 
-async function readAll(): Promise<{
-  access: Record<PhoneAccessId, AccessState>;
-  canAsk: Record<PhoneAccessId, boolean>;
-}> {
+async function readAll(): Promise<Record<PhoneAccessId, AccessState>> {
   const [listener, location, camera, microphone] = await Promise.all([
     readNotificationListenerPermission(),
     PROBES.location.read().catch(() => null),
@@ -74,13 +79,11 @@ async function readAll(): Promise<{
             ? 'unavailable'
             : 'checking',
   } as Record<PhoneAccessId, AccessState>;
-  const canAsk = { notifications: false } as Record<PhoneAccessId, boolean>;
   for (const id of ['location', 'camera', 'microphone'] as const) {
     const answer = answers[id];
     access[id] = answer ? stateOf(answer) : 'unavailable';
-    canAsk[id] = answer?.canAskAgain ?? false;
   }
-  return { access, canAsk };
+  return access;
 }
 
 const CHECKING: Record<PhoneAccessId, AccessState> = {
@@ -91,22 +94,14 @@ const CHECKING: Record<PhoneAccessId, AccessState> = {
 };
 
 /**
- * The four phone permissions Capture sources lists, read live from the OS. Moni cannot turn a
- * permission off itself, so `change` asks when it still can and opens Settings otherwise.
+ * The four phone permissions Capture sources lists, read live from the OS. `change` turns one on
+ * through Moni's sheet first; Moni cannot turn a permission off itself, so an on row opens Settings.
  */
 export function usePhoneAccess() {
   const [access, setAccess] = useState(CHECKING);
-  const [canAsk, setCanAsk] = useState<Record<PhoneAccessId, boolean>>({
-    notifications: false,
-    location: false,
-    camera: false,
-    microphone: false,
-  });
 
   const refresh = useCallback(async () => {
-    const next = await readAll();
-    setAccess(next.access);
-    setCanAsk(next.canAsk);
+    setAccess(await readAll());
   }, []);
 
   useFocusEffect(
@@ -129,14 +124,14 @@ export function usePhoneAccess() {
         else await askForNotificationAccess();
         return;
       }
-      if (access[id] !== 'on' && canAsk[id]) {
+      if (access[id] !== 'on') {
         await PROBES[id].ask().catch(() => null);
         await refresh();
         return;
       }
       await Linking.openSettings();
     },
-    [access, canAsk, refresh],
+    [access, refresh],
   );
 
   return { access, change };

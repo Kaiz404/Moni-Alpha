@@ -20,7 +20,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-it('says location is read with the app closed, and continues only on Turn on', () => {
+it('says location is read with the app closed, and continues only on its button', () => {
   const onTurnOn = jest.fn();
   const onDismiss = jest.fn();
   render(
@@ -29,7 +29,7 @@ it('says location is read with the app closed, and continues only on Turn on', (
       onDismiss={onDismiss}
       onExited={() => {}}
       onTurnOn={onTurnOn}
-      inUseFirst
+      route="app_settings"
     />,
   );
 
@@ -39,7 +39,8 @@ it('says location is read with the app closed, and continues only on Turn on', (
       "Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use.",
     ),
   ).toBeTruthy();
-  expect(screen.getByText('Pick While using the app, then Allow all the time.')).toBeTruthy();
+  expect(screen.getByText('Open Permissions, then Location, and pick Allow all the time.')).toBeTruthy();
+  expect(screen.getByText('Open settings')).toBeTruthy();
 
   fireEvent.press(screen.getByTestId('sheet.where-you-pay.not-now'));
   expect(onDismiss).toHaveBeenCalledTimes(1);

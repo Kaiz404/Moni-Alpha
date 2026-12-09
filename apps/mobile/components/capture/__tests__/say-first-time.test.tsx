@@ -16,7 +16,7 @@ jest.mock('uniwind', () => ({
 }));
 jest.mock('expo-speech-recognition', () => ({
   ExpoSpeechRecognitionModule: {
-    requestPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+    getPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
     start: jest.fn(),
     stop: jest.fn(),
     abort: jest.fn(),
@@ -26,7 +26,6 @@ jest.mock('expo-speech-recognition', () => ({
 jest.mock('@/lib/speech/speech-recognition', () => ({
   ...jest.requireActual('@/lib/speech/speech-recognition'),
   buildSpeechRecognitionOptions: () => ({ lang: 'en-US' }),
-  prepareOfflineSpeechModel: async () => undefined,
 }));
 jest.mock('@/components/capture/capture-result-card', () => ({ CaptureResult: () => null }));
 jest.mock('@/components/capture/use-capture-flow', () => ({
@@ -38,7 +37,8 @@ jest.mock('@/components/capture/use-capture-flow', () => ({
   }),
 }));
 
-const permission = jest.mocked(ExpoSpeechRecognitionModule.requestPermissionsAsync);
+const permission = jest.mocked(ExpoSpeechRecognitionModule.getPermissionsAsync);
+const start = jest.mocked(ExpoSpeechRecognitionModule.start);
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -54,6 +54,7 @@ describe('Say it for a new user', () => {
       fireEvent.press(screen.getByTestId('capture.start-speaking'));
     });
     expect(permission).toHaveBeenCalledTimes(1);
+    expect(start).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('capture.done-speaking')).toBeTruthy();
     expect(screen.queryByText('Say the shop, the amount and how you paid.')).toBeNull();
   });

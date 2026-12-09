@@ -112,6 +112,12 @@ export function useCaptureFlow(source: CaptureSource) {
     await readQuote(stage.quote);
   };
 
+  /** A new capture in place of this one: what Moni couldn't read is let go, not kept. */
+  const captureAgain = () => {
+    dropHeld();
+    dispatch({ type: 'retry' });
+  };
+
   const keep = () => {
     keepHeld();
     showToast({ text: 'Kept for Review' });
@@ -170,6 +176,7 @@ export function useCaptureFlow(source: CaptureSource) {
     dispatch,
     read,
     reread,
+    captureAgain,
     keep,
     typeInstead,
     approve,

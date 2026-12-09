@@ -7,6 +7,8 @@ import type { WalletKind } from '@/constants/wallet-form';
 import type { GridLayout } from '@/lib/dates/grid-pages';
 import type { PlacePick } from '@/lib/capture/entry-place';
 import type { PastPlaceInput } from '@/lib/capture/place-search';
+import type { LocationRoute } from '@/lib/location/background-location';
+import type { PermissionKind } from '@/lib/permissions/ask-for-permission';
 import type { ActivityKind, ActivityRange } from '@repo/core';
 import type { TransactionLocationSnapshot } from '@/lib/transactions/prefetch-location';
 /** A category tile with this month's spending in the sheet's currency. */
@@ -145,9 +147,11 @@ type Sheets = {
   /** "Let Moni read alerts?": the disclosure before Android's notification access page. */
   notificationAccess: { request: object; result: true };
   /** "Where you pay": the disclosure before Android's background location request. */
-  backgroundLocation: { request: { inUseFirst: boolean }; result: true };
+  backgroundLocation: { request: { route: LocationRoute }; result: true };
   /** "Catch every alert": why Moni wants Unrestricted battery, before Moni's App info. */
   batteryExemption: { request: object; result: true };
+  /** What a permission is for, before Android's prompt (`askForPermission`). `blocked`: only Settings can turn it on. */
+  permission: { request: { permission: PermissionKind; blocked: boolean }; result: true };
   /** A compact grid of months, years or days, a page at a time; resolves to the picked cell's id. */
   gridPicker: {
     request: { title: string; layout: GridLayout; selected: string | null; startPage: number };

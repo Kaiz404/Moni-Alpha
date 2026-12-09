@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 
 import { addDays, formatMoney, parseDayKey } from '@repo/core';
 
+import { askForPermission } from '@/lib/permissions/ask-for-permission';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 export const REMINDER_HOUR = 9;
@@ -122,9 +123,11 @@ export function syncBillReminders(wanted: readonly BillReminder[]): Promise<void
   return syncing;
 }
 
-/** Android 13+ needs POST_NOTIFICATIONS before a reminder can show. */
+/** Android 13+ needs POST_NOTIFICATIONS before a reminder can show: Moni's sheet, then Android's prompt. */
 export async function ensureBillReminderPermission(): Promise<void> {
-  const current = await Notifications.getPermissionsAsync();
-  if (current.granted || !current.canAskAgain) return;
-  await Notifications.requestPermissionsAsync();
+  await askForPermission({
+    kind: 'notifications',
+    read: Notifications.getPermissionsAsync,
+    request: Notifications.requestPermissionsAsync,
+  });
 }

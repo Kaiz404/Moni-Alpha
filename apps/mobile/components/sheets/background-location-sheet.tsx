@@ -6,21 +6,28 @@ import { Press } from '@/components/ui/press';
 import { Sheet, type SheetFrameProps } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import type { LocationRoute } from '@/lib/location/background-location';
 import { tid } from '@/lib/test-ids';
+
+const NEXT: Record<LocationRoute, string> = {
+  allow_prompt: 'Next, tap Allow.',
+  android_page: 'Next, pick Allow all the time.',
+  app_settings: 'Open Permissions, then Location, and pick Allow all the time.',
+};
 
 /**
  * "Where you pay" (OB5-11b), Google Play's prominent disclosure before Android's background
  * location request. The line must keep saying "when the app is closed or not in use", and only
- * Turn on counts as consent.
+ * its button counts as consent.
  */
 export function BackgroundLocationSheet({
   onTurnOn,
-  inUseFirst,
+  route,
   ...frame
 }: SheetFrameProps & {
   onTurnOn: () => void;
-  /** Android asks for location while in use before it opens the page with Allow all the time. */
-  inUseFirst: boolean;
+  /** Where Allow all the time is, so the second line says exactly what the next screen shows. */
+  route: LocationRoute;
 }) {
   const tokens = useThemeTokens();
   return (
@@ -42,7 +49,7 @@ export function BackgroundLocationSheet({
           <Button
             testID={tid('sheet', 'where-you-pay', 'turn-on')}
             pinned
-            label="Turn on"
+            label={route === 'app_settings' ? 'Open settings' : 'Turn on'}
             onPress={onTurnOn}
           />
           <Press
@@ -64,7 +71,7 @@ export function BackgroundLocationSheet({
         {"Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use."}
       </Text>
       <Text className="mt-2 text-[15px] leading-[21px] text-ink-2">
-        {inUseFirst ? 'Pick While using the app, then Allow all the time.' : 'Next, pick Allow all the time.'}
+        {NEXT[route]}
       </Text>
     </Sheet>
   );

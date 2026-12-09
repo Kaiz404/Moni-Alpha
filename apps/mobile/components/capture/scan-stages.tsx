@@ -132,7 +132,7 @@ export function CaptureFailed({
   quote: CaptureQuote;
   failure: ReadFailure;
   title: string;
-  /** `unavailable` reads the same capture again; `unreadable` captures it again. */
+  /** Say it listens again. Scan reads the same photo again when Moni was unreachable, else scans again. */
   onRetry: () => void;
   /** Left out in onboarding, where the user hasn't met Review. */
   onKeep?: () => void;

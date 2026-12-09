@@ -62,9 +62,10 @@ export async function captureHeadlessLocationSnapshot(): Promise<LocationSnapsho
   }
 }
 
+/** Where the phone is, for a capture. Reads location only where it is already allowed and never asks. */
 export async function captureLocationSnapshot(): Promise<LocationSnapshot | null> {
   try {
-    const permission = await Location.requestForegroundPermissionsAsync();
+    const permission = await Location.getForegroundPermissionsAsync();
     if (permission.status !== 'granted') return null;
 
     const current = await Location.getCurrentPositionAsync({

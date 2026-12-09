@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 
 import {
   captureHeadlessLocationSnapshot,
+  captureLocationSnapshot,
   HEADLESS_LOCATION_TIMEOUT_MS,
 } from '../location-snapshot';
 
@@ -76,5 +77,17 @@ describe('captureHeadlessLocationSnapshot', () => {
 
     await expect(captureHeadlessLocationSnapshot()).resolves.toBeNull();
     expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('captureLocationSnapshot', () => {
+  it("records nothing and never prompts when Moni hasn't been allowed location", async () => {
+    jest
+      .mocked(Location.getForegroundPermissionsAsync)
+      .mockResolvedValue({ status: 'undetermined' } as never);
+
+    await expect(captureLocationSnapshot()).resolves.toBeNull();
+    expect(Location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(Location.getCurrentPositionAsync).not.toHaveBeenCalled();
   });
 });

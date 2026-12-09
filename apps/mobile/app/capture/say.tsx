@@ -3,7 +3,7 @@ import {
   useSpeechRecognitionEvent,
 } from 'expo-speech-recognition';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import {
   Easing,
   useReducedMotion,
@@ -21,11 +21,13 @@ import {
 import { useCaptureFlow } from '@/components/capture/use-capture-flow';
 import { isE2eBuild } from '@/lib/app-variant';
 import { tid } from '@/lib/test-ids';
+import { askForPermission } from '@/lib/permissions/ask-for-permission';
 import {
   buildSpeechRecognitionOptions,
-  micLevel,
   getTranscriptFromResult,
-  prepareOfflineSpeechModel,
+  joinSpeech,
+  MICROPHONE,
+  micLevel,
 } from '@/lib/speech/speech-recognition';
 
 type Mic = 'starting' | 'listening' | 'denied';
@@ -56,26 +58,28 @@ export default function SayScreen() {
   const reduceMotion = useReducedMotion();
   const level = useSharedValue(0);
 
-  const listen = useCallback(async () => {
-    const permission =
-      await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-    if (!permission.granted) {
+  const listen = useCallback(async (live: () => boolean, explained = false) => {
+    const access = await askForPermission(MICROPHONE, { explained });
+    if (!live()) return;
+    if (access !== 'granted') {
       setMic('denied');
-      return permission.canAskAgain;
+      return;
     }
-    await prepareOfflineSpeechModel({ allowDialog: true });
     committed.current = '';
     setTranscript('');
     setSeconds(0);
     setMic('listening');
     ExpoSpeechRecognitionModule.start(buildSpeechRecognitionOptions());
-    return true;
   }, []);
 
   useEffect(() => {
     if (stage.name !== 'capture' || !started) return;
-    void listen();
-    return stopListening;
+    let live = true;
+    void listen(() => live);
+    return () => {
+      live = false;
+      stopListening();
+    };
   }, [listen, stage.name, started]);
 
   useEffect(() => {
@@ -99,7 +103,7 @@ export default function SayScreen() {
     if (restarting.current) return;
     const text = getTranscriptFromResult(event);
     if (!text) return;
-    const joined = committed.current ? `${committed.current} ${text}` : text;
+    const joined = joinSpeech(committed.current, text);
     if (event.isFinal) committed.current = joined;
     setTranscript(joined);
   });
@@ -125,20 +129,14 @@ export default function SayScreen() {
 
   const again = () => {
     setMic('starting');
-    dispatch({ type: 'retry' });
+    flow.captureAgain();
   };
 
   switch (stage.name) {
     case 'capture':
       if (!started) return <SayFirstTime onStart={() => setStarted(true)} />;
       return mic === 'denied' ? (
-        <SayDenied
-          onTurnOn={() =>
-            void listen().then((canAsk) => {
-              if (!canAsk) void Linking.openSettings();
-            })
-          }
-        />
+        <SayDenied onTurnOn={() => void listen(() => true, true)} />
       ) : (
         <View className="flex-1">
           <Listening
@@ -189,7 +187,7 @@ export default function SayScreen() {
           quote={stage.quote}
           failure={stage.failure}
           title="Say it"
-          onRetry={stage.failure === 'unavailable' ? () => void flow.reread() : again}
+          onRetry={again}
           onKeep={flow.guided ? undefined : flow.keep}
           onTypeIt={flow.typeInstead}
         />

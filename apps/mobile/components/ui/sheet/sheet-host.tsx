@@ -13,6 +13,7 @@ import { CategoryPickerSheet } from '@/components/sheets/category-picker-sheet';
 import { ConfirmSheet } from '@/components/sheets/confirm-sheet';
 import { GridPickerSheet } from '@/components/sheets/grid-picker-sheet';
 import { NotificationAccessSheet } from '@/components/sheets/notification-access-sheet';
+import { PermissionSheet } from '@/components/sheets/permission-sheet';
 import { ReportSheet } from '@/components/sheets/report-sheet';
 import { WaysSheet } from '@/components/sheets/ways-sheet';
 import {
@@ -187,7 +188,7 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
       return (
         <BackgroundLocationSheet
           {...frame}
-          inUseFirst={sheet.request.inUseFirst}
+          route={sheet.request.route}
           onTurnOn={() => sheet.settle(true)}
         />
       );
@@ -196,6 +197,15 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
         <BatteryExemptionSheet
           {...frame}
           onOpenSettings={() => sheet.settle(true)}
+        />
+      );
+    case 'permission':
+      return (
+        <PermissionSheet
+          {...frame}
+          permission={sheet.request.permission}
+          blocked={sheet.request.blocked}
+          onAllow={() => sheet.settle(true)}
         />
       );
     case 'gridPicker':

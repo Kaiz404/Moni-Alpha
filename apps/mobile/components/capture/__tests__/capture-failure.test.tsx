@@ -157,6 +157,16 @@ describe('Say it when Moni cannot be reached', () => {
     expect(queued()).toEqual([]);
   });
 
+  it('a new capture in its place lets the held words go and starts over', async () => {
+    const hook = await failedFlow('voice', VOICE);
+    act(() => hook.result.current.captureAgain());
+    expect(hook.result.current.stage).toEqual({ name: 'capture' });
+    expect(queued()).toEqual([]);
+    hook.unmount();
+    expect(queued()).toEqual([]);
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
   it('Try again that fails again still holds one copy', async () => {
     const hook = await failedFlow('voice', VOICE);
     mockRead.mockResolvedValueOnce(UNAVAILABLE);
