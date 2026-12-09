@@ -58,7 +58,7 @@ The mobile app is being rebuilt to a new design kept on a claude.ai design canva
 
 ## Owner's taste
 
-Before designing, building, reviewing or filing anything a user sees, on the phone, the web or the canvas, read `.claude/skills/moni-taste/SKILL.md`: the owner's design rules, each with a do, a don't and a real before and after. `pnpm --filter moni lint:taste` and `lint:copy` (both in the gate) enforce the rules a parser can see. When the owner gives new design feedback, add or sharpen a rule there in the same pass.
+Before designing, building, reviewing or filing anything a user sees, on the phone, the web or the canvas, read `.claude/skills/moni-taste/SKILL.md`: the owner's taste rulebook, one line per rule in the owner's words. `pnpm --filter moni lint:taste` and `lint:copy` (both in the gate) enforce the rules a parser can see. When the owner gives new design feedback, add or sharpen a rule there in the same pass.
 
 ## Keep the phone, the web and the canvas in step
 

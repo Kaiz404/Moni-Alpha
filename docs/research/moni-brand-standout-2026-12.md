@@ -146,7 +146,7 @@ Test 1 against 2 and 3 with Play store listing experiments after launch. Avoid "
 - **Duolingo** built its brand on Duo the owl. Its mascot stunts drew millions of likes ([Axios](https://www.axios.com/2025/02/15/duolingo-mascot-dead-duo-owl-social-media-marketing)). By 2026 its CMO planned to rein the chaos in ([Inc](https://www.inc.com/ali-donaldson/duolingo-won-the-internet-with-chaos-now-its-cmo-says-its-time-to-rein-it-in/91335474)). Lesson: the character is the memory; the antics are optional.
 - **Finch** puts its pet in the store name ("Finch: Self-Care Pet", [App Store](https://apps.apple.com/app/1528595748)). One analysis estimates D1 and D7 retention of 54% and 37%, helped by the pet on home-screen widgets ([Deconstructor of Fun](https://www.deconstructoroffun.com/blog/x0hd2ssr80y5n7gv0w967pg7hwd7tl)) [source, estimate].
 - **Cleo** has no mascot but a strong voice: roast and hype modes. About 20% of users tried roast mode on day one ([Sacra](https://sacra.com/chat/h/15171560-6e43-42ff-af61-030f30a5c668/)) [source].
-- Moni's taste rules keep the cat silent and calm: no voice, no blame, alive only in closes, celebrations, onboarding and empty states (`.claude/skills/moni-taste/SKILL.md`, rule 22). That fits the Finch model more than Duolingo or Cleo: a companion you see, not one that talks.
+- Moni's taste rules keep the cat silent and calm: no voice, no blame, alive only in closes, celebrations, onboarding and empty states (`.claude/skills/moni-taste/SKILL.md`, rule V10). That fits the Finch model more than Duolingo or Cleo: a companion you see, not one that talks.
 
 ### Cat or promise in the store name?
 

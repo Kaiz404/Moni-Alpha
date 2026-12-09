@@ -44,7 +44,7 @@ type UncountedChoice = {
   onPress: () => void;
 };
 
-/** The owner's one sparkle (moni-taste rule 5): a suggested category, at its tile's top right. */
+/** The owner's one sparkle (moni-taste rule V5): a suggested category, at its tile's top right. */
 const SUGGESTED_MARK: IconSymbolName = 'creation';
 
 const NOTE_TONE: Record<BudgetNote['tone'], string> = {

@@ -66,7 +66,7 @@ Use the `moni-device` skill: `run-flows.sh` for flows, `review-pair.sh` for a sc
 
 ## 5. Design review, every change a user can see
 
-Run after the screenshots exist (device evidence, parity pairs, or `web-verify` renders). Open each screenshot of a changed screen, phone and web, light and dark, and answer the ten questions in `.claude/skills/moni-taste/SKILL.md` "Review a screenshot". A "yes" is a finding: fix it in this change, or file it with the `moni-issues` skill naming the rule, and list it in the report. The gate's `lint:taste` and `lint:copy` catch the parsed rules; this step covers the rest. A change with no visible effect says `design review: nothing visible`.
+Run after the screenshots exist (device evidence, parity pairs, or `web-verify` renders). Open each screenshot of a changed screen, phone and web, light and dark, and answer the questions in `.claude/skills/moni-taste/SKILL.md` "Review a screenshot". A "yes" is a finding: fix it in this change, or file it with the `moni-issues` skill naming the rule, and list it in the report. The gate's `lint:taste` and `lint:copy` catch the parsed rules; this step covers the rest. A change with no visible effect says `design review: nothing visible`.
 
 ## Report
 

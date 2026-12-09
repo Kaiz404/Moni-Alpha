@@ -1,244 +1,127 @@
 ---
 name: moni-taste
-description: The Moni owner's design taste as rules with a do, a don't, a real before and after, and the owner's words. Use before designing, building, reviewing or filing anything a user sees in the Moni phone app, the web app or the design canvas, and when checking screenshots in moni-verify.
+description: The Moni owner's taste rulebook, one line per rule in the owner's words, for how the app looks, feels and behaves. Use before designing, building, reviewing or filing anything a user sees in the phone app, the web app or the design canvas, and when checking screenshots.
 ---
 
 # Moni taste
 
-The owner judges Moni as a user holding the phone: what fits on the first screen, what reads as clutter, what looks "AI-made". These rules come from the owner's issues, canvas comment threads and phone reviews (Oct to Nov 2026). They hold on the phone, the web and the canvas. The rule `.cursor/rules/project-overview.mdc` keeps those three in step.
+Moni is minimal but loud: a plain, calm ground with one loud accent, and nothing on screen the user has to decode. Say each thing once, in the user's words, so a newcomer never wonders what to do next. It feels premium and alive: every change animates, nothing jumps, and every main action sits in thumb reach. Moni the cat is the app's warmth and its AI mark, and it never talks or scolds. Anything that looks AI-made, busy or "sloppy" is wrong.
 
-Screen-by-screen specs stay where they are. This file does not repeat them.
+Each rule is an imperative, the owner's words and the source. Cite a rule by its id ("rule S2"). When the owner gives new design feedback, add or sharpen a rule here in the same pass. Match the canvas boards closely and invent only for gaps; a UI change lands on the phone, the web and the canvas together. Before redesigning a weak screen, research it on Mobbin and show two or three directions. Per-screen decisions live in `docs/REDESIGN.md` (phone), `docs/redesign/engagement.md` (engagement, onboarding, the cat) and `docs/WEB.md` (web), words in `docs/redesign/glossary.md`, values in `docs/redesign/tokens.md`. `pnpm --filter moni lint:taste` (`check-taste.mjs`) and `lint:copy` (`copy-rules.mjs`, phone and web) enforce what a parser can see, both in `scripts/verify/gate.sh`, and `~/.local/share/moni-canvas/tools/lint_terms.py` checks canvas words. Known breaks sit in `apps/mobile/scripts/lint/taste-allow.txt`, each with an open issue, and the list only shrinks.
 
-- `docs/REDESIGN.md` "Rules that apply to every screen" covers the phone.
-- `docs/WEB.md` "Phone rules the web bends" covers the web.
-- `docs/redesign/glossary.md` holds the words and `docs/redesign/tokens.md` the values.
+## Copy (C)
 
-When the owner gives new design feedback, add or sharpen a rule here in the same pass, and add a check when a parser could see it.
+- **C1.** Say it once. Cut any text the screen already shows. "Remove this clutter text." (#33, #35, #49, #137, 7 Dec)
+- **C2.** Let the design teach. Write no gesture hints, footnotes or how-it-works lines. "the charts dont need to have the 'Tap or Drag' text because that is already sort of implied" (#118, #136)
+- **C3.** Ask only what the user must answer; what the app attaches stays unsaid. "they just need to answer 'What went wrong'" (#195)
+- **C4.** Name things by what the user experiences, in glossary words. "from a user's perspective, it's effectively delete" (#8, #118, #207)
+- **C5.** Label a button with a short, fixed verb phrase, never the form's values. "the button could have text that is like wrapped or truncated" (#37, #92, #137)
+- **C6.** Separate facts by position, weight, colour, icon or plain words, never " · ". "I think it looks very AI-like… Feels a bit kind of sloppy" (#76, #119)
+- **C7.** Finish every sentence and show every name whole. (#95, #122)
+- **C8.** Write money one way everywhere ("RM365.10", "US$120.00", "¥0"), never converted. (#73, #120, 9 Dec)
+- **C9.** Keep Moni's replies short and warm; state facts, never scold. "all text replies are super verbose and doesn't have personality" (#66)
+- **C10.** Write for the world; local language only where law requires, discreetly. (#7, #58, 7 Dec)
 
-## Checks
+## Layout (L)
 
-| Check | Rules it enforces | Run |
-| --- | --- | --- |
-| `apps/mobile/scripts/lint/check-taste.mjs` | sparkle icon, confirm dialog, text arrow, value in button (phone and web), native control (web) | `pnpm --filter moni lint:taste` (in `scripts/verify/gate.sh`) |
-| `apps/mobile/scripts/lint/copy-rules.mjs` | glossary words, Archive, gesture hints, money and date format, middle dot, copy about what the app attaches (phone, shared packages and web) | `pnpm --filter moni lint:copy` and `pnpm --filter web lint:copy` (both in the gate) |
-| `~/.local/share/moni-canvas/tools/lint_terms.py` | the same words on canvas boards | before publishing boards |
-| Screenshot review | everything else below | `moni-verify` step 5 |
+- **L1.** Keep it simple. Cut what doesn't earn its place, even if a slot stays empty. "Just keep it simple… less cognitive overload" (#14, #69, #87, #199, 2 and 3 Dec)
+- **L2.** Give each thing one page and one way in, where users look for it. "there are two ways to do one thing" (#15, #50, #78)
+- **L3.** Make a list row one tappable row of key facts; details live behind it. "No need for immediate action buttons." (#87, #119)
+- **L4.** Give rows in a list one layout, and a page one button and field style. "I really don't like how messy everything here is" (#86, #87)
+- **L5.** Put content straight on one surface; no card inside a card or sheet. "I don't like the box in a box design… Just make it like one sheet." (#119)
+- **L6.** Clip fills and press feedback to their container's rounded corners. "you seem to only round up the corners of the wrapper components" (#119)
+- **L7.** Keep cards a fixed size; actions never appear, grow or collapse in content. "it messes up with the layout" (#82, #138)
+- **L8.** Pin a detail page's main actions at the bottom, in thumb reach. "record a debt button is literally like so high up… hard to reach" (#82, #86)
+- **L9.** Put delete as a trash icon at the header's top right. "turn it to the delete icon and put it at the top right corner" (#8, #17, #113, #133)
+- **L10.** Fit a tab's key content on a 390 × 844 first screen, without squashing charts. (`REDESIGN.md`)
+- **L11.** Keep related things together; an object's settings live on its Edit page. "one is at the top most part of the page, one is at the bottommost part" (#12, #140)
+- **L12.** Edit the real thing, large and in place; customise over the live page. "strive for a minimalist and modern/clean card edit-in-place look" (6 and 7 Dec)
+- **L13.** Show records in one flat list, paged with numbers, searched in full. "I don't want it to be like an infinite scrolling interface" (#50, #134, #170)
 
-Known breaks are listed in `taste-allow.txt`, each with an open issue. The list only shrinks.
+## Inputs (I)
 
-## Words
+- **I1.** Give each kind of field one style; a group shares shape, width and height. "Please keep everything consistent and equal width." (#84, #100)
+- **I2.** Make the whole row or chip the hit area, white space and chevron included. "even if the cursor hovers on the white space… it should select that option" (#98, #101)
+- **I3.** Edit values in place on the phone's own keyboard; no extra layer, no sliders. "it doesnt really make sense to have to trigger a bottom drawer sheet to edit an amount" (#19, #36, #138)
+- **I4.** Pick dates from Moni's compact grids or calendar, never long lists or native controls. "It should not be bottom of drawer like this. It's kind of weird." (#77, #81, #99, #111)
+- **I5.** Hide what can't be picked; in a fixed grid leave its cell empty. "If a button is like not a valid choice, then like why even show it?" (#141, #142)
+- **I6.** Make filters one row of triggers ("All wallets", "2 wallets") over one multi-select sheet. (#44, #45, #135)
+- **I7.** Do the work for the user: guess, prefill and read at once; they confirm. "Moni never places any guess at all" (#127, #128, #215, #216)
+- **I8.** Let every picker create the missing item and return with it picked. "I need to exit and go out before I can create a new category." (#132)
+- **I9.** Keep every option of the full form in guided flows. "the guided wallet form needed the texture picker" (9 Dec)
 
-**1. Say it once.** The owner reads restating text as clutter.
-- Do: keep only what the screen does not already show.
-- Don't: add subtitles under simple rows, a summary line under a card, chart legends, "Tap or drag" hints, or a header number the chart already shows.
-- Example: transaction meta "Mon 16 Nov · 8:48 pm · Alert says X" became the date and time only (#33). "Add a receipt photo / Keeps the slip with this transaction" became "Add a receipt photo" (#35). Budget previews that each said "nothing in October by now" lost the line (#49).
-- Example: Debts' Coming up section and every average spend a day went from the phone and the web (2 Dec 2026).
-- Owner: "Any of the debts coming up we can just remove that, we don't need it anymore." "For the average day, I don't think we need that number, no need to calculate the amount compared with averages."
-- Example: Budget's safe to spend a day, phone and web, and the web Budgets table's 3-month average column went; what is left and what it is after stayed (3 Dec 2026).
-- Owner: "remove safe to spend and the 3-month average column too"
-- Example: safe to spend a day then went everywhere: New transaction at 0 ("RM443 left for 18 days, RM24 a day" became "RM443 left for 18 days"), Review's All caught up, Moni chat, the samples on sign in and the landing page, and the terms. The headline became "See where you spend" (3 Dec 2026). `copy-rules.mjs` fails on the words.
-- Owner: "yes remove those too"
-- Owner: "Remove this clutter text." "the charts dont need to have the 'Tap or Drag' text because that is already sort of implied"
-- Example: Edit wallet showed the wallet's name three times (on the preview card, in a header row and in the Name field) and its type icon three times (7 Dec 2026). The redesign makes the card the one place they show.
-- Owner: "having the name of the wallet mentioned 3 different times in this page is obsurd, same goes for the wallet type/icon"
+## Sheets (S)
 
-**2. A sheet is a title and one short line.**
-- Do: title, then at most one plain sentence.
-- Don't: list the screens a setting affects, add footnotes, or explain how Moni works.
-- Example: the Main currency sheet's list of screens and "Only currencies you hold a wallet in…" footnote became "The whole app uses this currency." (#75). Delete your account went from six rows to one line (#74).
-- Owner: "It should just be simple. It should be not too verbose."
-- Do: ask only what the user needs to answer. What the app attaches or does behind the scenes stays behind the scenes.
-- Don't: tell users what goes with a report or a request (the app version, the phone, the page, logs), or what Moni does with it.
-- Example: Report a problem's "Your app version and phone model go with it." went, on the web "Your browser and the page you are on go with it." too, and Report this answer's "Sends this answer and your question to us."; each is now its title and the question (#195, 6 Dec 2026). The report still carries all of it, plus how capture stands on the phone. `copy-rules.mjs` fails on "go with it", "app version", "phone model" and "Sends this… to us".
-- Owner: "users don't need to be concerned with all that, they just need to answer 'What went wrong'"
+- **S1.** Confirm in a bottom sheet, never a pushed page or system dialog. "goes against all the common consistent design flow… confirmation drawers are bottom-up app drawers" (#74)
+- **S2.** Give a sheet a title and at most one short line. "It should just be simple. It should be not too verbose." (#74, #75, #133)
+- **S3.** Size a sheet to what it holds; merge rows rather than stack them. "it should just have one row, combine the still and the moving rows into 1" (7 Dec)
+- **S4.** Use sheets for short edits and choices, full pages for keypad, voice, scan and chat. (18 Oct)
 
-**3. The user's word, and labels that fit.**
-- Do: name the action by what it does for the user, and use a short generic verb when a specific one would truncate.
-- Don't: use internal or technical terms (`glossary.md` "Never use"). Don't build a button label from the form's values (a name, an amount, a date): the page already shows them, and a long value truncates the button (#137).
-- Example: "Archive" became "Delete" (#8). The button "Make it an expe…" became "Confirm" (#37), and so did "Use this place". "Start with a clearer view" became "Create your Moni account" (#67). "Record: Great Eastern owes you RM1,275.…" is to become "Record" (#137).
-- Owner: "from a user's perspective, it's effectively delete" "allowing the confirm button to be like free to form however they want makes it so that the button could have text that is like wrapped or truncated"
+## Navigation (N)
 
-**4. No middle-dot separators.**
-- Do: put two facts in two places (the right side, a second line), or set them apart with weight, colour or plain words.
-- Don't: join text with " · ".
-- Example: "5 wallets · RM2,555.40" became "5 wallets with RM2,555.40", "Bill · every month" became "Monthly bill", and "Today · 12:41 pm" became "Today at 12:41 pm" (#76). The copy lint fails on the dot in any string on the phone, the shared packages and the web. Review's "No category · MAE" became the category and the wallet, each with its small bubble, and "6 waiting · oldest first" became the count and a sort control (#119).
-- Owner on #119: "different categories should have different ways to be showcased entirely"
-- Owner: "I think it looks very AI-like… Feels a bit kind of sloppy."
+- **N1.** Push a drill-down under the same tab, so Back returns. "it redirects the users to the activities page… very weird from a navigation standpoint" (#13, #50, #116)
+- **N2.** Make every count, preview and See all open its full list. "I should be able to click into that" (#50, #94, #140)
+- **N3.** Make anything tappable look tappable; a gesture only shortcuts a visible control. (#120, #211)
+- **N4.** Keep AI optional, inside Moni chat, never a separate form. "Q&A sessions inside the actual Moni Chat UI instead of like this all like weird form UI" (#80, #139)
 
-**5. Nothing that looks AI-generated.**
-- Do: draw an arrow as the `arrow-right` icon, and mark Moni with the cat (`Mascot`, `MoniGlyph`, `webkit.moni()`).
-- Don't: use the text arrow "→", four-point sparkles (`creation`, `star-four-points`, `auto-fix`, `shimmer`), robot glyphs, or a bot mascot.
-- Example: transfer meta "Maybank → Touch 'n Go" became wallet, arrow icon, wallet (#39). The sparkle Moni button and every sparkle mark became the cat (`520f8df8`, `cbc69b85`).
-- Owner: "remove the diamond shaped sparkle. I feel like that is very generically AI looking." "I dont like a design of a bot, it feels too 'generically AI'."
-- One exception, the owner's own (1 Dec 2026): a suggested category is marked by a small sparkle at its row's end, in the one list, instead of a Suggested section repeating categories the list already holds. It is the web icon map's `suggested` and the phone category sheet's `SUGGESTED_MARK` (at the tile's top right), the only sparkles `check-taste.mjs` lets through.
-- Owner: "For the suggestions right, id rather have it just be like a sparkle icon on the right of it, not a whole section of just duplicated categories"
+## Charts (G)
 
-**6. No dot-and-label status chips.**
-- Do: say a status through the title, text weight, colour or an icon.
-- Don't: use a capsule with a coloured dot and a label ("• Looks like a duplicate", "• RM500 unassigned").
-- Example: the duplicate sheet's "• Looks like a duplicate" chip went, since the title says it, and Edit budgets' "• RM500 unassigned" became coloured bold text (#85). `StatusText` says a status in its tone's colour and weight. `StatusPill` is now only the 20-tall meta pill (Auto, To review, Not mine) with no dot and no `standalone` variant, so the type check refuses a chip. The web's `tone-pill` is coloured text.
-- Owner: "the chip looks very sloppy"
+- **G1.** Give each chart one home, one shared component, and one main chart per page. "the pie chart here looks completely different from the main pie chart" (#79, #125, #159, #173)
+- **G2.** Show no legend or resting numbers; values appear under the finger. "I don't want a legend for any of the charts." (#112, #114; Home's ranked ring list is locked in `REDESIGN.md`)
+- **G3.** Make every chart scrub with haptic ticks, morph smoothly, and reset on blur. "when they scroll or blur out of focus it should go back to showing the total amounts" (#10, #124)
+- **G4.** Touching a chart never changes its period or filters. "users end up changing the period by accident, which is confusing" (#42; the hero's Other is the owner's one exception)
+- **G5.** Give every chart a period picker, phone and web. "I dont like that i am not able to pick a time period" (#11, #169)
+- **G6.** Let every category be seen; don't bury most in Other. "Kinda hard to see the categories aside from the top 3, its all collapsed in Other." (#145, #172)
+- **G7.** Show over budget as a full red bar with the amount over. "it shouldnt be extending the bar" (canvas, 18 Oct)
 
-## Layout
+## Motion and feedback (M)
 
-**7. Nothing moves after a tap.** Cards keep a fixed size, and actions never appear or collapse inside the content.
-- Do: put a detail page's actions in `PageActions`, pinned under the scroll. A state change swaps what the bar holds in place.
-- Don't: show buttons in the content that appear, grow or collapse.
-- Example: the bill page's Mark as paid moved from inline buttons into the pinned bar, and the bill and debt pages now share one structure (#82, #86).
-- Owner: "I don't want like changing, like collapsing in UI buttons to appear within the page… it messes up with the layout."
+- **M1.** Animate every swap from where it was pressed; nothing pops, jumps or bounces. "no animation… it's very flashy. It's not very premium" (#5, #63, #97, #209)
+- **M2.** Keep every interaction hyper smooth, alive with haptics and soft, optional sounds. "optimize it as much as you can for a hyper smooth experience" (#64, #162)
+- **M3.** Say passing messages in the one shared toast; notify quietly, at most once a day. "That should just be treated as a convention" (#32, #103, #163, #195)
+- **M4.** Never show a false value or "empty" while loading or after a failed read. "Never show 'empty' for a log that failed to read." (#46, #182)
+- **M5.** Never lose or block the user's work; errors keep input, Try again redoes it. "Nothing blocks." (#20, #46, #195, #215, 9 Dec)
 
-**8. One look per kind of control.**
-- Do: give every field of one kind one style app-wide. Controls in a group share one shape, width and height, and the whole row is the hit area.
-- Don't: mix chips, half-width fields and odd widths in one form.
-- Example: web detail pane Category, Wallet, Type and Date at four widths (#100). Dropdown options only as wide as their text (#98). Bill and debt fields unlike the rest of the app (#84).
-- Owner: "Please keep everything consistent and equal width." "even if the cursor hovers on the white space… it should select"
+## Look and the cat (V)
 
-**9. Destructive actions sit top right and ask in a sheet.**
-- Do: use a 44 round trash (or ⋯) icon button at the header's right that opens the confirm sheet.
-- Don't: use a red button in the content or at the page bottom.
-- Example: Edit category, Edit wallet, the bill page and the debt page's Delete (#8, #17, #82, #133).
-- Owner: "turn it to the delete icon and put it at the top right corner"
+- **V1.** Use a plain Cream ground, one loud accent, few colours, sharp contrast. "focus on just having a relatively plain background, but have like a loud sort of accent color" (#96, #157)
+- **V2.** Give categories their colours on every surface; wallets keep bright stored colours. "I much prefer the original, bright color palettes" (#157, #175)
+- **V3.** Draw every surface from tokens, so pages match and dark mode stays dark. "which might hurt the eyes" (#18, #96, #146)
+- **V4.** Keep each tab's own look; restyle no tab to match Home. "I don't want the debt to match like the Home page" (#177)
+- **V5.** Draw nothing AI-generic: no sparkle, robot, "→" or dot-and-label chip. "very generically AI looking" (#39, #85, #109; one sparkle marks a suggested pick, #168)
+- **V6.** Show real things: an icon in every bubble, real app logos, real Google maps. "it definitely should not just be a dot" (#78, #88, #143, #148)
+- **V7.** Draw category icons in Phosphor Duotone; interface icons stay MDI. (#157)
+- **V8.** Mark Moni and its AI with the cat, one cat per screen. (#52, #109)
+- **V9.** Use the official Cat Pebble only: no tail, coin at its chest, outside the wordmark. (`@repo/brand`)
+- **V10.** Keep it calm and kind: alive only in emotional moments, silent, never sad. "it should be a nice decoration for the app" (#156, #161)
 
-**10. Primary actions in thumb reach.**
-- Do: put the main action low on the screen.
-- Don't: put it in the top corner of the phone.
-- Owner: "record a debt button is literally like so high up… hard to reach"
+## Permissions and trust (P)
 
-**11. Compact first screen.**
-- Do: on a 390 × 844 phone, show a tab's key content without scrolling (`REDESIGN.md`).
-- Don't: squash a chart flat to fit. The web may scroll vertically instead.
+- **P1.** Explain in Moni's own sheet, when the user picks the feature, before Android asks. "Moni should make it explicit that we need the feature first" (#20, 9 Dec; each permission in `REDESIGN.md` "Permissions")
+- **P2.** Start the feature the moment it is granted. "the permission took like a while to activate the app" (9 Dec)
+- **P3.** Promise only what the next screen shows; otherwise open settings. "it says to ask for always on, but that isn't an option." (9 Dec)
+- **P4.** Keep everything working after Not now, with a clear way back. (#192)
+- **P5.** Say what AI does in one plain line; nothing reaches AI until the user agrees. (#57, #156)
 
-**12. Rows are rows.**
-- Do: make a list row one tappable row that opens its detail, and make anything tappable look tappable (chevron, ⋯, chevron-down on pickers).
-- Don't: add inline action buttons on rows, or hide a feature behind long press alone.
-- Example: Coming up rows lost their Pay and Remind buttons on the phone (#87), and the whole section went on 2 Dec 2026.
-- Owner: "No need for immediate action buttons."
+## Web (W)
 
-**13. One way in, and no pages that don't pay their way.**
-- Do: give each feature one entry point, where users look for it.
-- Don't: add a second edit path, duplicate links to one page, or keep a page only to show logs.
-- Example: in-place wallet rename removed (#15). Reports folded into Budget. The sparkle Moni header button removed, leaving Ask and Add as the ways into Moni (#14). Auto-add rules moved out of Permissions (#78).
-- Owner: "there should be only a one-way entry to do that" "I'm not sure what it's doing here" (#78)
-
-**14. One surface, rounded all the way. No card inside a card.**
-- Do: use one flat sheet or one block, with a quote or a list straight on it. Clip a row's hover and press fill to the rounded list it sits in (`overflow: hidden` with the radius).
-- Don't: put a card inside a card or a sheet (a white card on a Sand block, a bordered box in a pane), or let a square fill run past a rounded corner.
-- Example: Review's bank alert was a white card inside the Sand source block, with the source and time said twice; it became one header line and the quote on the Sand block. Home's review rows painted their hover past the list's rounded corners (#119).
-- Owner: "I don't like the box in a box design… Just make it like one sheet." "you seem to only round up the corners of the wrapper components" "I don't like card in the card designs like this"
-
-**14b. Edit the thing itself.** A preview is the real object, large and interactive, not a small fixed copy of it.
-- Do: let the user change an object on the object: tap its name to rename, its icon to change it, and have colour and finish land on it as they pick.
-- Don't: show a small, untouchable rendering above a separate form that edits the same fields.
-- Example: Edit wallet's Home-size card on a Sand tray above Name, Type and Colour fields (7 Dec 2026).
-- Owner: "I also dont like how the preview on the top there is not interactable and just a fixed smaller rendering of the same component, i think we should strive for a minimalist and modern/clean card edit-in-place look. The card can be expanded and look bigger."
-
-## Sheets and pickers
-
-**15. Confirmations are bottom sheets.**
-- Do: confirm through the confirm sheet: `openSheet({ kind: 'confirm' })` on the phone, and the web's confirm sheet.
-- Don't: use a pushed page laid out as a form, `Alert.alert` with buttons, or `window.confirm`.
-- Example: Delete your account was a page, and became a sheet (#74). Archive and write-off moved from `Alert.alert` to the sheet (`3b0830bc`).
-- Owner: "goes against all the common consistent design flow… confirmation drawers are bottom-up app drawers"
-
-**15c. Moni asks before Android does.** A permission is explained by Moni at the moment the user picks the feature, never fired cold.
-- Do: show Moni's sheet first (a title and one line saying what it is for, Allow and Not now), then Android's prompt only after Allow. Start the feature the moment it is granted. After a no, give a way on: Type it instead, or Open settings once Android stops asking. Make the sheet's line match exactly what Android shows next. The list of permissions and how each is asked is in `docs/REDESIGN.md` "Permissions".
-- Don't: open a page that fires Android's prompt on arrival, leave the user on a live-looking page while the feature warms up, or tell the user to pick an option the next screen doesn't have.
-- Example: Say it fired Android's microphone prompt as the page opened, then sat on Listening until the offline speech model was checked (and, on Android 14 and later, downloaded). It became Moni's microphone sheet, then the prompt, then recording at once (9 Dec 2026). Where you pay told the user to pick Allow all the time, then showed Android's in-use prompt, which has no such option on Android 10 and later; it now opens Moni's settings, where Location offers Allow all the time. Good: Where you pay and Catch every alert.
-- Owner: "the permission pop-ups should be like its own thing, where if the user like wants to access a feature, Moni should make it explicit that we need the feature first. Maybe it could be a screen in the middle to tell them like what the audio is for." "the permission took like a while to activate the app" "it says to ask for always on, but that isn't an option."
-
-**15b. A sheet is as tall as what it holds.**
-- Do: size a sheet to its content; a picker over a live page keeps to one row per choice set so the page stays in view.
-- Don't: give every tab the tallest tab's height, or stack labelled rails when one row does.
-- Example: the Appearance sheet had a STILL and a MOVING rail and kept that height on Theme too; it became one row with the moving backgrounds last (7 Dec 2026).
-- Owner: "I want to lessen the height of the bottom app drawer, same goes for the background tab, it should just have one row, combine the still and the moving rows into 1, where the moving ones can be at the back."
-
-**16. Compact pickers that show only what can be picked.**
-- Do: pick a month, year or day from a grid one page at a time (`grid-picker-sheet.tsx`), and use one date pattern everywhere. On the web, use Moni's popover and calendar. Hide an option or control that can't apply; in a fixed grid (12 months, a month of days) leave its cell empty so the grid keeps its shape.
-- Don't: use a long radio list in a bottom sheet, or the browser's `<select>` or `<input type="date">`. Don't leave an option on screen a shade greyer than the rest.
-- Example: birth year list became a decade grid (#77). Due date list became a month calendar (#81). Web native controls (#99, #101, #107). Choose month greyed Jan to Jun and Dec beside Jul to Nov; those months became empty cells, and a page arrow with nowhere to go leaves its space empty (#141).
-- Owner: "It should not be bottom of drawer like this. It's kind of weird." "I don't like how the dates are displayed as a long bottom drawer option" "If a button is like not a valid choice, then like why even show it?"
-
-## Charts
-
-**17. One chart per kind, one home per chart.**
-- Do: share one component per chart type, put each chart on one page (Home daily spend, Net worth balance, Budget ring), colour lines by wallet or category, and show the tooltip only while held.
-- Don't: use legends, numbers on the resting line, a chart that changes filters on tap, or a second-looking donut. Home's concentric category rings (a period's split) and the Budget tab's ring (the month against budgets) are two different charts answering different questions; that pair is allowed (owner, 2 Dec 2026). One exception to "never changes filters on tap", the owner's own (2 Dec 2026): Other in Home's hero scrolls to Spent by category, sets it to the hero's period and opens its whole list.
-- Do: make every chart draggable with the shared scrub and its ticks. A pick that outlasts the finger clears on a scroll, a tap elsewhere or losing focus, back to the total.
-- Example: the debts pie looked unlike the Budget donut (#79). Tapping a chart changed the filter (#42).
-- Owner: "I don't want a legend for any of the charts." "the pie chart here looks completely different from the main… donut" "it should be rich interactivity similar to the other charts, where users can drag around and see, it should have haptics, and when they scroll or blur out of focus it should go back to showing the total amounts" "Kinda hard to see the categories aside from the top 3, its all collapsed in Other."
-
-## Navigation
-
-**18. A drill-down stays under its tab.**
-- Do: make See all and counts push a deeper page under the current tab, so Back returns there.
-- Don't: jump to a filtered Activity tab.
-- Example: #13, #50.
-- Owner: "it redirects the users to the activities page… very weird from a navigation standpoint"
-
-**19. Lists page.**
-- Do: use numbered pages, with search over every record.
-- Don't: scroll endlessly, or search only what is rendered.
-- Owner: "I don't want it to be like an infinite scrolling interface"
-
-## Motion
-
-**20. Every swap animates, with intent.**
-- Do: grow things from where they were pressed. Deleted rows collapse and the rest "fall into place" (#5). Bubbles grow while a reply streams (#63). The theme swap changes everything together (#97).
-- Don't: swap instantly, flicker, pop in, or bounce when nothing asked for it.
-- Owner: "no animation and it's just a component chain is very flashy. It's not very premium" "The bouncing animation when we enlarge the image is unnecessary"
-
-## Look and brand
-
-**21. Cream and Capsule, sharp.**
-- Do: use Style A's cream and capsule shapes, solid category colours with an Ink glyph, and high contrast, near-black in dark mode (`tokens.md`).
-- Don't: use blue-led palettes, pale tints that wash out, or low dark-mode contrast (#96).
-- Do (2 Dec 2026, #157): draw category icons in Phosphor Duotone, through `CategoryIcon` (phone) or `Bubble` and `CategoryGlyph` (web). Interface icons and wallet types stay MDI.
-- Don't: draw a category with `IconSymbol` or `Glyph`, or put a Phosphor icon on a control.
-- Owner: "go ahead and update to the new icon set that I've mentioned before"
-- Owner: "colors are a bit too plain, too warm… On dark mode, the contrast is completely off"
-- Open (29 Nov 2026): flat solid fills on backgrounds, cards and buttons read as cheap. A visual exploration (blobs, gradients, softer "creamy" surfaces, shapes, micro-animation) comes before further redesign work; until it lands, keep the current tokens.
-- Owner: "having just solid color backgrounds, solid color like shapes or buttons or cards doesn't feel that premium"
-- Direction (30 Nov 2026, after rejecting two rounds of colourful surface explorations): minimal but loud. A relatively plain ground, one loud accent or brand colour, a gradient at most, and few colours on any screen.
-- Owner: "too colorful. Too much colors are going on and too much is just going on in general… focus on just having a relatively plain background, but have like a loud sort of accent color"
-- Picked (30 Nov 2026, #157): Mint Field. A coloured field on top meets Cream with a curved background edge; the field carries a texture in its own hue only (grain, waves, leaves). Scenes (field colour, texture, key colour) are earned at chain milestones, Mint grain by default; a scene adds one field colour and nothing below the field changes. The field is Home's (the main tabs were tried and rejected, below), sheets and forms stay Cream, and in dark mode the field stays coloured over near-black. Final values land in `tokens.md` once the owner picks from round 5.
-- Locked (1 Dec 2026, #157, canvas SX7-01a/20/21): the Today dropdown top right; concentric category rings with the amount and a high-to-low legend; solid wallet cards on the green; category icons in their own colours everywhere (lists, map pins); one main chart per page, with Spent by category as stacked bars lower on Home under its own period picker, and no chart on Activity (1 Dec 2026: it is the transaction list with its filters). Wallet cards keep their bright stored colours even where they echo a category colour (owner, 1 Dec 2026: "I much prefer the original, bright color palettes… it's fine, just keep it as it is"); don't propose separate wallet palettes again. Budget Calendar locked to canvas SX7-111 (1 Dec 2026): square category-fill tiles with a compact amount on every day that has spending; no rings (owner: "the rings are not working at all").
-- Rejected (2 Dec 2026, #177): carrying Home's Mint field and a new ring to Budget and Debts. The field stays on Home, today's summary and a wallet's own colour; Budget's ring and Debts stay on Cream in their earlier design. Don't restyle a tab to match Home.
-- Owner: "Keep the budget ring on cream like before, I also don't like what you've done with the redesigns of the budget ring, this new design looks bad." "Same with Debt, I don't want the debt to match like the Home page, rewind to the older design."
-
-**22. Cat Pebble.**
-- Do: use the cat from `@repo/brand` (`catart.py` on the canvas side): no tail, a gold coin held at its chest, and the one monochrome cat for one-ink uses.
-- Don't: put the cat inside the wordmark, hand-draw another cat, or set the logo on Mint, Aqua, Coral or Sky.
-- Do (29 Nov 2026): call it Moni in the app and let it come alive in emotional moments (closes, celebrations, onboarding, empty states) with the procedural rig in `docs/redesign/engagement.md`. Working screens stay calm.
-- Don't: give it a voice, speech bubbles, or a sad or blaming mood, or make any feature depend on it.
-- Owner: "The cat itself can just be named Moni… it should be a nice decoration for the app."
-
-## Web
-
-**23. The web is not the phone made wider.**
-- Do: in landscape, fit in more (quick actions, inline actions, data side by side). Details open in a side panel in the same layer: it slides in from the right, the page narrows to make room, and picking another item swaps the panel in place (#150, replacing #106's slide-over over the page). Every passing message is the one toast at the bottom left. Key hints touch their control, and popovers stay on screen. Portrait web follows the phone.
-- Don't: leave an empty side pane, or give a feature a page when a pane will do (#102, #104, #106).
-- Don't: draw a detail as a drawer over the page, so browsing items means closing and reopening it.
-- Maps are the exception to the side panel: a map moves like Google's (drag, wheel and pinch zoom, double click; one finger scrolls the page on touch), sits in a wide band so the page shows it goes on, and a picked place swaps into the card beside it with "‹ All places", never a pane over the map.
-- Example: Where you spend's square map took no drag or wheel, and a picked place opened a slide-over over the page; the map became a wide band and the place swaps into the Spent at places card (24 Nov 2026).
-- Owner: "I don't want the desktop web UI to simply just be the same as the mobile UI, just wider" "the map itself is not exactly interactable like how I would expect a Google map to interact" "I don't like that the panel covers everything and I have to exit to see anything else" "I want it to be integrated into this one dashboard… one page and one layer, and it can just slide in and out"
-
-## How to design
-
-- Match the canvas boards closely, and invent only where they have a gap. Open canvas comment threads count as design.
-- Before redesigning a weak screen, research it on Mobbin. Show two or three directions. The owner picks and grafts between them, and the losers move to the Archive page.
-- Fewer choices: "Just keep it simple, like don't have too many options for the users" (#69: Later removed, leaving Approve or Not mine).
+- **W1.** Fit more in landscape; the web is not the phone made wider. "I don't want the desktop web UI to simply just be the same as the mobile UI, just wider" (18 Nov)
+- **W2.** Land every locked phone design on the web; the web may add detail. "make sure it doesn't drift apart from the mobile UI" (#176)
+- **W3.** Open details in a same-layer side panel the page makes room for. "one page and one layer, and it can just slide in and out" (#150)
+- **W4.** Leave no empty pane or half-empty page; a pane exists only while open. "I don't like how the right spaces just are empty" (#102, #104)
+- **W5.** Keep popovers fully on screen and each key hint on its own control. "there's no positional relativity" (#89, #90, #115)
+- **W6.** Let users resize seams and collapse the sidebar, with visible handles. "a way for the users to sort of easily resize each and every seam" (#91, #95)
+- **W7.** Make maps move like Google Maps. "not exactly interactable like how I would expect a Google map to interact" (#88)
 
 ## Review a screenshot
 
-For each screenshot of a changed screen, phone or web, answer each question. Report every "yes" as a finding with its rule number.
+For each changed screen, phone and web, light and dark, answer each question. Report every "yes" as a finding with its rule id.
 
-1. Is any text restating something visible, a hint, a legend, a footnote, or a line about what the app attaches or does behind the scenes? (1, 2)
-2. Is there a " · ", a "→", a sparkle, a robot or a dot-and-label chip? (4, 5, 6)
-3. Do controls in one group differ in shape, width or height? (8)
-4. Is a destructive action anywhere but the header's top right? Does Android's permission prompt show with no Moni sheet before it? (9, 15c)
-5. Do actions sit inside the content instead of the pinned bar or thumb reach? (7, 10)
-6. On a phone tab root, is the key content below y 744? (11)
-7. Is there a card inside a card or a sheet, or a square fill past a rounded shape? (14)
-8. Is a picker a long list or a native browser control, or does it show a greyed option it could hide? (16)
-9. Does a chart have a legend or numbers at rest, or differ from its twin on another screen? (17)
-10. On the web in landscape, is there an empty pane, or is it the phone layout made wider? (23)
+1. Does text restate the screen, hint at a gesture, or run past one line in a sheet? (C1, C2, S2)
+2. Is there a " · ", a "→", a sparkle, a robot, a dot chip, or cut-off text? (C6, C7, V5)
+3. Do controls in a group, or rows in a list, differ in shape, size or layout? (I1, L4)
+4. Is delete off the header's top right, or a main action out of thumb reach? (L8, L9)
+5. Is there a card in a card, a fill past a rounded corner, or an empty pane? (L5, L6, W4)
+6. Is a picker a long list or a native control, or does it show an option it can't take? (I4, I5)
+7. Does a chart show a legend or numbers at rest, or differ from its twin? (G1, G2)
+8. Does dark mode show a light panel or a faint label, or does Android ask with no Moni sheet first? (V3, P1)
