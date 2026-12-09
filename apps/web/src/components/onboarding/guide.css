@@ -188,10 +188,6 @@ html[data-layout='phone'] .guide-button:has(.guide-key) {
   color: var(--color-on-ink-meta);
 }
 
-.get-the-app-store[aria-disabled] {
-  cursor: default;
-}
-
 /* The ring: the control the guide names glows in Lemon with a soft halo that breathes. */
 html[data-guide-glow='home.new-wallet'] [data-glow='home.new-wallet'],
 html[data-guide-glow='nav.plus'] [data-glow='nav.plus'],

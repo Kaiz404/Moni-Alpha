@@ -2,6 +2,10 @@
 // made again before each walk so the server's clock counts it as new. The record each walk leaves is read
 // back with the seed's query, so the oracle shares no code with the app.
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+// The guide offers Get the app only once the Play link is a confirmed fact in site-facts.ts.
+const PLAY_LISTED = /^\s*googlePlayUrl:\s*fact\(/m.test(readFileSync(new URL('../../src/lib/site-facts.ts', import.meta.url), 'utf8'));
 
 const PATH_OF = { home: '/home', activity: '/activity', budget: '/budget', debts: '/debts' };
 
@@ -168,23 +172,20 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     check(`${at}: then the tour opens with where bank alerts come from`, await waitForBar(p, 'Bank alerts come from the phone app'));
     check(`${at}: no alerts or battery step on the web`, !/alerts on|Catch every alert/i.test((await barText(p)) ?? ''));
     const getApp = bar(p).getByRole('button', { name: 'Get the app' });
-    if (width >= 700) {
+    if (width >= 700 && !PLAY_LISTED) {
+      check(`${at}: the tour's intro offers no Get the app while the Play link is unconfirmed`, (await getApp.count()) === 0);
+      await shot(p, `onboarding-06-tour-intro-${tag}`);
+    } else if (width >= 700) {
       check(`${at}: the tour's intro offers Get the app`, await getApp.isVisible());
       await shot(p, `onboarding-06-tour-intro-${tag}`);
       await getApp.click();
       const dialog = p.getByRole('dialog', { name: 'Get the app' });
-      const listed = (await dialog.locator('a.get-the-app-store').getAttribute('aria-disabled')) !== 'true';
       check(
-        listed ? `${at}: Get the app shows the Play listing as a QR and the Play link` : `${at}: Get the app shows the Play link and no QR while the link is unconfirmed`,
-        (await dialog.getByRole('img', { name: 'Moni on Google Play' }).count()) === (listed ? 1 : 0) && (await dialog.getByText('Google Play').first().isVisible()),
+        `${at}: Get the app shows the Play listing as a QR and the Play link`,
+        (await dialog.getByRole('img', { name: 'Moni on Google Play' }).count()) === 1 && (await dialog.getByText('Google Play').first().isVisible()),
       );
       await settle(p);
       await shot(p, `onboarding-06b-get-the-app-${tag}`);
-      if (!listed) {
-        await p.keyboard.press('Control+Enter');
-        await p.waitForTimeout(800);
-        check(`${at}: Ctrl Enter under the open Get the app does nothing`, p.url() === `${base}/home` && (await dialog.count()) === 1 && /Bank alerts come from the phone app/.test((await barText(p)) ?? ''), p.url());
-      }
       await p.keyboard.press('Escape');
       check(`${at}: Esc closes it and keeps the bar`, (await dialog.count()) === 0 && (await bar(p).count()) === 1);
     } else {

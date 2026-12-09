@@ -34,7 +34,7 @@ import {
 } from '@/lib/onboarding/guide';
 import { suggestedCurrency } from '@/lib/currencies';
 import { pressesGuideBar } from '@/lib/onboarding/guide-key';
-import { GetTheApp } from './get-the-app';
+import { GetTheApp, PLAY_LINK } from './get-the-app';
 import './guide.css';
 
 /** How long a celebration holds the bar before the guide comes back, as on the phone. */
@@ -267,7 +267,7 @@ export function GuideHost() {
               celebrating={false}
             >
               <div className="guide-actions">
-                {getsApp && <GetTheApp />}
+                {getsApp && <GetTheApp link={PLAY_LINK} />}
                 {button && (
                   <button
                     type="button"
