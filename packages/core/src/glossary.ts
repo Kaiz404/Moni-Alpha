@@ -41,27 +41,21 @@ export function currencySymbol(currency: string): string {
   }
 }
 
-const DECIMALS = new Map<string, 0 | 2>();
-
 /**
- * How many decimals an amount in `currency` is typed with: 0 for yen, won and dong, else 2. Intl knows each
- * currency's minor units; amounts are stored to 2 decimals, so a 3-decimal dinar still types 2.
+ * The currencies typed and written with no decimals. A fixed list, not the runtime's ICU: Hermes, browsers,
+ * Node and Go each disagree on the rest. The Go gateway keeps the same list (`zeroDecimal` in
+ * apps/backend/internal/chat/money.go), and a test holds the two together.
  */
+export const ZERO_DECIMAL_CURRENCIES: readonly string[] = ['JPY', 'KRW', 'VND'];
+
+/** How many decimals an amount in `currency` is typed with: 0 for yen, won and dong, else 2. */
 export function currencyDecimals(currency: string): 0 | 2 {
-  const code = currency.toUpperCase();
-  let decimals = DECIMALS.get(code);
-  if (decimals === undefined) {
-    try {
-      const fraction = new Intl.NumberFormat('en-US', { style: 'currency', currency: code })
-        .formatToParts(1.25)
-        .some((p) => p.type === 'fraction');
-      decimals = fraction ? 2 : 0;
-    } catch {
-      decimals = 2;
-    }
-    DECIMALS.set(code, decimals);
-  }
-  return decimals;
+  return ZERO_DECIMAL_CURRENCIES.includes(currency.toUpperCase()) ? 0 : 2;
+}
+
+/** Minor units in the smallest amount a field types: 100 in yen, 1 in ringgit. */
+export function typedUnitMinor(currency: string): number {
+  return currencyDecimals(currency) === 0 ? 100 : 1;
 }
 
 /** An empty amount field's placeholder: "0.00", or "0" in yen. */
@@ -76,10 +70,12 @@ export function fitTypedAmount(text: string, currency: string): string {
   return point === -1 ? text : text.slice(0, point);
 }
 
-/** A stored amount as an amount field's text: "1234.50", or "1234" in yen. */
+/** A stored amount as an amount field's text: "1234.50", or "1234" in yen, rounded as `formatMoney` shows it. */
 export function amountDraft(amount: MinorAmount | number, currency: string): string {
   const value = minorToNumber(amount);
-  return currencyDecimals(currency) === 0 ? String(Math.trunc(value) || 0) : value.toFixed(2);
+  if (currencyDecimals(currency) === 2) return value.toFixed(2);
+  const whole = Math.sign(value) * Math.round(Math.abs(value));
+  return String(whole || 0);
 }
 
 /**
@@ -100,7 +96,8 @@ export function formatMoney(
         minimumFractionDigits: currencyDecimals(currency),
         maximumFractionDigits: currencyDecimals(currency),
       });
-  return `${value < 0 ? MINUS : ''}${currencySymbol(currency)}${digits}`;
+  const sign = value < 0 && /[1-9]/.test(digits) ? MINUS : '';
+  return `${sign}${currencySymbol(currency)}${digits}`;
 }
 
 export type MoneyDirection = 'expense' | 'income' | 'transfer';

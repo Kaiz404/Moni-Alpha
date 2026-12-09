@@ -73,6 +73,8 @@ func TestFormatMinorDropsDecimalsForYen(t *testing.T) {
 		{-5000000, "KRW", "−KRW 50,000"},
 		{123450, "MYR", "RM1,234.50"},
 		{7840, "SGD", "SGD 78.40"},
+		{8000, "IDR", "IDR 80.00"},
+		{-40, "JPY", "JPY 0"},
 	} {
 		if got := FormatMinor(c.minor, c.currency); got != c.want {
 			t.Errorf("FormatMinor(%d, %s) = %q, want %q", c.minor, c.currency, got, c.want)

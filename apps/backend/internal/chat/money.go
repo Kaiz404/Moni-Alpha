@@ -54,14 +54,9 @@ var moneyKeys = map[string]rounding{
 	"likelyAfter":                  wholeUnits,
 }
 
-// The currencies the apps' Intl writes with no decimals (@repo/core currencyDecimals): "JPY 1,234".
-var zeroDecimal = map[string]bool{
-	"AFN": true, "ALL": true, "BIF": true, "CLP": true, "COP": true, "DJF": true, "GNF": true, "HUF": true,
-	"IDR": true, "IQD": true, "IRR": true, "ISK": true, "JPY": true, "KMF": true, "KPW": true, "KRW": true,
-	"LAK": true, "LBP": true, "MGA": true, "MMK": true, "PKR": true, "PYG": true, "RWF": true, "SLL": true,
-	"SOS": true, "SYP": true, "UGX": true, "VND": true, "VUV": true, "XAF": true, "XOF": true, "XPF": true,
-	"YER": true,
-}
+// The currencies written with no decimals, the same list as @repo/core ZERO_DECIMAL_CURRENCIES (a test there
+// reads this map): "JPY 1,234".
+var zeroDecimal = map[string]bool{"JPY": true, "KRW": true, "VND": true}
 
 func formatMoney(value float64, currency string, r rounding) string {
 	magnitude := math.Abs(value)

@@ -25,7 +25,7 @@ const rm = (ringgit: number) => Math.round(ringgit * 100) as MinorAmount;
 
 describe('amount fields', () => {
   it('types yen, won and dong with no decimals and ringgit with two', () => {
-    expect(['JPY', 'KRW', 'VND', 'MYR', 'usd', 'KWD'].map(currencyDecimals)).toEqual([0, 0, 0, 2, 2, 2]);
+    expect(['JPY', 'KRW', 'VND', 'MYR', 'usd', 'KWD', 'IDR', 'HUF'].map(currencyDecimals)).toEqual([0, 0, 0, 2, 2, 2, 2, 2]);
   });
 
   it('shows a placeholder with the currency’s decimals', () => {
@@ -44,6 +44,13 @@ describe('amount fields', () => {
     expect(amountDraft(rm(-56), 'JPY')).toBe('-56');
     expect(amountDraft(rm(1234.5), 'MYR')).toBe('1234.50');
   });
+
+  it('rounds stray yen cents the way formatMoney shows them', () => {
+    expect(amountDraft(rm(333.67), 'JPY')).toBe('334');
+    expect(formatMoney(rm(333.67), 'JPY')).toBe('¥334');
+    expect(amountDraft(rm(-55.5), 'JPY')).toBe('-56');
+    expect(amountDraft(rm(-0.4), 'JPY')).toBe('0');
+  });
 });
 
 describe('formatMoney', () => {
@@ -59,13 +66,19 @@ describe('formatMoney', () => {
     expect(formatMoney(rm(-45.9), 'MYR')).toBe('−RM45.90');
   });
 
+  it('drops the sign when the amount rounds to zero', () => {
+    expect(formatMoney(-40, 'JPY')).toBe('¥0');
+    expect(formatMoney(-0.4, 'MYR')).toBe('RM0.00');
+    expect(formatMoney(rm(-0.5), 'MYR', { whole: true })).toBe('RM0');
+  });
+
   it('names the country of a dollar and keeps every other currency in its own symbol', () => {
     expect(formatMoney(rm(120), 'USD')).toBe('US$120.00');
     expect(formatMoney(rm(-120), 'AUD')).toBe('−A$120.00');
     expect(formatMoney(rm(50), 'SGD')).toBe('S$50.00');
     expect(formatMoney(rm(1200), 'HKD')).toBe('HK$1,200.00');
     expect(formatMoney(rm(80), 'EUR')).toBe('€80.00');
-    expect(formatMoney(rm(80), 'IDR')).toBe('Rp80');
+    expect(formatMoney(rm(80), 'IDR')).toBe('Rp80.00');
   });
 
   it('writes yen, won and dong with no decimals', () => {
