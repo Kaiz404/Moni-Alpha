@@ -10,7 +10,7 @@ Create an account and sign in within a day. An account older than onboarding nev
 
 ## Driving it with Playwright
 
-- `scripts/verify/onboarding.mjs` (part `onboarding`) makes `e2e-onboard-web-1@<the web user's domain>` again with `seed.mjs --user web-onboard --reset --profile new` before each walk and signs in with the web user's password. It never touches the phone's `onboard` user.
+- `scripts/verify/onboarding.mjs` (part `onboarding`) makes `e2e-onboard-web-1@<the web user's domain>` (`e2e-onboard-web-1-slot<n>@` for web-verify slot n > 0, so parallel runs never delete each other's user) again with `seed.mjs --user web-onboard --reset --profile new` before each walk and signs in with the web user's password. It never touches the phone's `onboard` user.
 - The bar is `.guide-bar` with `.guide-text`; the ringed control carries `data-glow` and `<html data-guide-glow>` names it. The guided category pick is `[data-guide-ring] > .add-pick`.
 - The record is read back with `seed.mjs --user web-onboard --query onboarding`.
 - The resume check marks steps as the phone does through the `record_onboarding_step` RPC with the user's own token.

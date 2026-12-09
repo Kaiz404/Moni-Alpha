@@ -36,7 +36,15 @@ export function onboardEmail(email, user = 'onboard') {
   return email.replace(/^[^@]*/, ONBOARD_NAMES[user]);
 }
 
-/** web-verify slot n>0 (MONI_WEB_SLOT) gets its own user beside the web's, so runs in parallel never share rows. */
+/**
+ * A seeded user's onboarding record: finished, so a user the seed just made isn't walked through the
+ * guide for its first day.
+ */
+export function finishedOnboarding(user, at) {
+  return { finished: { at, platform: user === 'phone' ? 'android' : 'web' } };
+}
+
+/** web-verify slot n>0 (MONI_WEB_SLOT) gets its own users beside the web's, so runs in parallel never share rows. */
 export function slotEmail(email, slot) {
   const n = Number(slot ?? 0);
   return n > 0 ? email.replace('@', `-slot${n}@`) : email;
@@ -107,8 +115,8 @@ export function e2eConfig(env, user = 'phone') {
   const keys = USERS[user];
   const url = env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
   const given = env[keys.email]?.trim().toLowerCase();
-  const email =
-    given && user === 'web' ? slotEmail(given, env.MONI_WEB_SLOT) : given && user in ONBOARD_NAMES ? onboardEmail(given, user) : given;
+  const named = given && user in ONBOARD_NAMES ? onboardEmail(given, user) : given;
+  const email = named && (user === 'web' || user === 'web-onboard') ? slotEmail(named, env.MONI_WEB_SLOT) : named;
   if (!email || !/^e2e[^@]*@/.test(email))
     throw new SeedError(`${keys.email} must be a dedicated test user whose address starts with e2e, got ${email ? email.replace(/^(.).*@/, '$1…@') : 'nothing'}`, 2);
   const other = Object.entries(USERS).find(
@@ -177,7 +185,7 @@ async function counts(request, userId) {
   return result;
 }
 
-async function reset(request, userId, profile, today) {
+async function reset(request, userId, user, profile, today) {
   const { json: system } = await request('/rest/v1/categories?user_id=is.null&deleted=eq.false&select=id,name');
   const fixtures = buildProfile(profile, {
     userId,
@@ -193,7 +201,12 @@ async function reset(request, userId, profile, today) {
   await request('/rest/v1/ai_consents', { method: 'POST', body: aiConsentRows(userId), prefer: 'return=minimal' });
   await request('/rest/v1/profiles?on_conflict=id', {
     method: 'POST',
-    body: { id: userId, display_name: fixtures.displayName, preferences: fixtures.preferences },
+    body: {
+      id: userId,
+      display_name: fixtures.displayName,
+      preferences: fixtures.preferences,
+      onboarding: finishedOnboarding(user, new Date().toISOString()),
+    },
     prefer: 'resolution=merge-duplicates,return=minimal',
   });
 }
@@ -343,7 +356,7 @@ async function main(argv) {
   const user = await ensureUserWithPassword(request, config);
   console.log(`user ${config.email} ${user.id}${user.created ? ' created' : ''}`);
   console.log(`before ${JSON.stringify(await counts(request, user.id))}`);
-  await reset(request, user.id, args.profile, today);
+  await reset(request, user.id, args.user, args.profile, today);
   if (args.user === 'web' && args.profile === 'full') console.log(`receipt photos ${await attachReceiptPhotos(config, request, user.id)}`);
   console.log(`after  ${JSON.stringify(await counts(request, user.id))}`);
   console.log(`seeded profile ${args.profile} for ${today}`);

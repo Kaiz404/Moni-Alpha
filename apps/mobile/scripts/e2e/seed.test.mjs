@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { aiConsentRows, buildProfile, dayShift, merchantKey, shiftDate } from './fixtures.mjs';
-import { SeedError, e2eConfig, parseArgs, slotEmail } from './seed.mjs';
+import { SeedError, e2eConfig, finishedOnboarding, parseArgs, slotEmail } from './seed.mjs';
 
 const SEED = fileURLToPath(new URL('./seed.mjs', import.meta.url));
 const USER = '9d73080a-d17e-4a32-b882-ff4ac1978ecc';
@@ -195,4 +195,27 @@ test('--user web-onboard is a brand-new account beside the web user, made only b
   assert.equal(e2eConfig(env, 'onboard').email, 'e2e-onboard-test-1@example.com');
   assert.equal(parseArgs(['--user', 'web-onboard', '--reset', '--profile', 'new']).user, 'web-onboard');
   assert.throws(() => parseArgs(['--user', 'web-onboard', '--reset', '--profile', 'empty']), (error) => error instanceof SeedError && error.code === 2);
+});
+
+test('a web-verify slot past the first makes its own brand-new web-onboard user too', () => {
+  const env = {
+    EXPO_PUBLIC_SUPABASE_URL: 'https://dev.supabase.co',
+    SUPABASE_SECRET_KEY: 'sb_secret_x',
+    E2E_EMAIL: 'e2e+moni@example.com',
+    E2E_PASSWORD: 'phone-pw',
+    E2E_WEB_EMAIL: 'e2e+web@example.com',
+    E2E_WEB_PASSWORD: 'web-pw',
+  };
+  assert.equal(e2eConfig({ ...env, MONI_WEB_SLOT: '2' }, 'web-onboard').email, 'e2e-onboard-web-1-slot2@example.com');
+  assert.equal(e2eConfig({ ...env, MONI_WEB_SLOT: '0' }, 'web-onboard').email, 'e2e-onboard-web-1@example.com');
+  assert.equal(e2eConfig({ ...env, MONI_WEB_SLOT: '2' }, 'onboard').email, 'e2e-onboard-test-1@example.com');
+});
+
+test("a seeded user's onboarding is finished, so the guide stays off on its first day", () => {
+  assert.deepEqual(finishedOnboarding('phone', '2026-12-09T10:00:00.000Z'), {
+    finished: { at: '2026-12-09T10:00:00.000Z', platform: 'android' },
+  });
+  assert.deepEqual(finishedOnboarding('web', '2026-12-09T10:00:00.000Z'), {
+    finished: { at: '2026-12-09T10:00:00.000Z', platform: 'web' },
+  });
 });
