@@ -14,7 +14,7 @@ Migrations are append-only. Synced tables need `created_at`/`updated_at`, a `del
 
 ## Tests
 
-`tests/*.sql` run as two users against a local database and roll themselves back. `owned_references.sql` proves a row can't reference another user's row (#121), `user_category_prefs` included. `onboarding_steps.sql` proves `record_onboarding_step` keeps each step's first record and leaves accounts from before onboarding out (#206).
+`tests/*.sql` run as two users against a local database and roll themselves back. `owned_references.sql` proves a row can't reference another user's row (#121), `user_category_prefs` included. `onboarding_steps.sql` proves `record_onboarding_step` keeps each step's first record and leaves accounts from before onboarding out (#206). `onboarding_backfill.sql` proves the pre-guide backfill finishes only accounts made before its cut, spares the e2e onboarding users, and changes nothing on a second run.
 
 ```bash
 npx supabase db start      # local Postgres with every migration (Docker)

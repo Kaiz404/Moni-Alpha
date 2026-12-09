@@ -1,7 +1,6 @@
 // The web's onboarding guide (#164) on its own brand-new user (`seed.mjs --user web-onboard --profile new`),
 // made again before each walk so the server's clock counts it as new. The record each walk leaves is read
 // back with the seed's query, so the oracle shares no code with the app.
-import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 
 const PATH_OF = { home: '/home', activity: '/activity', budget: '/budget', debts: '/debts' };
@@ -20,16 +19,6 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     })
       .then((res) => res.json())
       .then((json) => json.access_token);
-  /** The seed's profile stores MYR; a real sign-up stores no main currency until the wallet step picks one. */
-  async function asSignedUp(email) {
-    const token = await tokenOf(email);
-    const { sub } = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
-    await fetch(`${supabaseUrl}/rest/v1/profiles?id=eq.${sub}`, {
-      method: 'PATCH',
-      headers: { apikey: publishable, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ preferences: {} }),
-    });
-  }
   const record = () => JSON.parse(seed('--query', 'onboarding'));
 
   async function signedIn(email, options) {
@@ -80,7 +69,6 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     const at = `${width} ${theme}`;
     const tag = `${width}-${theme}`;
     const email = fresh();
-    await asSignedUp(email);
     const { ctx, p } = await signedIn(email, { viewport: { width, height }, colorScheme: theme, ...locale });
     const plus = p.locator('[data-glow="nav.plus"]:visible').first();
 

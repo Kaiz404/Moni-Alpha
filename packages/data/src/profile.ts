@@ -18,22 +18,31 @@ export async function signedInUserId(supabase: MoniSupabase): Promise<string | n
   return data.session?.user.id ?? null;
 }
 
+/** The preferences as stored, without the schema's defaults: a missing currency means none picked yet. */
+async function fetchStoredPreferences(supabase: MoniSupabase, userId: string): Promise<Record<string, unknown>> {
+  const { data, error } = await supabase.from('profiles').select('preferences').eq('id', userId).single();
+  if (error) throw error;
+  const stored = data?.preferences;
+  return typeof stored === 'object' && stored !== null && !Array.isArray(stored) ? stored : {};
+}
+
 export async function fetchProfilePreferences(supabase: MoniSupabase): Promise<UserPreferences> {
   const userId = await signedInUserId(supabase);
   if (!userId) throw new Error('User ID required');
-  const { data, error } = await supabase.from('profiles').select('preferences').eq('id', userId).single();
-  if (error) throw error;
-  return userPreferencesSchema.parse(data?.preferences ?? {});
+  return userPreferencesSchema.parse(await fetchStoredPreferences(supabase, userId));
 }
 
-/** Merges `patch` into the stored preferences and returns what the server kept. */
+/**
+ * Merges `patch` into the stored preferences and returns what the server kept. The schema's defaults
+ * are never written, so saving one setting doesn't pick a main currency for a newcomer.
+ */
 export async function updateProfilePreferences(
   supabase: MoniSupabase,
   patch: Partial<UserPreferences>,
 ): Promise<UserPreferences> {
   const userId = await signedInUserId(supabase);
   if (!userId) throw new Error('User ID required');
-  const merged = { ...(await fetchProfilePreferences(supabase)), ...patch };
+  const merged = { ...(await fetchStoredPreferences(supabase, userId)), ...patch };
   const { data, error } = await supabase
     .from('profiles')
     .update({ preferences: merged })

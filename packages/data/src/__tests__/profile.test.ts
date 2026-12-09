@@ -32,12 +32,21 @@ describe('updateProfilePreferences', () => {
         preferences: {
           currency: 'SGD',
           theme: 'light',
-          notifications_enabled: true,
           monthly_budget: 2000,
           moni_tone: 'playful',
         },
       },
       { id: 'user-2', preferences: { currency: 'USD' } },
+    ]);
+  });
+
+  it('picks no main currency for a newcomer when another setting is saved', async () => {
+    server.tables.set('profiles', [{ id: 'user-1', preferences: { theme: 'system', notifications_enabled: true } }]);
+    const kept = await updateProfilePreferences(supabase, { habit_days: ['2026-12-09'] });
+
+    expect(kept.currency).toBe('MYR');
+    expect(server.tables.get('profiles')).toEqual([
+      { id: 'user-1', preferences: { theme: 'system', notifications_enabled: true, habit_days: ['2026-12-09'] } },
     ]);
   });
 
@@ -61,7 +70,7 @@ describe('moveDefaultWallet', () => {
     const restored = await moveDefaultWallet(supabase, null, 'a1b2c3d4-0000-4000-8000-000000000001');
     expect(restored).toEqual({ currency: 'SGD', theme: 'system', notifications_enabled: true, default_wallet_id: 'a1b2c3d4-0000-4000-8000-000000000001' });
     expect(server.tables.get('profiles')).toEqual([
-      { id: 'user-1', preferences: { currency: 'SGD', theme: 'system', notifications_enabled: true, default_wallet_id: 'a1b2c3d4-0000-4000-8000-000000000001' } },
+      { id: 'user-1', preferences: { currency: 'SGD', default_wallet_id: 'a1b2c3d4-0000-4000-8000-000000000001' } },
     ]);
   });
 
