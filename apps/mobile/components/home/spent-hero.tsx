@@ -82,23 +82,26 @@ function RingArc({
   );
 }
 
-/** "RM46.70": the symbol and the cents at 36% of the amount, raised by a tenth of it. */
+/** "RM46.70": the symbol and the cents at 36% of the amount, raised by a tenth of it; no symbol for a blank currency. */
 function BigAmount({ amountMinor, currency }: { amountMinor: number; currency: string }) {
   const big = amountMinor >= 100000 ? 38 : 46;
   const small = Math.round(big * 0.36);
   const raised = Math.round(big * 0.1);
-  const [whole, cents] = formatMoney(amountMinor, currency).replace(currencySymbol(currency), '').split('.');
+  const symbol = currencySymbol(currency);
+  const [whole, cents] = formatMoney(amountMinor, currency).replace(symbol, '').split('.');
   return (
     <View
       className="flex-row items-start"
       accessible={false}
     >
-      <Text
-        className="font-display-bold text-on-field"
-        style={{ fontSize: small, lineHeight: small, marginTop: raised, marginRight: Math.round(big * 0.05), letterSpacing: -0.01 * small }}
-      >
-        {currencySymbol(currency)}
-      </Text>
+      {symbol ? (
+        <Text
+          className="font-display-bold text-on-field"
+          style={{ fontSize: small, lineHeight: small, marginTop: raised, marginRight: Math.round(big * 0.05), letterSpacing: -0.01 * small }}
+        >
+          {symbol}
+        </Text>
+      ) : null}
       <Text
         className="font-display-bold text-on-field"
         style={{ fontSize: big, lineHeight: Math.round(big * 0.92), letterSpacing: -0.035 * big, fontVariant: ['tabular-nums'] }}

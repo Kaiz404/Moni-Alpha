@@ -8,6 +8,7 @@ export * from './charts/category-bars';
 export * from './charts/month-charts';
 export * from './charts/ring';
 export * from './chat';
+export * from './currency-region';
 export * from './glossary';
 export * from './habit';
 export * from './ledger';

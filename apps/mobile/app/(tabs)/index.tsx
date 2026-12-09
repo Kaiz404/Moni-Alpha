@@ -192,6 +192,8 @@ export default function HomeScreen() {
   const firstRun =
     overview.wallets.length === 0 &&
     overview.transactions.length === 0;
+  // The first wallet sets the main currency, so until then the hero's zeros carry no mark.
+  const heroCurrency = firstRun ? '' : currency;
   const loading = userId === null || (firstSync && firstRun);
   // Under the splash's veil the content is there before the veil fades; after it, it fades in (M1).
   const splashGone = useSplashGone();
@@ -321,14 +323,14 @@ export default function HomeScreen() {
               <SpentHero
                 parts={hero.parts}
                 totalMinor={hero.totalMinor}
-                currency={currency}
+                currency={heroCurrency}
                 onOther={showEveryCategory}
                 period={periodSaid(heroPeriod)}
               />
               <View className="mt-6 gap-2.5">
                 <NetWorth
                   amountMinor={netWorthMinor}
-                  currency={currency}
+                  currency={heroCurrency}
                   firstRun={firstRun && !guideHolds}
                   onPress={() => router.push('/wallets')}
                 />

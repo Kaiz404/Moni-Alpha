@@ -1,5 +1,5 @@
+import { suggestedCurrency } from '@repo/core';
 import { onboardingProgressSchema, type OnboardingProgress } from '@repo/types';
-import { suggestedCurrency } from '@/lib/currencies';
 
 /**
  * Where the guide starts, decided on the server from the profile row the shell already reads, so the

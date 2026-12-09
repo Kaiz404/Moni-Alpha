@@ -29,7 +29,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { currentGuide } from '@/lib/onboarding/guide-store';
 import { isMigrated } from '@/lib/store';
 import { walletBalanceMinor$ } from '@/lib/finance/selectors';
-import { adoptFirstWalletCurrency } from '@/lib/finance/main-currency';
+import { adoptFirstWalletCurrency, useHasWallet } from '@/lib/finance/main-currency';
 import { createWallet, editWallet } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { parseBalanceInput } from '@repo/core';
@@ -112,6 +112,8 @@ export function WalletForm({
     const guide = currentGuide();
     return mode.kind === 'new' && guide.kind === 'step' && guide.step === 'wallet_made';
   });
+  const hasWallet = useHasWallet();
+  const [firstWallet] = useState(() => mode.kind === 'new' && !hasWallet);
   // New wallet and Edit wallet offer a finish once the server keeps one.
   const finishes = isMigrated('wallet_finish');
 
@@ -176,7 +178,7 @@ export function WalletForm({
       setSaving(true);
       try {
         await createWallet(parsed.data);
-        if (trimmed) void adoptFirstWalletCurrency(parsed.data.currency);
+        if (trimmed || firstWallet) void adoptFirstWalletCurrency(parsed.data.currency);
         router.back();
       } catch (error) {
         setSaving(false);

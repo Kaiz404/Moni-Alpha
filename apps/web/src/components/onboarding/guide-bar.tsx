@@ -5,6 +5,7 @@ import {
   GUIDE_MOMENTS,
   guideBar,
   screenAfter,
+  suggestedCurrency,
   TOUR_STOPS,
   type GuideAction,
   type GuideBarSpec,
@@ -32,7 +33,6 @@ import {
   watchGuideMoments,
   type GuideMoment,
 } from '@/lib/onboarding/guide';
-import { suggestedCurrency } from '@/lib/currencies';
 import { pressesGuideBar } from '@/lib/onboarding/guide-key';
 import { GetTheApp, PLAY_LINK } from './get-the-app';
 import './guide.css';
