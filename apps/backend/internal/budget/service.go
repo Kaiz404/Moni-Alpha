@@ -101,7 +101,7 @@ func (s *Service) complete(ctx context.Context, name, system string, req Request
 		{Role: "user", Content: userContent(req)},
 	}
 	return s.llm.CompleteJSON(ctx, messages,
-		llm.Options{Name: name, Model: llm.Model, Temperature: 0.3, MaxTokens: 600, MaxRetryWait: 10 * time.Second},
+		llm.Options{Name: name, Temperature: 0.3, MaxTokens: 600, MaxRetryWait: 10 * time.Second},
 		out,
 	)
 }

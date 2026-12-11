@@ -21,8 +21,8 @@ type Client struct {
 	apiKey  string
 	baseURL string
 	http    *http.Client
-	// model and reasoningEffort replace every call's model and turn reasoning on at that effort.
-	// Only the eval server sets them, to compare models on the eval suites.
+	// model is the one model every call uses: Model, or the one the eval server compares on the eval
+	// suites. reasoningEffort turns reasoning on at that effort; only the eval server sets it.
 	model           string
 	reasoningEffort string
 	// lean drops temperature and parallel_tool_calls, which no ZDR host for some models accepts
@@ -51,6 +51,7 @@ func NewClient(apiKey, baseURL string) *Client {
 		apiKey:  apiKey,
 		baseURL: strings.TrimRight(baseURL, "/"),
 		http:    &http.Client{Timeout: 60 * time.Second},
+		model:   Model,
 	}
 }
 
@@ -157,7 +158,6 @@ func (e *RateLimitedError) Error() string {
 type Options struct {
 	// Name labels the call in traces by what it does, e.g. "read-receipt".
 	Name        string
-	Model       string
 	Temperature float64
 	MaxTokens   int
 	// JSONMode asks for a JSON object response.
@@ -221,11 +221,7 @@ func (c *Client) completeOnce(ctx context.Context, messages []Message, opts Opti
 	if len(opts.Tools) > 0 {
 		params["tool_choice"] = opts.ToolChoice
 	}
-	model := opts.Model
-	if c.model != "" {
-		model = c.model
-	}
-	gen := tracing.StartGeneration(ctx, opts.Name, model, params, messages)
+	gen := tracing.StartGeneration(ctx, opts.Name, c.model, params, messages)
 	out, usage, err := c.send(ctx, messages, opts)
 	var rle *RateLimitedError
 	gen.End(traceOutput(out), usage, err, errors.Is(err, ErrTruncated) || asRateLimited(err, &rle))
@@ -247,16 +243,13 @@ func traceOutput(out Completion) string {
 func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Completion, tracing.Usage, error) {
 	var usage tracing.Usage
 	reqBody := ChatRequest{
-		Model:     opts.Model,
+		Model:     c.model,
 		Messages:  messages,
 		MaxTokens: opts.MaxTokens,
 	}
 	if !c.lean {
 		temperature := opts.Temperature
 		reqBody.Temperature = &temperature
-	}
-	if c.model != "" {
-		reqBody.Model = c.model
 	}
 	if c.reasoningEffort != "" {
 		reqBody.Reasoning.Effort = c.reasoningEffort

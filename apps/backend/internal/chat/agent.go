@@ -270,7 +270,7 @@ func groundingSources(req StepRequest) []string {
 
 // options for a step call; an empty toolChoice sends no tools.
 func (s *Service) options(name, toolChoice string) llm.Options {
-	opts := llm.Options{Name: name, Model: llm.Model, Temperature: 0.35, MaxTokens: 900, MaxRetryWait: 5 * time.Second}
+	opts := llm.Options{Name: name, Temperature: 0.35, MaxTokens: 900, MaxRetryWait: 5 * time.Second}
 	if s.tools.raw != nil && toolChoice != "" {
 		opts.Tools, opts.ToolChoice, opts.ParallelToolCalls = s.tools.raw, toolChoice, true
 	}

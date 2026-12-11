@@ -132,13 +132,13 @@ func (s *Service) FromText(ctx context.Context, req TextRequest) Result {
 
 	var out llmExtraction
 	err := s.llm.CompleteJSON(ctx, messages,
-		llm.Options{Name: "extract-transaction", Model: llm.Model, Temperature: 0.2, MaxTokens: 768, MaxRetryWait: 3 * time.Second},
+		llm.Options{Name: "extract-transaction", Temperature: 0.2, MaxTokens: 768, MaxRetryWait: 3 * time.Second},
 		&out,
 	)
 	if err != nil && !errors.Is(err, llm.ErrTruncated) {
 		// JSON-mode output is occasionally unparseable; one retry.
 		err = s.llm.CompleteJSON(ctx, messages,
-			llm.Options{Name: "extract-transaction", Model: llm.Model, Temperature: 0.2, MaxTokens: 768},
+			llm.Options{Name: "extract-transaction", Temperature: 0.2, MaxTokens: 768},
 			&out,
 		)
 	}
@@ -189,7 +189,6 @@ func (s *Service) FromImage(ctx context.Context, req ImageRequest) Result {
 	err := s.llm.CompleteJSON(ctx, messages,
 		llm.Options{
 			Name:         "read-receipt",
-			Model:        llm.Model,
 			Temperature:  0.1,
 			MaxTokens:    4096,
 			MaxRetryWait: 5 * time.Second,
@@ -234,7 +233,7 @@ func (s *Service) FromNotification(ctx context.Context, req NotificationRequest)
 		{Role: "system", Content: notificationDetectionPrompt},
 		{Role: "user", Content: user},
 	}
-	opts := llm.Options{Name: "classify-notification", Model: llm.Model, Temperature: 0, MaxTokens: 512, MaxRetryWait: 30 * time.Second}
+	opts := llm.Options{Name: "classify-notification", Temperature: 0, MaxTokens: 512, MaxRetryWait: 30 * time.Second}
 
 	var out llmNotificationResult
 	err := s.llm.CompleteJSON(ctx, messages, opts, &out)

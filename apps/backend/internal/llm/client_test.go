@@ -57,7 +57,7 @@ func TestCompleteJSON(t *testing.T) {
 	}
 	err := client.CompleteJSON(context.Background(),
 		[]Message{{Role: "user", Content: "hi"}},
-		Options{Model: Model}, &out)
+		Options{}, &out)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -82,7 +82,7 @@ func TestCompleteJSONAsksOpenRouterForJSONWithoutReasoning(t *testing.T) {
 		Amount float64 `json:"amount"`
 	}
 	err := NewClient("test-key", srv.URL).CompleteJSON(context.Background(),
-		[]Message{{Role: "user", Content: "Return JSON."}}, Options{Model: Model}, &out)
+		[]Message{{Role: "user", Content: "Return JSON."}}, Options{}, &out)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -103,7 +103,7 @@ func TestRateLimitedNoRetryWindow(t *testing.T) {
 	client := NewClient("test-key", srv.URL)
 	_, err := client.Complete(context.Background(),
 		[]Message{{Role: "user", Content: "hi"}},
-		Options{Model: Model}) // MaxRetryWait 0 => fail fast
+		Options{}) // MaxRetryWait 0 => fail fast
 	if err == nil {
 		t.Fatal("expected rate limit error")
 	}
@@ -130,7 +130,7 @@ func TestTruncatedOutputRetriesOnceWithDoubleBudget(t *testing.T) {
 		Reply string `json:"reply"`
 	}
 	err := NewClient("test-key", srv.URL).CompleteJSON(context.Background(),
-		[]Message{{Role: "user", Content: "hi"}}, Options{Model: Model, MaxTokens: 900}, &out)
+		[]Message{{Role: "user", Content: "hi"}}, Options{MaxTokens: 900}, &out)
 	if err != nil || out.Reply != "done" {
 		t.Fatalf("got %+v, %v", out, err)
 	}
@@ -150,7 +150,7 @@ func TestTruncatedTwiceReturnsErrTruncated(t *testing.T) {
 	defer srv.Close()
 
 	_, err := NewClient("test-key", srv.URL).Complete(context.Background(),
-		[]Message{{Role: "user", Content: "hi"}}, Options{Model: Model, MaxTokens: 100})
+		[]Message{{Role: "user", Content: "hi"}}, Options{MaxTokens: 100})
 	if !errors.Is(err, ErrTruncated) || calls != 2 {
 		t.Fatalf("got %v after %d calls, want ErrTruncated after 2", err, calls)
 	}
@@ -168,7 +168,7 @@ func TestWithModelSwapsTheModelAndSetsReasoningEffort(t *testing.T) {
 
 	var out map[string]any
 	client := NewClient("test-key", srv.URL).WithModel("z-ai/glm-5.3-flash", "minimal")
-	if err := client.CompleteJSON(context.Background(), []Message{{Role: "user", Content: "x"}}, Options{Model: Model}, &out); err != nil {
+	if err := client.CompleteJSON(context.Background(), []Message{{Role: "user", Content: "x"}}, Options{}, &out); err != nil {
 		t.Fatal(err)
 	}
 	got, _ := json.Marshal(map[string]any{"model": received["model"], "reasoning": received["reasoning"]})
@@ -195,7 +195,6 @@ func TestCompleteTurnSendsToolsAndReadsToolCalls(t *testing.T) {
 		{Role: "tool", ToolCallID: "call_0", Content: `{"today":"2026-12-06"}`},
 	}
 	out, err := NewClient("test-key", srv.URL).CompleteTurn(context.Background(), messages, Options{
-		Model:             Model,
 		Tools:             json.RawMessage(`[{"type":"function","function":{"name":"get_debts","parameters":{"type":"object"}}}]`),
 		ToolChoice:        "auto",
 		ParallelToolCalls: true,
@@ -230,7 +229,7 @@ func TestCompleteWithoutToolsSendsNoToolFields(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	if _, err := NewClient("test-key", srv.URL).Complete(context.Background(), []Message{{Role: "user", Content: "x"}}, Options{Model: Model, ToolChoice: "auto"}); err != nil {
+	if _, err := NewClient("test-key", srv.URL).Complete(context.Background(), []Message{{Role: "user", Content: "x"}}, Options{ToolChoice: "auto"}); err != nil {
 		t.Fatal(err)
 	}
 	for _, key := range []string{"tools", "tool_choice", "parallel_tool_calls"} {
@@ -250,7 +249,6 @@ func TestLeanParamsDropTemperatureAndParallelToolCallsOnly(t *testing.T) {
 	defer srv.Close()
 
 	opts := Options{
-		Model:             Model,
 		Temperature:       0.3,
 		Tools:             json.RawMessage(`[{"type":"function","function":{"name":"get_debts","parameters":{"type":"object"}}}]`),
 		ToolChoice:        "auto",
