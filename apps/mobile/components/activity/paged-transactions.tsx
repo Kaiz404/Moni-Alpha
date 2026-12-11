@@ -13,8 +13,9 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { PAGE_SIZE } from '@/lib/finance/paged';
 import { tid, type Screen, type TestId } from '@/lib/test-ids';
 import { type TransactionRowData } from '@/lib/transactions/row';
-import { pageOf, transactionRow, type Page, type RowLookups } from '@repo/core';
 import {
+  pageOf,
+  type Page,
   transactionRow,
   type RowLookups,
   groupActivityDays,

@@ -13,7 +13,6 @@ import {
   type RecurringOverrideRow,
 } from '@repo/core';
 import { recurringOverrides$ } from '@/lib/store';
-import { patchRow } from '@/lib/store/helpers';
 import { commit, planContext } from '@/lib/store/writes';
 import { getUserId } from '@/lib/supabase/client';
 
