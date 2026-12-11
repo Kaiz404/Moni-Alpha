@@ -37,6 +37,7 @@ import {
 import type { CurrencyCode, MerchantAlias, MinorAmount } from '@repo/types';
 import { useEffect, useMemo, useState } from 'react';
 import { useShellApi } from '@/components/shell/shell-context';
+import { firstWalletCurrency } from '@/lib/main-currency';
 import { moniStore } from '@/lib/moni-store';
 
 export type Ledger = {
@@ -154,8 +155,6 @@ export function useLedger(): Ledger {
   const clock = useNow();
   const synced = useTables();
   const tables = clock ? synced : null;
-  // The store's preferences once pulled, so a first wallet's currency shows before the server's page catches up.
-  const currency = (tables?.currency ?? user.currency) as CurrencyCode;
   const calendar = useMemo(() => {
     try {
       return createCalendar(user.zone ?? browserZone());
@@ -183,6 +182,9 @@ export function useLedger(): Ledger {
       .filter((transaction) => transaction.userId === user.id)
       .sort((a, b) => Date.parse(b.transactionDate) - Date.parse(a.transactionDate));
     const wallets = walletsForUser(projection.walletsById, user.id);
+    // The store's preferences once pulled, so a first wallet's currency shows before the server's page catches up;
+    // with none stored, the oldest wallet's, whose currency write a reload may have cut off.
+    const currency = ((!user.currencyStored && firstWalletCurrency(wallets)) || (tables?.currency ?? user.currency)) as CurrencyCode;
     const balances: Record<string, MinorAmount> = {};
     for (const wallet of wallets) {
       const ids = projection.transactionsByWallet[wallet.id] ?? [];
@@ -239,5 +241,5 @@ export function useLedger(): Ledger {
       defaultWalletId: tables?.defaultWalletId ?? null,
       failed: tables?.failed ?? [],
     };
-  }, [tables, clock, calendar, currency, user.id]);
+  }, [tables, clock, calendar, user.currency, user.currencyStored, user.id]);
 }

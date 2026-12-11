@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from 'react';
 import { userPhotoUrl } from '@repo/core';
 import { userPreferencesSchema } from '@repo/types';
 import { Shell } from '@/components/shell/shell';
+import { FirstWalletCurrency } from '@/components/store/first-wallet-currency';
 import { StoreSync } from '@/components/store/store-sync';
 import { fieldThemeCss } from '@/lib/appearance';
 import { guideStart } from '@/lib/onboarding/guide-start';
@@ -26,14 +27,18 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const preferences = userPreferencesSchema.safeParse(profile?.preferences ?? {}).data;
   const guide = guideStart(profile, new Date());
   const currency = preferences?.currency ?? 'MYR';
+  // The schema fills in MYR, so whether one was ever stored is read from the raw preferences.
+  const stored = profile?.preferences as { currency?: unknown } | null | undefined;
+  const currencyStored = typeof stored?.currency === 'string' && stored.currency.length > 0;
   const zone = preferences?.finance_timezone ?? null;
 
   return (
     <Suspense>
       {/* The field themes ride on the attribute THEME_SCRIPT sets before paint, so a saved theme never flashes Mint. */}
       <style dangerouslySetInnerHTML={{ __html: fieldThemeCss() }} />
-      <Shell user={{ id: userId, name, email, initial: name.charAt(0).toUpperCase(), photoUrl: userPhotoUrl(data.claims), currency, zone }} guide={guide}>
+      <Shell user={{ id: userId, name, email, initial: name.charAt(0).toUpperCase(), photoUrl: userPhotoUrl(data.claims), currency, currencyStored, zone }} guide={guide}>
         <StoreSync />
+        <FirstWalletCurrency />
         {children}
       </Shell>
     </Suspense>
