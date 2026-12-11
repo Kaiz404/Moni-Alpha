@@ -12,10 +12,9 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { askSplitAgain, recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
 import type { ChatMessage } from '@/lib/ai/chat/messages';
 import { recordedLine, recordedSplitId, splitCardView, type SplitCardView } from '@/lib/ai/chat/split-card';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
 import * as haptics from '@/lib/haptics';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
@@ -23,6 +22,7 @@ import { ME } from '@repo/types';
 import { formatMoney } from '@repo/core';
 
 import { SoftBubble } from './ink-card';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type SplitMessage = Extract<ChatMessage, { kind: 'assistant_split' }>;
 
@@ -204,13 +204,12 @@ function BillGrid({ view }: { view: SplitCardView }) {
 /** Moni's split (B2, C3): the bills, one row per person, then Record and Edit; Recorded with Undo after (B5). */
 export function SplitCard({ message }: { message: SplitMessage }) {
   const tokens = useThemeTokens();
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const [busy, setBusy] = useState(false);
   const bills = useValue(() =>
     message.definition.sources.map((source) => financeProjection$.transactionsById[source.transactionId].get()),
   );
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const view = splitCardView(
     message.definition,
     Object.fromEntries(bills.flatMap((tx) => (tx ? [[tx.id, tx]] : []))),

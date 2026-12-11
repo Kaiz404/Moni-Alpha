@@ -18,7 +18,7 @@ import { PickerField } from '@/components/ui/picker-field';
 import { Segmented } from '@/components/ui/segmented';
 import { TintBubble } from '@/components/ui/transaction-row';
 import type { LedgerEntry } from '@/lib/ai/duplicates';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { readAmount, type AmountSentence } from '@/lib/amount/amount-input';
 import { amountSentence } from '@/lib/capture/amount-sentence';
 import {
@@ -44,7 +44,6 @@ import { recordMissedTransaction } from '@/lib/notifications/capture-health';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { openSheet, type WalletOption } from '@/lib/sheet/sheet-store';
 import { isMigrated } from '@/lib/store';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
 import { getLedgerEntries } from '@/lib/supabase/proposed-transactions';
 import {
@@ -66,6 +65,7 @@ import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
 import { resolveDefaultWalletId } from '@/lib/wallets/default-wallet';
 import { type FinanceWallet, dayLabel, parseDayKey } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type Kind = 'expense' | 'income' | 'transfer';
 
@@ -98,10 +98,9 @@ function walletOption(wallet: FinanceWallet): WalletOption {
 
 /** V2A-CaptureType: Type it, the amount page for a new expense, income or transfer. */
 export default function TypeItScreen() {
-  const { user } = useAuth();
+  const userId = useUserId();
   const guide = useGuide();
   const firstEntry = guide.kind === 'step' && guide.step === 'first_entry';
-  const userId = user?.id ?? null;
   const mainCurrency = useMainCurrency();
   const params = useLocalSearchParams<{
     walletId?: string | string[];
@@ -143,9 +142,7 @@ export default function TypeItScreen() {
   const recentCategories = useValue(recentExpenseCategories$(userId));
   const budgetProgress = useValue(budgetProgress$(userId, timezone));
   const transactions = useValue(transactions$({ userId }));
-  const aliases = useValue(() =>
-    userId ? listMerchantAliases(userId) : [],
-  );
+  const aliases = useMerchantAliases(userId);
   const budgetData = useBudgetData();
   const budgetMonth = useBudgetMonth(budgetData, deviceCalendar.monthKey(budgetData.now));
 

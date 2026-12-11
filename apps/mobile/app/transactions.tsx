@@ -9,7 +9,7 @@ import { useTransactionHold } from '@/components/transaction/use-transaction-hol
 import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import {
@@ -21,10 +21,10 @@ import {
 } from '@repo/core';
 import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { tid } from '@/lib/test-ids';
 import type { RowLookups } from '@repo/core';
 import { compactWalletNames } from '@repo/core';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 /**
  * `/transactions`: a detail page's See all, pushed under it so Back returns there. The bill,
@@ -60,12 +60,11 @@ export default function TransactionsScreen() {
 }
 
 function ScopedList({ title, scope }: { title: string; scope: ListScope }) {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const all = useValue(transactions$({ userId }));
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const mainCurrency = useMainCurrency();
   const now = new Date();
   const scroll = useRef<ScrollView>(null);

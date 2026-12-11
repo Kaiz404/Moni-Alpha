@@ -9,7 +9,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { TintBubble, TransactionRowBody, rowAmount } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { categoriesForUser$, walletsForUser$ } from '@/lib/finance/selectors';
 import { captureTime } from '@/lib/proposals/capture-source';
@@ -25,6 +25,7 @@ import { approvedRow, type RowLookups } from '@repo/core';
 import { compactWalletNames } from '@repo/core';
 import { merchantName, type FinanceTransaction, dayHeading, formatSignedMoney, type RejectedProposal, type ReviewedProposal } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type Lookups = RowLookups & {
   aliases: ReturnType<typeof listMerchantAliases>;
@@ -94,11 +95,10 @@ export function historyGroups(
 }
 
 export function useRecentlyReviewed(): HistoryGroup[] {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId)) ?? [];
-  const aliases = useSelector(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const transactionsById = useValue(financeProjection$.transactionsById);
   const reviewed = useSelector(() => listRecentlyReviewed(new Date()));
   const lookups: Lookups = {

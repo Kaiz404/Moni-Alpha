@@ -5,7 +5,7 @@ import { AppBubble } from '@/components/capture-sources/linked-app-row';
 import { ListSection } from '@/components/ui/list-card';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { categories$ } from '@/lib/store';
 import {
   createAutoAddRule,
@@ -42,8 +42,7 @@ function askAgain({ rule, name }: AutoAddRuleItem) {
 }
 
 export function useAutoAddRuleItems(): AutoAddRuleItem[] {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   return useValue(() => {
     if (!userId) return [];
     const categories = (categories$.get() ?? {}) as Record<string, { name?: string | null } | undefined>;

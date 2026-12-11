@@ -43,7 +43,6 @@ import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
 import { wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { useOpenSheet } from '@/lib/sheet/sheet-store';
@@ -68,6 +67,7 @@ import {
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { markFirstScreenDrawn, useSplashGone } from '@/lib/splash';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 function timeAwareGreeting(now: Date): string {
   const hour = now.getHours();
@@ -117,9 +117,7 @@ export default function HomeScreen() {
   const month = useBudgetMonth(budgetData, deviceCalendar.monthKey(budgetData.now));
   const places = useMonthPlaces(budgetData.transactions, month.month, month.daysInMonth, currency);
   const proposals = useValue(pendingProposals$(userId));
-  const aliases = useValue(() =>
-    userId ? listMerchantAliases(userId) : [],
-  );
+  const aliases = useMerchantAliases(userId);
   const alertsLinked = useValue(() =>
     getRecordValues<{
       deleted?: boolean;

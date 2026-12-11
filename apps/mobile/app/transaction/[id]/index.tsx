@@ -45,17 +45,15 @@ import { chooseSplit } from '@/lib/split/open-split';
 import { liveSplitOf, splittable } from '@/lib/split/splittable';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { budgetProgress$, categoriesForUser$, transactionById$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { transactions$ as transactionTable$ } from '@/lib/store';
 import {
-  listMerchantAliases,
   nameMerchant,
 } from '@/lib/supabase/merchant-aliases';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
-import { listRecurringOverrides } from '@/lib/supabase/recurring-overrides';
 import {
   deleteTransaction,
   updateTransaction,
@@ -87,6 +85,7 @@ import { pickNewCategory } from '@/lib/categories/new-category';
 import { compactWalletNames } from '@repo/core';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases, useRecurringOverrides } from '@/hooks/use-user-lists';
 
 type RawRow = {
   metadata?: unknown;
@@ -154,19 +153,16 @@ const BILL_MENU = [
 ] as const;
 
 function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
-  const { user } = useAuth();
+  const userId = useUserId();
   const tokens = useThemeTokens();
-  const userId = user?.id ?? null;
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
   const all = useValue(transactions$({ userId }));
-  const aliases = useValue(() =>
-    userId ? listMerchantAliases(userId) : [],
-  );
+  const aliases = useMerchantAliases(userId);
   const raw = useValue(
     () => transactionTable$[tx.id].get() as RawRow | undefined,
   );
-  const overrides = useValue(() => (userId ? listRecurringOverrides(userId) : []));
+  const overrides = useRecurringOverrides(userId);
   const [timezone, setTimezone] = useState('UTC');
   const progress = useValue(budgetProgress$(userId, timezone));
 

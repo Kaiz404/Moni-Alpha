@@ -17,7 +17,7 @@ import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { ReorderHandle, ReorderItem, useReorder } from '@/components/wallets/reorder';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { budgetProgress$, categoriesForUser$, transactions$ } from '@/lib/finance/selectors';
 import { arrangeCategories } from '@/lib/supabase/categories';
@@ -115,8 +115,7 @@ function arrange(list: { id: string; hidden: boolean }[]) {
  * drag handle and an eye that hides it from pickers and filters, as Wallets' Reorder does (#170).
  */
 export default function CategoriesScreen() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const tokens = useThemeTokens();
   const currency = useMainCurrency();
   const categories = useValue(categoriesForUser$(userId));

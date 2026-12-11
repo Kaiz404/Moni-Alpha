@@ -2,16 +2,15 @@ import { useValue } from '@legendapp/state/react';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { categoriesForUser$, debtsWithBalance$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { profilePreferences$ } from '@/lib/store';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
-import { listRecurringOverrides } from '@/lib/supabase/recurring-overrides';
 import { compactWalletNames } from '@repo/core';
 import { buildMoneyMonth, moneyLedger, type MoneyMonth, type MonthKey } from '@repo/core';
+import { useMerchantAliases, useRecurringOverrides } from '@/hooks/use-user-lists';
 
 /** A clock that moves on when the screen comes back into focus, so "today" never goes stale. */
 export function useNow(): Date {
@@ -26,8 +25,7 @@ export function useNow(): Date {
 
 /** Everything the Budget screens read, in the main currency's terms. */
 export function useBudgetData() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const now = useNow();
   const currency = useMainCurrency();
   const transactions = useValue(transactions$({ userId }));
@@ -37,9 +35,9 @@ export function useBudgetData() {
   const categoriesById = useValue(() => ({ ...financeProjection$.categoriesById.get() }));
   const everyCategory = useValue(categoriesForUser$(userId));
   const budgetsById = useValue(() => ({ ...financeProjection$.budgetsById.get() }));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const monthlyBudget = useValue(() => profilePreferences$.get()?.monthly_budget ?? null);
-  const overrides = useValue(() => (userId ? listRecurringOverrides(userId) : []));
+  const overrides = useRecurringOverrides(userId);
   const ledger = useMemo(
     () =>
       moneyLedger(

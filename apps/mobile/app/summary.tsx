@@ -17,7 +17,7 @@ import { Text } from '@/components/ui/text';
 import { TintBubble, TransactionRow } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openWithAi } from '@/lib/ai/consent/use-ai-gate';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
@@ -66,8 +66,7 @@ function longDate(date: Date): string {
  * Opening it counts the day.
  */
 export default function SummaryScreen() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const tokens = useThemeTokens();
   const currency = useMainCurrency();
   const data = useBudgetData();

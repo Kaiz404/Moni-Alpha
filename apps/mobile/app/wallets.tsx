@@ -14,7 +14,7 @@ import { NetWorthChart, netWorthLayout } from '@/components/wallets/net-worth-ch
 import { ReorderHandle, ReorderItem, useReorder } from '@/components/wallets/reorder';
 import { WalletRoundBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeOverview$ } from '@/lib/finance/selectors';
 import { wallets$ } from '@/lib/store';
@@ -42,8 +42,7 @@ const MODE_SWAP = { enter: FadeIn.duration(180), exit: FadeOut.duration(120) };
  * order with Home's strip (XW-WalletCards-Reorder).
  */
 export default function WalletsScreen() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const currency = useMainCurrency();
   const overview = useValue(financeOverview$(userId));
   const linked = useValue(

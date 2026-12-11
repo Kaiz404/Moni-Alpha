@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 
 import { processQueue } from '@/lib/ai/queue-processor';
 import { releaseHeld } from '@/lib/ai/processing-queue';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { approveCapture } from '@/lib/capture/approve-capture';
 import { phoneMayLocate } from '@/lib/capture/entry-place';
 import {
@@ -37,8 +37,7 @@ const HISTORY = 500;
  * Review once Moni is back.
  */
 export function useCaptureFlow(source: CaptureSource) {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const currency = useMainCurrency();
   const [stage, dispatch] = useReducer(captureStage, START);
   const [approving, setApproving] = useState(false);

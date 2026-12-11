@@ -25,7 +25,6 @@ import { Text } from '@/components/ui/text';
 import { TransactionRow } from '@/components/ui/transaction-row';
 import { getProposalLocationSnapshot } from '@/lib/ai/proposal-location-cache';
 import { pendingProposals$ } from '@/lib/finance/selectors';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { tid } from '@/lib/test-ids';
 import {
   listParams,
@@ -42,6 +41,7 @@ import {
 } from '@repo/core';
 import { transactionRow } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 /** XM-Detail's map strip; the sheet starts 28 above its bottom edge. */
 const MAP_HEIGHT = 240;
@@ -71,7 +71,7 @@ export default function PlaceScreen() {
   const [hasMap] = useState(mapsAvailable);
   const { userId, currency, transactions, lookups, categoryLook } = usePlaceSources();
   const proposals = useValue(pendingProposals$(userId));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
 
   const range = useMemo(() => placeRange(params.range, new Date(), deviceCalendar), [params.range]);
   const places = useMemo(

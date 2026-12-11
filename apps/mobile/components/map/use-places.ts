@@ -2,7 +2,7 @@ import { syncState } from '@legendapp/state';
 import { useSelector, useValue } from '@legendapp/state/react';
 import { useMemo } from 'react';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import type { Place } from '@repo/core';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
@@ -28,8 +28,7 @@ const UNCATEGORISED: CategoryLook = {
 
 /** The ledger rows, lookups, and main currency every map screen reads. */
 export function usePlaceSources() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const currency = useMainCurrency();
   const transactions = useValue(transactions$({ userId }));
   const categories = useValue(categoriesForUser$(userId));

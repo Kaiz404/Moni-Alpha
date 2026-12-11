@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { observable } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import {
   MIN_HISTORY_DAYS,
   historyDays,
@@ -30,8 +30,7 @@ export function useBalanceConfirmation(): {
   /** Undo for "Not now". */
   restore: () => void;
 } {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const wallets = useValue(walletsForUser$(userId));
   const transactions = useValue(transactions$({ userId }));
   const dismissedUntil = useValue(dismissedUntil$);

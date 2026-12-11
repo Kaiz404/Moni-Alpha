@@ -51,7 +51,7 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { DuplicateMatch } from '@/lib/ai/duplicates';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import * as haptics from '@/lib/haptics';
@@ -130,6 +130,7 @@ import {
   formatSignedMoney,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 const UNDER_SCALE = 0.96;
 /** The next card waits unseen until the top card moves, which keeps its repeated ids out of a device test's view. */
@@ -515,13 +516,12 @@ function flyOut(
 }
 
 export function ReviewDeck({ session }: { session: ReviewSession }) {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const mainCurrency = useMainCurrency();
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
   const ledger = useValue(transactions$({ userId }));
-  const aliases = useSelector(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const [timezone, setTimezone] = useState('UTC');
   const progress = useValue(budgetProgress$(userId, timezone));
   const lookups = useMemo<Lookups>(

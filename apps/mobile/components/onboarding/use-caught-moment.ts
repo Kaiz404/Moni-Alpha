@@ -1,7 +1,7 @@
 import { useValue } from '@legendapp/state/react';
 import { useEffect } from 'react';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
 import { celebrateCaught, type Caught } from '@/lib/onboarding/guide-moment';
 import { alertsOutcome$ } from '@/lib/onboarding/guide-store';
@@ -13,8 +13,7 @@ type FirstCaught = { app: string | null; open: Caught; key: string };
  * celebrates it once. Only an account whose guide turned alerts on is watched.
  */
 export function useCaughtMoment(): void {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const first = useValue((): FirstCaught | null => {
     if (!userId || alertsOutcome$.get() !== 'done') return null;
     const overview = financeOverview$(userId).get();

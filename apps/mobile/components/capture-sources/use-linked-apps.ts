@@ -1,7 +1,7 @@
 import { useValue } from '@legendapp/state/react';
 
 import { labelForNotificationPackage } from '@/constants/notification-apps';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { wallets$ } from '@/lib/store';
 import { isActive } from '@/lib/store/helpers';
 
@@ -87,8 +87,7 @@ function linkedApps(wallets: readonly (LinkedWallet & { label: string | null })[
 
 /** The signed-in user's active wallets and the apps linked to them, live from the store. */
 export function useLinkedApps(): { wallets: LinkedWallet[]; apps: LinkedApp[] } {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   return useValue(() => {
     const wallets = activeWallets(
       wallets$.get() as Record<string, WalletRow | undefined> | undefined,

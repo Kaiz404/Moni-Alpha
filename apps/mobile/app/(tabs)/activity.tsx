@@ -20,14 +20,13 @@ import { useTransactionHold } from '@/components/transaction/use-transaction-hol
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, pendingProposals$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { pickActivityRange } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { transactions$ as transactionTable$ } from '@/lib/store';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { tid } from '@/lib/test-ids';
 import type { RowLookups } from '@repo/core';
 import { compactWalletNames } from '@repo/core';
@@ -44,23 +43,21 @@ import {
   formatMoney,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 export default function ActivityScreen() {
   const scroll = useRef<ScrollView>(null);
   useScrollToTop(scroll);
-  const { user } = useAuth();
+  const userId = useUserId();
   const reduceMotion = useReducedMotion();
   const contentTop = usePageContentTop();
   const clearance = useTabBarClearance();
-  const userId = user?.id ?? null;
   const currency = useMainCurrency();
   const all = useValue(transactions$({ userId }));
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
   const proposals = useValue(pendingProposals$(userId));
-  const aliases = useValue(() =>
-    userId ? listMerchantAliases(userId) : [],
-  );
+  const aliases = useMerchantAliases(userId);
   const loaded = useSelector(
     () => syncState(transactionTable$).get().isPersistLoaded,
   );

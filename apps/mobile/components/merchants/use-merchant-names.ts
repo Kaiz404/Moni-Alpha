@@ -1,7 +1,7 @@
 import { useValue } from '@legendapp/state/react';
 
 import { merchantNameList, type MerchantEntry, type MerchantPayment } from '@repo/core';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { categories$, transactions$, wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
@@ -34,8 +34,7 @@ function capturedFromAlert(metadata: TransactionRow['metadata']): boolean {
  * `toName.length` ("1 bank code to name") and `named.length` ("4 named").
  */
 export function useMerchantNames(): { toName: MerchantRow[]; named: MerchantRow[] } {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   return useValue(() => {
     if (!userId) return { toName: [], named: [] };
     const payments: MerchantPayment[] = [];

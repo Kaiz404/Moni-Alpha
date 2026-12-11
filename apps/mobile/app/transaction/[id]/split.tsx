@@ -57,11 +57,11 @@ import { saveImageLocally } from '@/lib/receipts/images';
 import { pickReceiptImage, readReceiptFor, useReceiptReading, type ReceiptWay } from '@/lib/receipts/read-receipt';
 import { keepScannedReceipt } from '@/lib/receipts/upload-queue';
 import { liveSplitOf, splittable } from '@/lib/split/splittable';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { editSplit, recordSplit } from '@/lib/supabase/splits';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 const METHODS = [
   { value: 'evenly', label: 'Evenly' },
@@ -377,7 +377,7 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
 
 function useBillTitle(transaction: FinanceTransaction, userId: string | null) {
   const categories = useValue(categoriesForUser$(userId));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const category = categories.find((each) => each.id === transaction.categoryId) ?? null;
   return {
     title: merchantName(transaction.merchant, aliases) ?? transaction.description ?? category?.name ?? 'Transaction',

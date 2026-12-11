@@ -21,7 +21,7 @@ import { PickerField } from '@/components/ui/picker-field';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import type {
   CaptureDraft,
   CaptureQuote,
@@ -39,7 +39,6 @@ import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } f
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
 import { tid, type TestId } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
@@ -54,6 +53,7 @@ import {
   parseDayKey,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type CaptureResultProps = {
   quote: CaptureQuote;
@@ -89,8 +89,7 @@ export function CaptureResult({
 }: CaptureResultProps) {
   const reduceMotion = useReducedMotion();
   const flight = useReceiptFlight(quote.source === 'camera' ? quote.imageUri : null, receiptFrom);
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const tokens = useThemeTokens();
   const mainCurrency = useMainCurrency();
   const [editing, setEditing] = useState<TestId | null>(null);
@@ -101,7 +100,7 @@ export function CaptureResult({
     (category) => category.isActive && category.type === draft.kind,
   );
   const transactions = useValue(transactions$({ userId }));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const [timezone, setTimezone] = useState('UTC');
   const progress = useValue(budgetProgress$(userId, timezone));
 

@@ -12,7 +12,7 @@ import { Press } from '@/components/ui/press';
 import { Sheet, SheetRows } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { walletBalanceMinor$, walletsForUser$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
 import { currencySymbol, formatMoney } from '@repo/core';
@@ -23,8 +23,7 @@ type Held = { currency: string; wallets: number; totalMinor: MinorAmount };
 
 /** The currencies the user holds a wallet in, most wallets first; the current pick is always listed. */
 function useHeldCurrencies(selected: string): Held[] {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   return useValue(() => {
     const held = new Map<string, Held>();
     for (const wallet of walletsForUser$(userId).get()) {

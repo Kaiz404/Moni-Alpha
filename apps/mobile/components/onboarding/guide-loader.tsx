@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import {
   clearGuide,
   guideReadFailed,
@@ -20,8 +20,7 @@ const RETRY_MS = 15_000;
  * `finished` once the last stop is passed.
  */
 export function GuideLoader() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const guide = useGuide();
 
   useEffect(() => {

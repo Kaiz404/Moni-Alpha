@@ -21,16 +21,16 @@ import { useGuide } from '@/lib/onboarding/guide-store';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { HeaderMenu } from '@/components/ui/header-menu';
 import { ReviewStrip } from '@/components/wallets/wallet-sections';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { merchantName, walletTint } from '@repo/core';
 import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, pendingProposals$, transactions$, walletBalanceMinor$, walletById$, walletsForUser$ } from '@/lib/finance/selectors';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import type { RowLookups } from '@repo/core';
 import { compactWalletNames } from '@repo/core';
 import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
 import { useWalletAlertLink } from '@/lib/wallets/wallet-link';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 /** The band's flat edge under the hero, and the month card under the edge. */
 const EDGE_UNDER_HERO = 22;
@@ -53,8 +53,7 @@ export default function WalletScreen() {
     edit?: string;
   }>();
   const id = params.id ?? '';
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const wallet = useValue(walletById$(id));
   const balanceMinor = useValue(walletBalanceMinor$(id));
   const link = useWalletAlertLink(id);
@@ -71,7 +70,7 @@ export default function WalletScreen() {
   const proposals = useValue(pendingProposals$(userId));
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const now = useNow();
   const mainCurrency = useMainCurrency();
   const scroll = useRef<ScrollView>(null);
