@@ -213,16 +213,7 @@ func draftMade(turns []Turn) bool {
 // stepMessages orders the prompt for prompt caching: the fixed system prompt (the tools follow it
 // in the request), the history, the snapshot and question, then this question's tool turns.
 func stepMessages(req StepRequest) []llm.Message {
-	messages := []llm.Message{{Role: "system", Content: stepPrompt(req.Tone)}}
-	for _, h := range req.History {
-		role := strings.TrimSpace(h.Role)
-		content := strings.TrimSpace(h.Content)
-		if content == "" || (role != "user" && role != "assistant") {
-			continue
-		}
-		messages = append(messages, llm.Message{Role: role, Content: content})
-	}
-	messages = append(messages, llm.Message{Role: "user", Content: questionContent(req.Snapshot, req.Message)})
+	messages := conversation(stepPrompt(req.Tone), req.History, req.Snapshot, req.Message)
 	for _, t := range req.Turns {
 		if t.Role == "assistant" {
 			calls := make([]llm.ToolCall, len(t.Calls))
@@ -235,6 +226,20 @@ func stepMessages(req StepRequest) []llm.Message {
 		messages = append(messages, llm.Message{Role: "tool", ToolCallID: t.CallID, Content: t.Content})
 	}
 	return messages
+}
+
+// conversation is the system prompt, the usable history, then the snapshot and question.
+func conversation(system string, history []HistoryMessage, snapshot json.RawMessage, message string) []llm.Message {
+	messages := []llm.Message{{Role: "system", Content: system}}
+	for _, h := range history {
+		role := strings.TrimSpace(h.Role)
+		content := strings.TrimSpace(h.Content)
+		if content == "" || (role != "user" && role != "assistant") {
+			continue
+		}
+		messages = append(messages, llm.Message{Role: role, Content: content})
+	}
+	return append(messages, llm.Message{Role: "user", Content: questionContent(snapshot, message)})
 }
 
 func questionContent(snapshot json.RawMessage, message string) string {
