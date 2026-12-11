@@ -164,7 +164,7 @@ Already supported: debts with repayments and write-off, monthly category budgets
 
 ## Open owner decisions (do not decide alone)
 
-The app builds the default for each. [`redesign/PLAN.md`](redesign/PLAN.md) ("Operator actions and owner decisions") gives the full wording.
+The app builds the default for each.
 
 - D1. "Left this month" subtracts bills and debts due, labelled "after bills and RM40 to Mei" (Home and Budget). Nothing names safe to spend a day: Budget, New transaction, Review, Moni chat, sign in and the landing page say what is left or "See where you spend" (owner, 3 Dec 2026: "yes remove those too"). The web's Budgets table has no 3-month average (owner, 3 Dec 2026: "remove safe to spend and the 3-month average column too").
 - D2. Budgets show as rings on the Budget tab. Home's concentric category rings (Locked look, 1 Dec 2026) are Home's hero for a period, not budgets; the Budget calendar has no rings (`SX7-111`).
