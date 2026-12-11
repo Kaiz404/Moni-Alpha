@@ -1,0 +1,60 @@
+# Overnight cleanup, 12 Dec 2026
+
+Branch `cleanup/2026-12-12`, 59 commits on top of main `37b681b4`. Nothing is on main. Fast-forward main to the branch when you are happy with it. `decisions.tsv` beside this file has one row per decision, with evidence.
+
+## What changed for you
+
+- **CI is faster.** The gate step on GitHub went from 6 min 54 s to 2 min 49 s once Jest's cache is warm (runs 48806947960 and 48868827548). A run after a lockfile, Babel or Jest config change has no cache and takes about 6 to 7 minutes. Locally, the full cold gate went from 291 to 375 s on main to 98 to 107 s (two runs each, alternating, idle machine).
+- **The code is smaller.** 350 files changed, 3,309 lines added and 7,799 removed. 2,466 of the removed lines are finished docs.
+- **The web ledger is quicker.** `projectFinance` re-sorted each wallet's list once per transaction. At 6,000 rows it now takes about 25 ms instead of about 500 ms, with a byte-identical output. Web builds the ledger once in the shell, not once per screen.
+- **Nothing a user sees changed**, except two small web differences listed under "Your calls".
+
+## What landed, by area
+
+| Area | Change |
+| --- | --- |
+| Tests | Mobile Jest runs on 4 workers. The routes test is split into three files. Sync waits run on a fake clock. Benchmarks moved out of the default run. Tests that could not fail (constant pins, self-comparisons, copies of other tests) are deleted or rewritten. The live dev-project web test runs only through `test:live`. |
+| Gate and CI | `gate.sh` runs its checks at once, prints each one's seconds, and keeps the same PASS/FAIL lines. Lint and check-types no longer wait for dependencies. CI caches Jest's transform cache and lists the slowest test tasks. The duplicate `go vet` is gone. |
+| Lint | Mobile ESLint covers all app source with zero warnings. `import/namespace` is off (TypeScript already checks it). `lint:unreferenced` now checks `lib/`. |
+| Backend | The old model bench and the live chat bench are deleted (the eval suites replace them). `/healthz`, guards for impossible states, and `Options.Model` are gone. `go.mod` is tidy. `/v1/chat/analyze` and old wire fields stay for shipped builds. |
+| Shared packages | Dead exports, files and subpaths are deleted. Debt enums, hex colour and the refusal message have one definition each. Debt wording, `pageOf` and the header date live in `@repo/core`. Test-only code left `src`. |
+| Mobile | Dead lib functions, the always-on agent chat flag, the integrity scans nothing read, template leftovers and finished codemods are gone. `useUserId`, `useMerchantAliases`, `withMerchantNames`, `rowLookups` and `AskSheet` replace copied blocks. Bill reminders no longer build the budget ledger. |
+| Web | Unused exports and CSS are gone. One copy each of `isTyping`, the reduced-motion check, `THEMES`, `plural`, the CSV download and the MDI icons. |
+| Docs | Finished redesign briefs, the redesign `PLAN.md` (in git history) and a broken promo prototype are deleted. Dead paths in living docs are fixed. `docs/legal` and `docs/launch` are untouched. |
+
+## Verification
+
+| Check | Result |
+| --- | --- |
+| Gate | `gate passed` on the final head |
+| Render parity (50 routes, light and dark, full and empty seed) | `render-parity same` at every lane merge |
+| CI on the branch | Gate and Android debug build passed (run 48865036939). A final run on the last head was started. |
+| Web verify | Final tree: 2 of 1681 fail, the same 2 that fail on main (#230) |
+| Device Farm, Pixel 8, stock Android 14 | Clean-prebuild APK built. Smoke 5 of 6. The sign-in flow's scroll timed out before Sign out, which is on screen when scrolled by hand. Not run on main within the minute cap. 37.5 device minutes, session stopped. |
+
+## Reverted during the night
+
+Removing the client-side migration gates (all 54 migrations are applied) made web verify end with a seeded transaction recategorised, twice. Without that commit, web verify matches main. The commit is reverted on the branch and the investigation is #231.
+
+## Your calls
+
+1. **Web pages reached by a link no longer flash a loading render** (commit 4d88d46f). Revert that one commit if you want the old behaviour.
+2. **The wallets CSV download** now uses the same download path as Export data. The markup is the same, and it likely fixes a cancelled-download bug.
+3. **Split wording differs between web and phone.** Which one is locked? (#223)
+4. **Device Farm phones need an `env.sh` fix**: it adds `:5555` to a serial without a port. The run worked around it outside the repo.
+
+## Filed, not fixed
+
+#218 to #231. Five of them are marked unconfirmed in the title because they come from reading code: #219, #222, #225, #226, #227.
+
+## Not done, on purpose
+
+- No turbo output cache in CI. Seven test files read files outside their package, so a cache could pass on stale results. The input list it needs is in the CI lane notes.
+- Store pulls stay sequential. Their order is observable, and only a real network can prove a parallel pull ends the same.
+- The unused icon fonts (Ionicons, Feather, FontAwesome6) still ship. Removing them needs a native rebuild and a phone check.
+- Maestro flows stay. Screenshot parity still runs on them.
+- Three hook dependency gaps (#228) stay, because fixing them changes logic. Lint skips that rule in those two files until then.
+
+## Models
+
+Audits and the tests, CI, packages and mobile lanes ran on Opus. The ledger performance lane ran on Fable, the one design-heavy problem. Backend, docs, web, lint and issue filing ran on Sonnet. The Opus lanes paused at the usage limit at about 03:00 and resumed at 03:16 with their work intact.
