@@ -1,6 +1,6 @@
 import { observe, syncState } from '@legendapp/state';
 import { isLiveRow } from '@repo/core';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { memoryPersist } from '../persist';
 import { createMoniStore } from '../store';
@@ -50,6 +50,10 @@ async function launch() {
 beforeAll(() => {
   store.all.forEach((obs$) => observe(() => obs$.get()));
   store.authReady$.set(true);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 beforeEach(() => {
@@ -114,12 +118,12 @@ describe('pulling a table larger than the server returns in one response', () =>
     server.tables.set('transactions', rows(2500));
     server.requests = 0;
     server.failOnRequest = 2;
-    await syncState(store.transactions$).get().sync?.();
-    await settle();
+    // Legend-State's retry waits a real second, then doubles; this clock runs it without the wait.
+    vi.useFakeTimers();
+    await Promise.all([syncState(store.transactions$).get().sync?.(), vi.advanceTimersByTimeAsync(100)]);
     expect(heldIds()).toHaveLength(1500);
 
-    await new Promise((resolve) => setTimeout(resolve, 2_500));
-    await settle();
+    await vi.advanceTimersByTimeAsync(2_600);
     expect(heldIds()).toHaveLength(2500);
   });
 });

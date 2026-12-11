@@ -214,6 +214,11 @@ function heldAnswer() {
   return { pending, answer };
 }
 
+// The first launch loads the whole capture graph cold, which takes seconds on a busy machine.
+beforeAll(() => {
+  launch();
+}, 30_000);
+
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });
   jest.spyOn(console, 'log').mockImplementation(() => {});

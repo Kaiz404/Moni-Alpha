@@ -1,7 +1,7 @@
 import { observe } from '@legendapp/state';
 import { SYNCED_TABLES, type RowWrites } from '@repo/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { applyWrites } from '../apply';
 import { memoryPersist } from '../persist';
@@ -13,6 +13,7 @@ type Row = Record<string, unknown>;
 const stores: MoniStore[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
   for (const store of stores.splice(0)) await store.clearStore();
 });
 
@@ -35,6 +36,8 @@ async function mount(
   store.all.forEach((obs$) => observe(() => obs$.get()));
   store.authReady$.set(true);
   await store.enableStoreSync({ fullReset: true });
+  // The latencies, the change feed's lag and Legend-State's retry all run on this clock, in order.
+  vi.useFakeTimers();
   const sent = new Map<string, number>();
   server.latency = (call) => {
     const nth = sent.get(call) ?? 0;
@@ -46,7 +49,7 @@ async function mount(
 
 const write = (store: MoniStore, writes: Partial<RowWrites>) =>
   applyWrites(store, { insert: [], patch: [], softDelete: [], ...writes } as RowWrites);
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const now = () => new Date().toISOString();
 
 function serverRow(server: ReturnType<typeof fakeSupabase>['server'], table: string, id: string) {
@@ -190,8 +193,8 @@ describe('the change feed', () => {
 
     write(store, { patch: [{ table: 'transactions', id: 'tx-1', patch: { category_id: 'transport', updated_at: now() } }] });
     await wait(100);
-    await otherDevice('tx-1', { category_id: 'groceries' });
-    await otherDevice('tx-2', { merchant: 'Mamak Ali' });
+    await Promise.all([otherDevice('tx-1', { category_id: 'groceries' }), wait(20)]);
+    await Promise.all([otherDevice('tx-2', { merchant: 'Mamak Ali' }), wait(20)]);
     await wait(100);
 
     expect(store.transactions$['tx-1']!.category_id.peek()).toBe('groceries');

@@ -93,6 +93,10 @@ describe('waiting for Supabase to accept a capture', () => {
     authReady$.set(true);
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('is true once the insert lands', async () => {
     mockServer.tables.set('transactions', []);
     await enableStoreSync({ fullReset: true });
@@ -124,20 +128,24 @@ describe('waiting for Supabase to accept a capture', () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     mockServer.tables.set('transactions', []);
     await enableStoreSync({ fullReset: true });
+    // Legend-State's retry waits a real second, then doubles; this clock runs it without the wait.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
     mockServer.calls.length = 0;
     mockServer.offline = true;
     transactions$['offline-row'].set(row('offline-row'));
-    await settle();
+    await jest.advanceTimersByTimeAsync(100);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
 
     mockServer.offline = false;
-    expect(await saved('offline-row', 3_000)).toBe(true);
+    const landed = saved('offline-row', 3_000);
+    await jest.advanceTimersByTimeAsync(3_000);
+    expect(await landed).toBe(true);
     expect(mockServer.tables.get('transactions')?.map((r) => r.id)).toEqual(['offline-row']);
 
     mockServer.tables.delete('transactions');
     mockServer.calls.length = 0;
     transactions$['refused-once'].set(row('refused-once'));
-    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    await jest.advanceTimersByTimeAsync(2_500);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
     errors.mockRestore();
   });

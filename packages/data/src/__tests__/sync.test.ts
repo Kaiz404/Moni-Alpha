@@ -38,17 +38,13 @@ async function settle() {
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
 }
 
-async function eventually(check: () => boolean, timeoutMs = 3_000) {
-  const deadline = Date.now() + timeoutMs;
-  while (!check() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
-}
-
 beforeAll(() => {
   store.all.forEach((obs$) => observe(() => obs$.get()));
   store.authReady$.set(true);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -97,20 +93,22 @@ describe('a write', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     server.tables.set('transactions', []);
     await store.enableStoreSync({ fullReset: true });
+    // Legend-State's retry waits a real second, then doubles; this clock runs it without the wait.
+    vi.useFakeTimers();
     server.calls.length = 0;
     server.offline = true;
     transaction$('offline-row').set(row('offline-row'));
-    await settle();
+    await vi.advanceTimersByTimeAsync(100);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
 
     server.offline = false;
-    await eventually(() => server.tables.get('transactions')?.length === 1);
+    await vi.advanceTimersByTimeAsync(3_000);
     expect(server.tables.get('transactions')?.map((saved) => saved.id)).toEqual(['offline-row']);
 
     server.tables.delete('transactions');
     server.calls.length = 0;
     transaction$('refused-once').set(row('refused-once'));
-    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    await vi.advanceTimersByTimeAsync(2_500);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
   });
 
