@@ -8,7 +8,7 @@ All `/v1` routes require `Authorization: Bearer <supabase-user-jwt>`.
 
 | Method | Path                       | Purpose                                          | Model                          |
 | ------ | -------------------------- | ------------------------------------------------ | ------------------------------ |
-| GET    | `/health`                  | Liveness (no auth), always 200; `authKeys` is `loaded` or `loading`. `/healthz` answers the same locally, but Cloud Run's frontend keeps that path and returns 404 | —           |
+| GET    | `/health`                  | Liveness (no auth), always 200; `authKeys` is `loaded` or `loading` | —           |
 | POST   | `/v1/extract/text`         | Transaction from free text                       | `deepseek/deepseek-v4.1-flash-1017` |
 | POST   | `/v1/extract/image`        | Transaction from receipt image (base64 or URL)   | `deepseek/deepseek-v4.1-flash-1017` |
 | POST   | `/v1/extract/notification` | Transaction from Android notification            | `deepseek/deepseek-v4.1-flash-1017` |

@@ -158,11 +158,9 @@ func noPlaces() *places.Handler { return places.NewHandler(nil, 0, 0, time.Now) 
 
 func TestHealthNeedsNoToken(t *testing.T) {
 	s := newTestServer(t, nil)
-	for _, path := range []string{"/health", "/healthz"} {
-		code, _, body := s.call(t, http.MethodGet, path, "", nil)
-		if code != http.StatusOK || body["status"] != "ok" || body["authKeys"] != "loaded" {
-			t.Fatalf("%s: got %d %v", path, code, body)
-		}
+	code, _, body := s.call(t, http.MethodGet, "/health", "", nil)
+	if code != http.StatusOK || body["status"] != "ok" || body["authKeys"] != "loaded" {
+		t.Fatalf("got %d %v", code, body)
 	}
 }
 
@@ -186,9 +184,9 @@ func TestRoutesWithTheJWKSUnreachable(t *testing.T) {
 	token := authtest.SignToken(t, priv, "user-1", time.Now().Add(time.Hour))
 
 	health := httptest.NewRecorder()
-	h.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	h.ServeHTTP(health, httptest.NewRequest(http.MethodGet, "/health", nil))
 	if health.Code != http.StatusOK || health.Body.String() != `{"authKeys":"loading","status":"ok"}` {
-		t.Fatalf("healthz: got %d %s", health.Code, health.Body)
+		t.Fatalf("health: got %d %s", health.Code, health.Body)
 	}
 
 	for _, route := range v1Routes {
@@ -730,11 +728,11 @@ func TestIPLimitRunsBeforeAuthAndIgnoresSpoofedXFF(t *testing.T) {
 	}
 }
 
-func TestHealthzIsNotRateLimited(t *testing.T) {
+func TestHealthIsNotRateLimited(t *testing.T) {
 	h := newLimitedServer(t, auth.NewRateLimiter(600, 100), auth.NewRateLimiter(1, 1))
 	for i := 0; i < 5; i++ {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/health", nil))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("request %d: got %d", i+1, rec.Code)
 		}
