@@ -3,7 +3,7 @@ import { observe } from '@legendapp/state';
 import { useAuth } from '@/lib/auth/auth-context';
 import { authReady$, enableStoreSync, store, wallets$ } from '@/lib/store';
 import { startFinanceProjection } from '@/lib/finance/projection';
-import { repairFinanceIntegrity } from '@/lib/finance/integrity';
+import { repairDebtCurrencies } from '@/lib/finance/integrity';
 import { reconcileDebtTransactions } from '@/lib/supabase/debts';
 import { fillLinkedAppIcons } from '@/lib/notifications/installed-apps';
 import { refreshLinkedPackagesFromStore } from '@/lib/notifications/linked-packages-cache';
@@ -34,7 +34,7 @@ export function StoreSyncActivator() {
       .then(() => {
         if (cancelled) return;
         stopProjection = startFinanceProjection();
-        repairFinanceIntegrity();
+        repairDebtCurrencies();
         // A previous offline write may have made the debt activity before its cash
         // mirror. This is a post-sync repair, never a read-side effect.
         void reconcileDebtTransactions().catch(() => {});

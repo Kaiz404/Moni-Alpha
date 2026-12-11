@@ -1,4 +1,4 @@
-import { repairFinanceIntegrity } from '../integrity';
+import { repairDebtCurrencies } from '../integrity';
 
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
@@ -6,9 +6,6 @@ jest.mock('@/lib/store', () => {
     wallets$: observable({}),
     debts$: observable({}),
     debtActivities$: observable({}),
-    transactions$: observable({}),
-    categoryBudgets$: observable({}),
-    proposedTransactions$: observable({}),
   };
 });
 
@@ -45,9 +42,9 @@ beforeEach(() => {
 
 afterEach(() => jest.useRealTimers());
 
-describe('repairFinanceIntegrity', () => {
+describe('repairDebtCurrencies', () => {
   it("gives a debt with no ISO currency its first live cash wallet's currency, and leaves every other debt alone", () => {
-    repairFinanceIntegrity();
+    repairDebtCurrencies();
 
     expect(store.debts$.peek()).toEqual({
       noCurrency: { id: 'noCurrency', currency: 'SGD', updated_at: '2026-12-12T08:00:00.000Z' },
@@ -64,10 +61,10 @@ describe('repairFinanceIntegrity', () => {
   });
 
   it('changes nothing on a second run', () => {
-    repairFinanceIntegrity();
+    repairDebtCurrencies();
     const once = store.debts$.peek();
     jest.setSystemTime(new Date('2026-12-13T08:00:00.000Z'));
-    repairFinanceIntegrity();
+    repairDebtCurrencies();
 
     expect(store.debts$.peek()).toEqual(once);
   });
