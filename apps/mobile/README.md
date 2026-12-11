@@ -313,6 +313,7 @@ pnpm --filter moni lint:copy                     # glossary words and money/date
 pnpm --filter moni lint:test-ids                 # every Pressable, TextInput, Switch has a tid() testID
 pnpm --filter moni lint:flow-ids                 # every Maestro `id:` matches a testID some tid() call renders
 pnpm --filter moni bench:chat                    # offline chat grounding bench (fixture ledgers, 31 cases)
+pnpm --filter moni bench:charts                  # chart build timings over 6,000 rows, logged
 pnpm --filter moni check-types                   # route types, then tsc --noEmit
 ```
 
