@@ -9,6 +9,7 @@ import {
   type MonthKey,
   monthName,
   monthShort,
+  niceCeil,
 } from '@repo/core';
 
 export type PaceChartMode = 'pace' | 'daily';
@@ -78,14 +79,6 @@ function dayDate(month: MonthKey, day: number): string {
   return dateLabel(addDays(first, day - 1), first);
 }
 
-
-/** The smallest of 1, 2, 2.5, 5 × 10^k at or above `value`. */
-export function niceCeil(value: number): number {
-  if (value <= 0) return 0;
-  const power = 10 ** Math.floor(Math.log10(value));
-  const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= value)!;
-  return step * power;
-}
 
 function fitBar(slot: number): number {
   return Math.max(3, Math.min(BAR_WIDTH, slot - 2));

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hexColorSchema } from './color';
 import { currencyCodeSchema, minorAmountSchema } from './money';
 
 /** Android package name pattern (e.g. com.maybank2u.life). */
@@ -38,7 +39,7 @@ export const walletSchema = z.object({
   currency: currencyCodeSchema,
   initialBalanceMinor: minorAmountSchema,
   currentBalanceMinor: minorAmountSchema.optional(),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  color: hexColorSchema,
   icon: z.string(),
   /** Id of a gradient preset in apps/mobile/constants/wallet-card-styles.ts. */
   cardStyleId: z.string().min(1),
@@ -63,7 +64,7 @@ export const createWalletSchema = z.object({
   type: walletTypeSchema,
   currency: currencyCodeSchema.default('USD'),
   initialBalanceMinor: minorAmountSchema.default(0),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  color: hexColorSchema,
   icon: z.string(),
   cardStyleId: z.string().min(1).default('emerald-grain'),
   finish: walletFinishSchema.optional(),
@@ -78,10 +79,7 @@ export const updateWalletSchema = z.object({
   type: walletTypeSchema.optional(),
   currency: currencyCodeSchema.optional(),
   initialBalanceMinor: minorAmountSchema.optional(),
-  color: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/)
-    .optional(),
+  color: hexColorSchema.optional(),
   icon: z.string().optional(),
   cardStyleId: z.string().min(1).optional(),
   isActive: z.boolean().optional(),

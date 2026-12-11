@@ -5,6 +5,7 @@ import type { FinanceDebt, FinanceTransaction } from '../read-model/types';
 import { isSplitRefusal, planSplit } from '../split/plan';
 import { activitiesOfDebt, planDebt, planDebtActivityAmount, planDebtDelete, planDebtFields } from './debts';
 import {
+  NOT_MIGRATED,
   planned,
   refused,
   type LedgerView,
@@ -13,8 +14,6 @@ import {
   type RowPatch,
   type RowWrites,
 } from './types';
-
-const NOT_MIGRATED = 'Moni needs a server update before it can save this. Try again later.';
 
 export type SplitResult = { splitId: string };
 

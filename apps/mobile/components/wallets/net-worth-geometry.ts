@@ -1,4 +1,3 @@
-import { niceCeil } from '@/components/charts/pace-geometry';
 import type { BubbleTint } from '@/components/ui/nav-row';
 import { scrubPoints, type ScrubPoints } from '@/components/charts/scrub';
 import type { AxisRow, TickMark } from '@/components/charts/zoom-axes';
@@ -13,6 +12,7 @@ import {
   formatMoney,
   monthOf,
   monthShort,
+  niceCeil,
   shortDate,
   walletTint,
 } from '@repo/core';

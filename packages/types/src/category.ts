@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { hexColorSchema } from './color';
 
 export const categoryTypeSchema = z.enum(['income', 'expense']);
 export const categoryNameMaxLength = 20;
@@ -126,7 +127,7 @@ export const categorySchema = z.object({
   userId: z.string().uuid().nullable(),
   name: z.string().min(1).max(categoryNameMaxLength),
   icon: categoryIconSchema,
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  color: hexColorSchema,
   type: categoryTypeSchema,
   isActive: z.boolean(),
   displayOrder: z.number().int().nonnegative(),

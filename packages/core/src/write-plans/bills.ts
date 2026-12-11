@@ -2,7 +2,7 @@ import { billNameSchema, minorToDecimal, type CurrencyCode, type MinorAmount } f
 
 import { parseDayKey } from '../calendar';
 import { merchantKey } from '../read-model/merchants';
-import { planned, refused, type PlanContext, type Planned, type StoredPatch, type StoredRow } from './types';
+import { NOT_MIGRATED, planned, refused, type PlanContext, type Planned, type StoredPatch, type StoredRow } from './types';
 
 /** A bill verdict as stored, soft-deleted rows included, so a series made a bill again revives its row. */
 export type RecurringOverrideRow = StoredRow<'recurring_overrides'>;
@@ -19,8 +19,6 @@ export type NewBill = {
   once: boolean;
   from?: BillSource;
 };
-
-const NOT_MIGRATED = 'Moni needs a server update before it can save this. Try again later.';
 
 /** The series key a new bill groups its payments under, or null for a name with no letters. */
 export function billSeriesKey(name: string, currency: CurrencyCode): string | null {

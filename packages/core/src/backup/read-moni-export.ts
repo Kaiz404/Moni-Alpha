@@ -1,4 +1,14 @@
-import { decimalToMinor, minorToDecimal, splitDefinitionSchema } from '@repo/types';
+import {
+  categoryTypeSchema,
+  currencyCodeSchema,
+  debtActivityKindSchema,
+  debtDirectionSchema,
+  debtStatusSchema,
+  decimalToMinor,
+  minorToDecimal,
+  splitDefinitionSchema,
+  transactionTypeSchema,
+} from '@repo/types';
 import { z } from 'zod';
 
 import { parseCsv, readTextCell, type CsvRow } from './csv';
@@ -32,7 +42,7 @@ export type MoniFileRead =
 const uuid = z.string().uuid();
 const optionalText = z.string().nullable().optional();
 const optionalUuid = uuid.nullable().optional();
-const currency = z.string().regex(/^[A-Z]{3}$/);
+const currency = currencyCodeSchema;
 const signedMoney = z.string().regex(/^-?\d{1,10}\.\d{2}$/);
 const positiveMoney = signedMoney.refine((value) => Number(value) > 0);
 const share = z.string().regex(/^\d{1,10}\.\d{2}$/);
@@ -54,7 +64,7 @@ const walletSchema = z.object({
 const categorySchema = z.object({
   id: uuid,
   name: z.string().min(1),
-  type: z.enum(['income', 'expense']),
+  type: categoryTypeSchema,
   yours: z.enum(['yes', 'no']),
   is_active: flag,
   display_order: order,
@@ -74,9 +84,9 @@ const splitSchema = z
 const debtSchema = z.object({
   id: uuid,
   counterparty_name: z.string().trim().min(1),
-  direction: z.enum(['owed_to_me', 'i_owe']),
+  direction: debtDirectionSchema,
   currency,
-  status: z.enum(['open', 'settled', 'written_off']),
+  status: debtStatusSchema,
   split_id: optionalUuid,
 });
 
@@ -84,7 +94,7 @@ const debtActivitySchema = z
   .object({
     id: uuid,
     debt_id: uuid,
-    kind: z.enum(['principal', 'repayment', 'write_off']),
+    kind: debtActivityKindSchema,
     amount: positiveMoney,
     activity_date: instant,
     wallet_id: optionalUuid,
@@ -103,7 +113,7 @@ const debtActivitySchema = z
 const transactionSchema = z
   .object({
     id: uuid,
-    type: z.enum(['income', 'expense', 'transfer']),
+    type: transactionTypeSchema,
     amount: positiveMoney,
     currency,
     transaction_date: instant,

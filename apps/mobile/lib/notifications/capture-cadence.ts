@@ -1,3 +1,5 @@
+import { dayNumber } from '@repo/core';
+
 import type { BatteryExemption } from './battery';
 import { sourceHealth, type CaptureHealth, type CaptureSourceHealth } from './capture-health';
 import { localDay } from './capture-health.core.js';
@@ -13,11 +15,6 @@ const LISTENER_SILENT_DAYS = 2;
 export type SourceCadence =
   | { kind: 'learning' }
   | { kind: 'steady' | 'quiet'; usualGapDays: number; silentDays: number };
-
-function dayNumber(day: string): number {
-  const [year, month, date] = day.split('-').map(Number);
-  return Date.UTC(year!, month! - 1, date!) / 86_400_000;
-}
 
 /** The gap it stays within nine times in ten, so one holiday does not set the rhythm. */
 function usualGap(gaps: readonly number[]): number {

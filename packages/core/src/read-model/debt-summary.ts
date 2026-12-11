@@ -1,7 +1,7 @@
-import { addMinor, subtractMinor, type CurrencyCode, type MinorAmount } from '@repo/types';
+import { addMinor, subtractMinor, type CurrencyCode, type DebtStatus, type MinorAmount } from '@repo/types';
 
 import { addMonths, type Calendar, type DayKey, dayOfMonth, daysBetween, parseDayKey } from '../calendar';
-import { debtStatus, type DebtStatus, debtTotals } from '../ledger';
+import { debtStatus, debtTotals } from '../ledger';
 import type { FinanceDebt, FinanceDebtActivity } from './types';
 
 export type DebtSide = FinanceDebt['direction'];

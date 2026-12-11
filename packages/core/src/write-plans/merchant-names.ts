@@ -1,13 +1,11 @@
 import { merchantAliasSchema } from '@repo/types';
 
-import { planned, refused, type PlanContext, type Planned, type RowInsert, type RowPatch, type RowSoftDelete, type StoredRow } from './types';
+import { NOT_MIGRATED, planned, refused, type PlanContext, type Planned, type RowInsert, type RowPatch, type RowSoftDelete, type StoredRow } from './types';
 
 /** A merchant name as stored, soft-deleted rows included, so naming a code again revives its row. */
 export type MerchantAliasRow = StoredRow<'merchant_aliases'>;
 
 const MIGRATION = 'merchant_aliases_and_wallet_location';
-const NOT_MIGRATED = 'Moni needs a server update before it can save this. Try again later.';
-
 const newest = (a: MerchantAliasRow, b: MerchantAliasRow) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? ''));
 
 /**

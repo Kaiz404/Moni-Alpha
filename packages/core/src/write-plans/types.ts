@@ -60,6 +60,9 @@ export type Planned<Result = null> =
   | { kind: 'needsInput'; field: 'wallet' | 'destination' }
   | { kind: 'error'; message: string };
 
+/** Why a write is refused while the server lacks a migration it needs. */
+export const NOT_MIGRATED = 'Moni needs a server update before it can save this. Try again later.';
+
 /** Migrations whose columns a plan leaves out until the server has them. */
 export type GatedColumns =
   | 'transaction_place_ids'

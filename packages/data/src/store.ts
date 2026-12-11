@@ -1,7 +1,7 @@
 import { internal, observable, observe, syncState, when, type Observable } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
-import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
+import { firstWalletCurrency, NOT_MIGRATED, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
@@ -195,7 +195,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    */
   function assertMigrated(migration: GatedMigration): void {
     if (!isMigrated(migration)) {
-      throw new Error('Moni needs a server update before it can save this. Try again later.');
+      throw new Error(NOT_MIGRATED);
     }
   }
 

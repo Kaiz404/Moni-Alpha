@@ -2,7 +2,7 @@
  * What a ledger row means. Every total, chart, report and AI metric asks these questions instead of
  * reading a row's flags itself, so a new kind of row is one edit here.
  */
-import { addMinor, subtractMinor, type MinorAmount } from '@repo/types';
+import { addMinor, type DebtActivityKind, type DebtStatus, subtractMinor, type MinorAmount } from '@repo/types';
 
 import { daysBetween, type DayKey } from './calendar';
 import { typedUnitMinor } from './glossary';
@@ -82,7 +82,6 @@ export function walletEffect(transaction: WalletMove, walletId: string): MinorAm
   return 0 as MinorAmount;
 }
 
-export type DebtActivityKind = 'principal' | 'repayment' | 'write_off';
 export type LedgerDebtActivity = { kind: DebtActivityKind; amountMinor: MinorAmount };
 
 /** What a debt has seen: lent or borrowed, paid back, written off, and what is still owed. */
@@ -119,9 +118,6 @@ export function debtBalance(activities: readonly LedgerDebtActivity[]): MinorAmo
 export function repaymentMinor(typedMinor: MinorAmount, balanceMinor: MinorAmount, currency: string): MinorAmount {
   return typedMinor > 0 && Math.abs(balanceMinor - typedMinor) < typedUnitMinor(currency) ? balanceMinor : typedMinor;
 }
-
-/** The status a debt row stores: still owed, or closed by repayment or by a write-off. */
-export type DebtStatus = 'open' | 'settled' | 'written_off';
 
 /** Settled or written off once nothing is owed (written off when any of it was let go), else open. */
 export function debtStatus(activities: readonly LedgerDebtActivity[]): DebtStatus {
