@@ -4,7 +4,6 @@
  */
 import { addMinor, type DebtActivityKind, type DebtStatus, subtractMinor, type MinorAmount } from '@repo/types';
 
-import { daysBetween, type DayKey } from './calendar';
 import { typedUnitMinor } from './glossary';
 
 /** The fields of a transaction the ledger rules read. */
@@ -124,21 +123,4 @@ export function debtStatus(activities: readonly LedgerDebtActivity[]): DebtStatu
   const { balanceMinor, writtenOffMinor } = debtTotals(activities);
   if (balanceMinor > 0) return 'open';
   return writtenOffMinor > 0 ? 'written_off' : 'settled';
-}
-
-/** Open debts are due soon this many days ahead of their due date. */
-export const DUE_SOON_DAYS = 7;
-
-export type DebtState = DebtStatus | 'due_soon' | 'overdue';
-
-/** A debt's status on `today`: an open one is overdue past its due date, or due soon within a week of it. */
-export function debtState(
-  activities: readonly LedgerDebtActivity[],
-  dueDate: DayKey | null,
-  today: DayKey,
-): DebtState {
-  const status = debtStatus(activities);
-  if (status !== 'open' || dueDate === null) return status;
-  const daysLeft = daysBetween(today, dueDate);
-  return daysLeft < 0 ? 'overdue' : daysLeft <= DUE_SOON_DAYS ? 'due_soon' : 'open';
 }

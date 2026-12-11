@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 
 import { useDebtSummary } from '@/components/debts/use-debts';
 import { financeProjection$ } from '@/lib/finance/projection';
-import { EMPTY_FINANCE_PROJECTION, type FinanceDebt, type FinanceDebtActivity } from '@repo/core';
+import { emptyProjection, type FinanceDebt, type FinanceDebtActivity } from '@repo/core';
 
 jest.mock('@/lib/auth/auth-context', () => ({
   useAuth: () => ({ user: { id: 'user_1' } }),
@@ -52,7 +52,7 @@ const principal = (id: string, debtId: string, amountMinor: number): FinanceDebt
 describe('useDebtSummary', () => {
   beforeEach(() => {
     financeProjection$.set({
-      ...EMPTY_FINANCE_PROJECTION,
+      ...emptyProjection(),
       debtsById: { aiman: debt('aiman', 'Aiman') },
       debtActivitiesById: { a1: principal('a1', 'aiman', 15000) },
     });

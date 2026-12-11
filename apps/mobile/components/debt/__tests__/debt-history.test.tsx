@@ -5,7 +5,7 @@ import { InPlaceGroup } from '@/components/ui/in-place-field';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { editDebtActivityAmount } from '@/lib/supabase/debts';
 import { dismissToast } from '@/lib/toast/toast-store';
-import { EMPTY_FINANCE_PROJECTION, type FinanceDebt, type FinanceDebtActivity } from '@repo/core';
+import { emptyProjection, type FinanceDebt, type FinanceDebtActivity } from '@repo/core';
 
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
@@ -53,7 +53,7 @@ const history = (activities: FinanceDebtActivity[]) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  financeProjection$.set(EMPTY_FINANCE_PROJECTION);
+  financeProjection$.set(emptyProjection());
 });
 afterEach(() => act(() => dismissToast()));
 

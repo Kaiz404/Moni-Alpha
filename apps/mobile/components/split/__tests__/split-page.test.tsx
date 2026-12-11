@@ -6,7 +6,7 @@ import { BackHandler } from 'react-native';
 import SplitScreen from '@/app/transaction/[id]/split';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { editSplit, recordSplit } from '@/lib/supabase/splits';
-import { EMPTY_FINANCE_PROJECTION, type FinanceTransaction } from '@repo/core';
+import { emptyProjection, type FinanceProjection, type FinanceTransaction } from '@repo/core';
 import type { ReceiptDetails } from '@repo/types';
 
 const DINNER = '00000000-0000-4000-8000-000000000001';
@@ -99,9 +99,9 @@ function bill(id: string, merchant: string, amountMinor: number, metadata: Recor
 
 function seed(...transactions: FinanceTransaction[]) {
   financeProjection$.set({
-    ...EMPTY_FINANCE_PROJECTION,
+    ...emptyProjection(),
     transactionsById: Object.fromEntries(transactions.map((each) => [each.id, each])),
-  } as typeof EMPTY_FINANCE_PROJECTION);
+  } as FinanceProjection);
 }
 
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));

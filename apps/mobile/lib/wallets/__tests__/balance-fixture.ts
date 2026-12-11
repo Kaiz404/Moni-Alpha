@@ -1,6 +1,6 @@
 import { decimalToMinor } from '@repo/types';
 import {
-  EMPTY_FINANCE_PROJECTION,
+  emptyProjection,
   type FinanceProjection,
   type FinanceTransaction,
   type FinanceWallet,
@@ -65,7 +65,7 @@ export function projection(
   const byWallet: Record<string, string[]> = {};
   for (const tx of transactions) (byWallet[tx.walletId] ??= []).push(tx.id);
   return {
-    ...EMPTY_FINANCE_PROJECTION,
+    ...emptyProjection(),
     walletsById: Object.fromEntries(wallets.map((w) => [w.id, w])),
     transactionsById: Object.fromEntries(transactions.map((tx) => [tx.id, tx])),
     transactionsByWallet: byWallet,

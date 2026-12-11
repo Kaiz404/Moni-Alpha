@@ -10,7 +10,7 @@ import * as Location from 'expo-location';
 import TypeItScreen from '@/app/transaction/new';
 import type { PlacePick } from '@/lib/capture/entry-place';
 import { financeProjection$ } from '@/lib/finance/projection';
-import { EMPTY_FINANCE_PROJECTION } from '@repo/core';
+import { emptyProjection } from '@repo/core';
 import { getOpenSheet } from '@/lib/sheet/sheet-store';
 import { createTransaction } from '@/lib/supabase/transactions';
 import { expense, financeWallet } from '@/lib/wallets/__tests__/balance-fixture';
@@ -88,7 +88,7 @@ const GROCERIES = '00000000-0000-4000-8000-0000000000f1';
 
 function seedWallet(recordLocation: boolean) {
   financeProjection$.set({
-    ...EMPTY_FINANCE_PROJECTION,
+    ...emptyProjection(),
     walletsById: { [MAYBANK]: financeWallet({ id: MAYBANK, recordLocation }) },
   });
 }
@@ -351,7 +351,7 @@ describe('Type it place offer', () => {
       [GROCERIES]: category(GROCERIES, 'Groceries', 1),
     });
     financeProjection$.set({
-      ...EMPTY_FINANCE_PROJECTION,
+      ...emptyProjection(),
       walletsById: { [MAYBANK]: financeWallet({ id: MAYBANK, recordLocation }) },
       transactionsById: Object.fromEntries(rows.map((row) => [row.id, row])),
       transactionsByWallet: { [MAYBANK]: rows.map((row) => row.id) },

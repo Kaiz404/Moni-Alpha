@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createCalendar } from '../calendar';
-import { chartRangeStart, chartWindow, rangeStartIndex } from '../chart-range';
+import { chartRangeStart, chartWindow } from '../chart-range';
 
 describe('chartWindow', () => {
   it('steps 1M back by calendar month, across the new year', () => {
@@ -34,10 +34,5 @@ describe('chartRangeStart', () => {
   it('reaches a year back to the same date, rolling 29 Feb to 1 Mar', () => {
     expect(chartRangeStart('2028-02-29', '1y')).toBe('2027-03-01');
     expect(chartRangeStart('2026-11-19', '90d')).toBe('2026-08-22');
-  });
-
-  it('places the start in a day index', () => {
-    expect(rangeStartIndex('2026-11-01', '2026-11-19', '7d')).toBe(12);
-    expect(rangeStartIndex('2026-11-01', '2026-11-19', 'all')).toBeNull();
   });
 });

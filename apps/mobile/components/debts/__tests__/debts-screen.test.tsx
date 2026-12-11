@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import DebtsScreen from '@/app/(tabs)/debts';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { dismissSheet, getOpenSheet } from '@/lib/sheet/sheet-store';
-import { EMPTY_FINANCE_PROJECTION, type FinanceDebt, type FinanceDebtActivity } from '@repo/core';
+import { emptyProjection, type FinanceProjection, type FinanceDebt, type FinanceDebtActivity } from '@repo/core';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
@@ -59,7 +59,7 @@ const rows = () => screen.queryAllByTestId(/^debts\.(person|settled)\./).map((ro
 
 beforeEach(() => {
   financeProjection$.set({
-    ...EMPTY_FINANCE_PROJECTION,
+    ...emptyProjection(),
     debtsById: { Aiman: debt('Aiman', 'owed_to_me'), Mei: debt('Mei', 'i_owe'), Hana: debt('Hana', 'owed_to_me') },
     debtActivitiesById: {
       a1: entry('a1', 'Aiman', 'principal', 10000),
@@ -67,7 +67,7 @@ beforeEach(() => {
       h1: entry('h1', 'Hana', 'principal', 2000),
       h2: entry('h2', 'Hana', 'repayment', 2000),
     },
-  } as typeof EMPTY_FINANCE_PROJECTION);
+  } as FinanceProjection);
 });
 afterEach(() => act(() => dismissSheet()));
 

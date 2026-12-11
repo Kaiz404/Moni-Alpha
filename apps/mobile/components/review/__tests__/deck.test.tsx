@@ -11,7 +11,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import ReviewScreen from '@/app/review';
 import {
   toFinanceTransaction,
-  EMPTY_FINANCE_PROJECTION,
+  emptyProjection,
   buildMoneyMonth,
 } from '@repo/core';
 import { financeProjection$ } from '@/lib/finance/projection';
@@ -188,7 +188,7 @@ beforeEach(() => {
     },
   });
   financeProjection$.set({
-    ...EMPTY_FINANCE_PROJECTION,
+    ...emptyProjection(),
     walletsById: { [MAYBANK]: financeWallet({ id: MAYBANK, userId: 'user-1', name: 'Maybank' }) },
   });
 });
