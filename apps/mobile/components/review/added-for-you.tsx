@@ -8,8 +8,8 @@ import { merchantName } from '@repo/core';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
 import { transactionRow } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
+import { rowLookups } from '@/lib/finance/named-rows';
 
 /** How far back "Added for you" looks for rows Moni added without asking. */
 const WINDOW_DAYS = 7;
@@ -31,10 +31,7 @@ export function AddedForYou() {
     .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate));
   if (!added.length) return null;
 
-  const lookups = {
-    categoriesById: Object.fromEntries(categories.map((c) => [c.id, c])),
-    walletNames: compactWalletNames(wallets),
-  };
+  const lookups = rowLookups(categories, wallets);
   return (
     <ListSection label="Added for you">
       {added.map((transaction) => (

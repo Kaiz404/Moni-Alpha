@@ -23,14 +23,13 @@ import { HeaderMenu } from '@/components/ui/header-menu';
 import { ReviewStrip } from '@/components/wallets/wallet-sections';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { merchantName, walletTint } from '@repo/core';
+import { walletTint } from '@repo/core';
 import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, pendingProposals$, transactions$, walletBalanceMinor$, walletById$, walletsForUser$ } from '@/lib/finance/selectors';
-import type { RowLookups } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
 import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
 import { useWalletAlertLink } from '@/lib/wallets/wallet-link';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
+import { withMerchantNames, rowLookups } from '@/lib/finance/named-rows';
 
 /** The band's flat edge under the hero, and the month card under the edge. */
 const EDGE_UNDER_HERO = 22;
@@ -97,25 +96,9 @@ export default function WalletScreen() {
     setPage(next);
     scroll.current?.scrollTo({ y: contentTop + listY.current, animated: !reduceMotion });
   };
-  const named = useMemo(
-    () =>
-      transactions.map((transaction) =>
-        transaction.merchant
-          ? { ...transaction, merchant: merchantName(transaction.merchant, aliases) }
-          : transaction,
-      ),
-    [transactions, aliases],
-  );
+  const named = useMemo(() => withMerchantNames(transactions, aliases), [transactions, aliases]);
 
-  const lookups = useMemo<RowLookups>(
-    () => ({
-      categoriesById: Object.fromEntries(
-        categories.map((category) => [category.id, category]),
-      ),
-      walletNames: compactWalletNames(wallets),
-    }),
-    [categories, wallets],
-  );
+  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
   const waiting = useMemo(
     () =>
       proposals.filter(

@@ -28,8 +28,6 @@ import { pickActivityRange } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { transactions$ as transactionTable$ } from '@/lib/store';
 import { tid } from '@/lib/test-ids';
-import type { RowLookups } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
 import {
   ACTIVITY_KIND_LABELS,
   allTimeRange,
@@ -37,13 +35,13 @@ import {
   withinRange,
   type ActivityKind,
   type ActivityRange,
-  merchantName,
   rangeLabel,
   type FinanceTransaction,
   formatMoney,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
+import { withMerchantNames, rowLookups } from '@/lib/finance/named-rows';
 
 export default function ActivityScreen() {
   const scroll = useRef<ScrollView>(null);
@@ -74,27 +72,8 @@ export default function ActivityScreen() {
   const listTop = useRef(0);
   const now = new Date();
 
-  const lookups = useMemo<RowLookups>(
-    () => ({
-      categoriesById: Object.fromEntries(
-        categories.map((category) => [category.id, category]),
-      ),
-      walletNames: compactWalletNames(wallets),
-    }),
-    [categories, wallets],
-  );
-  const named = useMemo(
-    () =>
-      all.map((transaction) =>
-        transaction.merchant
-          ? {
-              ...transaction,
-              merchant: merchantName(transaction.merchant, aliases),
-            }
-          : transaction,
-      ),
-    [all, aliases],
-  );
+  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
+  const named = useMemo(() => withMerchantNames(all, aliases), [all, aliases]);
   const inCurrency = useMemo(
     () => named.filter((transaction) => transaction.currency === currency),
     [named, currency],

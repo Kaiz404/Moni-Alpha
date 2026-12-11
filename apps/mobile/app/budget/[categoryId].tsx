@@ -38,7 +38,6 @@ import {
   merchantKey,
   monthSpend,
   topMerchants,
-  merchantName,
   currencySymbol,
   dayLabel,
   daysInMonth,
@@ -60,6 +59,7 @@ import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import { proposalRow } from '@/lib/transactions/row';
 import { transactionRow } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { withMerchantNames } from '@/lib/finance/named-rows';
 
 const SHOWN_ROWS = 5;
 
@@ -94,16 +94,9 @@ export default function CategoryBudgetScreen() {
 
   const spend = useMemo(
     () =>
-      monthSpend(
-        data.transactions,
-        month,
-        currency,
-        deviceCalendar,
-        params.categoryId,
-      ).map((transaction) =>
-        transaction.merchant
-          ? { ...transaction, merchant: merchantName(transaction.merchant, data.aliases) }
-          : transaction,
+      withMerchantNames(
+        monthSpend(data.transactions, month, currency, deviceCalendar, params.categoryId),
+        data.aliases,
       ),
     [data.transactions, data.aliases, month, currency, params.categoryId],
   );

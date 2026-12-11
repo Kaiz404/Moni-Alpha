@@ -11,8 +11,7 @@ import {
   resolveTransactionIcon,
   type TransactionIconName,
 } from '@/lib/transactions/icon';
-import type { RowLookups } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
+import { rowLookups } from '@/lib/finance/named-rows';
 
 export type CategoryLook = {
   name: string;
@@ -37,15 +36,7 @@ export function usePlaceSources() {
     () => syncState(transactionTable$).get().isPersistLoaded,
   );
 
-  const lookups = useMemo<RowLookups>(
-    () => ({
-      categoriesById: Object.fromEntries(
-        categories.map((category) => [category.id, category]),
-      ),
-      walletNames: compactWalletNames(wallets),
-    }),
-    [categories, wallets],
-  );
+  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
 
   const categoryLook = (categoryId: string | null): CategoryLook => {
     const category = categoryId
