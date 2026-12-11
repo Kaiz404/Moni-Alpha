@@ -8,7 +8,7 @@ import {
   type IconSymbolName,
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { FieldValue, Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 
@@ -71,9 +71,9 @@ function DetailTile({ tile }: { tile: Tile }) {
           ) : tile.icon ? (
             <IconSymbol name={tile.icon} size={18} color={tokens.foreground} />
           ) : null}
-          <Text variant="rowTitle" className="min-w-0 flex-shrink text-foreground" numberOfLines={2}>
+          <FieldValue variant="rowTitle" className="min-w-0 flex-shrink text-foreground">
             {tile.value}
-          </Text>
+          </FieldValue>
         </View>
       </View>
       {tile.action ? (

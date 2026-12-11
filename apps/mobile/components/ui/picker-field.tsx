@@ -7,7 +7,7 @@ import {
   type IconSymbolName,
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { FieldValue, Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 
@@ -93,7 +93,7 @@ export function FieldGlyph({ name }: { name: IconSymbolName }) {
   );
 }
 
-/** The field's label 12/16 Ink 2 over its 15/20 600 value, which wraps to a second line rather than shrink. */
+/** The field's label 12/16 Ink 2 over its 15/20 600 value. */
 export function FieldText({
   label,
   value,
@@ -115,14 +115,11 @@ export function FieldText({
         {label}
       </Text>
       <View className="flex-row items-center gap-1.5">
-        <Text
+        <FieldValue
           className={`min-w-0 flex-1 text-[15px] leading-[20px] font-display-semibold ${muted ? 'text-muted' : 'text-foreground'}`}
-          numberOfLines={2}
-          // A half-width field breaks "Transportation" at a hyphen rather than mid-word.
-          android_hyphenationFrequency="normal"
         >
           {value}
-        </Text>
+        </FieldValue>
         {trailing}
       </View>
     </View>

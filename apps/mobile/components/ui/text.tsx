@@ -90,3 +90,25 @@ export function Text({
     </RNText>
   );
 }
+
+/**
+ * A field's or tile's value at one size, wrapping between words onto a second line and never
+ * hyphenating a word. A lone word wider than the line shrinks until it shows whole (C7).
+ */
+export function FieldValue({
+  children,
+  ...props
+}: Omit<TextProps, 'children' | 'numberOfLines'> & { children: string }) {
+  const words = children.trim().split(/\s+/).length;
+  return (
+    <Text
+      {...props}
+      numberOfLines={words > 1 ? 2 : 1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.72}
+      android_hyphenationFrequency="none"
+    >
+      {children}
+    </Text>
+  );
+}

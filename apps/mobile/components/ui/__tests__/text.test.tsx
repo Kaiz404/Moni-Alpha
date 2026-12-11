@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { Text, textFonts } from '@/components/ui/text';
+import { FieldValue, Text, textFonts } from '@/components/ui/text';
 
 describe('Text', () => {
   it('sets family, size, line height and tracking from the variant', () => {
@@ -61,5 +61,24 @@ describe('Text', () => {
       'FunnelDisplay_700Bold',
     ]);
     expect(Object.keys(textFonts)).toEqual(families);
+  });
+
+  it("wraps a field's value between words and never hyphenates one", () => {
+    render(<FieldValue>Food & Dining</FieldValue>);
+
+    expect(screen.getByText('Food & Dining').props).toMatchObject({
+      numberOfLines: 2,
+      android_hyphenationFrequency: 'none',
+    });
+  });
+
+  it("shows a field's lone long word whole on one line rather than split", () => {
+    render(<FieldValue>Transportation</FieldValue>);
+
+    expect(screen.getByText('Transportation').props).toMatchObject({
+      numberOfLines: 1,
+      adjustsFontSizeToFit: true,
+      android_hyphenationFrequency: 'none',
+    });
   });
 });
