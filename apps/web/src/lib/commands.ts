@@ -26,12 +26,12 @@ export type Command = {
   action: CommandAction;
 };
 
-export type ResultGroup = { group: CommandGroup; items: Command[] };
+type ResultGroup = { group: CommandGroup; items: Command[] };
 
 const GROUP_ORDER: readonly CommandGroup[] = ['Go to', 'Actions'];
 
 /** At most this many rows per group while typing, as W2-Parts draws the results. */
-export const ROWS_PER_GROUP = 3;
+const ROWS_PER_GROUP = 3;
 
 export function buildCommands({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }): Command[] {
   const goTo: Command[] = NAV.map((item) => ({

@@ -145,7 +145,7 @@ function useTables() {
 }
 
 /** The clock screens read: a new minute re-renders them, so Today rolls over at midnight. */
-export function useNow(): Date | null {
+function useNow(): Date | null {
   // Null until the page has hydrated, so it matches the server's HTML whatever the two clocks say.
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {

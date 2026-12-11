@@ -5,10 +5,10 @@ import { qrPollResponseSchema, qrStartResponseSchema, type QrPollResponse, type 
  * newest code (it rotates every 60 s) until the phone approves, then hands out a magic-link token hash
  * once. Contract: docs/ARCHITECTURE.md § Auth.
  */
-export const POLL_MS = 3000;
+const POLL_MS = 3000;
 
-export type QrStart = QrStartResponse;
-export type QrPoll = QrPollResponse;
+type QrStart = QrStartResponse;
+type QrPoll = QrPollResponse;
 
 export const parseQrStart = (body: unknown): QrStart => qrStartResponseSchema.parse(body);
 export const parseQrPoll = (body: unknown): QrPoll => qrPollResponseSchema.parse(body);
@@ -20,7 +20,7 @@ export type QrState =
   | { kind: 'expired' }
   | { kind: 'failed'; message: string };
 
-export type QrEvent =
+type QrEvent =
   | { type: 'started'; start: QrStart }
   | { type: 'polled'; poll: QrPoll }
   | { type: 'failed'; message: string }

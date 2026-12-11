@@ -22,7 +22,7 @@ export type BudgetLine = {
   months: MinorAmount[];
 };
 
-export type BudgetTable = {
+type BudgetTable = {
   budgeted: BudgetLine[];
   /** Spent this month with no budget: the table's "No budget yet" rows. */
   unbudgeted: BudgetLine[];

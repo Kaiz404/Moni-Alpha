@@ -7,12 +7,12 @@
 /** The privacy policy is also in Malay (Malaysia's PDPA s.7(3)); everything else on the site is English. */
 export type Lang = 'en' | 'ms';
 
-export type SiteFact =
+type SiteFact =
   | { readonly confirmed: true; readonly text: Readonly<Record<Lang, string>> }
   /** Shown on the page as a marked "[CONFIRM: …]" placeholder until the owner fills it in. */
   | { readonly confirmed: false; readonly label: string };
 
-export function fact(en: string, ms: string = en): SiteFact {
+function fact(en: string, ms: string = en): SiteFact {
   return { confirmed: true, text: { en, ms } };
 }
 

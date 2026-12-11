@@ -20,7 +20,7 @@ export function rowWhen(at: string, now: Date, calendar: Calendar): string {
   return calendar.dayKey(at) === calendar.dayKey(now) ? clockTime(at, calendar.zone) : rowDay(at, now, calendar);
 }
 
-export type AmountTone = 'expense' | 'income' | 'transfer';
+type AmountTone = 'expense' | 'income' | 'transfer';
 
 /** −RM45.90 for spending, +RM350.00 in Deep mint for income, unsigned Meta for a transfer. */
 export function rowAmount(row: Pick<TransactionRow, 'kind' | 'amountMinor' | 'currency'>): { text: string; tone: AmountTone } {
@@ -48,7 +48,7 @@ export const SOURCE_LABELS = {
   camera: 'Camera',
 } as const;
 
-export type SourceKey = keyof typeof SOURCE_LABELS;
+type SourceKey = keyof typeof SOURCE_LABELS;
 
 export const SOURCE_ICONS: Record<SourceKey, string> = {
   manual: 'pencil-outline',

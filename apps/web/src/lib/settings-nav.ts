@@ -5,7 +5,7 @@
  */
 export type SettingsSection = 'profile' | 'ai' | 'categories' | 'merchants' | 'import';
 
-export type SettingsNavItem = { key: SettingsSection; label: string; href: `/settings/${string}` };
+type SettingsNavItem = { key: SettingsSection; label: string; href: `/settings/${string}` };
 
 export const SETTINGS_GROUPS: readonly { caption: string; items: readonly SettingsNavItem[] }[] = [
   {
@@ -26,7 +26,7 @@ export const SETTINGS_GROUPS: readonly { caption: string; items: readonly Settin
 ];
 
 /** Where a Settings path is: the section the nav marks, the phone's title, and where its Back goes. */
-export type SettingsPlace = { section: SettingsSection; index: boolean; phoneTitle: string; back: string };
+type SettingsPlace = { section: SettingsSection; index: boolean; phoneTitle: string; back: string };
 
 export function settingsPlace(pathname: string): SettingsPlace {
   const path = pathname.replace(/\/$/, '');

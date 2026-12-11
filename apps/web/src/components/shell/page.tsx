@@ -9,7 +9,7 @@ import { useShellApi } from './shell-context';
 import { MeFace } from './me-face';
 
 /** How the page sits in the phone layout: a tab root (in the tab bar) or a page pushed over one. */
-export type PhoneRole = 'home' | 'tab' | 'tab-with-moni' | 'pushed';
+type PhoneRole = 'home' | 'tab' | 'tab-with-moni' | 'pushed';
 
 /** The command field from W2-Home's header: opens Ctrl K. */
 function CommandField({ text }: { text: string }) {

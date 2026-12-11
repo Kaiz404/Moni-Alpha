@@ -160,7 +160,7 @@ export function CaughtUp({ ledger, now }: { ledger: Ledger; now: Date }) {
 }
 
 /** "Captures come from Maybank and Touch 'n Go alerts on your phone." from the wallets linked to a banking app. */
-export function capturesFrom(appLabels: readonly (string | null)[]): string {
+function capturesFrom(appLabels: readonly (string | null)[]): string {
   const apps = [...new Set(appLabels.filter((label): label is string => Boolean(label)))];
   if (!apps.length) return 'Captures come from bank alerts, receipts and Moni chat on your phone.';
   const named = apps.length === 1 ? apps[0] : `${apps.slice(0, -1).join(', ')} and ${apps.at(-1)}`;

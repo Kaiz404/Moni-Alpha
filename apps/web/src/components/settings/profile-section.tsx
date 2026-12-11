@@ -21,7 +21,7 @@ const THEMES: { pref: ThemePref; label: string }[] = [
 ];
 
 /** The phone's Moni's tone sheet, as a row of three choices. */
-export const TONES: Record<MoniTone, { title: string; meta: string }> = {
+const TONES: Record<MoniTone, { title: string; meta: string }> = {
   friendly: { title: 'Friendly', meta: 'Warm and short, with a kind word' },
   direct: { title: 'Straight to the point', meta: 'Just the answer and its number' },
   playful: { title: 'Playful', meta: 'Short, with a little joke' },

@@ -1,7 +1,7 @@
 import { currencySymbol, suggestedCurrency } from '@repo/core';
 import { decimalToMinor, type MinorAmount } from '@repo/types';
 
-export type CurrencyChoice = { code: string; name: string; symbol: string };
+type CurrencyChoice = { code: string; name: string; symbol: string };
 
 /** Every current currency the browser can name, by name. Old and fund codes the browser can't name drop out. */
 export function currencyChoices(codes: readonly string[], locale = 'en'): CurrencyChoice[] {

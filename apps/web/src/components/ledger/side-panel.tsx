@@ -11,7 +11,7 @@ import { ResizeHandle, useRootWidth, useStoredSize } from './resize-handle';
 import './side-panel.css';
 
 /** The chevrons that step through the list beside the side panel, as J and K do. */
-export type SidePanelSteps = {
+type SidePanelSteps = {
   noun: string;
   position: string;
   onMove: (by: 1 | -1) => void;

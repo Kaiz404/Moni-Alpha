@@ -7,14 +7,14 @@ export type FormStatus =
   | { kind: 'failed'; message: string };
 
 export const MIN_PASSWORD_LENGTH = 8;
-export const WRONG_DETAILS = "That email and password don't match. Check both and try again.";
+const WRONG_DETAILS = "That email and password don't match. Check both and try again.";
 export const OFFLINE = "Moni can't reach the internet. Check your connection and try again.";
 
 const NETWORK = /network request failed|failed to fetch|fetch failed|network error|timed out|offline/i;
 
-export type SignInDetails = { email: string; password: string };
+type SignInDetails = { email: string; password: string };
 
-export type CreateDetails = {
+type CreateDetails = {
   name: string;
   email: string;
   password: string;

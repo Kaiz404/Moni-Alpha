@@ -10,9 +10,8 @@ export type SortKey = (typeof SORT_KEYS)[number];
 export const SOURCE_KEYS = ['manual', 'voice', 'moni', 'notification', 'camera', 'auto'] as const;
 export type SourceFilter = (typeof SOURCE_KEYS)[number];
 export const BUILT_IN_VIEWS = ['all', 'check', 'auto'] as const;
-export type BuiltInView = (typeof BUILT_IN_VIEWS)[number];
 
-export const PAGE_SIZE = 25;
+const PAGE_SIZE = 25;
 
 export type ActivityFilters = {
   /** Local days, both ends kept; null is "this month so far". */
@@ -195,7 +194,7 @@ export function selectActivity(
     });
 }
 
-export type ActivityPage<T> = { rows: T[]; page: number; pages: number; first: number; last: number; total: number };
+type ActivityPage<T> = { rows: T[]; page: number; pages: number; first: number; last: number; total: number };
 
 /** Numbered pages of 25 (W2-Activity); a page past the end shows the last one. */
 export function pageOf<T>(rows: readonly T[], page: number, size = PAGE_SIZE): ActivityPage<T> {

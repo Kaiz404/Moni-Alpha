@@ -11,7 +11,7 @@ import type { Ledger } from '@/lib/ledger/use-ledger';
 const MAX_EDGE = 1024;
 
 /** Where reading one transaction's receipt is: asking for the AI first, reading, or failed with the photo kept for Try again. */
-export type ReceiptRead = { status: 'asking' | 'reading' | 'failed'; file: File };
+type ReceiptRead = { status: 'asking' | 'reading' | 'failed'; file: File };
 
 let reads: Record<string, ReceiptRead | undefined> = {};
 const listeners = new Set<() => void>();

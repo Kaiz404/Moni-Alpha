@@ -69,7 +69,7 @@ export function deleteWords(line: DebtLine): { title: string; line: string } {
   };
 }
 
-export type TimelineItem = {
+type TimelineItem = {
   id: string;
   kind: FinanceDebtActivity['kind'];
   title: string;

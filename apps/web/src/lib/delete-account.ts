@@ -11,7 +11,7 @@ export const DELETED: readonly { icon: IconName; text: string }[] = [
   { icon: 'account-outline', text: 'Your sign-in, on every device' },
 ];
 
-export const CONFIRM_WORD = 'DELETE';
+const CONFIRM_WORD = 'DELETE';
 
 /** DELETE in any letter case, pasted or typed, with stray spaces. */
 export function confirmsDeletion(typed: string): boolean {

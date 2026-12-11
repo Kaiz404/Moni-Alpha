@@ -55,7 +55,7 @@ export function keyStep(state: KeyState, input: KeyInput): { state: KeyState; ac
   }
 }
 
-export type ShortcutRow = { label: string; keys: readonly string[] };
+type ShortcutRow = { label: string; keys: readonly string[] };
 
 export const SHORTCUT_GROUPS: readonly { title: string; rows: readonly ShortcutRow[] }[] = [
   {

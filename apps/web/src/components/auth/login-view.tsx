@@ -18,7 +18,7 @@ import { FieldError, PasswordField, TextField } from './fields';
 import { PromoPanel } from './promo-panel';
 import { QrPanel } from './qr-panel';
 
-export type LoginMode = 'signIn' | 'createAccount';
+type LoginMode = 'signIn' | 'createAccount';
 
 /** Each door's title and the link to the other one, in the phone's words. */
 const DOORS = {

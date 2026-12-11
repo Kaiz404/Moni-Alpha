@@ -47,7 +47,7 @@ export function walletToCreate(draft: WalletDraft): CreateWallet {
 }
 
 /** A wallet name's longest, on the card and on the phone. */
-export const WALLET_NAME_MAX = 30;
+const WALLET_NAME_MAX = 30;
 
 /** The name a key leaves when renaming on the card: Enter keeps the typed one, Escape puts back the one from before, other keys go on typing (null). */
 export function endRename(key: string, typed: string, before: string): string | null {

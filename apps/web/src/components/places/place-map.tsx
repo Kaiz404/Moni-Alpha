@@ -116,7 +116,7 @@ const pairOf = (touches: TouchList, rect: DOMRect): [Point, Point] => [
   { x: touches[1]!.clientX - rect.left, y: touches[1]!.clientY - rect.top },
 ];
 
-export type MapProps = {
+type MapProps = {
   ledger: Ledger;
   layout: LayoutKind | null;
   everywhere: Place[];
