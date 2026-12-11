@@ -1,13 +1,9 @@
-import { View } from 'react-native';
-
-import { Button } from '@/components/ui/button';
-import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
-import { Press } from '@/components/ui/press';
-import { Sheet, type SheetFrameProps } from '@/components/ui/sheet/sheet';
+import type { IconSymbolName } from '@/components/ui/icon-symbol';
+import type { SheetFrameProps } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
-import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { PermissionKind } from '@/lib/permissions/ask-for-permission';
-import { tid } from '@/lib/test-ids';
+
+import { AskSheet } from './ask-sheet';
 
 const COPY: Record<PermissionKind, { title: string; line: string; icon: IconSymbolName }> = {
   microphone: {
@@ -38,46 +34,21 @@ export function PermissionSheet({
   onAllow,
   ...frame
 }: SheetFrameProps & { permission: PermissionKind; blocked: boolean; onAllow: () => void }) {
-  const tokens = useThemeTokens();
   const copy = COPY[permission];
   return (
-    <Sheet
+    <AskSheet
       {...frame}
-      size="fit"
+      name="permission"
       title={copy.title}
-      icon={
-        <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-mint-key">
-          <IconSymbol
-            name={copy.icon}
-            size={26}
-            color={tokens.onMintKey}
-          />
-        </View>
-      }
-      actions={
-        <View className="flex-1 gap-1.5">
-          <Button
-            testID={tid('sheet', 'permission', blocked ? 'open-settings' : 'allow')}
-            pinned
-            label={blocked ? 'Open settings' : 'Allow'}
-            onPress={onAllow}
-          />
-          <Press
-            testID={tid('sheet', 'permission', 'not-now')}
-            accessibilityLabel="Not now"
-            radius={{ rest: 22, pressed: 16 }}
-            pressedClassName="bg-sand-light"
-            className="h-11 items-center justify-center"
-            onPress={frame.onDismiss}
-          >
-            <Text className="text-[15px] leading-[21px] font-display-semibold text-ink-2">
-              Not now
-            </Text>
-          </Press>
-        </View>
-      }
+      icon={copy.icon}
+      disc="mint"
+      action={{
+        part: blocked ? 'open-settings' : 'allow',
+        label: blocked ? 'Open settings' : 'Allow',
+        onPress: onAllow,
+      }}
     >
       <Text className="text-[15px] leading-[21px] text-ink-2">{copy.line}</Text>
-    </Sheet>
+    </AskSheet>
   );
 }
