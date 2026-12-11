@@ -16,6 +16,7 @@ import { typeIcon } from './wallet-form';
 import '@/components/ledger/ledger.css';
 import '@/components/ledger/table-pane.css';
 import './wallets.css';
+import { downloadCsv } from '@/lib/download';
 
 function Frame({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -43,13 +44,6 @@ export function WalletsScreen() {
   return <WalletsLoaded ledger={ledger} />;
 }
 
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const link = Object.assign(document.createElement('a'), { href: url, download: name });
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
 function WalletsLoaded({ ledger }: { ledger: Ledger }) {
   const { wallets, balances, currency, transactions, now, calendar } = ledger;
   const [, setParams] = useQueryParams();
@@ -73,7 +67,7 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
 
   const actions = (
     <>
-      <button type="button" className="btn btn-out press" data-only="sidebar rail rail-one-column" onClick={() => download('moni-wallets.csv', walletsCsv(groups, balances, changes, linked))}>
+      <button type="button" className="btn btn-out press" data-only="sidebar rail rail-one-column" onClick={() => downloadCsv('moni-wallets.csv', walletsCsv(groups, balances, changes, linked))}>
         <Glyph name="tray-arrow-down" size={18} />
         Download CSV
       </button>
