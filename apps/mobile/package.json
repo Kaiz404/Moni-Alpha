@@ -9,7 +9,7 @@
     "android": "node ./scripts/adb-reverse.mjs && APP_VARIANT=e2e REACT_NATIVE_PACKAGER_HOSTNAME=localhost expo run:android",
     "ios": "APP_VARIANT=e2e expo run:ios",
     "web": "expo start --web",
-    "lint": "expo lint",
+    "lint": "eslint --max-warnings 0 app components constants hooks lib modules plugins types",
     "lint:copy": "node scripts/lint/check-copy.mjs",
     "lint:taste": "node scripts/lint/check-taste.mjs",
     "lint:test-ids": "node scripts/lint/check-test-ids.mjs",

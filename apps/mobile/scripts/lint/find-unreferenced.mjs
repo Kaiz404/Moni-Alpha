@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Lists modules under components/, hooks/, constants/, and assets/ that no live
- * file reaches. Every file outside those folders (app/ routes, lib/, config,
+ * Lists modules under components/, hooks/, constants/, lib/, and assets/ that no live
+ * file reaches. Every file outside those folders (app/ routes, index.js, config,
  * plugins, scripts) is a root; tests are neither roots nor reported.
  * Run: pnpm --filter moni lint:unreferenced
  */
@@ -18,7 +18,9 @@ const ROOT = resolve(
   dirname(fileURLToPath(import.meta.url)),
   '../..',
 );
-const SCANNED = ['components', 'hooks', 'constants', 'assets'];
+const SCANNED = ['components', 'hooks', 'constants', 'lib', 'assets'];
+// Reached only from a test that tests are not roots for: pnpm bench:chat.
+const TEST_ONLY = ['lib/ai/chat/bench/'];
 const SKIP_DIRS = new Set([
   'node_modules',
   'android',
@@ -106,7 +108,11 @@ while (queue.length > 0) {
 }
 
 const unreferenced = files.filter(
-  (file) => isScanned(file) && !isTest(file) && !live.has(file),
+  (file) =>
+    isScanned(file) &&
+    !isTest(file) &&
+    !live.has(file) &&
+    !TEST_ONLY.some((dir) => file.startsWith(dir)),
 );
 
 for (const file of dynamic)
