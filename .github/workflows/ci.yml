@@ -39,6 +39,14 @@ jobs:
           go-version-file: apps/backend/go.mod
           cache-dependency-path: apps/backend/go.sum
       - run: pnpm install --frozen-lockfile
+      # Jest keys each transformed file by its content and config, so an old cache can't serve a stale
+      # transform; restoring it saves the minute a cold transform takes. A new lockfile or Babel or Jest
+      # config starts it over, so it doesn't grow without bound.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/jest-moni
+          key: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/babel.config.js', 'apps/mobile/jest.config.js') }}-${{ github.sha }}
+          restore-keys: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/babel.config.js', 'apps/mobile/jest.config.js') }}-
       - run: scripts/verify/gate.sh
 
   # Prebuild and assembleDebug take 17 to 28 minutes and catch only native breakage the release build
