@@ -8,7 +8,7 @@ import { Bubble } from '@/components/ledger/glyph';
 import { rowDay } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { hotSpot, placeMeta, placeSub, visitColumns, type PlacesQuery } from '@/lib/places-view';
-import { Mdi } from './mdi';
+import { Icon } from '@/components/icon';
 import { projectionCategory } from './place-map';
 import type { PlacesData } from './use-places';
 import { prefersReducedMotion } from '@/lib/dom';
@@ -69,7 +69,7 @@ export function PlaceSide({ selected, onClose, onStep, ...props }: CardProps) {
         <section className="side-panel side-detail" aria-label={shown.name} inert={!selected}>
           <div className="side-detail-head">
             <button type="button" className="side-back press" aria-label="Back to all places (Esc)" onClick={onClose}>
-              <Mdi name="chevron-left" size={20} />
+              <Icon name="chevron-left" size={20} />
               All places
               <span className="kbd" data-only="sidebar rail rail-one-column">
                 Esc
@@ -81,11 +81,11 @@ export function PlaceSide({ selected, onClose, onStep, ...props }: CardProps) {
                   {index + 1} of {places.length}
                 </span>
                 <button type="button" className="icon-round icon-round-key side-step press" aria-label="Previous place (K)" disabled={index === 0} onClick={() => onStep(-1)}>
-                  <Mdi name="chevron-up" size={20} />
+                  <Icon name="chevron-up" size={20} />
                   <span className="kbd kbd-inline">K</span>
                 </button>
                 <button type="button" className="icon-round icon-round-key side-step press" aria-label="Next place (J)" disabled={index === places.length - 1} onClick={() => onStep(1)}>
-                  <Mdi name="chevron-down" size={20} />
+                  <Icon name="chevron-down" size={20} />
                   <span className="kbd kbd-inline">J</span>
                 </button>
               </span>
@@ -166,7 +166,7 @@ function PlacesList({ ledger, data, hoverId, onPick, onHover, onSort, categoryWo
       {loose.length > 0 && (
         <a href="#without" className="no-place-foot press" data-only="sidebar rail rail-one-column">
           <span className="no-place-icon">
-            <Mdi name="map-marker-off-outline" size={19} />
+            <Icon name="map-marker-off-outline" size={19} />
           </span>
           <span className="row-text">
             <span className="row-title">
@@ -175,7 +175,7 @@ function PlacesList({ ledger, data, hoverId, onPick, onHover, onSort, categoryWo
             <span className="row-meta">Add places below</span>
           </span>
           <span className="num place-foot-amount">{formatMoney(looseTotal, currency)}</span>
-          <Mdi name="arrow-down" size={18} />
+          <Icon name="arrow-down" size={18} />
         </a>
       )}
     </div>
@@ -270,7 +270,7 @@ function PlacePane({ ledger, data, place, categoryWords }: { ledger: Ledger; dat
       <div className="pane-foot-row">
         <a href={maps} target="_blank" rel="noreferrer" className="see-all">
           Open in Google Maps
-          <Mdi name="open-in-new" size={16} />
+          <Icon name="open-in-new" size={16} />
         </a>
       </div>
     </div>

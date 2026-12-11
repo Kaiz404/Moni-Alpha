@@ -18,7 +18,6 @@ import { commit, planContext } from '@/lib/ledger/commit';
 import { merchantPage, type MerchantFilter, type MerchantSort } from '@/lib/merchant-names-view';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
-import { Mdi, SETTINGS_ICONS } from './mdi';
 import { useMerchantNames } from './use-merchant-names';
 import { pluralGrouped } from '@/lib/plural';
 
@@ -137,7 +136,7 @@ export function MerchantsSection() {
       {nothing ? (
         <div className="mn-empty">
           <div className="dashed-tile">
-            <Mdi path={SETTINGS_ICONS.store} size={28} />
+            <Icon name="store-outline" size={28} />
             <b>No codes to name yet</b>
             <p>When a bank alert uses a code like PAYNET*8821 KUL, it shows here so you can give it your name.</p>
           </div>
@@ -153,7 +152,7 @@ export function MerchantsSection() {
               ))}
             </div>
             <label className="mn-search">
-              <Mdi path={SETTINGS_ICONS.search} size={18} />
+              <Icon name="magnify" size={18} />
               <span className="sr-only">Search</span>
               <input value={query} placeholder="Search codes or names" onChange={(event) => go(() => setQuery(event.target.value))} />
             </label>
@@ -259,7 +258,7 @@ export function MerchantsSection() {
                       />
                       {entry.name && (
                         <span className="mn-pen" aria-hidden="true">
-                          <Mdi path={SETTINGS_ICONS.pen} size={16} />
+                          <Icon name="pencil" size={16} />
                         </span>
                       )}
                     </label>
@@ -283,7 +282,7 @@ export function MerchantsSection() {
                   </span>
                   <span>
                     <button type="button" className="mn-more press" aria-label={`More for ${entry.raw}`} aria-haspopup="menu" aria-expanded={menu?.key === entry.key} onClick={(event) => setMenu(menu?.key === entry.key ? null : { key: entry.key, anchor: { current: event.currentTarget } })}>
-                      <Mdi path={SETTINGS_ICONS.more} size={20} />
+                      <Icon name="dots-horizontal" size={20} />
                     </button>
                     {menu?.key === entry.key && (
                       <Floating anchor={menu.anchor} role="menu" label={entry.raw} align="end" className="row-menu" onClose={() => setMenu(null)}>
@@ -296,7 +295,7 @@ export function MerchantsSection() {
                             document.querySelector<HTMLInputElement>(`.mn-row[data-key="${entry.key}"] input`)?.focus();
                           }}
                         >
-                          <Mdi path={SETTINGS_ICONS.rename} size={18} />
+                          <Icon name="pencil-outline" size={18} />
                           Rename
                         </button>
                         {!entry.name && entry.guess && (
@@ -307,7 +306,7 @@ export function MerchantsSection() {
                         )}
                         {entry.name && (
                           <button type="button" role="menuitem" className="popover-row" data-tone="over" onClick={() => (setMenu(null), forget([entry]))}>
-                            <Mdi path={SETTINGS_ICONS.forget} size={18} />
+                            <Icon name="close-circle-outline" size={18} />
                             Forget name
                           </button>
                         )}
@@ -373,7 +372,7 @@ export function MerchantsSection() {
               aria-expanded={renaming !== null}
               onClick={() => setRenaming(renaming === null ? (ticked.find((entry) => entry.name)?.name ?? ticked.find((entry) => entry.guess)?.guess ?? '') : null)}
             >
-              <Mdi path={SETTINGS_ICONS.rename} size={18} />
+              <Icon name="pencil-outline" size={18} />
               Rename
             </button>
             {ticked.some((entry) => !entry.name && entry.guess) && (
@@ -384,7 +383,7 @@ export function MerchantsSection() {
             )}
             {ticked.some((entry) => entry.name) && (
               <button type="button" className="bulk-btn bulk-delete press" onClick={() => forget(ticked) && clearTicks()}>
-                <Mdi path={SETTINGS_ICONS.forget} size={18} />
+                <Icon name="close-circle-outline" size={18} />
                 Forget names
               </button>
             )}

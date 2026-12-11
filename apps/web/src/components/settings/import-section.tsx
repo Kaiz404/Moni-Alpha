@@ -29,7 +29,7 @@ import { BOARD_FIELDS, columnLetter, dateOrderHint, importCounts, MORE_FIELDS, u
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
-import { Mdi, SETTINGS_ICONS } from './mdi';
+import { Icon } from '@/components/icon';
 import { pluralGrouped } from '@/lib/plural';
 
 type Generic = Extract<ImportSession, { kind: 'generic' }>;
@@ -57,7 +57,7 @@ function Stepper({ step }: { step: ImportStep }) {
         return [
           index > 0 && <li key={`${each.key}-rule`} aria-hidden="true" className="step-rule" data-done={index <= at || undefined} />,
           <li key={each.key} data-state={state} aria-current={state === 'now' ? 'step' : undefined}>
-            <span className="step-dot num">{state === 'done' ? <Mdi path={SETTINGS_ICONS.check} size={15} /> : index + 1}</span>
+            <span className="step-dot num">{state === 'done' ? <Icon name="check-bold" size={15} /> : index + 1}</span>
             {each.label}
           </li>,
         ];
@@ -271,7 +271,7 @@ export function ImportSection() {
   const fileStrip = session && (
     <div className="file-strip">
       <span className="file-icon">
-        <Mdi path={SETTINGS_ICONS.csv} size={22} />
+        <Icon name="file-delimited-outline" size={22} />
       </span>
       <span className="file-text">
         <span className="file-name">{session.fileName}</span>
@@ -326,7 +326,7 @@ export function ImportSection() {
                 if (ready) void open(event.dataTransfer.files[0]);
               }}
             >
-              <Mdi path={SETTINGS_ICONS.upload} size={32} />
+              <Icon name="file-upload-outline" size={32} />
               <h3>{ready ? 'Drop a CSV here' : 'Moni is still loading your data'}</h3>
               <p>
                 {ready
@@ -342,7 +342,7 @@ export function ImportSection() {
                 onChange={(event) => void open(event.target.files?.[0])}
               />
               <button type="button" className="btn btn-ink press" disabled={!ready} onClick={() => fileInput.current?.click()}>
-                <Mdi path={SETTINGS_ICONS.csv} size={20} />
+                <Icon name="file-delimited-outline" size={20} />
                 Choose a file
               </button>
             </div>
@@ -518,7 +518,7 @@ function MatchColumns({
   const lead = (column: number | null) =>
     column === null ? (
       <span className="col-none">
-        <Mdi path={SETTINGS_ICONS.none} size={14} />
+        <Icon name="minus" size={14} />
       </span>
     ) : (
       <span className="col-letter">{columnLetter(column)}</span>
@@ -547,7 +547,7 @@ function MatchColumns({
       const named = row.read.merchant !== (row.cells[column] ?? '').trim() && row.read.merchant;
       return (
         <span className="p-read" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          {named && <Mdi path={SETTINGS_ICONS.store} size={13} />}
+          {named && <Icon name="store-outline" size={13} />}
           {row.read.merchant ?? '—'}
         </span>
       );

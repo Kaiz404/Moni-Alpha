@@ -8,7 +8,7 @@ import { Bubble } from '@/components/ledger/glyph';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { rowDay } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
-import { Mdi } from './mdi';
+import { Icon } from '@/components/icon';
 import { projectionCategory } from './place-map';
 import { plural } from '@/lib/plural';
 
@@ -50,7 +50,7 @@ export function WithoutPlace({ ledger, loose, everywhere, picked, onPicked, choo
               aria-label="Select all"
               onClick={() => onPicked(ticked.length === loose.length ? [] : loose.map((transaction) => transaction.id))}
             >
-              <Mdi name="check-bold" size={15} />
+              <Icon name="check-bold" size={15} />
             </button>
             <span className="caps">{ticked.length ? `${ticked.length} of ${loose.length} selected` : plural(loose.length, 'expense')}</span>
           </div>
@@ -62,7 +62,7 @@ export function WithoutPlace({ ledger, loose, everywhere, picked, onPicked, choo
               return (
                 <li key={transaction.id} className="without-row" aria-selected={on} data-transaction={transaction.id}>
                   <button type="button" role="checkbox" className="tick" aria-checked={on} aria-label={name} onClick={() => toggle(transaction.id)}>
-                    <Mdi name="check-bold" size={15} />
+                    <Icon name="check-bold" size={15} />
                   </button>
                   <Bubble icon={category?.icon} color={category?.color ?? null} size={32} glyph={17} />
                   <span className="row-text">
@@ -82,7 +82,7 @@ export function WithoutPlace({ ledger, loose, everywhere, picked, onPicked, choo
       )}
       <span className="grow-space" />
       <div className="without-note">
-        <Mdi name="shield-lock-outline" size={20} />
+        <Icon name="shield-lock-outline" size={20} />
         <p>
           Moni reads your location only when you add something or a payment arrives. Turn it off per wallet in{' '}
           <Link href="/settings" className="link">
@@ -110,12 +110,12 @@ export function WithoutPlace({ ledger, loose, everywhere, picked, onPicked, choo
         <div className="without-bulk">
           <div role="toolbar" aria-label="Selected expenses" className="places-bulk motion-rise">
             <button type="button" className="places-bulk-close press" aria-label="Clear selection" onClick={() => onPicked([])}>
-              <Mdi name="close" size={20} />
+              <Icon name="close" size={20} />
             </button>
             <span className="num places-bulk-count">{ticked.length} selected</span>
             <span className="places-bulk-rule" aria-hidden="true" />
             <button type="button" className="places-bulk-btn press" aria-expanded={choosing} onClick={() => onChoosing(!choosing)}>
-              <Mdi name="map-marker-plus-outline" size={20} />
+              <Icon name="map-marker-plus-outline" size={20} />
               Add a place
               <span className="kbd kbd-on-ink">P</span>
             </button>
@@ -141,7 +141,7 @@ function ChoosePlace({ everywhere, count, onCancel, onConfirm }: { everywhere: P
         <span className="meta">{count} selected</span>
       </div>
       <label className="choose-search">
-        <Mdi name="magnify" size={18} />
+        <Icon name="magnify" size={18} />
         <span className="sr-only">Search places</span>
         <input autoFocus placeholder="Search your places" value={search} onChange={(event) => setSearch(event.target.value)} />
       </label>
@@ -149,7 +149,7 @@ function ChoosePlace({ everywhere, count, onCancel, onConfirm }: { everywhere: P
       <div className="choose-list" role="listbox" aria-label="Your places">
         {choices.map((place) => (
           <button key={place.id} type="button" role="option" aria-selected={choice === place.id} className="popover-row choose-row" onClick={() => setChoice(place.id)}>
-            <Mdi name="map-marker-outline" size={20} />
+            <Icon name="map-marker-outline" size={20} />
             <span className="choose-name">{place.name}</span>
             <span className="meta">{plural(place.count, 'visit')}</span>
           </button>

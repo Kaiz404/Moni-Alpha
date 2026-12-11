@@ -9,13 +9,13 @@ import { showToast } from '@/components/shell/shell-store';
 import { changeAiConsent, useAiConsent, useAiConsentSettled } from '@/lib/ai';
 import { clockTime } from '@/lib/ledger/format';
 import { useLedger } from '@/lib/ledger/use-ledger';
-import { Mdi, SETTINGS_ICONS } from './mdi';
+import { Icon } from '@/components/icon';
 
 /** The phone's words (Profile › Moni's AI), with W2-Parts' icons. */
 const USES: { use: AiUse; icon: ReactNode; title: string; meta?: string }[] = [
-  { use: 'alerts', icon: <Mdi path={SETTINGS_ICONS.alerts} />, title: 'Payment alerts from the apps you link', meta: 'One-time codes never leave your phone.' },
-  { use: 'add', icon: <Mdi path={SETTINGS_ICONS.add} />, title: 'What you say in Add', meta: 'Voice is turned into text on your phone when it can be.' },
-  { use: 'receipts', icon: <Mdi path={SETTINGS_ICONS.receipts} />, title: 'Receipt photos you scan' },
+  { use: 'alerts', icon: <Icon name="bell-outline" size={20} />, title: 'Payment alerts from the apps you link', meta: 'One-time codes never leave your phone.' },
+  { use: 'add', icon: <Icon name="keyboard-outline" size={20} />, title: 'What you say in Add', meta: 'Voice is turned into text on your phone when it can be.' },
+  { use: 'receipts', icon: <Icon name="camera-outline" size={20} />, title: 'Receipt photos you scan' },
   { use: 'chat', icon: <AskMoniMark size={22} id="ai-use-chat" />, title: 'What you send in Moni chat', meta: 'With the figures and transactions it looks up, at most 20 at a time.' },
 ];
 

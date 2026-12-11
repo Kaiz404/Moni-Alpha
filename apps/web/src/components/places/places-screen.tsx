@@ -11,7 +11,7 @@ import { useScreenKeys } from '@/lib/screen-keys';
 import { FIT, type MapView } from '@/lib/places-view';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { DayGrid } from './day-grid';
-import { Mdi } from './mdi';
+import { Icon } from '@/components/icon';
 import { PlaceMap, type MapMove } from './place-map';
 import { PlaceSide } from './place-side';
 import { usePlaces, type FilterOption } from './use-places';
@@ -75,7 +75,7 @@ function FilterChip({ label, options, value, onPick, currency }: {
       <Bubble icon={current.icon} color={current.color} size={26} glyph={15} />
       <span className="map-chip-label">{label}</span>
       {value === null ? 'All' : current.label}
-      <Mdi name="chevron-down" size={18} />
+      <Icon name="chevron-down" size={18} />
     </Select>
   );
 }

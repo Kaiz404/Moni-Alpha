@@ -28,7 +28,7 @@ import {
 } from '@/lib/places-view';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { MapGround, useMapsUsable } from './map-ground';
-import { Mdi } from './mdi';
+import { Icon } from '@/components/icon';
 import { prefersReducedMotion } from '@/lib/dom';
 
 /** W2-Places' 40-tall capsules with a little air: closer than this up and down, they merge. */
@@ -417,7 +417,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       {everywhere.length === 0 ? (
         <div className="map-note map-empty-card motion-rise">
           <span className="map-empty-icon">
-            <Mdi name="map-marker-outline" size={20} />
+            <Icon name="map-marker-outline" size={20} />
           </span>
           <strong>No places yet</strong>
           <span>Pay somewhere with location on and it lands here. Bills and online buys stay off the map.</span>
@@ -425,7 +425,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       ) : (
         places.length === 0 && (
           <div className="map-note map-float-line motion-rise" role="status">
-            <Mdi name="map-marker-off-outline" size={20} />
+            <Icon name="map-marker-off-outline" size={20} />
             {emptyLine}
           </div>
         )
@@ -433,7 +433,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       {locationOff && everywhere.length > 0 && (
         <div className="map-banner">
           <span className="map-banner-icon">
-            <Mdi name="map-marker-off-outline" size={20} />
+            <Icon name="map-marker-off-outline" size={20} />
           </span>
           <span className="map-banner-text">
             <strong>Location is off for new payments</strong>
@@ -465,12 +465,12 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
             title={satellite ? 'Back to the map (S)' : 'Satellite view (S)'}
             onClick={() => onSatellite(!satellite)}
           >
-            <Mdi name="layers-outline" size={22} />
+            <Icon name="layers-outline" size={22} />
           </button>
         ) : null}
       <div className="map-zoom">
         <button type="button" className="map-float map-btn map-fit press" title="Fit every place" onClick={() => go(FIT, true)}>
-          <Mdi name="fit-to-screen-outline" size={20} />
+          <Icon name="fit-to-screen-outline" size={20} />
           <span>Fit</span>
           <span className="kbd" data-only="sidebar rail rail-one-column">
             F
@@ -478,11 +478,11 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
         </button>
         <span className="map-float map-zoom-pair">
           <button type="button" className="map-btn" aria-label="Zoom in" disabled={target.zoom >= limits.max} onClick={() => zoom(1.5)}>
-            <Mdi name="plus" size={22} />
+            <Icon name="plus" size={22} />
           </button>
           <span className="map-zoom-rule" aria-hidden="true" />
           <button type="button" className="map-btn" aria-label="Zoom out" disabled={target.zoom <= limits.min} onClick={() => zoom(1 / 1.5)}>
-            <Mdi name="minus" size={22} />
+            <Icon name="minus" size={22} />
           </button>
         </span>
       </div>
