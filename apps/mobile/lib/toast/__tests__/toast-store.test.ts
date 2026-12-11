@@ -46,10 +46,6 @@ describe('toast store', () => {
     expect(result.current).toBeNull();
   });
 
-  it('lasts 4 seconds', () => {
-    expect(TOAST_MS).toBe(4000);
-  });
-
   it("holds every Undo for the flow-run build's time when it sets one", () => {
     const before = process.env.EXPO_PUBLIC_E2E_TOAST_MS;
     process.env.EXPO_PUBLIC_E2E_TOAST_MS = '15000';

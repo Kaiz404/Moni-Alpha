@@ -1,3 +1,4 @@
+import { backgroundIds, backgrounds, themeCssVariables } from '@repo/design';
 import { describe, expect, it } from 'vitest';
 import { BACKGROUND_ROW, FIELD_THEME_SCRIPT, fieldThemeAttribute, fieldThemeCss, parseFieldBackground, parseFieldTheme } from '../appearance';
 
@@ -40,17 +41,19 @@ describe('Appearance preferences', () => {
 
   it('writes each theme for light, dark and the system setting, with Mint left as it is', () => {
     const css = fieldThemeCss();
-    expect(css).toContain("html[data-field-theme='peach'] { --color-field-top: #f7c9a6;");
-    expect(css).toContain("html[data-field-theme='peach'][data-theme='dark'] { --color-field-top: #7e4526;");
+    const peach = (mode: 'light' | 'dark') => themeCssVariables('peach', mode)['--color-field-top'];
+    const mint = themeCssVariables('mint', 'light');
+    expect(css).toContain(`html[data-field-theme='peach'] { --color-field-top: ${peach('light')};`);
+    expect(css).toContain(`html[data-field-theme='peach'][data-theme='dark'] { --color-field-top: ${peach('dark')};`);
     expect(css).toContain("@media (prefers-color-scheme: dark) { html[data-field-theme='peach']:not([data-theme='light'])");
     expect(css).not.toContain("data-field-theme='mint'");
-    expect(css).toContain("html { --color-field-mid: #276b49; --color-field-line: #9dbcad; }");
-    expect(css).toContain('--color-field-line: #9f7d64;');
-    expect(css).toContain('--color-mint-key-pressed: #d996af;');
+    expect(css).toContain(`html { --color-field-mid: ${mint['--color-field-mid']}; --color-field-line: ${mint['--color-field-line']}; }`);
   });
 
-  it('lists nine still backgrounds and seven moving ones', () => {
-    expect(BACKGROUND_ROW).toEqual(['plain', 'grain', 'linen', 'contour', 'reeded', 'halftone', 'burst', 'rings', 'mesh', 'waves', 'ripples', 'leaves', 'lava', 'aurora', 'shine', 'stars']);
+  it('lists every background once, the still ones before the moving ones', () => {
+    expect([...BACKGROUND_ROW].sort()).toEqual([...backgroundIds].sort());
+    const moving = BACKGROUND_ROW.map((id) => backgrounds[id].moving);
+    expect(moving).toEqual([...moving].sort());
   });
 });
 

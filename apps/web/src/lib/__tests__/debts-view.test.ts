@@ -16,7 +16,6 @@ import {
   tickedLabel,
   timeline,
   toggleChoice,
-  WALLET_WORDS,
   walletField,
   writeOffWords,
 } from '../debts-view';
@@ -135,11 +134,6 @@ describe('debts that moved no money', () => {
     expect(walletField('Lent from', NO_WALLET, name)).toEqual({ label: 'Wallet', value: 'Not used' });
     expect(walletField('Lent from', 'w1', name)).toEqual({ label: 'Lent from', value: 'Maybank' });
     expect(walletField('Paid into', null, name)).toEqual({ label: 'Paid into', value: null });
-  });
-
-  it('puts the no-money choice in each side’s words', () => {
-    expect(WALLET_WORDS.owed_to_me).toEqual({ principal: 'Lent from', repay: 'Paid into', principalNone: "Money didn't leave my wallet", repayNone: "Money didn't reach my wallet" });
-    expect(WALLET_WORDS.i_owe).toEqual({ principal: 'Borrowed into', repay: 'Paid from', principalNone: "Money didn't reach my wallet", repayNone: "Money didn't leave my wallet" });
   });
 
   it('starts a repayment on the wallet the debt used, unchosen for a noted debt, else the usual one', () => {

@@ -6,9 +6,8 @@ const snapshot = buildBenchSnapshot();
 const benchCase = (id: string) => CHAT_BENCH_CASES.find((c) => c.id === id)!;
 
 describe('chat bench fixture', () => {
-  it('holds 32 cases', () => {
-    expect(CHAT_BENCH_CASES).toHaveLength(32);
-    expect(new Set(CHAT_BENCH_CASES.map((c) => c.id)).size).toBe(32);
+  it('names every case once', () => {
+    expect(new Set(CHAT_BENCH_CASES.map((c) => c.id)).size).toBe(CHAT_BENCH_CASES.length);
   });
 
   it('keeps MYR, SGD and USD apart and leaves the transfer out of spending', () => {

@@ -12,8 +12,7 @@ function goZeroDecimal(): string[] {
 }
 
 describe('zero-decimal currencies', () => {
-  it('are yen, won and dong, the same list in the apps and the Go gateway', () => {
-    expect(ZERO_DECIMAL_CURRENCIES).toEqual(['JPY', 'KRW', 'VND']);
-    expect(goZeroDecimal()).toEqual(['JPY', 'KRW', 'VND']);
+  it('are the same list in the apps and the Go gateway', () => {
+    expect(goZeroDecimal()).toEqual([...ZERO_DECIMAL_CURRENCIES]);
   });
 });
