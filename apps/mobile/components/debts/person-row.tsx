@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { SIDE_WORDS } from '@/components/debts/debt-words';
 import { PersonAvatar } from '@/components/debts/person-avatar';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { tid } from '@/lib/test-ids';
-import { type DebtLine, dateLabel, formatMoney } from '@repo/core';
+import { type DebtLine, dateLabel, formatMoney, SIDE_WORDS } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 /** One open debt in the Debts list, by what it is for or else when it started; the whole row opens its page. */

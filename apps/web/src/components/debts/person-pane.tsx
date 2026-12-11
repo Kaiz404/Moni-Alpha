@@ -1,11 +1,11 @@
 'use client';
 
-import { amountDraft, addDays, currencyName, currencySymbol, dateLabel, formatMoney, repaymentMinor, type DebtLine } from '@repo/core';
+import { amountDraft, addDays, currencyName, currencySymbol, dateLabel, formatMoney, repaymentMinor, SIDE_WORDS, type DebtLine } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { parseAmountDraft } from '@/lib/budget-view';
-import { NO_WALLET, repaidWords, timeline, WALLET_WORDS, walletField } from '@/lib/debts-view';
+import { NO_WALLET, repaidWords, timeline, walletField } from '@/lib/debts-view';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { DateField } from '@/components/controls/date-picker';
 import { Select } from '@/components/controls/select';
@@ -74,9 +74,9 @@ export function PersonPane({
     dayOf: (iso) => ledger.calendar.dayKey(iso),
     walletName: (id) => (id ? (data.walletNames[id] ?? null) : null),
   });
-  const walletWords = WALLET_WORDS[debt.direction];
+  const walletWords = SIDE_WORDS[debt.direction];
   const principal = activities.find((activity) => activity.kind === 'principal');
-  const lent = walletField(walletWords.principal, principal?.walletId ?? NO_WALLET, (id) => data.walletNames[id]);
+  const lent = walletField(walletWords.principalWallet, principal?.walletId ?? NO_WALLET, (id) => data.walletNames[id]);
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
   const editable = !activities.some((activity) => activity.kind === 'write_off');
   const saveAmount = () => {
@@ -87,7 +87,7 @@ export function PersonPane({
     if (before && editing.draft === amountDraft(before.amountMinor, debt.currency)) return;
     onEditAmount(editing.id, minor);
   };
-  const paid = repay ? walletField(walletWords.repay, repay.walletId, (id) => data.walletNames[id]) : null;
+  const paid = repay ? walletField(walletWords.repayWallet, repay.walletId, (id) => data.walletNames[id]) : null;
   const caps = open ? (mine ? 'Owes you' : 'You owe') : line.state === 'settled' ? 'Paid in full' : 'Written off';
   const wallets = data.wallets.filter((wallet) => wallet.currency === debt.currency);
 
@@ -259,7 +259,7 @@ export function PersonPane({
           <div className="field-row">
             <span className="label-text">{paid!.label}</span>
             <Select
-              label={walletWords.repay}
+              label={walletWords.repayWallet}
               className="pill-field press"
               value={repay.walletId}
               placeholder="Choose"

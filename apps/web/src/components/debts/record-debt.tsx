@@ -1,9 +1,9 @@
 'use client';
 
-import { currencyName, currencySymbol, fitTypedAmount, lastDueDate, type NewDebt } from '@repo/core';
+import { currencyName, currencySymbol, fitTypedAmount, lastDueDate, SIDE_WORDS, type NewDebt } from '@repo/core';
 import { AmountInput } from '@/components/controls/amount-input';
 import { parseAmountDraft } from '@/lib/budget-view';
-import { NO_WALLET, WALLET_WORDS, walletField } from '@/lib/debts-view';
+import { NO_WALLET, walletField } from '@/lib/debts-view';
 import { DateField } from '@/components/controls/date-picker';
 import { Select } from '@/components/controls/select';
 import { Glyph, PersonTile } from '@/components/ledger/glyph';
@@ -43,8 +43,8 @@ export function RecordDebt({
   const wallet = data.wallets.find((item) => item.id === draft.walletId) ?? null;
   const choice = wallet ? wallet.id : NO_WALLET;
   const debtCurrency = wallet?.currency ?? currency;
-  const words = WALLET_WORDS[draft.direction];
-  const field = walletField(words.principal, choice, (id) => data.walletNames[id]);
+  const words = SIDE_WORDS[draft.direction];
+  const field = walletField(words.principalWallet, choice, (id) => data.walletNames[id]);
   const ready = Boolean(who && amountMinor);
   const label = !ready
     ? who
@@ -127,7 +127,7 @@ export function RecordDebt({
         <div className="field-row">
           <span className="label-text">{field.label}</span>
           <Select
-            label={words.principal}
+            label={words.principalWallet}
             className="pill-field press"
             value={choice}
             text={field.value ?? undefined}

@@ -6,6 +6,7 @@ import {
   daysBetween,
   DEBT_SIDES,
   DEBT_STATUS_CHOICES,
+  debtMoney,
   dueWords,
   filterDebts,
   formatMoney,
@@ -30,7 +31,6 @@ import { SidePanel } from '@/components/ledger/side-panel';
 import { Page } from '@/components/shell/page';
 import { showToast } from '@/components/shell/shell-store';
 import {
-  debtMoney,
   deleteWords,
   netLabel,
   NO_WALLET,

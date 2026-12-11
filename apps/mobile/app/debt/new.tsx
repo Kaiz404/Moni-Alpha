@@ -14,7 +14,6 @@ import {
   NO_WALLET,
   useDebtWallets,
 } from '@/components/debts/debt-wallets';
-import { SIDE_WORDS } from '@/components/debts/debt-words';
 import { pastPeople } from '@/components/debts/past-people';
 import { useDebtLines } from '@/components/debts/use-debts';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -29,7 +28,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { createDebt } from '@/lib/supabase/debts';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
-import { type DebtSide, formatMoney } from '@repo/core';
+import { type DebtSide, formatMoney, SIDE_WORDS } from '@repo/core';
 
 const DIRECTIONS = ['owed_to_me', 'i_owe'] as const;
 

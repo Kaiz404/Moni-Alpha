@@ -10,7 +10,6 @@ import {
   NO_WALLET,
   useDebtWallets,
 } from '@/components/debts/debt-wallets';
-import { SIDE_WORDS } from '@/components/debts/debt-words';
 import { useDebt } from '@/components/debts/use-debts';
 import { Chip } from '@/components/ui/chip';
 import { NotFound } from '@/components/ui/empty-tile';
@@ -32,6 +31,7 @@ import {
   type FinanceDebtActivity,
   formatMoney,
   repaymentMinor,
+  SIDE_WORDS,
 } from '@repo/core';
 
 type Mode = 'repay' | 'more';

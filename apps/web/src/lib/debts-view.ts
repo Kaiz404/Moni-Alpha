@@ -1,7 +1,9 @@
 import {
   dateLabel,
   dayLabel,
+  debtMoney,
   formatMoney,
+  SIDE_WORDS,
   tickedChoices,
   type DebtLine,
   type DebtSide,
@@ -10,11 +12,6 @@ import {
   type FinanceDebtActivity,
 } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
-
-/** Money on the Debts screen, as the phone writes it: whole ringgit when there are no sen. */
-export function debtMoney(minor: number, currency: string): string {
-  return formatMoney(minor, currency, { whole: minor % 100 === 0 });
-}
 
 /** The mint strip's heading for the net position. */
 export function netLabel(summary: Pick<DebtSummary, 'netMinor'>): string {
@@ -28,7 +25,8 @@ export function netLabel(summary: Pick<DebtSummary, 'netMinor'>): string {
  * "Noted Thu 1 Oct" when no money moved), or for a closed debt "Settled, Lunch".
  */
 export function personMeta(line: DebtLine, today: string, startedDay: string): string {
-  if (line.state === 'open') return line.debt.note ?? `${line.noted ? 'Noted' : line.debt.direction === 'owed_to_me' ? 'Lent' : 'Borrowed'} ${dateLabel(startedDay, today)}`;
+  const words = SIDE_WORDS[line.debt.direction];
+  if (line.state === 'open') return line.debt.note ?? `${line.noted ? words.noted : words.started} ${dateLabel(startedDay, today)}`;
   const state = line.state === 'settled' ? 'Settled' : 'Written off';
   return line.debt.note ? `${state}, ${line.debt.note}` : state;
 }
@@ -57,7 +55,7 @@ export function writeOffWords(line: DebtLine): { title: string; line: string } {
   const name = line.debt.counterpartyName;
   return {
     title: `Write off ${formatMoney(line.balanceMinor, line.debt.currency)}?`,
-    line: `${line.debt.direction === 'owed_to_me' ? `${name} won't owe you anything` : `You won't owe ${name} anything`}. No money moves, and this history stays.`,
+    line: SIDE_WORDS[line.debt.direction].writeOffBody(name),
   };
 }
 
@@ -86,6 +84,7 @@ export function timeline(
   { today, dayOf, walletName }: { today: string; dayOf: (iso: string) => string; walletName: (id: string | null) => string | null },
 ): TimelineItem[] {
   const mine = line.debt.direction === 'owed_to_me';
+  const words = SIDE_WORDS[line.debt.direction];
   const name = line.debt.counterpartyName;
   return [...activities]
     .sort((a, b) => b.activityDate.localeCompare(a.activityDate))
@@ -98,7 +97,7 @@ export function timeline(
           return {
             id: activity.id,
             kind: activity.kind,
-            title: mine ? 'Lent' : 'Borrowed',
+            title: words.principal,
             meta: wallet ? `${day} ${mine ? 'from' : 'into'} ${wallet}` : mine ? day : `${day}, ${name} paid directly`,
             amount: money,
             amountMinor: activity.amountMinor,
@@ -107,7 +106,7 @@ export function timeline(
           return {
             id: activity.id,
             kind: activity.kind,
-            title: mine ? 'Paid you back' : 'You paid back',
+            title: words.repaid,
             meta: wallet ? `${day} ${mine ? 'into' : 'from'} ${wallet}` : day,
             amount: mine ? `+${money}` : money,
             amountMinor: activity.amountMinor,
@@ -118,7 +117,7 @@ export function timeline(
     });
 }
 
-export const SIDE_LABEL: Record<DebtSide, string> = { owed_to_me: 'Owed to you', i_owe: 'You owe' };
+export const SIDE_LABEL: Record<DebtSide, string> = { owed_to_me: SIDE_WORDS.owed_to_me.tile, i_owe: SIDE_WORDS.i_owe.tile };
 export const STATUS_LABEL: Record<DebtStatusChoice, string> = { open: 'Open', closed: 'Settled' };
 
 /** A filter chip's value: its default when every choice is ticked, else the one choice ticked. */
@@ -173,11 +172,6 @@ export function owedBar(summary: Pick<DebtSummary, 'owedToMeMinor' | 'iOweMinor'
 export const NO_WALLET = 'none';
 
 /** Where a debt's money went, in the phone's words for each side. */
-export const WALLET_WORDS: Record<DebtSide, { principal: string; repay: string; principalNone: string; repayNone: string }> = {
-  owed_to_me: { principal: 'Lent from', repay: 'Paid into', principalNone: "Money didn't leave my wallet", repayNone: "Money didn't reach my wallet" },
-  i_owe: { principal: 'Borrowed into', repay: 'Paid from', principalNone: "Money didn't reach my wallet", repayNone: "Money didn't leave my wallet" },
-};
-
 /** The wallet field's label and value: "Wallet" and "Not used" when no money moved, else the side's label and the wallet. */
 export function walletField(label: string, choice: string | null, walletName: (id: string) => string | undefined): { label: string; value: string | null } {
   if (choice === NO_WALLET) return { label: 'Wallet', value: 'Not used' };

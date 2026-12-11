@@ -6,7 +6,6 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { FilterTrigger } from '@/components/activity/filter-row';
 import { Mascot } from '@/components/brand/mascot';
 import { ClosedRow } from '@/components/debts/closed-row';
-import { debtMoney, SIDE_WORDS } from '@/components/debts/debt-words';
 import { NetPosition } from '@/components/debts/net-position';
 import { PersonRow } from '@/components/debts/person-row';
 import { useDebtSummary } from '@/components/debts/use-debts';
@@ -28,6 +27,8 @@ import {
   type DebtFilter,
   type DebtSide,
   type DebtStatusChoice,
+  debtMoney,
+  SIDE_WORDS,
 } from '@repo/core';
 import { tid } from '@/lib/test-ids';
 

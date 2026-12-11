@@ -1,10 +1,9 @@
 import { View } from 'react-native';
 
-import { debtMoney, SIDE_WORDS } from '@/components/debts/debt-words';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import type { DebtSide, DebtSummary } from '@repo/core';
+import { type DebtSide, type DebtSummary, debtMoney, SIDE_WORDS } from '@repo/core';
 
 const SIDES = [
   { side: 'owed_to_me', glyph: 'arrow-bottom-left' },

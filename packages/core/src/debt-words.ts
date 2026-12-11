@@ -1,4 +1,5 @@
-import { type DebtSide, formatMoney } from '@repo/core';
+import { formatMoney } from './glossary';
+import type { DebtSide } from './read-model/debt-summary';
 
 /**
  * Every word that flips with who owes whom, in one table, so a screen never
