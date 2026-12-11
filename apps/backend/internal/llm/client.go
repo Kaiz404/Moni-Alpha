@@ -99,7 +99,7 @@ type Completion struct {
 	ToolCalls []ToolCall
 }
 
-type ChatRequest struct {
+type chatRequest struct {
 	Model          string    `json:"model"`
 	Messages       []Message `json:"messages"`
 	Temperature    *float64  `json:"temperature,omitempty"`
@@ -196,7 +196,7 @@ func (c *Client) completeWithRateLimitRetry(ctx context.Context, messages []Mess
 		return out, nil
 	}
 	var rle *RateLimitedError
-	if ok := asRateLimited(err, &rle); ok && opts.MaxRetryWait > 0 && rle.RetryAfter <= opts.MaxRetryWait {
+	if errors.As(err, &rle) && opts.MaxRetryWait > 0 && rle.RetryAfter <= opts.MaxRetryWait {
 		select {
 		case <-time.After(rle.RetryAfter):
 		case <-ctx.Done():
@@ -205,14 +205,6 @@ func (c *Client) completeWithRateLimitRetry(ctx context.Context, messages []Mess
 		return c.completeOnce(ctx, messages, opts)
 	}
 	return Completion{}, err
-}
-
-func asRateLimited(err error, target **RateLimitedError) bool {
-	if e, ok := err.(*RateLimitedError); ok {
-		*target = e
-		return true
-	}
-	return false
 }
 
 // completeOnce makes one request, traced as one Langfuse generation.
@@ -224,7 +216,7 @@ func (c *Client) completeOnce(ctx context.Context, messages []Message, opts Opti
 	gen := tracing.StartGeneration(ctx, opts.Name, c.model, params, messages)
 	out, usage, err := c.send(ctx, messages, opts)
 	var rle *RateLimitedError
-	gen.End(traceOutput(out), usage, err, errors.Is(err, ErrTruncated) || asRateLimited(err, &rle))
+	gen.End(traceOutput(out), usage, err, errors.Is(err, ErrTruncated) || errors.As(err, &rle))
 	if err != nil {
 		return Completion{}, err
 	}
@@ -242,7 +234,7 @@ func traceOutput(out Completion) string {
 
 func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Completion, tracing.Usage, error) {
 	var usage tracing.Usage
-	reqBody := ChatRequest{
+	reqBody := chatRequest{
 		Model:     c.model,
 		Messages:  messages,
 		MaxTokens: opts.MaxTokens,
