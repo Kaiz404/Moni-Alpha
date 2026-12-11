@@ -1,6 +1,7 @@
-import type { FinanceWallet } from '@repo/core';
 import { describe, expect, it } from 'vitest';
-import { firstWalletCurrency } from '../main-currency';
+
+import { firstWalletCurrency, mainCurrencyOf } from '../main-currency';
+import type { FinanceWallet } from '../types';
 
 const wallet = (currency: string, createdAt: string | null, extra: Partial<FinanceWallet> = {}) =>
   ({ id: currency, currency, createdAt, displayOrder: 0, isActive: true, ...extra }) as FinanceWallet;
@@ -18,5 +19,22 @@ describe('firstWalletCurrency', () => {
   it('skips archived wallets and is null with none', () => {
     expect(firstWalletCurrency([wallet('USD', '2026-11-01T00:00:00Z', { isActive: false }), wallet('EUR', '2026-12-01T00:00:00Z')])).toBe('EUR');
     expect(firstWalletCurrency([])).toBeNull();
+  });
+});
+
+describe('mainCurrencyOf', () => {
+  const gbp = wallet('GBP', '2026-12-01T00:00:00Z');
+
+  it('is the stored currency when there is one', () => {
+    expect(mainCurrencyOf('sgd', [gbp])).toBe('SGD');
+  });
+
+  it('is the first wallet’s while none is stored', () => {
+    expect(mainCurrencyOf(undefined, [gbp])).toBe('GBP');
+    expect(mainCurrencyOf('', [gbp])).toBe('GBP');
+  });
+
+  it('is MYR with no currency and no wallet', () => {
+    expect(mainCurrencyOf(null, [])).toBe('MYR');
   });
 });

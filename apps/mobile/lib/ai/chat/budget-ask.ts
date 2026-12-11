@@ -3,7 +3,7 @@ import { randomUUID } from 'expo-crypto';
 
 import { getAiClient } from '@/lib/ai/client';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
-import { selectMainCurrency } from '@/lib/finance/main-currency';
+import { readMainCurrency } from '@/lib/finance/main-currency';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { debtsWithBalance$, transactions$ } from '@/lib/finance/selectors';
 import { profilePreferences$ } from '@/lib/store';
@@ -63,7 +63,7 @@ async function ledgerNow() {
     now,
     deviceCalendar,
   );
-  return { ledger, currency: selectMainCurrency(preferences), month: deviceCalendar.monthKey(now) };
+  return { ledger, currency: readMainCurrency(), month: deviceCalendar.monthKey(now) };
 }
 
 async function suggest(target: SuggestTarget, answers: BudgetSuggestAnswer[]) {

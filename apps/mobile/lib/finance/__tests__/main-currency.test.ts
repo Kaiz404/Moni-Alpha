@@ -1,20 +1,53 @@
 import { adoptMainCurrency, fetchProfilePreferences } from '@repo/data';
 
-import { adoptFirstWalletCurrency, entryWallets, selectMainCurrency } from '../main-currency';
+import { adoptFirstWalletCurrency, entryWallets, readMainCurrency } from '../main-currency';
 
 const mockPreferences = { value: undefined as unknown, peek: () => mockPreferences.value, set: (next: unknown) => (mockPreferences.value = next) };
-jest.mock('@/lib/store', () => ({ profilePreferences$: { peek: () => mockPreferences.peek(), set: (next: unknown) => mockPreferences.set(next) } }));
+const mockWallets = { value: {} as Record<string, unknown> };
+jest.mock('@/lib/store', () => ({
+  profilePreferences$: { get: () => mockPreferences.peek(), peek: () => mockPreferences.peek(), set: (next: unknown) => mockPreferences.set(next) },
+  wallets$: { get: () => mockWallets.value },
+}));
 jest.mock('@/lib/supabase/client', () => ({ supabase: {} }));
 jest.mock('@repo/data', () => ({ adoptMainCurrency: jest.fn(), fetchProfilePreferences: jest.fn() }));
 
-describe('selectMainCurrency', () => {
-  it('falls back to MYR when the profile has no currency', () => {
-    expect(selectMainCurrency({})).toBe('MYR');
-    expect(selectMainCurrency(undefined)).toBe('MYR');
+const walletRow = (id: string, currency: string, created_at: string) => ({
+  id,
+  user_id: 'user-1',
+  name: currency,
+  type: 'bank',
+  currency,
+  initial_balance: 100,
+  is_active: true,
+  display_order: 0,
+  deleted: false,
+  created_at,
+});
+
+describe('readMainCurrency', () => {
+  beforeEach(() => {
+    mockWallets.value = {
+      w2: walletRow('w2', 'USD', '2026-12-02T00:00:00Z'),
+      w1: walletRow('w1', 'GBP', '2026-12-01T00:00:00Z'),
+    };
   });
 
   it("uses the profile's currency", () => {
-    expect(selectMainCurrency({ currency: 'SGD' })).toBe('SGD');
+    mockPreferences.value = { currency: 'SGD' };
+    expect(readMainCurrency()).toBe('SGD');
+  });
+
+  it("counts in the oldest wallet's currency while none is stored, as after the app was killed at the first wallet", () => {
+    mockPreferences.value = { theme: 'system' };
+    expect(readMainCurrency()).toBe('GBP');
+    mockPreferences.value = undefined;
+    expect(readMainCurrency()).toBe('GBP');
+  });
+
+  it('falls back to MYR with no currency and no wallet', () => {
+    mockPreferences.value = {};
+    mockWallets.value = {};
+    expect(readMainCurrency()).toBe('MYR');
   });
 });
 

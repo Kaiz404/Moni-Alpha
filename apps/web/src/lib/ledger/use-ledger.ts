@@ -11,6 +11,7 @@ import {
   liveAutoAddRules,
   categoryPrefsFromRows,
   merchantAliasesFromRows,
+  mainCurrencyOf,
   moneyLedger,
   pendingProposals,
   projectFinance,
@@ -37,7 +38,6 @@ import {
 import type { CurrencyCode, MerchantAlias, MinorAmount } from '@repo/types';
 import { useEffect, useMemo, useState } from 'react';
 import { useShellApi } from '@/components/shell/shell-context';
-import { firstWalletCurrency } from '@/lib/main-currency';
 import { moniStore } from '@/lib/moni-store';
 
 export type Ledger = {
@@ -182,9 +182,8 @@ export function useLedger(): Ledger {
       .filter((transaction) => transaction.userId === user.id)
       .sort((a, b) => Date.parse(b.transactionDate) - Date.parse(a.transactionDate));
     const wallets = walletsForUser(projection.walletsById, user.id);
-    // The store's preferences once pulled, so a first wallet's currency shows before the server's page catches up;
-    // with none stored, the oldest wallet's, whose currency write a reload may have cut off.
-    const currency = ((!user.currencyStored && firstWalletCurrency(wallets)) || (tables?.currency ?? user.currency)) as CurrencyCode;
+    // The store's preferences once pulled, so a first wallet's currency shows before the server's page catches up.
+    const currency = mainCurrencyOf(tables?.currency ?? (user.currencyStored ? user.currency : null), wallets);
     const balances: Record<string, MinorAmount> = {};
     for (const wallet of wallets) {
       const ids = projection.transactionsByWallet[wallet.id] ?? [];

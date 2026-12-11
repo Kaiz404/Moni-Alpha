@@ -11,7 +11,7 @@ jest.mock('@/lib/supabase/recurring-overrides', () => ({ listRecurringOverrides:
 jest.mock('@/lib/store', () => ({
   profilePreferences$: { peek: () => ({ moni_tone: 'direct', main_currency: 'MYR', monthly_budget: null }) },
 }));
-jest.mock('@/lib/finance/main-currency', () => ({ selectMainCurrency: () => 'MYR' }));
+jest.mock('@/lib/finance/main-currency', () => ({ readMainCurrency: () => 'MYR' }));
 jest.mock('@/lib/finance/projection', () => ({
   financeProjection$: {
     peek: () => ({

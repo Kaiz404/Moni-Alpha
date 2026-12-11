@@ -1,12 +1,12 @@
 import { internal, observable, syncState, when, type Observable } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
-import type { AiConsent } from '@repo/core';
+import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
 import type { MoniPersist } from './persist';
-import { fetchAiConsent, fetchProfilePreferences, recordOnboardingStep } from './profile';
+import { adoptMainCurrency, fetchAiConsent, fetchProfilePreferences, recordOnboardingStep } from './profile';
 import { createRowSync } from './row-sync';
 import type { StoredRow, SyncedTable } from '@repo/core';
 
@@ -306,6 +306,25 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       if (!state$.lastSync.peek() && !state$.error.peek()) state$.lastSync.set(Date.now());
     }
     await markStepsOnServer();
+    await keepFirstWalletCurrency();
+  }
+
+  /**
+   * Adopting a first wallet's currency is a write the wallet's save doesn't wait for, so a reload or a
+   * killed app can cut it off while the wallet still lands. A pull that finds wallets and no stored
+   * currency adopts the oldest wallet's, the one that set it.
+   */
+  async function keepFirstWalletCurrency(): Promise<void> {
+    const preferences = profilePreferences$.peek();
+    if (!preferences || preferences.currency) return;
+    const rows = Object.values((tables.wallets.peek() as Record<string, Row> | undefined) ?? {});
+    const first = firstWalletCurrency(rows.map(toFinanceWallet).filter((wallet): wallet is FinanceWallet => wallet !== null));
+    if (!first) return;
+    try {
+      profilePreferences$.set((await adoptMainCurrency(supabase, first)) ?? (await fetchProfilePreferences(supabase)));
+    } catch {
+      // The next pull tries again.
+    }
   }
 
   /**

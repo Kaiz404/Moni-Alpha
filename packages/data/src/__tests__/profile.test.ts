@@ -44,7 +44,7 @@ describe('updateProfilePreferences', () => {
     server.tables.set('profiles', [{ id: 'user-1', preferences: { theme: 'system', notifications_enabled: true } }]);
     const kept = await updateProfilePreferences(supabase, { habit_days: ['2026-12-09'] });
 
-    expect(kept.currency).toBe('MYR');
+    expect(kept.currency).toBeUndefined();
     expect(server.tables.get('profiles')).toEqual([
       { id: 'user-1', preferences: { theme: 'system', notifications_enabled: true, habit_days: ['2026-12-09'] } },
     ]);

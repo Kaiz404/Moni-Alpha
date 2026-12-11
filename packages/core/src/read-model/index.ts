@@ -22,4 +22,5 @@ export * from './splits';
 export * from './transaction-row';
 export * from './types';
 export * from './user-rows';
+export * from './main-currency';
 export * from './wallet-list';

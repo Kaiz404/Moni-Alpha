@@ -1,21 +1,24 @@
 import { useValue } from '@legendapp/state/react';
-import { suggestedCurrency } from '@repo/core';
+import { mainCurrencyOf, suggestedCurrency, toFinanceWallet, type FinanceWallet } from '@repo/core';
 import { adoptMainCurrency, fetchProfilePreferences } from '@repo/data';
-import { userPreferencesSchema, type CurrencyCode, type UserPreferences } from '@repo/types';
+import { userPreferencesSchema, type CurrencyCode } from '@repo/types';
 import { profilePreferences$, wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { supabase } from '@/lib/supabase/client';
 
-const DEFAULT_MAIN_CURRENCY = 'MYR' as CurrencyCode;
-
-export function selectMainCurrency(
-  preferences: Partial<UserPreferences> | null | undefined,
-): CurrencyCode {
-  return (preferences?.currency || DEFAULT_MAIN_CURRENCY).toUpperCase() as CurrencyCode;
+/**
+ * The main currency now, reactive in a selector. With none stored, the first wallet's, which the next
+ * pull stores; wallets are read only then.
+ */
+export function readMainCurrency(): CurrencyCode {
+  const stored = profilePreferences$.get()?.currency;
+  if (stored) return mainCurrencyOf(stored, []);
+  const wallets = getRecordValues(wallets$).map(toFinanceWallet).filter((wallet): wallet is FinanceWallet => wallet !== null);
+  return mainCurrencyOf(undefined, wallets);
 }
 
 export function useMainCurrency(): CurrencyCode {
-  return useValue(() => selectMainCurrency(profilePreferences$.get()));
+  return useValue(readMainCurrency);
 }
 
 /** Whether the user has a wallet yet; the first one sets the main currency. */

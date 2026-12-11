@@ -1,6 +1,6 @@
 import { buildAnswerSnapshot, type AnswerSnapshot } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
-import { selectMainCurrency } from '@/lib/finance/main-currency';
+import { readMainCurrency } from '@/lib/finance/main-currency';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { debtsWithBalance$, transactions$ } from '@/lib/finance/selectors';
 import { profilePreferences$ } from '@/lib/store';
@@ -19,7 +19,7 @@ export function peekAnswerSnapshot(userId: string, now: Date = new Date()): Answ
     monthlyBudget: preferences?.monthly_budget,
     overrides: listRecurringOverrides(userId),
     debts: debtsWithBalance$(userId).peek(),
-    currency: selectMainCurrency(preferences),
+    currency: readMainCurrency(),
     waiting: listAwaitingReview()
       .filter((proposal) => proposal.userId === userId)
       .map((proposal) => proposal.id),

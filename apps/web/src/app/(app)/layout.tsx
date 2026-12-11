@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
-import { userPhotoUrl } from '@repo/core';
+import { FALLBACK_MAIN_CURRENCY, userPhotoUrl } from '@repo/core';
 import { userPreferencesSchema } from '@repo/types';
 import { Shell } from '@/components/shell/shell';
 import { FirstWalletCurrency } from '@/components/store/first-wallet-currency';
@@ -26,10 +26,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const name = profile?.display_name?.trim() || email.split('@')[0] || 'You';
   const preferences = userPreferencesSchema.safeParse(profile?.preferences ?? {}).data;
   const guide = guideStart(profile, new Date());
-  const currency = preferences?.currency ?? 'MYR';
-  // The schema fills in MYR, so whether one was ever stored is read from the raw preferences.
-  const stored = profile?.preferences as { currency?: unknown } | null | undefined;
-  const currencyStored = typeof stored?.currency === 'string' && stored.currency.length > 0;
+  const currencyStored = !!preferences?.currency;
+  const currency = preferences?.currency || FALLBACK_MAIN_CURRENCY;
   const zone = preferences?.finance_timezone ?? null;
 
   return (

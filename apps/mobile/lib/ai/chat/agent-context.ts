@@ -1,7 +1,7 @@
 import type { ToolContext } from '@repo/core';
 
 import { deviceCalendar } from '@/lib/dates/device-calendar';
-import { selectMainCurrency } from '@/lib/finance/main-currency';
+import { readMainCurrency } from '@/lib/finance/main-currency';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { profilePreferences$ } from '@/lib/store';
 import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
@@ -30,7 +30,7 @@ export function peekToolContext(userId: string, now: Date = new Date()): ToolCon
     userId,
     now,
     calendar: deviceCalendar,
-    mainCurrency: selectMainCurrency(preferences),
+    mainCurrency: readMainCurrency(),
     monthlyBudget: preferences?.monthly_budget,
     overrides: listRecurringOverrides(userId),
     aliases: listMerchantAliases(userId),

@@ -18,7 +18,7 @@ import {
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { financeProjection$, rehydrateFinanceProjection } from '@/lib/finance/projection';
-import { selectMainCurrency } from '@/lib/finance/main-currency';
+import { readMainCurrency } from '@/lib/finance/main-currency';
 import { transactions$ as financeTransactions$ } from '@/lib/finance/selectors';
 import { habitSettings, shownUpDays } from '@/lib/habit/habit';
 import { profilePreferences$, transactions$, wallets$ } from '@/lib/store';
@@ -53,7 +53,7 @@ export function plannedEvenings(userId: string | null, now: Date): EveningNotifi
   if (!userId) return [];
   const preferences = profilePreferences$.get();
   const { rhythm, reminderTime } = habitSettings(preferences);
-  const currency = selectMainCurrency(preferences);
+  const currency = readMainCurrency();
   const transactions = financeTransactions$({ userId }).get();
   const categoriesById = financeProjection$.categoriesById.get();
   const ledger = categoryLedger({ now, transactions, currency, calendar: deviceCalendar, categoryIds: Object.keys(categoriesById) });

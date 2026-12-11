@@ -14,8 +14,8 @@ export const HABIT_DAYS_KEPT = 62;
 
 // User preferences schema
 export const userPreferencesSchema = z.object({
-  /** Main currency: the one totals and the Budget tab count in. */
-  currency: z.string().length(3).default('MYR'),
+  /** Main currency: the one totals and the Budget tab count in. Absent until the first wallet sets it. */
+  currency: z.string().length(3).optional(),
   theme: z.enum(['light', 'dark', 'system']).default('system'),
   notifications_enabled: z.boolean().default(true),
   /** Primary wallet for AI fallback when inference cannot pick one. Synced via profiles. */
