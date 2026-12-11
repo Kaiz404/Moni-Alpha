@@ -26,6 +26,7 @@
     "check-types": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 src",
     "test": "vitest run",
+    "bench:projection": "tsx scripts/bench-projection.ts",
     "gen:agent-tools": "tsx scripts/gen-agent-tools.ts"
   },
   "devDependencies": {
