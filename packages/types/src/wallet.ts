@@ -93,14 +93,8 @@ export const updateWalletSchema = z.object({
   recordLocation: z.boolean().optional(),
 });
 
-// Reorder wallets schema
-export const reorderWalletsSchema = z.object({
-  walletIds: z.array(z.string().uuid()).min(1),
-});
-
 // Type inference
 export type WalletType = z.infer<typeof walletTypeSchema>;
 export type Wallet = z.infer<typeof walletSchema>;
 export type CreateWallet = z.infer<typeof createWalletSchema>;
 export type UpdateWallet = z.infer<typeof updateWalletSchema>;
-export type ReorderWallets = z.infer<typeof reorderWalletsSchema>;

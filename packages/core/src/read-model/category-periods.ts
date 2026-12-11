@@ -52,10 +52,6 @@ export function periodSaid(period: SpendPeriod): string {
 const BLOCK_HOURS = 3;
 const BLOCKS = 24 / BLOCK_HOURS;
 
-export function periodLabel(period: SpendPeriod): string {
-  return PERIOD_LABEL[period];
-}
-
 /** Minor units spent per category on each day; a null category is spending with no category. */
 export type CategoryLedger = {
   today: DayKey;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { categoryColors } from '../categories';
 import { colorRoleNames, darkColors, lightColors } from '../colors';
 import { mobileGlobalCss, mobileThemeTokensTs, webTokensCss } from '../emit';
 import { iconNames, mdiVersion } from '../icons.generated';
@@ -21,13 +20,6 @@ describe('colour roles', () => {
       expect(lightColors[name]).toMatch(/^#[0-9a-f]{6}$/);
       expect(darkColors[name]).toMatch(/^#[0-9a-f]{6}$/);
     }
-  });
-});
-
-describe('category colours', () => {
-  it('pairs each core colour with its preset, solid in both themes', () => {
-    expect(categoryColors.mint).toEqual({ preset: 'Groceries', light: '#6fd08c', dark: '#59c97d' });
-    expect(categoryColors.pink).toEqual({ preset: 'Health', light: '#ee8db8', dark: '#f07ab2' });
   });
 });
 

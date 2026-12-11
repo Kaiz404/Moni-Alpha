@@ -1,5 +1,4 @@
 export * from './bubble-glyph';
-export * from './categories';
 export * from './category-glyphs';
 export * from './colors';
 export * from './icons.generated';

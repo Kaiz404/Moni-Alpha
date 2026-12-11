@@ -165,7 +165,6 @@ export const categoryPrefSchema = z.object({
 });
 
 // Type inference
-export type CategoryType = z.infer<typeof categoryTypeSchema>;
 export type Category = z.infer<typeof categorySchema>;
 export type CreateCategory = z.infer<typeof createCategorySchema>;
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;

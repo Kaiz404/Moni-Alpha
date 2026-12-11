@@ -1,7 +1,6 @@
 export * from './user';
 export * from './wallet';
 export * from './category';
-export * from './tag';
 export * from './transaction';
 export * from './proposed-transaction';
 export * from './chat';

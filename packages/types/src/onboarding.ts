@@ -36,10 +36,8 @@ const reachedSchema = z.object({
   at: z.string().datetime({ offset: true }),
   platform: onboardingPlatformSchema,
 });
-export type OnboardingReached = z.infer<typeof reachedSchema>;
 
 const answeredSchema = reachedSchema.extend({ outcome: onboardingOutcomeSchema });
-export type OnboardingAnswered = z.infer<typeof answeredSchema>;
 
 /**
  * `profiles.onboarding`: each step the account reached, kept as first recorded. A step a newer build

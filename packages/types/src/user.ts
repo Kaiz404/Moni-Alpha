@@ -42,23 +42,6 @@ export const userPreferencesSchema = z.object({
   habit_fresh_start_seen: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
 });
 
-// Profile schema
-export const profileSchema = z.object({
-  id: z.string().uuid(),
-  displayName: z.string().min(1).max(100),
-  avatarUrl: z.string().url().nullable(),
-  preferences: userPreferencesSchema,
-  createdAt: z.string().datetime(),
-  updatedAt: z.string().datetime(),
-});
-
-// Update profile schema
-export const updateProfileSchema = z.object({
-  displayName: z.string().min(1).max(100).optional(),
-  avatarUrl: z.string().url().nullable().optional(),
-  preferences: userPreferencesSchema.partial().optional(),
-});
-
 // Auth schemas
 export const signUpSchema = z.object({
   email: z.string().email(),
@@ -73,7 +56,3 @@ export const signInSchema = z.object({
 
 // Type inference
 export type UserPreferences = z.infer<typeof userPreferencesSchema>;
-export type Profile = z.infer<typeof profileSchema>;
-export type UpdateProfile = z.infer<typeof updateProfileSchema>;
-export type SignUp = z.infer<typeof signUpSchema>;
-export type SignIn = z.infer<typeof signInSchema>;

@@ -5,30 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./account-functions": "./src/account-functions.ts",
-    "./ai": "./src/ai.ts",
-    "./ai-consent": "./src/ai-consent.ts",
-    "./auto-add-rule": "./src/auto-add-rule.ts",
-    "./bill": "./src/bill.ts",
-    "./budget-suggest": "./src/budget-suggest.ts",
-    "./captured-notification": "./src/captured-notification.ts",
-    "./category": "./src/category.ts",
-    "./category-budget": "./src/category-budget.ts",
-    "./chat": "./src/chat.ts",
-    "./database": "./src/database.ts",
-    "./debt": "./src/debt.ts",
-    "./finance-snapshot": "./src/finance-snapshot.ts",
-    "./merchant-alias": "./src/merchant-alias.ts",
-    "./money": "./src/money.ts",
-    "./onboarding": "./src/onboarding.ts",
-    "./places": "./src/places.ts",
-    "./proposed-transaction": "./src/proposed-transaction.ts",
-    "./recurring-override": "./src/recurring-override.ts",
-    "./report": "./src/report.ts",
-    "./tag": "./src/tag.ts",
-    "./transaction": "./src/transaction.ts",
-    "./user": "./src/user.ts",
-    "./wallet": "./src/wallet.ts"
+    "./database": "./src/database.ts"
   },
   "dependencies": {
     "zod": "^3.24.1"

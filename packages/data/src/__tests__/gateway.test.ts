@@ -47,12 +47,6 @@ describe('a create that clashes with a live row of the same id', () => {
 });
 
 describe('the row gateway', () => {
-  it('soft-deletes instead of deleting', async () => {
-    server.tables.set('transactions', [{ id: 't1', deleted: false }]);
-    await gateway.softDelete('transactions', 't1');
-    expect(server.tables.get('transactions')).toEqual([{ id: 't1', deleted: true }]);
-  });
-
   it('says a refusal is final and a lost request is worth retrying', async () => {
     expect(await gateway.update('wallets', { id: 'w1' })).toEqual({
       ok: false,

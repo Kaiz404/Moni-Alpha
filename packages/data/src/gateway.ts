@@ -91,11 +91,6 @@ export function createRowGateway(client: MoniSupabase) {
       return updated.error ? failure(updated.error, updated.status) : { ok: true, row: updated.data?.[0] };
     },
 
-    /** Synced rows are never `DELETE`d: a device pulling by `updated_at` would never learn of it. */
-    softDelete(table: SyncedTable, id: string): Promise<RowResult> {
-      return this.update(table, { id, deleted: true });
-    },
-
     /**
      * PostgREST cuts a response at the server's `max_rows` and reports no error, so one request
      * leaves a larger table short. Pages run in id order, which an edit never changes, so no row
@@ -117,5 +112,3 @@ export function createRowGateway(client: MoniSupabase) {
     },
   };
 }
-
-export type RowGateway = ReturnType<typeof createRowGateway>;

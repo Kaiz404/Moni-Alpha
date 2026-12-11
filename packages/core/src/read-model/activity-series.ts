@@ -4,8 +4,6 @@ import { addDays, type Calendar, dayOfMonth, firstDayOf, monthOf } from '../cale
 import { countsAsCashFlow, spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
-export type MonthDay<V extends string> = { key: string; day: number } & Record<V, number>;
-
 function monthDays(now: Date, calendar: Calendar): { key: string; day: number }[] {
   const today = calendar.dayKey(now);
   const first = firstDayOf(monthOf(today));

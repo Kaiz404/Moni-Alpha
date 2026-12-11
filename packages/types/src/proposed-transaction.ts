@@ -84,10 +84,8 @@ export const createProposedTransactionSchema = proposedTransactionSchema.omit({
   updatedAt: true,
 });
 
-export type PairKind = z.infer<typeof pairKindSchema>;
 export type CapturePairing = z.infer<typeof capturePairingSchema>;
 export type AbsorbedCapture = CapturePairing['absorbed'];
 export type ProposedTransactionSourceType = z.infer<typeof proposedTransactionSourceTypeSchema>;
-export type ProposedTransactionStatus = z.infer<typeof proposedTransactionStatusSchema>;
 export type ProposedTransaction = z.infer<typeof proposedTransactionSchema>;
 export type CreateProposedTransaction = z.infer<typeof createProposedTransactionSchema>;

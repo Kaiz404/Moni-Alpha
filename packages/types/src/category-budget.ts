@@ -16,10 +16,3 @@ export const categoryBudgetSchema = z.object({
 
 export type CategoryBudget = z.infer<typeof categoryBudgetSchema>;
 
-export const upsertCategoryBudgetInputSchema = z.object({
-  categoryId: z.string().uuid(),
-  currency: currencyCodeSchema,
-  amountMinor: positiveMinorAmountSchema,
-});
-
-export type UpsertCategoryBudgetInput = z.infer<typeof upsertCategoryBudgetInputSchema>;

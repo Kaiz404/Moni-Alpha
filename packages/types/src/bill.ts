@@ -18,5 +18,4 @@ export const upcomingBillSchema = z.object({
   categoryId: z.string().nullable(),
 });
 
-export type UpcomingBillStatus = z.infer<typeof upcomingBillStatusSchema>;
 export type UpcomingBill = z.infer<typeof upcomingBillSchema>;

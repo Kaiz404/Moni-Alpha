@@ -5,18 +5,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./ai-consent": "./src/ai-consent.ts",
-    "./backup": "./src/backup/index.ts",
     "./calendar": "./src/calendar.ts",
-    "./capture": "./src/capture/index.ts",
-    "./chart-range": "./src/chart-range.ts",
-    "./charts": "./src/charts/month-charts.ts",
     "./chat": "./src/chat/index.ts",
-    "./glossary": "./src/glossary.ts",
     "./ledger": "./src/ledger.ts",
     "./money-month": "./src/money-month/index.ts",
-    "./read-model": "./src/read-model/index.ts",
-    "./write-plans": "./src/write-plans/index.ts"
+    "./read-model": "./src/read-model/index.ts"
   },
   "dependencies": {
     "@repo/types": "workspace:*",
