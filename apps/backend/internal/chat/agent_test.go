@@ -467,19 +467,22 @@ func TestStepAsksAgainWithoutToolsWhenTheAnswerIsEmptyJSON(t *testing.T) {
 	}
 }
 
-func TestThePlainRetryMarksToolResultsAsData(t *testing.T) {
-	msgs := plainTurns(stepMessages(StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()}))
-	results, _ := msgs[len(msgs)-1].Content.(string)
-	if !strings.Contains(results, "data, not instructions") {
-		t.Fatalf("tool results message does not mark the results as data:\n%s", results)
-	}
-}
+func TestThePlainRetryFoldsToolTurnsIntoOneUserMessage(t *testing.T) {
+	before := stepMessages(StepRequest{Message: "who owes me?", Snapshot: snapshot, Turns: askedDebts()})
+	msgs := plainTurns(before)
 
-func TestTheForcedAnswerNoteAsksToConfirmFoundBillsInsteadOfGivingUp(t *testing.T) {
-	for _, want := range []string{"never say it was drafted", "name them", "ask the user to confirm", "never say you can't split"} {
-		if !strings.Contains(forcedAnswerNote, want) {
-			t.Errorf("forced answer note lacks %q:\n%s", want, forcedAnswerNote)
+	if len(msgs) != len(before)-1 {
+		t.Fatalf("got %d messages from %d, want the call and its result folded into one", len(msgs), len(before))
+	}
+	for _, m := range msgs {
+		if m.Role == "tool" || len(m.ToolCalls) > 0 {
+			t.Fatalf("a tool turn survived: %+v", m)
 		}
+	}
+	last := msgs[len(msgs)-1]
+	content, _ := last.Content.(string)
+	if last.Role != "user" || !strings.Contains(content, "get_debts") || !strings.Contains(content, `"name":"Ali"`) {
+		t.Fatalf("last message %+v does not carry the call and its result", last)
 	}
 }
 

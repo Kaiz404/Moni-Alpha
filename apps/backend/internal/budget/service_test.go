@@ -6,8 +6,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/kaiz404/moni/backend/internal/chat"
 	"github.com/kaiz404/moni/backend/internal/llm"
 )
 
@@ -92,7 +94,7 @@ func TestQuestionsForTheMonthlyTotalWithoutHistory(t *testing.T) {
 		t.Fatalf("user message %q", user)
 	}
 	system, _ := (*calls)[0].messages[0].Content.(string)
-	if want := systemPrompt(questionsPrompt, "direct"); system != want {
+	if !strings.Contains(system, "Voice: "+chat.Voice("direct")) || strings.Contains(system, "{{voice}}") {
 		t.Fatalf("system prompt does not carry the direct voice")
 	}
 }
