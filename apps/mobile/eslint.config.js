@@ -31,7 +31,7 @@ module.exports = defineConfig([
               name: 'react-native',
               importNames: ['Text'],
               message:
-                "Import Text from '@/components/ui/text' so it renders in Funnel Display. scripts/codemods/text-to-v2.mjs rewrites the import and the font-* weight classes.",
+                "Import Text from '@/components/ui/text' so it renders in Funnel Display.",
             },
             {
               name: 'expo-haptics',
