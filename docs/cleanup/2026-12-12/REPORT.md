@@ -4,7 +4,7 @@ Branch `cleanup/2026-12-12`, 59 commits on top of main `37b681b4`. Nothing is on
 
 ## What changed for you
 
-- **CI is faster.** The gate step on GitHub went from 6 min 54 s to 2 min 49 s once Jest's cache is warm (runs 48806947960 and 48868827548). A run after a lockfile, Babel or Jest config change has no cache and takes about 6 to 7 minutes. Locally, the full cold gate went from 291 to 375 s on main to 98 to 107 s (two runs each, alternating, idle machine).
+- **CI is faster.** The gate step on GitHub went from 6 min 54 s to 2 min 49 s once Jest's cache is warm (runs 48806947960 and 48868827548). A run after a lockfile, Babel or Jest config change has no cache and takes about 6 to 7 minutes. Locally, the full cold gate went from 291 to 375 s on main to 98 to 107 s (two runs each, alternating, with no other work on the machine; the parallel gate itself loads the 16 cores, so its end-of-run load reads 14 to 15 against main's 3). Part of the gain is fewer and shorter tests, not only parallel checks. A CI run with no Jest cache took 6 min 39 s, so cold CI runs barely improved.
 - **The code is smaller.** 350 files changed, 3,309 lines added and 7,799 removed. 2,466 of the removed lines are finished docs.
 - **The web ledger is quicker.** `projectFinance` re-sorted each wallet's list once per transaction. At 6,000 rows it now takes about 25 ms instead of about 500 ms, with a byte-identical output. Web builds the ledger once in the shell, not once per screen.
 - **Nothing a user sees changed**, except two small web differences listed under "Your calls".
@@ -29,12 +29,18 @@ Branch `cleanup/2026-12-12`, 59 commits on top of main `37b681b4`. Nothing is on
 | Gate | `gate passed` on the final head |
 | Render parity (50 routes, light and dark, full and empty seed) | `render-parity same` at every lane merge |
 | CI on the branch | Gate and Android debug build passed (run 48865036939). A final run on the last head was started. |
-| Web verify | Final tree: 2 of 1681 fail, the same 2 that fail on main (#230) |
-| Device Farm, Pixel 8, stock Android 14 | Clean-prebuild APK built. Smoke 5 of 6. The sign-in flow's scroll timed out before Sign out, which is on screen when scrolled by hand. Not run on main within the minute cap. 37.5 device minutes, session stopped. |
+| Web verify | Main: 2 of 1681 fail (#230). Branch with the gates commit: 4, then 3 (the drift below). Branch with it reverted: 2 of 1681, the same 2 as main, one run, on a tree that differs from the final head only by one unused import in a mobile file. |
+| Device Farm, Pixel 8, stock Android 14 | Run on `1b5f58a2`, before the gates revert. Clean-prebuild APK built. Smoke 5 of 6 on the clean run. Smoke sign in failed on every attempt (4 of 4) at the same step: its scroll stops before Sign out, which is on screen when scrolled by hand (one screenshot). Not run on main within the minute cap, so a regression is not ruled out. 37.5 device minutes, session stopped. |
 
 ## Reverted during the night
 
 Removing the client-side migration gates (all 54 migrations are applied) made web verify end with a seeded transaction recategorised, twice. Without that commit, web verify matches main. The commit is reverted on the branch and the investigation is #231.
+
+## Look at first
+
+1. **#231.** The recategorised row has no known cause. The revert fixed it in one web verify run. Treat that as the evidence it is.
+2. **Smoke sign in on the phone.** It failed 4 of 4 on the Device Farm Pixel and was not run on main. Run it on the Redmi or on main before you merge.
+3. **The web verify launch path changed.** `pnpm --filter web verify` no longer wraps `drive.mjs` in `with-slot.sh`, because `drive.mjs` takes its own slot.
 
 ## Your calls
 
