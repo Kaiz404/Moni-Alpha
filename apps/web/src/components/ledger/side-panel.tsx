@@ -9,6 +9,7 @@ import { PANE_SPANS, type PaneName } from '@/lib/sizes';
 import { Glyph } from './glyph';
 import { ResizeHandle, useRootWidth, useStoredSize } from './resize-handle';
 import './side-panel.css';
+import { prefersReducedMotion } from '@/lib/dom';
 
 /** The chevrons that step through the list beside the side panel, as J and K do. */
 type SidePanelSteps = {
@@ -104,7 +105,7 @@ export function SidePanel({
     const pane = aside.current;
     if (!open || !pane || before === undefined || before === item) return;
     pane.scrollTop = 0;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = prefersReducedMotion();
     for (const child of pane.children) {
       if (child.classList.contains('side-panel-head')) continue;
       child.animate(still ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], {

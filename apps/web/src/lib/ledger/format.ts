@@ -62,3 +62,9 @@ export function sourceOf(metadata: Record<string, unknown>): SourceKey {
   const source = metadata.source;
   return typeof source === 'string' && source in SOURCE_LABELS ? (source as SourceKey) : 'manual';
 }
+
+/** "Wednesday, 14 Oct" in the profile zone. */
+export function longDate(now: Date, zone: string): string {
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...options }).format(now);
+  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
+}

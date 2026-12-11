@@ -12,13 +12,7 @@ import { showToast } from '@/components/shell/shell-store';
 import { useShellApi } from '@/components/shell/shell-context';
 import { useTheme } from '@/components/use-theme';
 import { moniStore } from '@/lib/moni-store';
-import type { ThemePref } from '@/lib/theme';
-
-const THEMES: { pref: ThemePref; label: string }[] = [
-  { pref: 'light', label: 'Light' },
-  { pref: 'dark', label: 'Dark' },
-  { pref: 'system', label: 'System' },
-];
+import { THEMES } from '@/lib/theme';
 
 /** The phone's Moni's tone sheet, as a row of three choices. */
 const TONES: Record<MoniTone, { title: string; meta: string }> = {

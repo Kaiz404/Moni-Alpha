@@ -1,5 +1,6 @@
 import { addMinor, type MinorAmount } from '@repo/types';
 import { clusterPins, monthOf, monthShort, placesTotal, sharePercent, shortDate, type Box, type Insets, type LatLng, type Place, type PlaceDay, type PlaceDayTotal, type PinCluster, type PlaceRangeKey, type Point } from '@repo/core';
+import { plural } from '@/lib/plural';
 
 /** Where you spend's state in the URL, so a reload or the 700 crossing keeps it. */
 export type PlacesQuery = {
@@ -34,7 +35,6 @@ export function sortPlaces(places: readonly Place[], sort: PlacesQuery['sort']):
   return [...places].sort((a, b) => b.count - a.count || b.totalMinor - a.totalMinor);
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** "6 visits for Groceries, Food +2": how many payments, then the two biggest categories. */
 export function placeMeta(place: Place, categoryName: (id: string | null) => string): string {

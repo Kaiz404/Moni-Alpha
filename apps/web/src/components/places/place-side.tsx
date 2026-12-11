@@ -11,6 +11,7 @@ import { hotSpot, placeMeta, placeSub, visitColumns, type PlacesQuery } from '@/
 import { Mdi } from './mdi';
 import { projectionCategory } from './place-map';
 import type { PlacesData } from './use-places';
+import { prefersReducedMotion } from '@/lib/dom';
 
 type SideProps = {
   ledger: Ledger;
@@ -49,7 +50,7 @@ export function PlaceSide({ selected, onClose, onStep, ...props }: CardProps) {
   useEffect(() => {
     const element = card.current;
     if (!element) return;
-    const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
     if (open) {
       pickedAt.current ??= window.scrollY;
       if (element.getBoundingClientRect().top < 0) element.scrollIntoView({ block: 'start', behavior });

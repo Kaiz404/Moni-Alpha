@@ -3,6 +3,12 @@ import { FIELD_THEME_SCRIPT } from './appearance';
 /** Light is the default, as on the phone. System follows the browser's colour scheme. */
 export type ThemePref = 'light' | 'dark' | 'system';
 
+export const THEMES: { pref: ThemePref; label: string }[] = [
+  { pref: 'light', label: 'Light' },
+  { pref: 'dark', label: 'Dark' },
+  { pref: 'system', label: 'System' },
+];
+
 export const THEME_KEY = 'moni-theme';
 
 export function parseThemePref(value: string | null): ThemePref {

@@ -2,6 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { parseThemePref, THEME_KEY, themeAttribute, type ThemePref } from '@/lib/theme';
+import { prefersReducedMotion } from '@/lib/dom';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
 const listeners = new Set<() => void>();
@@ -50,7 +51,7 @@ export function useTheme() {
   const resolved: 'light' | 'dark' = pref === 'system' ? system : pref;
 
   const setTheme = useCallback((next: ThemePref, origin?: { x: number; y: number }) => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = prefersReducedMotion();
     if (!document.startViewTransition) return apply(next);
     const root = document.documentElement;
     root.dataset.themeSwitch = reduce || !origin ? 'fade' : 'circle';

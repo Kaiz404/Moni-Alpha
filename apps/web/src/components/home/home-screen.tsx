@@ -35,6 +35,8 @@ import { PeriodPicker } from './period-picker';
 import { SpentHero } from './spent-hero';
 import { WalletStrip } from './wallet-strip';
 import './home.css';
+import { prefersReducedMotion } from '@/lib/dom';
+import { longDate } from '@/lib/ledger/format';
 
 const LAYOUT_KEY = 'moni-home-layout';
 
@@ -57,19 +59,13 @@ function storeLayout(layout: HomeLayout) {
 /** A swap animates as a view transition (W2-Home: animate every swap); without one it just happens. */
 function animated(change: () => void) {
   const start = (document as Document & { startViewTransition?: (update: () => void) => unknown }).startViewTransition;
-  if (!start || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  if (!start || prefersReducedMotion()) return change();
   start.call(document, () => flushSync(change));
 }
 
 function greeting(now: Date, zone: string): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' }).format(now));
   return hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
-}
-
-/** "Wednesday, 14 Oct", as the Home header draws it. */
-function headerDate(now: Date, zone: string): string {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...options }).format(now);
-  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
 }
 
 /** Which part of the ledger each card reads, so one that failed to load says so in its own place. */
@@ -146,7 +142,7 @@ export function HomeScreen() {
       : firstRun
         ? `Welcome to Moni, ${user.name}`
         : `${greeting(ledger.now, zone)}, ${user.name}`;
-  const date = ledger.mounted ? headerDate(ledger.now, zone) : '';
+  const date = ledger.mounted ? longDate(ledger.now, zone) : '';
   // Unknown until the wallets arrive: a false RM0.00 would read as an empty account.
   const netWorth =
     ledger.loaded && !ledger.failed.includes('wallets')

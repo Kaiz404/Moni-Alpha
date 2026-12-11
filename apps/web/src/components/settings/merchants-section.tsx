@@ -20,6 +20,7 @@ import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { Mdi, SETTINGS_ICONS } from './mdi';
 import { useMerchantNames } from './use-merchant-names';
+import { pluralGrouped } from '@/lib/plural';
 
 const FILTERS: { key: MerchantFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -27,7 +28,6 @@ const FILTERS: { key: MerchantFilter; label: string }[] = [
   { key: 'named', label: 'Named' },
 ];
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
 
 /** Every merchant name the store holds, soft-deleted ones too, for a plan to revive rather than add. */
 function aliasRows(): MerchantAliasRow[] {
@@ -65,19 +65,19 @@ export function MerchantsSection() {
 
   const name = (entries: readonly MerchantEntry[], text: string) => {
     const keys = entries.map((entry) => entry.key);
-    const done = entries.length === 1 ? `${entries[0]!.raw} is now ${text.trim()}` : `${plural(entries.length, 'code')} are now ${text.trim()}`;
+    const done = entries.length === 1 ? `${entries[0]!.raw} is now ${text.trim()}` : `${pluralGrouped(entries.length, 'code')} are now ${text.trim()}`;
     return write(planMerchantNames(aliasRows(), keys, text, ctx()), done);
   };
   const nameByGuess = (entries: readonly MerchantEntry[]) => {
     const guessed = entries.filter((entry) => !entry.name && entry.guess);
     if (!guessed.length) return false;
     const plan = combine(guessed.map((entry) => planMerchantNames(aliasRows(), [entry.key], entry.guess!, ctx())));
-    return write(plan.kind === 'writes' ? { ...plan, result: null } : plan, guessed.length === 1 ? `${guessed[0]!.raw} is now ${guessed[0]!.guess}` : `${plural(guessed.length, 'code')} named by Moni's guess`);
+    return write(plan.kind === 'writes' ? { ...plan, result: null } : plan, guessed.length === 1 ? `${guessed[0]!.raw} is now ${guessed[0]!.guess}` : `${pluralGrouped(guessed.length, 'code')} named by Moni's guess`);
   };
   const forget = (entries: readonly MerchantEntry[]) => {
     const keys = entries.filter((entry) => entry.name).map((entry) => entry.key);
     if (!keys.length) return false;
-    return write(planForgetMerchantNames(aliasRows(), keys, ctx()), keys.length === 1 ? 'Name forgotten' : `${plural(keys.length, 'name')} forgotten`);
+    return write(planForgetMerchantNames(aliasRows(), keys, ctx()), keys.length === 1 ? 'Name forgotten' : `${pluralGrouped(keys.length, 'name')} forgotten`);
   };
 
   const clearDraft = (key: string) =>
@@ -343,8 +343,8 @@ export function MerchantsSection() {
       {selected.size > 0 && (
         <div className="mn-bulk desktop-only">
           {renaming !== null && ticked.length > 0 && (
-            <form className="rename-pop motion-pop" role="dialog" aria-label={`Name ${plural(ticked.length, 'code')}`} onSubmit={applyRename}>
-              <h3>Name {plural(ticked.length, 'code')}</h3>
+            <form className="rename-pop motion-pop" role="dialog" aria-label={`Name ${pluralGrouped(ticked.length, 'code')}`} onSubmit={applyRename}>
+              <h3>Name {pluralGrouped(ticked.length, 'code')}</h3>
               <p>{ticked.length === 1 ? 'It shows this name.' : ticked.length === 2 ? 'Both show this name.' : 'All show this name.'} Each keeps its own category.</p>
               <label className="rename-field">
                 <span className="sr-only">Name</span>

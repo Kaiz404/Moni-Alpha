@@ -10,6 +10,7 @@ import { rowDay } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { Mdi } from './mdi';
 import { projectionCategory } from './place-map';
+import { plural } from '@/lib/plural';
 
 type WithoutProps = {
   ledger: Ledger;
@@ -22,7 +23,6 @@ type WithoutProps = {
   onChoosing: (open: boolean) => void;
 };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** Without a place: the range's expenses with no location; tick some and Add a place pins them. */
 export function WithoutPlace({ ledger, loose, everywhere, picked, onPicked, choosing, onChoosing }: WithoutProps) {

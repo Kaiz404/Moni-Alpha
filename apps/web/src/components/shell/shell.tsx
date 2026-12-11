@@ -23,11 +23,7 @@ import type { GuideSeed } from '@/lib/onboarding/guide-start';
 import { LedgerProvider } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { getShell, isSigningOut, setShell, showToast, signOut, undoToast, useShell } from './shell-store';
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-}
+import { isTyping } from '@/lib/dom';
 
 function parsePane(value: string | null): Pane {
   return value === 'chat' || value === 'add' ? value : null;

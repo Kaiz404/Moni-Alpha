@@ -30,6 +30,7 @@ import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { Mdi, SETTINGS_ICONS } from './mdi';
+import { pluralGrouped } from '@/lib/plural';
 
 type Generic = Extract<ImportSession, { kind: 'generic' }>;
 
@@ -41,7 +42,6 @@ type Flow =
 
 const PREVIEW_ROWS = 5;
 const LISTED_ROWS = 20;
-const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
 
 function Stepper({ step }: { step: ImportStep }) {
   const steps: { key: ImportStep; label: string }[] = [
@@ -139,7 +139,7 @@ function RowList({ title, rows, currency, today }: { title: string; rows: readon
           <span className="num">{formatSignedMoney(row.type, row.amountMinor, currency)}</span>
         </div>
       ))}
-      {rows.length > LISTED_ROWS && <div className="check-row set-row-meta">and {plural(rows.length - LISTED_ROWS, 'more row')}</div>}
+      {rows.length > LISTED_ROWS && <div className="check-row set-row-meta">and {pluralGrouped(rows.length - LISTED_ROWS, 'more row')}</div>}
     </section>
   );
 }
@@ -223,7 +223,7 @@ export function ImportSection() {
       chooseAnother();
       const restore = latest.kind === 'restore';
       showToast({
-        text: written ? `${restore ? 'Restored' : 'Added'} ${plural(written, restore ? 'row' : 'transaction')}` : 'Nothing new to add',
+        text: written ? `${restore ? 'Restored' : 'Added'} ${pluralGrouped(written, restore ? 'row' : 'transaction')}` : 'Nothing new to add',
         tone: 'done',
         undo: rows.length
           ? () => {
@@ -277,7 +277,7 @@ export function ImportSection() {
         <span className="file-name">{session.fileName}</span>
         <span className="file-meta num">
           {session.kind === 'generic'
-            ? `${plural(session.table.rows.length, 'row')} and ${plural(session.table.headers.length, 'column')}. Not a Moni export, so match its columns.`
+            ? `${pluralGrouped(session.table.rows.length, 'row')} and ${pluralGrouped(session.table.headers.length, 'column')}. Not a Moni export, so match its columns.`
             : 'A Moni export from this account. It restores what this browser doesn’t hold.'}
         </span>
       </span>
@@ -367,7 +367,7 @@ export function ImportSection() {
             />
             <div className="import-foot">
               <span className="num" style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap' }}>
-                {plural(flow.session.table.rows.length, 'row')}
+                {pluralGrouped(flow.session.table.rows.length, 'row')}
               </span>
               {counts ? (
                 <>
@@ -612,7 +612,7 @@ function MatchColumns({
       <div className="preview">
         <div className="preview-head">
           <span className="caps" style={{ color: 'var(--color-muted)' }}>
-            First {Math.min(PREVIEW_ROWS, table.rows.length)} of {plural(table.rows.length, 'row')} in your file
+            First {Math.min(PREVIEW_ROWS, table.rows.length)} of {pluralGrouped(table.rows.length, 'row')} in your file
           </span>
         </div>
         <div role="table" aria-label="First rows of the file" className="preview-table">
@@ -640,7 +640,7 @@ function MatchColumns({
               </div>
             </div>
           ))}
-          {table.rows.length > PREVIEW_ROWS && <div className="p-more">and {plural(table.rows.length - PREVIEW_ROWS, 'more row')}</div>}
+          {table.rows.length > PREVIEW_ROWS && <div className="p-more">and {pluralGrouped(table.rows.length - PREVIEW_ROWS, 'more row')}</div>}
         </div>
       </div>
     </div>

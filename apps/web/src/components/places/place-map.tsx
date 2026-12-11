@@ -29,6 +29,7 @@ import {
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { MapGround, useMapsUsable } from './map-ground';
 import { Mdi } from './mdi';
+import { prefersReducedMotion } from '@/lib/dom';
 
 /** W2-Places' 40-tall capsules with a little air: closer than this up and down, they merge. */
 const PIN_ROW = 44;
@@ -44,7 +45,6 @@ function insetsFor(layout: LayoutKind | null): Insets {
 /** The glide's time constant: about two thirds of the way in this many ms, settled in about four times it. */
 const GLIDE_MS = 70;
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Where the map is going, and whether it glides there (a button, a pick) or is already under a finger (a drag, a pinch, a trackpad). */
 export type MapMove = { view: MapView; glide: boolean };
@@ -61,7 +61,7 @@ function useSlidingView(target: MapView, glide: boolean): MapView {
   goal.current = target;
   useEffect(() => {
     const from = current.current;
-    if (!glide || reduced() || (from.zoom === target.zoom && from.x === target.x && from.y === target.y)) {
+    if (!glide || prefersReducedMotion() || (from.zoom === target.zoom && from.x === target.x && from.y === target.y)) {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
       current.current = target;
@@ -190,7 +190,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
 
   const fling = useRef(0);
   const startFling = (speed: Point) => {
-    if (reduced() || Math.hypot(speed.x, speed.y) < 0.3) return;
+    if (prefersReducedMotion() || Math.hypot(speed.x, speed.y) < 0.3) return;
     let last = performance.now();
     let now = speed;
     const step = (time: number) => {

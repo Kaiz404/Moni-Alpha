@@ -5,13 +5,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Pointer
 import { Icon } from '@/components/icon';
 import { RESTING, clickZoom, containSize, flipFrom, viewTransform, wheelZoom, type View } from '@/lib/receipt-viewer';
 import './receipt.css';
+import { prefersReducedMotion } from '@/lib/dom';
 
 const EXPAND: KeyframeAnimationOptions = { duration: 280, easing: 'cubic-bezier(0.33, 1, 0.68, 1)' };
 const FADE: KeyframeAnimationOptions = { duration: 180, easing: 'ease' };
 /** A press that travels further than this is a drag that pans, not a click that zooms. */
 const DRAG_SLOP = 4;
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * The receipt full screen on black, as the phone's `ReceiptViewer`: it grows out of the thumbnail it was
@@ -76,7 +76,7 @@ export function ReceiptViewer({
   const grow = () => {
     const img = photo.current;
     if (!img) return;
-    if (reduced()) {
+    if (prefersReducedMotion()) {
       img.animate([{ opacity: 0 }, { opacity: 1 }], FADE);
       return;
     }
@@ -96,7 +96,7 @@ export function ReceiptViewer({
     closing.current = true;
     const img = photo.current;
     const done = () => setOpen(false);
-    if (!img || reduced()) {
+    if (!img || prefersReducedMotion()) {
       const fade = stage.current?.animate([{ opacity: 1 }, { opacity: 0 }], { ...FADE, fill: 'forwards' });
       return fade ? void fade.finished.then(done, done) : done();
     }

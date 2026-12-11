@@ -25,6 +25,7 @@ import { useSize } from '@/components/ledger/chart-parts';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { categoryLook } from '@/lib/home-charts';
 import { PeriodPicker } from './period-picker';
+import { prefersReducedMotion } from '@/lib/dom';
 
 const LIST_MOST = 6;
 const ROW_HEIGHT = 34;
@@ -106,7 +107,7 @@ export function CategoryBarsCard({
     showAll: (next) => {
       flushSync(() => show(next, true));
       card.current?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
         block: 'start',
       });
       title.current?.focus({ preventScroll: true });

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icon';
 import { useTheme } from '@/components/use-theme';
 import { SHORTCUT_GROUPS } from '@/lib/keys';
-import type { ThemePref } from '@/lib/theme';
+import { THEMES, type ThemePref } from '@/lib/theme';
 import { useShellApi } from './shell-context';
 import { Glyph } from '@/components/ledger/glyph';
 import { dismissToast, undoToast, useToast, type ToastTone } from './shell-store';
@@ -73,12 +73,6 @@ export function ShortcutsDialog() {
     </Dialog>
   );
 }
-
-const THEMES: { pref: ThemePref; label: string }[] = [
-  { pref: 'light', label: 'Light' },
-  { pref: 'dark', label: 'Dark' },
-  { pref: 'system', label: 'System' },
-];
 
 /**
  * W2-Parts "Account menu": opens from the name at the foot of the sidebar or rail. Mode switches in

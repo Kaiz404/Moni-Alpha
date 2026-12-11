@@ -32,15 +32,10 @@ import { PanelField, PhoneField } from './home-field';
 import { SpentHero } from './spent-hero';
 import './home.css';
 import './today.css';
+import { longDate } from '@/lib/ledger/format';
 
 const DOTS = 7;
 const CAUGHT_SHOWN = 5;
-
-/** "Wednesday, 14 Oct" in the profile zone. */
-function longDate(now: Date, zone: string): string {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...options }).format(now);
-  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
-}
 
 /** Opening the summary counts today for the chain: written once, after the preferences arrived. */
 function useRecordOpened(ledger: Ledger, today: string) {
