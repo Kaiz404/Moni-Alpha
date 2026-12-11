@@ -42,7 +42,7 @@ Threads: one per local date in the finance timezone (`lib/ai/chat/sessions.ts`),
 
 **Agentic Ask Moni (being built, `docs/research/moni-chat-agentic-2026-12.md`):** the tools run on the device. `@repo/core` `chat/agent/` holds the one registry (`AGENT_TOOLS`: ten read tools, among them `find_unusual` and `get_receipt`, and two draft tools, each a Zod input, a fixed step label and a pure `run` over the projection that returns small results with money already in glossary form) and `runAgentTurn`, which drives `POST /v1/chat/step` for at most `AGENT_MAX_ROUNDS` tool rounds and `AGENT_MAX_CALLS` calls. Drafts (a category change, a bill split) come back for the user to confirm; nothing is saved by a tool. The phone runs it (`@repo/ai`'s `chatStep`, `lib/ai/chat/orchestrator.ts`); a split card records through `recordSplit` with Undo, Edit opens `/transaction/<id>/split?draft=` (`splitDraftParam` in `@repo/core`), and a later split of the same bills folds the earlier card. `apps/backend/internal/chat/agent_tools.json` is generated from the registry (`pnpm --filter @repo/core gen:agent-tools`), and a core test fails when it is stale.
 
-Capture entry points feeding the **extraction queue** (silent — not shown in Chat thread): the tab bar's + chooser (Scan a receipt → `app/scan/receipt.tsx` camera; Say it → `app/scan/listen.tsx` narration).
+Capture entry points feeding the **extraction queue** (silent — not shown in Chat thread): the tab bar's + chooser (Scan a receipt → `app/capture/scan.tsx` camera; Say it → `app/capture/say.tsx` narration).
 
 ### When the backend is unavailable
 
