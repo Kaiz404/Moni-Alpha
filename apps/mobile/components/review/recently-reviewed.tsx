@@ -7,7 +7,11 @@ import { ListSection } from '@/components/ui/list-card';
 import { Press } from '@/components/ui/press';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { TintBubble, TransactionRowBody, rowAmount } from '@/components/ui/transaction-row';
+import {
+  TintBubble,
+  TransactionRowBody,
+  rowAmount,
+} from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
@@ -21,9 +25,17 @@ import {
 import { tid } from '@/lib/test-ids';
 import type { TransactionSource } from '@repo/types';
 import { type TransactionRowData } from '@/lib/transactions/row';
-import { approvedRow, type RowLookups } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
-import { merchantName, type FinanceTransaction, dayHeading, formatSignedMoney, type RejectedProposal, type ReviewedProposal } from '@repo/core';
+import {
+  approvedRow,
+  type RowLookups,
+  compactWalletNames,
+  merchantName,
+  type FinanceTransaction,
+  dayHeading,
+  formatSignedMoney,
+  type RejectedProposal,
+  type ReviewedProposal,
+} from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 

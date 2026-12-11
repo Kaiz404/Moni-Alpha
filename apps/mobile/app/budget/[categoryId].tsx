@@ -19,7 +19,11 @@ import { NotFound } from '@/components/ui/empty-tile';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { AskMoniButton } from '@/components/budget/ask-moni-button';
-import { InPlaceField, InPlaceGroup, type Saved } from '@/components/ui/in-place-field';
+import {
+  InPlaceField,
+  InPlaceGroup,
+  type Saved,
+} from '@/components/ui/in-place-field';
 import { ListCard } from '@/components/ui/list-card';
 import { Page, PageScroll } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
@@ -44,11 +48,15 @@ import {
   formatMoney,
   isMonthKey,
   monthName,
+  transactionRow,
 } from '@repo/core';
 import { PLAN_LIMIT_MINOR } from '@/lib/finance/money';
 import { pendingProposals$ } from '@/lib/finance/selectors';
 import { openSheet } from '@/lib/sheet/sheet-store';
-import { forgetMerchantName, nameMerchant } from '@/lib/supabase/merchant-aliases';
+import {
+  forgetMerchantName,
+  nameMerchant,
+} from '@/lib/supabase/merchant-aliases';
 import {
   deleteCategoryBudget,
   upsertCategoryBudget,
@@ -57,7 +65,6 @@ import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import { proposalRow } from '@/lib/transactions/row';
-import { transactionRow } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { withMerchantNames } from '@/lib/finance/named-rows';
 

@@ -3,11 +3,11 @@ import type { WalletType } from '@repo/types';
 
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 
-export const WALLET_TYPE_OPTIONS = WALLET_TYPES satisfies ReadonlyArray<{
+export const WALLET_TYPE_OPTIONS = WALLET_TYPES satisfies readonly {
   value: string;
   label: string;
   icon: IconSymbolName;
-}>;
+}[];
 
 export type WalletKind = (typeof WALLET_TYPE_OPTIONS)[number]['value'];
 

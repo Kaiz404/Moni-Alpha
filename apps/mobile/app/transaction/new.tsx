@@ -2,7 +2,7 @@ import { useValue } from '@legendapp/state/react';
 import { createTransactionSchema, type MinorAmount } from '@repo/types';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Keyboard, View } from 'react-native';
+import { Alert, Keyboard } from 'react-native';
 
 import { AmountPage } from '@/components/amount/amount-page';
 import { TextTile } from '@/components/amount/text-tile';
@@ -37,7 +37,13 @@ import {
   findTypedDuplicate,
 } from '@/lib/capture/type-duplicate';
 import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
-import { budgetProgress$, categoriesForUser$, recentExpenseCategories$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  recentExpenseCategories$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { approve, toggleOn } from '@/lib/haptics';
 import { recordMissedTransaction } from '@/lib/notifications/capture-health';
@@ -57,12 +63,17 @@ import {
 } from '@/lib/transactions/prefetch-location';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import { proposalRow } from '@/lib/transactions/row';
-import { guessCategory, transactionRow } from '@repo/core';
+import {
+  guessCategory,
+  transactionRow,
+  compactWalletNames,
+  type FinanceWallet,
+  dayLabel,
+  parseDayKey,
+} from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
-import { compactWalletNames } from '@repo/core';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
 import { resolveDefaultWalletId } from '@/lib/wallets/default-wallet';
-import { type FinanceWallet, dayLabel, parseDayKey } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 

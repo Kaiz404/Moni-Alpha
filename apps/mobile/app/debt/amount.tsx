@@ -134,7 +134,6 @@ function DebtMoneyForm({
             ? words.stillOwes(name, money(after))
             : words.owesAfter(name, money(after));
 
-  const wallet = wallets.find((item) => item.id === walletId) ?? null;
   const walletLabel = repay
     ? words.repayWallet
     : words.principalWallet;

@@ -46,7 +46,13 @@ import { liveSplitOf, splittable } from '@/lib/split/splittable';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useUserId } from '@/lib/auth/use-user-id';
-import { budgetProgress$, categoriesForUser$, transactionById$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  transactionById$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { transactions$ as transactionTable$ } from '@/lib/store';
@@ -59,7 +65,10 @@ import {
   updateTransaction,
 } from '@/lib/supabase/transactions';
 import { tid } from '@/lib/test-ids';
-import { retypeFields, TRANSACTION_TYPE_COPY } from '@/lib/transactions/type-change';
+import {
+  retypeFields,
+  TRANSACTION_TYPE_COPY,
+} from '@/lib/transactions/type-change';
 import { showToast } from '@/lib/toast/toast-store';
 import { captureSourceLabel } from '@/lib/proposals/capture-source';
 import { transactionPairing } from '@/lib/transactions/alert';
@@ -79,13 +88,17 @@ import {
   paymentBill,
   receiptDetails,
   type SplitOfTransaction,
+  BALANCE_CORRECTION_TITLE,
+  guessCategory,
+  compactWalletNames,
 } from '@repo/core';
-import { BALANCE_CORRECTION_TITLE, guessCategory } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
-import { compactWalletNames } from '@repo/core';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
-import { useMerchantAliases, useRecurringOverrides } from '@/hooks/use-user-lists';
+import {
+  useMerchantAliases,
+  useRecurringOverrides,
+} from '@/hooks/use-user-lists';
 
 type RawRow = {
   metadata?: unknown;

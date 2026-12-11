@@ -1,12 +1,19 @@
 import type { MinorAmount, ProposedTransaction, TransactionType } from '@repo/types';
-import { memo, useEffect, useMemo, useState } from 'react';
-import { useWindowDimensions, View, type AccessibilityActionEvent } from 'react-native';
+import { memo } from 'react';
+import {
+  useWindowDimensions,
+  View,
+  type AccessibilityActionEvent,
+} from 'react-native';
 
 import { MoniGlyph } from '@/components/brand/mascot';
 import { FieldRow, FieldRows } from '@/components/review/field-row';
 import type { ChipLook } from '@/components/review/picker-chip';
 import { StatusText } from '@/components/ui/status-text';
-import { NotificationAppIcon, useAppIcon } from '@/components/wallets/notification-source';
+import {
+  NotificationAppIcon,
+  useAppIcon,
+} from '@/components/wallets/notification-source';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { InPlaceField, InPlaceGroup } from '@/components/ui/in-place-field';
 import { Press } from '@/components/ui/press';

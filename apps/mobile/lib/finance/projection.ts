@@ -126,7 +126,7 @@ export function rehydrateFinanceProjection(): void {
   );
 }
 
-function changedRowIds(changes: Array<{ path: string[] }>): string[] | null {
+function changedRowIds(changes: { path: string[] }[]): string[] | null {
   const ids = new Set<string>();
   for (const change of changes) {
     if (!change.path.length) return null;

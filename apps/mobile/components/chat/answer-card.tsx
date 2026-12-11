@@ -9,13 +9,9 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import type { AnswerCard as Card, BillLine } from '@repo/core';
-import type { ChatMessage } from '@/lib/ai/chat/messages';
-import { useAuth } from '@/lib/auth/auth-context';
-import { useMainCurrency } from '@/lib/finance/main-currency';
-import { financeProjection$ } from '@/lib/finance/projection';
-import { transactions$ } from '@/lib/finance/selectors';
 import {
+  type AnswerCard as Card,
+  type BillLine,
   debtPhrase,
   countsAsSpending,
   dateLabel,
@@ -29,6 +25,11 @@ import {
   parseDayKey,
   shortDate,
 } from '@repo/core';
+import type { ChatMessage } from '@/lib/ai/chat/messages';
+import { useAuth } from '@/lib/auth/auth-context';
+import { useMainCurrency } from '@/lib/finance/main-currency';
+import { financeProjection$ } from '@/lib/finance/projection';
+import { transactions$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
 
 import { CapturesCard } from './captures-card';

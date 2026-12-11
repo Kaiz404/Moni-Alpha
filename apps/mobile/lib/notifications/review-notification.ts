@@ -2,13 +2,20 @@
  * The Android review notification (R2) on expo-notifications. Swapping the library touches
  * only this file: payloads live in review-notification.core.js, decisions in review-actions.
  */
-import { decimalToMinor, type MinorAmount, type ProposedTransaction } from '@repo/types';
+import {
+  decimalToMinor,
+  type MinorAmount,
+  type ProposedTransaction,
+} from '@repo/types';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 
 import { merchantKey, merchantName } from '@repo/core';
-import { financeProjection$, rehydrateFinanceProjection } from '@/lib/finance/projection';
+import {
+  financeProjection$,
+  rehydrateFinanceProjection,
+} from '@/lib/finance/projection';
 import { budgetProgress$ } from '@/lib/finance/selectors';
 import { budgetLine } from '@/lib/proposals/budget-line';
 import { captureBankName } from '@/lib/proposals/capture-source';
@@ -34,7 +41,6 @@ import { deleteTransaction } from '@/lib/supabase/transactions';
 import { getDefaultWalletId } from '@/lib/wallets/default-wallet';
 import { resolveInitialWalletId } from '@/lib/wallets/proposal-wallet';
 import { eveningDataOf, handleEveningResponse } from './evening';
-import { readLinkedPackagesFromCache } from './linked-packages-cache';
 import {
   ACCENT,
   AUTO_ADDED_ACTIONS,

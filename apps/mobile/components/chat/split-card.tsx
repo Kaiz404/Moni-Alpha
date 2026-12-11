@@ -1,5 +1,5 @@
 import { useValue } from '@legendapp/state/react';
-import { router, type Href } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -9,9 +9,19 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { askSplitAgain, recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
+import {
+  askSplitAgain,
+  recordSplitMessage,
+  splitEditHref,
+  undoSplitMessage,
+} from '@/lib/ai/chat/draft-actions';
 import type { ChatMessage } from '@/lib/ai/chat/messages';
-import { recordedLine, recordedSplitId, splitCardView, type SplitCardView } from '@/lib/ai/chat/split-card';
+import {
+  recordedLine,
+  recordedSplitId,
+  splitCardView,
+  type SplitCardView,
+} from '@/lib/ai/chat/split-card';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
 import * as haptics from '@/lib/haptics';

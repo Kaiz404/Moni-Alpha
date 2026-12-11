@@ -5,8 +5,8 @@ import {
   planCategoryCreate,
   toFinanceCategory,
   type RawTable,
+  type StoredRow,
 } from '@repo/core';
-import type { StoredRow } from '@repo/core';
 import { commit, planContext } from '@/lib/store/writes';
 import {
   createCategorySchema,

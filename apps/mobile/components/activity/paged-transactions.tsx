@@ -15,6 +15,8 @@ import { tid, type Screen, type TestId } from '@/lib/test-ids';
 import { type TransactionRowData } from '@/lib/transactions/row';
 import { pageOf, transactionRow, type Page, type RowLookups } from '@repo/core';
 import {
+  transactionRow,
+  type RowLookups,
   groupActivityDays,
   type ActivityDay,
   type FinanceTransaction,

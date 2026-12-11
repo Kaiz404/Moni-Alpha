@@ -1,3 +1,9 @@
+import {
+  readCaptureHealth,
+  recordMissedTransaction,
+  sourceHealth,
+} from '../capture-health';
+
 const mockReported: string[] = [];
 jest.mock('@/lib/observability/sentry', () => ({
   reportMissedTransaction: (packageName: string) => mockReported.push(packageName),
@@ -11,8 +17,6 @@ jest.mock('react-native-mmkv', () => {
     }),
   };
 });
-
-import { readCaptureHealth, recordMissedTransaction, sourceHealth } from '../capture-health';
 
 describe('a reported missed transaction', () => {
   it('is kept on the phone and sends the bank app package, and nothing else, to Sentry', () => {

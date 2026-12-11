@@ -11,13 +11,26 @@ import { InPlaceField, InPlaceGroup } from '@/components/ui/in-place-field';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { replaceMessage, type ChatMessage, type DraftOutcome } from '@/lib/ai/chat/messages';
+import {
+  replaceMessage,
+  type ChatMessage,
+  type DraftOutcome,
+} from '@/lib/ai/chat/messages';
 import { financeTimezone, threadDay } from '@/lib/ai/chat/sessions';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
-import { budgetProgress$, categoriesForUser$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import * as haptics from '@/lib/haptics';
-import { editedProposal } from '@repo/core';
+import {
+  editedProposal,
+  compactWalletNames,
+  formatMoney,
+  formatSignedMoney,
+} from '@repo/core';
 import {
   approve,
   notMine,
@@ -31,10 +44,8 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { tid, type TestId } from '@/lib/test-ids';
 import { showToast, undoToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
-import { compactWalletNames } from '@repo/core';
 
 import { pickWallet } from './pick-wallet';
-import { formatMoney, formatSignedMoney } from '@repo/core';
 
 type DraftMessage = Extract<ChatMessage, { kind: 'assistant_draft' }>;
 

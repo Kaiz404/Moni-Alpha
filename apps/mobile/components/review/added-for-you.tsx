@@ -4,10 +4,13 @@ import { router } from 'expo-router';
 import { ListSection } from '@/components/ui/list-card';
 import { TransactionRow } from '@/components/ui/transaction-row';
 import { useUserId } from '@/lib/auth/use-user-id';
-import { merchantName } from '@repo/core';
-import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import { merchantName, transactionRow } from '@repo/core';
+import {
+  categoriesForUser$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
-import { transactionRow } from '@repo/core';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 import { rowLookups } from '@/lib/finance/named-rows';
 

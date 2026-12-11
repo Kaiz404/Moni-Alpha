@@ -2,11 +2,20 @@
  * Thin extraction runner: queue item → AI backend client → proposed_transaction.
  * All inference lives on the Go service (apps/backend); see docs/AI.md.
  */
-import type { CreateProposedTransaction } from '@repo/types';
-import { decimalToMinor } from '@repo/types';
+import {
+  type CreateProposedTransaction,
+  decimalToMinor,
+  type AiWalletContext,
+  type ExtractResult,
+  type RawNotification,
+} from '@repo/types';
 import { getWallets, walletsArePulled } from '@/lib/supabase/wallets';
 import { getCategories } from '@/lib/supabase/categories';
-import { createTransaction, getTransactions, transactionExists } from '@/lib/supabase/transactions';
+import {
+  createTransaction,
+  getTransactions,
+  transactionExists,
+} from '@/lib/supabase/transactions';
 import {
   createProposedTransaction,
   findProposalDuplicate,
@@ -22,7 +31,16 @@ import { listAutoAddRules } from '@/lib/supabase/auto-add-rules';
 import { getUserId } from '@/lib/supabase/client';
 import { getAiClient } from '@/lib/ai/client';
 import { aiUseOf, type ProcessingQueueItem } from '@/lib/ai/processing-queue';
-import { captureClues, extractDateContext, guessCategory, matchRoutine, resolveOccurredAt } from '@repo/core';
+import {
+  captureClues,
+  extractDateContext,
+  guessCategory,
+  matchRoutine,
+  resolveOccurredAt,
+  alertKey,
+  captureAlert,
+  receiptFromExtraction,
+} from '@repo/core';
 import { saveProposalLocationSnapshot } from '@/lib/ai/proposal-location-cache';
 import type { LocationSnapshot } from '@/lib/location/location-snapshot';
 import {
@@ -35,11 +53,14 @@ import {
   resolveNotificationPackageName,
   enrichNotificationPackage,
 } from '@/lib/notifications/notification-package';
-import { resolveNotificationCandidates } from '@/lib/notifications/notification-routing';
-import type { AiWalletContext, ExtractResult, RawNotification } from '@repo/types';
+import {
+  resolveNotificationCandidates,
+} from '@/lib/notifications/notification-routing';
 import { getDefaultWalletId } from '@/lib/wallets/default-wallet';
-import { alertKey, captureAlert, receiptFromExtraction } from '@repo/core';
-import { FALLBACK_CURRENCY, finalizeProposalWallet } from '@/lib/wallets/proposal-wallet';
+import {
+  FALLBACK_CURRENCY,
+  finalizeProposalWallet,
+} from '@/lib/wallets/proposal-wallet';
 
 export type TraceEvent = {
   stage: 'extraction' | 'extractor' | 'creator';

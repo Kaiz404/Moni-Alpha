@@ -3,9 +3,13 @@
  * visible and Undo can bring it back. The one path for automatic pairing (run-extraction) and for
  * the Review card's controls. See docs/AI.md, "Duplicate detection".
  */
-import { receiptPath, toProposal } from '@repo/core';
-import type { AbsorbedCapture, CapturePairing, ProposedTransaction } from '@repo/types';
-import { capturePairingSchema } from '@repo/types';
+import { receiptPath, toProposal, alertKey } from '@repo/core';
+import {
+  type AbsorbedCapture,
+  type CapturePairing,
+  type ProposedTransaction,
+  capturePairingSchema,
+} from '@repo/types';
 
 import type { DuplicateMatch } from '@/lib/ai/duplicates';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
@@ -19,8 +23,11 @@ import {
   type ProposedTransactionRow,
 } from '@/lib/supabase/proposed-transactions';
 import { deleteTransaction } from '@/lib/supabase/transactions';
-import { alertKey } from '@repo/core';
-import { parseMetadata, transactionAlert, transactionPairing } from '@/lib/transactions/alert';
+import {
+  parseMetadata,
+  transactionAlert,
+  transactionPairing,
+} from '@/lib/transactions/alert';
 
 type Row = Record<string, unknown> & { id: string };
 

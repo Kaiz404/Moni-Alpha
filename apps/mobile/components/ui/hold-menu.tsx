@@ -13,8 +13,6 @@ import {
 } from 'react-native';
 import Animated, {
   Easing,
-  FadeOut,
-  FadeOutUp,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -32,8 +30,6 @@ import { Press, PressRows } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { holdCommit } from '@/lib/haptics';
-import { useGuide } from '@/lib/onboarding/guide-store';
-import { preferencesMMKV } from '@/lib/mmkv/preferences';
 import { springs } from '@repo/design';
 import { tid, type Screen } from '@/lib/test-ids';
 

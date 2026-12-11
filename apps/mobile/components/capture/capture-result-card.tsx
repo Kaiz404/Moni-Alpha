@@ -7,7 +7,10 @@ import { TextTile } from '@/components/amount/text-tile';
 import { MoniGlyph } from '@/components/brand/mascot';
 import { WalletBubble } from '@/components/ui/field-bubble';
 import { LocationField } from '@/components/capture/location-field';
-import { useReceiptFlight, type WindowFrame } from '@/components/capture/receipt-flight';
+import {
+  useReceiptFlight,
+  type WindowFrame,
+} from '@/components/capture/receipt-flight';
 import { HEADER_H, ReceiptPhoto } from '@/components/capture/receipt-photo';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,7 +38,12 @@ import {
 } from '@/lib/capture/entry-place';
 import { spokenAmount } from '@/lib/capture/spoken-amount';
 import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
-import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
@@ -43,8 +51,8 @@ import { ensureFinanceTimezone } from '@/lib/supabase/profile';
 import { tid, type TestId } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import type { EntryLocation } from '@/lib/transactions/prefetch-location';
-import { compactWalletNames } from '@repo/core';
 import {
+  compactWalletNames,
   currencySymbol,
   dayLabel,
   formatMoney,

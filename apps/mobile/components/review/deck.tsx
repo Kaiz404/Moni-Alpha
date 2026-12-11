@@ -11,7 +11,12 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import {
+  ScrollView,
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from 'react-native';
 import {
   Gesture,
   GestureDetector,
@@ -32,7 +37,10 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AddedForYou } from '@/components/review/added-for-you';
-import { AutoAddRules, useAutoAddRuleItems } from '@/components/review/auto-add-rules';
+import {
+  AutoAddRules,
+  useAutoAddRuleItems,
+} from '@/components/review/auto-add-rules';
 import { CaughtUp, NothingToReview } from '@/components/review/caught-up';
 import { EdgeCues } from '@/components/review/edge-cues';
 import {
@@ -53,7 +61,12 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { DuplicateMatch } from '@/lib/ai/duplicates';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import * as haptics from '@/lib/haptics';
 import { playCue } from '@/lib/sounds';
 import { springs } from '@repo/design';
@@ -67,6 +80,14 @@ import {
   timesFiled,
   type FinanceTransaction,
   type RejectedProposal,
+  compactWalletNames,
+  merchantName,
+  type FinanceCategory,
+  type FinanceWallet,
+  dateLabel,
+  daysAgo,
+  formatMoney,
+  formatSignedMoney,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { undoPairing } from '@/lib/proposals/pairing';
@@ -118,17 +139,10 @@ import { listAwaitingReview } from '@/lib/supabase/proposed-transactions';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { getDefaultWalletId } from '@/lib/wallets/default-wallet';
-import { compactWalletNames } from '@repo/core';
-import { lastWalletForMerchant, resolveInitialWalletId } from '@/lib/wallets/proposal-wallet';
 import {
-  merchantName,
-  type FinanceCategory,
-  type FinanceWallet,
-  dateLabel,
-  daysAgo,
-  formatMoney,
-  formatSignedMoney,
-} from '@repo/core';
+  lastWalletForMerchant,
+  resolveInitialWalletId,
+} from '@/lib/wallets/proposal-wallet';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 
