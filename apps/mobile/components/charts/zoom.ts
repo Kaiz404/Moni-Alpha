@@ -33,14 +33,6 @@ export type Zoom = {
 export const PLOT_LEFT = 54;
 const PLOT_RIGHT_INSET = 4;
 const REDUCED_FADE = { duration: 180 };
-/** How much of the draw-in the bars' left-to-right wave takes. */
-const GROW_STAGGER = 0.6;
-const BAR_GAP = 2;
-const BAR_MIN_WIDTH = 3;
-const BAR_MAX_WIDTH = 12;
-const BAR_MIN_HEIGHT = 4;
-/** Bars sit just above the baseline so its hairline stays visible. */
-const BAR_LIFT = 0.7;
 
 export function frameFor(width: number, top: number, base: number): Frame {
   return { left: PLOT_LEFT, right: width - PLOT_RIGHT_INSET, top, base };
@@ -158,85 +150,6 @@ export function linePath(
 export function areaPath({ d, startX, endX }: LinePath, frame: Frame): string {
   'worklet';
   return d === '' ? '' : `${d} L${round(endX)},${frame.base} L${round(startX)},${frame.base} Z`;
-}
-
-function roundedRect(x0: number, x1: number, top: number, bottom: number): string {
-  'worklet';
-  const r = round(Math.min(6, (x1 - x0) / 2, (bottom - top) / 2));
-  const [a, b, t, u] = [round(x0), round(x1), round(top), round(bottom)];
-  return (
-    `M${round(a + r)},${t} H${round(b - r)} A${r},${r} 0 0 1 ${b},${round(t + r)} ` +
-    `V${round(u - r)} A${r},${r} 0 0 1 ${round(b - r)},${u} H${round(a + r)} ` +
-    `A${r},${r} 0 0 1 ${a},${round(u - r)} V${round(t + r)} A${r},${r} 0 0 1 ${round(a + r)},${t} Z`
-  );
-}
-
-/** Where one bucket's bar sits: centred on its days, as wide as they allow, 3 to 12. */
-export function barBox(
-  start: number,
-  end: number,
-  from: number,
-  to: number,
-  frame: Frame,
-): { centre: number; width: number } {
-  'worklet';
-  const x0 = xAt(start, from, to, frame);
-  const x1 = xAt(end + 1, from, to, frame);
-  return {
-    centre: (x0 + x1) / 2,
-    width: Math.max(BAR_MIN_WIDTH, Math.min(BAR_MAX_WIDTH, x1 - x0 - BAR_GAP)),
-  };
-}
-
-/** A bar's top in pixels: at least 4 tall, so an empty day still shows, grown by `grow` (0 to 1). */
-export function barTop(value: number, high: number, frame: Frame, grow: number): number {
-  'worklet';
-  const bottom = frame.base - BAR_LIFT;
-  return bottom - (Math.max(frame.base - yAt(value, 0, high, frame), BAR_MIN_HEIGHT) - BAR_LIFT) * grow;
-}
-
-/** The draw-in wave: bars on the left start growing first. */
-export function growAt(x: number, frame: Frame, reveal: number): number {
-  'worklet';
-  const along = (x - frame.left) / (frame.right - frame.left);
-  return clamp01(reveal * (1 + GROW_STAGGER) - GROW_STAGGER * along);
-}
-
-/**
- * One path for every bar in the viewport, each placed on its bucket's days so the bars move and
- * widen with the zoom. With `over` set, only the part of each bar above that value (Home's coral
- * over even pace). At most one bar per pixel column.
- */
-export function barsPath(
-  starts: Float64Array,
-  ends: Float64Array,
-  values: Float64Array,
-  from: number,
-  to: number,
-  high: number,
-  frame: Frame,
-  grow: number,
-  reveal: number,
-  over: number | null,
-): string {
-  'worklet';
-  if (to - from <= 0 || grow <= 0) return '';
-  const overY = over === null ? 0 : yAt(over, 0, high, frame);
-  let d = '';
-  let column = -Infinity;
-  for (let bucket = 0; bucket < starts.length; bucket++) {
-    if (ends[bucket]! + 1 <= from || starts[bucket]! >= to) continue;
-    const { centre, width } = barBox(starts[bucket]!, ends[bucket]!, from, to, frame);
-    const x0 = Math.max(centre - width / 2, frame.left - 4);
-    const x1 = Math.min(centre + width / 2, frame.right + 4);
-    if (x1 - x0 < 0.5 || Math.floor(centre) === column) continue;
-    column = Math.floor(centre);
-    const top = barTop(values[bucket]!, high, frame, grow * growAt(centre, frame, reveal));
-    const bottom = over === null ? frame.base - BAR_LIFT : overY;
-    if (bottom - top < 0.5) continue;
-    d += roundedRect(x0, x1, top, bottom);
-  }
-  return d;
 }
 
 /**

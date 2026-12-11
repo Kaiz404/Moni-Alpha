@@ -140,8 +140,3 @@ export async function addBill(bill: NewBill): Promise<string> {
   ).filter((row): row is RecurringOverrideRow => Boolean(row));
   return commit(planAddBill(rows, bill, await planContext())).seriesKey;
 }
-
-/** Forget the verdict, so the detector decides on its own again. */
-export function clearRecurringOverride(id: string): void {
-  patchRow(recurringOverrides$, id, { deleted: true, updated_at: new Date().toISOString() });
-}

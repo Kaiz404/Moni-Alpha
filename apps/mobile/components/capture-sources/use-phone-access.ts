@@ -136,13 +136,3 @@ export function usePhoneAccess() {
 
   return { access, change };
 }
-
-/** "2 on, 1 not set up", for the Profile row on a phone where Moni cannot read notifications. */
-export function accessSummary(access: Record<PhoneAccessId, AccessState>): string {
-  const states = Object.values(access);
-  const count = (state: AccessState) => states.filter((value) => value === state).length;
-  const parts = [`${count('on')} on`];
-  if (count('off')) parts.push(`${count('off')} off`);
-  if (count('not_set_up')) parts.push(`${count('not_set_up')} not set up`);
-  return parts.join(', ');
-}

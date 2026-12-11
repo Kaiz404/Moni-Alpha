@@ -2,7 +2,7 @@ import type { StoredRow } from '@repo/core';
 import { transactions$, wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { decimalToMinor, addMinor, type MinorAmount } from '@repo/types';
-import { touchesWallet, walletEffect } from '@repo/core';
+import { walletEffect } from '@repo/core';
 
 type TransactionBalanceRow = StoredRow<'transactions'>;
 
@@ -13,23 +13,6 @@ function toLedgerTransaction(row: TransactionBalanceRow) {
     amountMinor: decimalToMinor(row.amount),
     type: row.type ?? 'expense',
   } as const;
-}
-
-export async function getWalletBalance(walletId: string): Promise<MinorAmount> {
-  const wallet = getRecordValues<{
-    id: string;
-    initial_balance: string | number | null;
-  }>(wallets$).find((w) => w.id === walletId);
-
-  if (!wallet) throw new Error('Wallet not found');
-
-  const initialBalance = decimalToMinor(wallet.initial_balance);
-
-  const txs = getRecordValues<TransactionBalanceRow>(transactions$)
-    .map(toLedgerTransaction)
-    .filter((transaction) => touchesWallet(transaction, walletId));
-
-  return addMinor(initialBalance, ...txs.map((transaction) => walletEffect(transaction, walletId)));
 }
 
 export async function getWalletBalances(walletIds: string[]): Promise<Record<string, MinorAmount>> {

@@ -42,13 +42,3 @@ export function resolveWalletIcon(
   }
   return DEFAULT_WALLET_ICON;
 }
-
-/** Per-wallet accent swatches (user-chosen; not brand theme tokens). */
-export const WALLET_ACCENT_COLORS = [
-  '#059669',
-  '#0d9488',
-  '#0284c7',
-  '#7c3aed',
-  '#db2777',
-  '#d97706',
-];

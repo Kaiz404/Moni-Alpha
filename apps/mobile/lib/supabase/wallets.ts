@@ -49,19 +49,6 @@ export async function getWallets() {
   return wallets.flatMap((w) => walletView(w, balances[w.id]) ?? []);
 }
 
-export async function getWalletById(id: string) {
-  const userId = await getUserId();
-  if (!userId) throw new Error('User ID required');
-
-  const w = getRecordValues<WalletRow>(wallets$).find(
-    (row) => row.id === id && row.user_id === userId,
-  );
-  if (!w) return null;
-
-  const balances = await getWalletBalances([w.id]);
-  return walletView(w, balances[w.id]);
-}
-
 export async function createWallet(data: CreateWallet) {
   const id = commit(planWalletCreate(data, await planContext(), nextWalletOrder(ledgerView())));
 

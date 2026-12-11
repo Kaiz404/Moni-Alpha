@@ -31,13 +31,3 @@ export function applyStoredThemePreference(): void {
   Uniwind.setTheme(getThemePreference());
   applyStoredHomeTheme();
 }
-
-/** Effective selection for UI (system when adaptive themes are on). */
-export function resolveActivePreference(
-  theme: string,
-  hasAdaptiveThemes: boolean,
-): ThemePreference {
-  if (hasAdaptiveThemes) return 'system';
-  if (theme === 'dark') return 'dark';
-  return 'light';
-}

@@ -199,7 +199,3 @@ export function startFinanceProjection(): () => void {
   };
   return stopProjection;
 }
-
-export function stopFinanceProjection(): void {
-  stopProjection?.();
-}

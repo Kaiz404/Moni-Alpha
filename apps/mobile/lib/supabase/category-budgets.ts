@@ -27,15 +27,6 @@ function rowToBudget(row: BudgetRow): CategoryBudget {
   };
 }
 
-export async function getCategoryBudgets(): Promise<CategoryBudget[]> {
-  const userId = await getUserId();
-  if (!userId) return [];
-
-  return getRecordValues<BudgetRow>(categoryBudgets$)
-    .filter((r) => r.user_id === userId)
-    .map(rowToBudget);
-}
-
 export async function upsertCategoryBudget(
   categoryId: string,
   currency: string,
