@@ -191,34 +191,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
         </p>
       )}
       <dl className="add-fields">
-        <div className="add-field">
-          <dt>{copy.wallet}</dt>
-          <dd>
-            {pick(
-              copy.wallet,
-              <Bubble mdi icon={wallet?.icon} color={wallet?.color} size={26} glyph={15} />,
-              wallet ? (ledger.walletNames[wallet.id] ?? wallet.name) : 'Pick a wallet',
-              walletId,
-              walletOptions(wallets),
-              (id) => setForm({ walletId: id }),
-            )}
-          </dd>
-        </div>
-        {form.kind === 'transfer' ? (
-          <div className="add-field">
-            <dt>To</dt>
-            <dd>
-              {pick(
-                'To',
-                <Bubble mdi icon={toWallet?.icon} color={toWallet?.color} size={26} glyph={15} />,
-                toWallet ? (ledger.walletNames[toWallet.id] ?? toWallet.name) : 'Pick a wallet',
-                toWallet?.id ?? null,
-                walletOptions(wallets.filter((each) => each.id !== walletId)),
-                (id) => setForm({ toWalletId: id }),
-              )}
-            </dd>
-          </div>
-        ) : (
+        {form.kind !== 'transfer' && (
           <div className="add-field">
             <dt>Category</dt>
             <dd data-guide-ring={askCategory || undefined}>
@@ -240,6 +213,34 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
                     if (made) setForm({ categoryId: made.id });
                   }}
                 />
+              )}
+            </dd>
+          </div>
+        )}
+        <div className="add-field">
+          <dt>{copy.wallet}</dt>
+          <dd>
+            {pick(
+              copy.wallet,
+              <Bubble mdi icon={wallet?.icon} color={wallet?.color} size={26} glyph={15} />,
+              wallet ? (ledger.walletNames[wallet.id] ?? wallet.name) : 'Pick a wallet',
+              walletId,
+              walletOptions(wallets),
+              (id) => setForm({ walletId: id }),
+            )}
+          </dd>
+        </div>
+        {form.kind === 'transfer' && (
+          <div className="add-field">
+            <dt>To</dt>
+            <dd>
+              {pick(
+                'To',
+                <Bubble mdi icon={toWallet?.icon} color={toWallet?.color} size={26} glyph={15} />,
+                toWallet ? (ledger.walletNames[toWallet.id] ?? toWallet.name) : 'Pick a wallet',
+                toWallet?.id ?? null,
+                walletOptions(wallets.filter((each) => each.id !== walletId)),
+                (id) => setForm({ toWalletId: id }),
               )}
             </dd>
           </div>
