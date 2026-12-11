@@ -8,8 +8,7 @@ import {
   IconSymbol,
   type IconSymbolName,
 } from '@/components/ui/icon-symbol';
-import { Press } from '@/components/ui/press';
-import { FieldValue, Text } from '@/components/ui/text';
+import { FieldTile } from '@/components/ui/picker-field';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 
@@ -59,48 +58,29 @@ export type Tile = {
 function DetailTile({ tile }: { tile: Tile }) {
   const tokens = useThemeTokens();
   const pick = tile.action?.kind === 'pick';
-  const body = (
-    <>
-      {tile.bubble}
-      <View className="min-w-0 flex-1 gap-0.5">
-        <Text variant="meta" className="text-muted">
-          {tile.label}
-        </Text>
-        <View className="flex-row items-center gap-1.5">
-          {tile.icon === 'moni' ? (
-            <MoniGlyph size={18} color={tokens.foreground} />
-          ) : tile.icon ? (
-            <IconSymbol name={tile.icon} size={18} color={tokens.foreground} />
-          ) : null}
-          <FieldValue variant="rowTitle" className="min-w-0 flex-shrink text-foreground">
-            {tile.value}
-          </FieldValue>
-        </View>
-      </View>
-      {tile.action ? (
-        <IconSymbol
-          name={pick ? 'chevron-down' : 'chevron-right'}
-          size={18}
-          color={tokens.ink2}
-        />
-      ) : null}
-    </>
-  );
-  const className = `min-h-[64px] flex-1 flex-row items-center gap-2.5 rounded-field py-2 ${tile.bubble ? 'pl-2.5' : 'pl-3.5'} pr-3 ${pick ? 'bg-sand' : 'bg-card'}`;
-  return tile.action ? (
-    <Press
-      testID={tid('txn', 'tile', tile.name)}
-      accessibilityLabel={`${tile.label}, ${tile.spoken ?? tile.value}. ${pick ? 'Change' : 'Open'}`}
-      onPress={tile.action.onPress}
-      pressedClassName={pick ? 'bg-hairline' : 'bg-sand-light'}
-      className={className}
-    >
-      {body}
-    </Press>
-  ) : (
-    <View className={className} accessibilityLabel={`${tile.label}, ${tile.spoken ?? tile.value}`}>
-      {body}
-    </View>
+  const spoken = `${tile.label}, ${tile.spoken ?? tile.value}`;
+  return (
+    <FieldTile
+      label={tile.label}
+      value={tile.value}
+      leading={tile.bubble}
+      glyph={
+        tile.icon === 'moni' ? (
+          <MoniGlyph size={18} color={tokens.foreground} />
+        ) : tile.icon ? (
+          <IconSymbol name={tile.icon} size={18} color={tokens.foreground} />
+        ) : undefined
+      }
+      surface={pick ? 'sand' : 'paper'}
+      chevron={tile.action ? (pick ? 'chevron-down' : 'chevron-right') : undefined}
+      className="flex-1"
+      accessibilityLabel={tile.action ? `${spoken}. ${pick ? 'Change' : 'Open'}` : spoken}
+      press={
+        tile.action
+          ? { testID: tid('txn', 'tile', tile.name), onPress: tile.action.onPress }
+          : undefined
+      }
+    />
   );
 }
 
