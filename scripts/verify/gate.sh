@@ -9,34 +9,49 @@ cd "$root"
 fast=false
 [[ ${1:-} == --fast ]] && fast=true
 logs=$(mktemp -d)
-failed=()
 
-check() {
+run() {
   local name=$1
   shift
-  if "$@" >"$logs/$name.log" 2>&1; then
+  "$@" >"$logs/$name.log" 2>&1
+  echo $? >"$logs/$name.rc"
+}
+
+moni_lints=(lint:tokens lint:copy lint:taste lint:test-ids lint:flow-ids lint:unreferenced)
+checks=(no-conflict-markers check-types lint "${moni_lints[@]/#/moni-}" web-lint:copy go-vet)
+$fast || checks+=(test verify-scripts web-build)
+
+# The checks run at once and report in the fixed order above. Everything but the tests runs niced, so on a
+# small CI runner the test suites, the longest check, keep their cores.
+$fast || run test pnpm turbo test --output-logs=errors-only &
+# A resolved conflict that left its markers behind type-checks fine in docs and YAML.
+run no-conflict-markers nice bash -c '! git grep -nE "^(<<<<<<<|>>>>>>>)( |$)|^=======$" -- . ":!*.lock"' &
+# next build rewrites .next/types, which the web check-types reads, so the build waits for it.
+{
+  run check-types nice pnpm turbo check-types --output-logs=errors-only
+  $fast || run web-build nice pnpm --filter web build
+} &
+run lint nice pnpm turbo lint --output-logs=errors-only &
+{
+  for l in "${moni_lints[@]}"; do
+    run "moni-$l" nice pnpm --filter moni "$l"
+  done
+  run web-lint:copy nice pnpm --filter web lint:copy
+  run go-vet nice bash -c 'cd apps/backend && go vet ./...'
+  $fast || run verify-scripts nice node --test 'scripts/verify/**/*.test.mjs' 'scripts/release/*.test.mjs'
+} &
+wait
+
+failed=()
+for name in "${checks[@]}"; do
+  if [[ $(cat "$logs/$name.rc" 2>/dev/null) == 0 ]]; then
     echo "PASS $name"
   else
     echo "FAIL $name (log: $logs/$name.log)"
     tail -n 30 "$logs/$name.log" | sed 's/^/    /'
     failed+=("$name")
   fi
-}
-
-# A resolved conflict that left its markers behind type-checks fine in docs and YAML.
-check no-conflict-markers bash -c '! git grep -nE "^(<<<<<<<|>>>>>>>)( |$)|^=======$" -- . ":!*.lock"'
-check check-types pnpm turbo check-types --output-logs=errors-only
-check lint pnpm turbo lint --output-logs=errors-only
-for l in lint:tokens lint:copy lint:taste lint:test-ids lint:flow-ids lint:unreferenced; do
-  check "moni-$l" pnpm --filter moni "$l"
 done
-check web-lint:copy pnpm --filter web lint:copy
-check go-vet bash -c 'cd apps/backend && go vet ./...'
-if ! $fast; then
-  check test pnpm turbo test --output-logs=errors-only
-  check verify-scripts node --test 'scripts/verify/**/*.test.mjs' 'scripts/release/*.test.mjs'
-  check web-build pnpm --filter web build
-fi
 
 if ((${#failed[@]})); then
   echo "gate FAILED: ${failed[*]}"
