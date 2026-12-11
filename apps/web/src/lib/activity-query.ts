@@ -1,4 +1,5 @@
 import { formatMoney, monthName, textCell, valueCell, type ActivityKind } from '@repo/core';
+import { minorToNumber } from '@repo/types';
 import { SOURCE_LABELS } from './ledger/format';
 
 /**
@@ -149,7 +150,7 @@ function matches(item: ActivityItem, filters: ActivityFilters, range: { from: st
     return false;
   if (filters.categories.length && !(item.categoryId && filters.categories.includes(item.categoryId))) return false;
   if (filters.sources.length && !filters.sources.some((source) => (source === 'auto' ? item.auto : item.source === source))) return false;
-  const amount = item.amountMinor / 100;
+  const amount = minorToNumber(item.amountMinor);
   if (filters.min !== null && amount < filters.min) return false;
   if (filters.max !== null && amount > filters.max) return false;
   const words = filters.q
@@ -300,7 +301,7 @@ export function activityCsv(rows: readonly Pick<ActivityItem, 'day' | 'title' | 
         textCell(item.category),
         textCell(item.wallet),
         textCell(SOURCE_LABELS[item.source]),
-        valueCell(String((item.kind === 'expense' ? -item.amountMinor : item.amountMinor) / 100)),
+        valueCell(String(minorToNumber(item.kind === 'expense' ? -item.amountMinor : item.amountMinor))),
       ].join(','),
     ),
   ].join('\n');

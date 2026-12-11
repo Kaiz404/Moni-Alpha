@@ -6,7 +6,7 @@ import {
   type MoneyMonth,
   type SpendByMonth,
 } from '@repo/core';
-import { PLAN_LIMIT_MINOR, type MinorAmount } from '@repo/types';
+import { minorToNumber, PLAN_LIMIT_MINOR, type MinorAmount } from '@repo/types';
 
 /** One line of the Budgets table and the category pane: this month against its budget and its past. */
 export type BudgetLine = {
@@ -105,7 +105,7 @@ export function parseAmountDraft(text: string): MinorAmount | undefined {
 
 /** The pane's chart: a rounded top for the y axis that leaves room above the tallest bar and the budget. */
 export function chartTop(values: readonly number[], budgetMinor: number | null): number {
-  const most = Math.max(0, ...values, budgetMinor ?? 0) / 100;
+  const most = minorToNumber(Math.max(0, ...values, budgetMinor ?? 0));
   if (most === 0) return 10_000;
   const step = most <= 200 ? 20 : most <= 600 ? 50 : most <= 2000 ? 100 : 500;
   return Math.ceil((most * 1.18) / step) * step * 100;

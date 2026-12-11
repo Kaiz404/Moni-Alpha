@@ -6,7 +6,7 @@ import { moniStore } from '@/lib/moni-store';
 import { showToast } from '@/components/shell/shell-store';
 import { formatMoney, planCategoryBudgets, suggestTargetName, type SuggestTarget } from '@repo/core';
 import { updateProfilePreferences } from '@repo/data';
-import { decimalToMinor, userPreferencesSchema, type MinorAmount } from '@repo/types';
+import { decimalToMinor, minorToNumber, userPreferencesSchema, type MinorAmount } from '@repo/types';
 
 /**
  * Shows the monthly total at once, then writes `preferences.monthly_budget` in whole units, as the
@@ -15,7 +15,7 @@ import { decimalToMinor, userPreferencesSchema, type MinorAmount } from '@repo/t
 export async function saveMonthlyTotal(totalMinor: MinorAmount | null): Promise<boolean> {
   const store = moniStore();
   const previous = store.profilePreferences$.peek();
-  const monthly_budget = totalMinor === null ? null : Number(totalMinor) / 100;
+  const monthly_budget = totalMinor === null ? null : minorToNumber(totalMinor);
   store.profilePreferences$.set({ ...userPreferencesSchema.parse(previous ?? {}), monthly_budget });
   try {
     store.profilePreferences$.set(await updateProfilePreferences(store.supabase, { monthly_budget }));
