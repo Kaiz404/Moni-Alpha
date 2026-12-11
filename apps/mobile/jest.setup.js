@@ -3,6 +3,10 @@ process.env.EXPO_PUBLIC_SUPABASE_URL ??=
 process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??=
   'sb_publishable_test';
 
+// React Native's preset makes performance.now a jest.fn, and a jest.fn keeps every call and result;
+// React reads the clock on every render, so a long run held millions of them until the heap ran out.
+globalThis.performance.now = Date.now;
+
 jest.mock('react-native-mmkv', () => ({
   createMMKV: jest.fn(() => {
     const storage = new Map();
