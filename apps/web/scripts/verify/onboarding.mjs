@@ -48,20 +48,35 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
       .then(() => true, () => false);
   }
   const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
-  /** What Home showed while it loaded: Spent by category means the busy dashboard flashed; the net worth's marks are every currency mark it drew. */
-  async function watchLoad(p, ms = 2500) {
-    const end = Date.now() + ms;
+  /**
+   * What Home showed while it loaded: Spent by category means the busy dashboard flashed; the net worth's marks are every
+   * currency mark it drew. It watches for `ms`, then on until the net worth has loaded, so a slow pull can't end it early.
+   */
+  async function watchLoad(p, ms = 2500, cap = 20_000) {
+    const start = Date.now();
     const seen = { busy: false, worth: new Set() };
-    while (Date.now() < end) {
+    for (;;) {
       const now = await p
-        .evaluate(() => ({ busy: !!document.querySelector('.home .slot-bars'), worth: document.querySelector('.home .net-worth')?.textContent ?? '' }))
-        .catch(() => ({ busy: false, worth: '' }));
+        .evaluate(() => ({
+          busy: !!document.querySelector('.home .slot-bars'),
+          worth: document.querySelector('.home .net-worth')?.textContent ?? '',
+          loaded: !!document.querySelector('.home .net-worth[data-net-worth]'),
+        }))
+        .catch(() => ({ busy: false, worth: '', loaded: false }));
       seen.busy ||= now.busy;
       if (now.worth) seen.worth.add(now.worth.replace(/[\d.,\s]/g, ''));
+      const elapsed = Date.now() - start;
+      if ((elapsed >= ms && now.loaded) || elapsed >= cap) break;
       await p.waitForTimeout(30);
     }
     return { busy: seen.busy, worth: [...seen.worth] };
   }
+  /** Home's net worth once its pull has landed, or null after the timeout. */
+  const loadedWorth = (p) =>
+    p
+      .locator('.home .net-worth[data-net-worth]')
+      .textContent({ timeout: 20_000 })
+      .catch(() => null);
   const status = (p) => p.locator('p.sr-only[role="status"]');
 
   // The 1440 dark walk's browser says en-US but sits in Kuala Lumpur: the time zone wins, as on the phone.
@@ -239,9 +254,9 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
       stored,
     );
     await p.reload();
-    await p.waitForTimeout(2500);
+    const worthAfter = await loadedWorth(p);
     check(`${at}: a finished account never sees the guide again`, (await bar(p).count()) === 0);
-    check(`${at}: the first wallet's currency was saved, so Home still shows ${symbol} after a reload`, (await p.locator('.home .net-worth').textContent())?.startsWith(symbol));
+    check(`${at}: the first wallet's currency was saved, so Home still shows ${symbol} after a reload`, worthAfter?.startsWith(symbol), worthAfter);
     await ctx.close();
   }
 
@@ -277,6 +292,33 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     await p.reload();
     await p.locator('.home .net-worth[data-net-worth]').waitFor({ timeout: 15_000 }).catch(() => {});
     check('a reload keeps Home in ¥', (await worth())?.startsWith('¥'), await worth());
+    await ctx.close();
+  }
+
+  // A reload the moment the first wallet is saved cuts off the currency write; the wallet still lands, and the next load adopts its
+  // currency. In pounds, so the shell's MYR fallback can't pass for it.
+  {
+    const email = fresh();
+    const token = await tokenOf(email);
+    const { ctx, p } = await signedIn(email, { viewport: { width: 1440, height: 900 }, locale: 'en-GB', timezoneId: 'Europe/London' });
+    await waitForBar(p, 'Start with a wallet');
+    await p.locator('[data-glow="home.new-wallet"]').click();
+    await p.getByRole('textbox', { name: 'Wallet name' }).waitFor({ timeout: 15_000 });
+    await p.getByRole('textbox', { name: 'Wallet name' }).fill('Monzo');
+    await p.getByRole('textbox', { name: 'Starting balance in GBP' }).fill('100');
+    await p.getByRole('button', { name: 'Create wallet' }).click();
+    await p.reload();
+    const shown = await loadedWorth(p);
+    let saved = null;
+    for (let tries = 0; tries < 40 && saved !== 'GBP'; tries += 1) {
+      saved = await fetch(`${supabaseUrl}/rest/v1/profiles?select=preferences`, { headers: { apikey: publishable, Authorization: `Bearer ${token}` } })
+        .then((res) => res.json())
+        .then((rows) => rows[0]?.preferences?.currency ?? null);
+      if (saved !== 'GBP') await p.waitForTimeout(250);
+    }
+    const after = await loadedWorth(p);
+    check('a reload the instant the first wallet is saved still stores GBP as the main currency', saved === 'GBP', saved);
+    check('and Home shows the £100 wallet in £ after that reload', shown?.startsWith('£100') && after?.startsWith('£100'), { shown, after });
     await ctx.close();
   }
 
