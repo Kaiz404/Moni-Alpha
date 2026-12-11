@@ -63,9 +63,20 @@ function median(work: () => unknown): number {
   return runs[3]!;
 }
 
-/** A guard against a slow path coming back. Node is faster than Hermes, so the ceilings are loose. */
 describe('Activity over 10,000 rows', () => {
-  it('stays cheap at each step, and search reaches every row', () => {
+  it('sorts every row, and search reaches every row', () => {
+    const sorted = filterActivity(rows, { ...filter, query: '' });
+    expect(sorted).toHaveLength(COUNT);
+    expect(filterActivity(rows, { ...filter, query: 'number 9999' }).map((row) => row.id)).toEqual([
+      't9999',
+    ]);
+  });
+
+  /**
+   * A guard against a slow path coming back, run by `bench:activity`: wall-clock ceilings flake on a
+   * busy machine. Node is faster than Hermes, so the ceilings are loose.
+   */
+  it.runIf(process.env.MEASURE)('stays cheap at each step', () => {
     const sorted = filterActivity(rows, { ...filter, query: '' });
     const costs = {
       filterAndSort: median(() => filterActivity(rows, { ...filter, query: '' })),
@@ -74,11 +85,7 @@ describe('Activity over 10,000 rows', () => {
       range: median(() => withinRange(sorted, range, KL)),
       dayTotals: median(() => groupActivityDays(sorted, KL)),
     };
-    if (process.env.MEASURE) process.stdout.write(`${JSON.stringify(costs)}\n`);
+    process.stdout.write(`${JSON.stringify(costs)}\n`);
     for (const cost of Object.values(costs)) expect(cost).toBeLessThan(250);
-    expect(sorted).toHaveLength(COUNT);
-    expect(filterActivity(rows, { ...filter, query: 'number 9999' }).map((row) => row.id)).toEqual([
-      't9999',
-    ]);
   });
 });
