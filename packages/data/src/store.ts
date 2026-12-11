@@ -52,6 +52,9 @@ const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'fi
   transactions: 'first_entry',
 };
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** The server's own test for `signed_up`: an account made in the last day. */
+const isNewAccount = (user: { created_at?: string } | undefined) =>
+  !!user?.created_at && Date.now() - Date.parse(user.created_at) < DAY_MS;
 
 const TABLE_FOUND_KEY_PREFIX = 'table-found:';
 const SYNC_CREATE_REPAIR_KEY = 'legend-sync-create-repair-v1';
@@ -302,6 +305,21 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       // Legend-State leaves lastSync unset after an empty pull; still mark success for the UI.
       if (!state$.lastSync.peek() && !state$.error.peek()) state$.lastSync.set(Date.now());
     }
+    await markStepsOnServer();
+  }
+
+  /**
+   * A reload or a killed app can cut off a step's mark after its row reached the server, so each pull
+   * marks the steps its rows prove. A row the server has stamped `created_at` on is on the server.
+   */
+  async function markStepsOnServer(): Promise<void> {
+    const { data } = await supabase.auth.getSession();
+    if (!isNewAccount(data.session?.user)) return;
+    markOnboarding('signed_up');
+    for (const [table, step] of Object.entries(ONBOARDING_STEP_OF_CREATE) as [SyncedTable, 'wallet_made' | 'first_entry'][]) {
+      const rows = Object.values((tables[table].peek() as Record<string, Row | undefined> | undefined) ?? {});
+      if (rows.some((row) => row?.created_at)) markOnboarding(step);
+    }
   }
 
   /** Turn sync on and pull from Supabase, after sign-in or when the tables become observed. */
@@ -342,7 +360,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   function watchSession(): () => void {
     const seen = (user: { created_at?: string } | undefined) => {
       if (!user) authReady$.set(false);
-      else if (user.created_at && Date.now() - Date.parse(user.created_at) < DAY_MS) markOnboarding('signed_up');
+      else if (isNewAccount(user)) markOnboarding('signed_up');
     };
     void supabase.auth.getSession().then(({ data }) => seen(data.session?.user));
     const { data } = supabase.auth.onAuthStateChange((_event, session) => seen(session?.user));

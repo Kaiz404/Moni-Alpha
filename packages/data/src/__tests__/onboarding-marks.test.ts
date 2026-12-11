@@ -60,13 +60,24 @@ describe('the onboarding steps the store marks', () => {
     expect(marks()).toEqual(['signed_up', 'wallet_made', 'first_entry']);
   });
 
-  it('marks nothing for rows pulled from the server', async () => {
+  it('marks the steps whose rows reached the server before a reload cut their marks off', async () => {
     const { server, store, marks } = launch();
     server.tables.set('wallets', [{ ...wallet('w1'), created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }]);
     await store.enableStoreSync({ fullReset: true });
     await settle();
+    await store.enableStoreSync({ fullReset: true });
+    await settle();
 
-    expect(marks()).toEqual(['signed_up']);
+    expect(marks()).toEqual(['signed_up', 'wallet_made']);
+  });
+
+  it('marks nothing for rows pulled into an account older than a day', async () => {
+    const { server, store, marks } = launch({ accountAgeMs: 2 * 24 * HOUR_MS });
+    server.tables.set('wallets', [{ ...wallet('w1'), created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }]);
+    await store.enableStoreSync({ fullReset: true });
+    await settle();
+
+    expect(marks()).toEqual([]);
   });
 
   it('sends a step again after a request that failed, and only then', async () => {
