@@ -112,11 +112,6 @@ export function filtersOf(query: ActivityQuery): ActivityFilters {
   const { from, to, kind, wallets, categories, sources, min, max, q } = query;
   return { from, to, kind, wallets, categories, sources, min, max, q };
 }
-
-export function sameFilters(a: ActivityFilters, b: ActivityFilters): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
 /** One Activity row with what filtering and sorting read; built from the read model by the screen. */
 export type ActivityItem = {
   id: string;

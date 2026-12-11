@@ -2,12 +2,10 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { AskMoniMark, Cat } from '@/components/brand';
+import { AskMoniMark } from '@/components/brand';
 import { Icon } from '@/components/icon';
-import type { IconName } from '@/lib/icons';
-import type { Mood } from '@repo/brand';
 import { OfflineBanner } from '@/components/states/connection';
-import { useShellApi, type ShellAction } from './shell-context';
+import { useShellApi } from './shell-context';
 import { MeFace } from './me-face';
 
 /** How the page sits in the phone layout: a tab root (in the tab bar) or a page pushed over one. */
@@ -118,39 +116,5 @@ export function Page({
       <OfflineBanner />
       {children}
     </>
-  );
-}
-
-/** W2-Empty's page empty: the 72 cat in one mood, a title, one plain line and at most one button. */
-export function PageEmpty({
-  mood,
-  title,
-  line,
-  action,
-  children,
-}: {
-  mood: Mood;
-  title: string;
-  line: string;
-  children?: ReactNode;
-  action?: { label: string; icon: IconName; keys?: string; tone: 'ink' | 'sand'; run: ShellAction };
-}) {
-  const { run } = useShellApi();
-  return (
-    <section className="page-card">
-      <div className="empty">
-        <Cat mood={mood} size={72} id={`empty-${mood}`} />
-        <h2 className="empty-title">{title}</h2>
-        <p className="empty-line">{line}</p>
-        {children}
-        {action && (
-          <button type="button" className={`btn btn-${action.tone} press`} onClick={() => run(action.run)}>
-            <Icon name={action.icon} size={20} />
-            {action.label}
-            {action.keys && <span className="kbd kbd-on-ink">{action.keys}</span>}
-          </button>
-        )}
-      </div>
-    </section>
   );
 }

@@ -478,18 +478,6 @@ html:not([data-layout='phone']) .icon-round-key {
   font-weight: 700;
 }
 
-.chart-empty {
-  position: absolute;
-  left: 15%;
-  right: 15%;
-  top: 40%;
-  margin: 0;
-  text-align: center;
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--color-ink-2);
-}
-
 .fade-swap {
   animation: fade-in 180ms ease both;
 }
