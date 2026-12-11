@@ -81,10 +81,8 @@ jest.mock('@legendapp/state/react', () => ({
   useValue: (read: () => unknown) => read(),
   useSelector: () => true,
 }));
-let mockSplitsMigrated = true;
 jest.mock('@/lib/store', () => ({
   transactions$: {},
-  isMigrated: (migration: string) => migration !== 'splits' || mockSplitsMigrated,
 }));
 jest.mock('@/lib/finance/selectors', () => ({
   transactions$: () => () => mockRows,
@@ -304,16 +302,6 @@ function TabBarProbe() {
 }
 
 describe('Activity select', () => {
-  afterEach(() => {
-    mockSplitsMigrated = true;
-  });
-
-  it('offers no Select until the server can keep splits', () => {
-    mockSplitsMigrated = false;
-    render(<ActivityScreen />);
-    expect(screen.queryByTestId('activity.select')).toBeNull();
-  });
-
   it('ticks the bills to split, counts them in the Ink bar, and Split asks which way', () => {
     render(
       <>

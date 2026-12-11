@@ -15,9 +15,9 @@ const NOW = '2026-12-06T10:00:00.000Z';
 const DINNER = '00000000-0000-4000-8000-000000000001';
 const LUNCH = '00000000-0000-4000-8000-000000000002';
 
-function context(migrated = true): PlanContext {
+function context(): PlanContext {
   let next = 0;
-  return { userId: 'kai', now: NOW, newId: () => `id-${(next += 1)}`, isMigrated: () => migrated };
+  return { userId: 'kai', now: NOW, newId: () => `id-${(next += 1)}` };
 }
 
 const bill = (id: string, amount: string, over: Record<string, unknown> = {}) => ({
@@ -177,10 +177,6 @@ describe('planSplitRecord', () => {
     expect(planSplitRecord(other, viewOf(tables), context())).toEqual({ kind: 'error', message: 'This bill is already split' });
     const wrong: SplitDefinition = { ...DEFINITION, sources: [{ transactionId: LUNCH, method: 'amounts', amounts: { me: 1000 } }] };
     expect(planSplitRecord(wrong, viewOf(START), context())).toEqual({ kind: 'error', message: 'amounts add up to 1000, the bill is 3000' });
-    expect(planSplitRecord(DEFINITION, viewOf(START), context(false))).toEqual({
-      kind: 'error',
-      message: 'Moni needs a server update before it can save this. Try again later.',
-    });
   });
 
   it("is put back by the toast's Undo", () => {

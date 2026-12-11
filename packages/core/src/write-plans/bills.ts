@@ -2,7 +2,7 @@ import { billNameSchema, minorToDecimal, type CurrencyCode, type MinorAmount } f
 
 import { parseDayKey } from '../calendar';
 import { merchantKey } from '../read-model/merchants';
-import { NOT_MIGRATED, planned, refused, type PlanContext, type Planned, type StoredPatch, type StoredRow } from './types';
+import { planned, refused, type PlanContext, type Planned, type StoredPatch, type StoredRow } from './types';
 
 /** A bill verdict as stored, soft-deleted rows included, so a series made a bill again revives its row. */
 export type RecurringOverrideRow = StoredRow<'recurring_overrides'>;
@@ -36,7 +36,6 @@ export function planAddBill(
   bill: NewBill,
   ctx: PlanContext,
 ): Planned<{ seriesKey: string }> {
-  if (!ctx.isMigrated('recurring_override_bills')) return refused(NOT_MIGRATED);
   const name = billNameSchema.safeParse(bill.name);
   if (!name.success) return refused(bill.name.trim() ? 'That name is too long.' : 'Name the bill first.');
   if (bill.amountMinor <= 0) return refused('Add an amount first.');

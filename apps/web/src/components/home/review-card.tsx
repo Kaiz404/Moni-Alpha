@@ -14,7 +14,7 @@ import { useSearchParams } from 'next/navigation';
 import { Select } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
-import { commit, planContext, reviewContext, reviewView } from '@/lib/ledger/commit';
+import { commit, planContext, reviewView } from '@/lib/ledger/commit';
 import { rowWhen } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { useOnline } from '@/components/states/connection';
@@ -37,7 +37,7 @@ export function ReviewCard({ ledger }: { ledger: Ledger }) {
   if (waiting.length === 0) return <CaughtUp />;
 
   const approve = (captures: readonly FinanceProposal[]) => {
-    const ctx = reviewContext(userId);
+    const ctx = planContext(userId);
     const view = reviewView(projection);
     commit(combine(captures.map((capture) => planReview(capture, { kind: 'approve' }, view, ctx))), (results) =>
       results.length === 1 ? `${captures[0]!.merchant ?? 'Capture'} approved` : `${results.length} approved`,

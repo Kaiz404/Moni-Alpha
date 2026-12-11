@@ -22,7 +22,6 @@ export function fakeSupabase() {
     inserted: [] as string[],
     clashes: [] as string[],
     /** `table.column` a migration the server has not had yet would add. */
-    missingColumns: new Set<string>(),
     /**
      * How long a request takes to reach the server, by its call (`insert transactions`). Unset, every
      * request lands at once, in the order it was sent.
@@ -99,8 +98,6 @@ export function fakeSupabase() {
     };
     function arrive(sent: Row[] | undefined): Result {
       const rows = server.tables.get(table);
-      if (columns && server.missingColumns.has(`${table}.${columns}`))
-        return { data: null, error: { code: '42703', message: `column ${table}.${columns} does not exist` } };
       if (!rows) return missing(table);
       const dangling = (row: Row) =>
         [...server.foreignKeys].find(([column, target]) => {

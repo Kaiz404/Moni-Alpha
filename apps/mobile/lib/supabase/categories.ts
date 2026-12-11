@@ -14,7 +14,7 @@ import {
   type CreateCategory,
   type UpdateCategory,
 } from '@repo/types';
-import { assertMigrated, categories$, categoryPrefs$ } from '@/lib/store';
+import { categories$, categoryPrefs$ } from '@/lib/store';
 import { getRecordValues, isActive, patchRow } from '@/lib/store/helpers';
 import { getUserId } from '@/lib/supabase/client';
 
@@ -82,7 +82,6 @@ export async function deleteCategory(categoryId: string): Promise<void> {
 
 /** Reorder's drop and its eye: one type's whole list, in order, each shown or hidden. */
 export async function arrangeCategories(list: readonly { id: string; hidden: boolean }[]): Promise<void> {
-  assertMigrated('flat_categories');
   const prefs = categoryPrefsFromRows((categoryPrefs$.peek() ?? {}) as RawTable);
   commit(planCategoryArrangement(list, prefs, await planContext()));
 }

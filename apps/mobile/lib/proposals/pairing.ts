@@ -10,7 +10,7 @@ import { capturePairingSchema } from '@repo/types';
 import type { DuplicateMatch } from '@/lib/ai/duplicates';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
 import { emitProposedTransactionsChanged } from '@/lib/proposals/proposed-transactions-events';
-import { isMigrated, proposedTransactions$, transactions$ } from '@/lib/store';
+import { proposedTransactions$, transactions$ } from '@/lib/store';
 import { getRecordValues, patchRow } from '@/lib/store/helpers';
 import {
   commitReview,
@@ -23,11 +23,6 @@ import { alertKey } from '@repo/core';
 import { parseMetadata, transactionAlert, transactionPairing } from '@/lib/transactions/alert';
 
 type Row = Record<string, unknown> & { id: string };
-
-/** A Review row can only hold a pairing once its column exists; a ledger row uses `metadata`. */
-export function canPairInto(match: DuplicateMatch): boolean {
-  return match.target.kind === 'transaction' || isMigrated('capture_pairing');
-}
 
 /** A synced row can miss a column that was added later; a stored capture always has every field. */
 export function toAbsorbedCapture(

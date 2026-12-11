@@ -67,12 +67,10 @@ export function savedLocation({
 export function locationColumns(
   input: EntryPlaceInput,
   note: string,
-  placeIdsReady: boolean,
 ): PlaceColumns {
   return placeColumns(savedLocation(input), {
     phone: input.phoneAllowed && input.here.status === 'found' ? input.here.location : null,
     note,
-    placeIdsReady,
   });
 }
 

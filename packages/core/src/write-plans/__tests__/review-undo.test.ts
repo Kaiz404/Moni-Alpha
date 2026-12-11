@@ -16,24 +16,20 @@ import {
   similarRule,
   timesFiled,
   usualCaptures,
-  type ReviewContext,
 } from '../review';
 import { planTransactionsDelete, planTransactionsEdit } from '../transactions';
-import type { StoredRow } from '../types';
+import type { PlanContext, StoredRow } from '../types';
 import { undoWrites } from '../undo';
 
 const NOW = '2026-10-14T05:00:00.000Z';
 const LATER = '2026-10-14T05:01:00.000Z';
 const minor = (value: number) => value as MinorAmount;
-const ctx = (reviewHistory = true): ReviewContext => {
+const ctx = (): PlanContext => {
   let next = 0;
   return {
     userId: 'user-1',
     now: NOW,
     newId: () => `00000000-0000-4000-8000-00000000000${++next}`,
-    isMigrated: () => true,
-    reviewHistory,
-    autoAddRules: true,
   };
 };
 
@@ -156,11 +152,6 @@ describe('planReview', () => {
     });
   });
 
-  it('soft-deletes the capture where the server has no review history yet', () => {
-    const plan = planReview(capture(), approve, view, ctx(false));
-    expect(plan.kind === 'writes' && plan.writes.softDelete).toEqual([{ table: 'proposed_transactions', id: 'p-1', at: NOW }]);
-  });
-
   it('writes what the user changed, with the place the phone saw and the Auto mark', () => {
     const plan = planReview(
       capture({ sourceType: 'text', merchant: 'parking' }),
@@ -229,7 +220,7 @@ describe('planReview', () => {
     expect(again.kind === 'writes' && again.result.rule).toEqual({ id: 'r-new', created: false });
   });
 
-  it('saves no rule for a retyped capture, a typed capture, or before the rules table exists', () => {
+  it('saves no rule for a retyped capture or a typed capture', () => {
     expect(similarRule(capture(), { type: 'income' })).toBeNull();
     expect(similarRule(capture({ sourceType: 'image' }))).toBeNull();
     expect(similarRule(capture(), { walletId: 'w-2', merchant: 'Grab*Food Lunch' })).toEqual({
@@ -238,8 +229,6 @@ describe('planReview', () => {
       walletId: 'w-2',
       categoryId: 'c-food',
     });
-    const before = planReview(capture(), { kind: 'approve', similar: true }, view, { ...ctx(), autoAddRules: false });
-    expect(before.kind === 'writes' && [before.writes.insert.length, before.result.rule]).toEqual([1, null]);
   });
 
   it('Not mine closes the capture as rejected and marks it and the alert it absorbed ignored', () => {

@@ -6,11 +6,10 @@ import { planned, refused, type LedgerView, type PlanContext, type Planned } fro
 /**
  * A new wallet holding its starting balance, confirmed as of now so the check-in waits a while. The
  * answer is its id. `displayOrder` places it in the user's list: `nextWalletOrder` puts it last.
- * Until the server has `wallets.finish`, a finish is left out: an unknown column fails the row's sync.
  */
 export function planWalletCreate(
   wallet: CreateWallet,
-  ctx: Pick<PlanContext, 'userId' | 'now' | 'newId' | 'isMigrated'>,
+  ctx: Pick<PlanContext, 'userId' | 'now' | 'newId'>,
   displayOrder = 0,
 ): Planned<string> {
   const id = ctx.newId();
@@ -29,7 +28,7 @@ export function planWalletCreate(
             color: wallet.color,
             icon: wallet.icon,
             card_style_id: wallet.cardStyleId,
-            ...(wallet.finish && ctx.isMigrated('wallet_finish') ? { finish: wallet.finish } : {}),
+            ...(wallet.finish ? { finish: wallet.finish } : {}),
             notification_package: wallet.notificationPackage ?? null,
             notification_app_label: wallet.notificationAppLabel ?? null,
             notification_account_hint: wallet.notificationAccountHint ?? null,
@@ -69,11 +68,11 @@ export function planWalletEdit(
   walletId: string,
   edit: WalletEdit,
   view: Pick<LedgerView, 'walletsById'>,
-  ctx: Pick<PlanContext, 'now' | 'isMigrated'>,
+  ctx: Pick<PlanContext, 'now'>,
 ): Planned<null> {
   const wallet = view.walletsById[walletId];
   if (!wallet) return refused('Wallet not found');
-  const finish = edit.finish !== wallet.finish && ctx.isMigrated('wallet_finish') ? { finish: edit.finish } : {};
+  const finish = edit.finish !== wallet.finish ? { finish: edit.finish } : {};
   return planned(
     {
       patch: [

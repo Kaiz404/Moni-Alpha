@@ -4,11 +4,9 @@ import { byCategoryRank, moveCategory, planCategoryArrangement, reorderSlot, typ
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { NewCategoryDialog } from '@/components/categories/new-category';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
-import { showToast } from '@/components/shell/shell-store';
 import { categoriesSeen } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { useLedger } from '@/lib/ledger/use-ledger';
-import { moniStore } from '@/lib/moni-store';
 
 const ROW = 56;
 const KINDS = [
@@ -41,10 +39,6 @@ export function CategoriesSection() {
   useEffect(() => setDrag(null), [key]);
 
   const save = (order: readonly string[], flip?: string) => {
-    if (!moniStore().isMigrated('flat_categories')) {
-      showToast({ text: 'Moni needs a server update before it can save this. Try again later.', tone: 'error' });
-      return;
-    }
     const hiddenOf = new Map(listed.map((category) => [category.id, category.hidden]));
     const list = order.map((id) => ({ id, hidden: id === flip ? !hiddenOf.get(id) : (hiddenOf.get(id) ?? false) }));
     const name = flip ? listed.find((category) => category.id === flip)?.name : null;

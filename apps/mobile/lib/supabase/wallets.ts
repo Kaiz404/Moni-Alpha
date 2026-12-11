@@ -1,6 +1,6 @@
 import type { StoredRow } from '@repo/core';
 import { syncState } from '@legendapp/state';
-import { assertMigrated, wallets$ } from '@/lib/store';
+import { wallets$ } from '@/lib/store';
 import { getRecordValues, isActive, patchRow } from '@/lib/store/helpers';
 import { commit, ledgerView, planContext } from '@/lib/store/writes';
 import { getUserId } from '@/lib/supabase/client';
@@ -90,8 +90,6 @@ export async function updateWallet(id: string, data: UpdateWallet) {
   }
   if (data.balanceConfirmedAt !== undefined) patch.balance_confirmed_at = data.balanceConfirmedAt;
   if (data.recordLocation !== undefined) {
-    // Before the migration, an unknown column would fail every later sync of this wallet row.
-    assertMigrated('merchant_aliases_and_wallet_location');
     patch.record_location = data.recordLocation;
   }
 

@@ -29,8 +29,6 @@ jest.mock('@/lib/store', () => {
     merchantAliases$: observable({}),
     profilePreferences$: observable({ currency: 'MYR' }),
     recurringOverrides$: observable({}),
-    assertMigrated: () => {},
-    isMigrated: () => true,
   };
 });
 jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn() } }));

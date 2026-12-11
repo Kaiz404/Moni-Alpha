@@ -12,19 +12,18 @@ import {
   type ReviewEdits as EditsOnCapture,
   type StoredRow,
 } from '@repo/core';
-import { canPairInto, pairCapture, toAbsorbedCapture, undoPairing } from '@/lib/proposals/pairing';
+import { pairCapture, toAbsorbedCapture, undoPairing } from '@/lib/proposals/pairing';
 import { emitProposedTransactionsChanged } from '@/lib/proposals/proposed-transactions-events';
 import { keepProposalReceipt, returnProposalReceipt } from '@/lib/receipts/upload-queue';
 import { proposedTransactions$ } from '@/lib/store';
 import { hasRow } from '@/lib/store/helpers';
-import { commit } from '@/lib/store/writes';
+import { commit, planContext } from '@/lib/store/writes';
 import {
   applyReview,
   findProposalDuplicate,
   isOpenProposal,
   markCaptures,
   planDecision,
-  reviewContext,
   reviewView,
 } from '@/lib/supabase/proposed-transactions';
 
@@ -109,7 +108,7 @@ export type ApprovedOutcome = Extract<ReviewOutcome, { action: 'approve' }>;
 export async function dontAskAboutSimilar(outcome: ApprovedOutcome): Promise<ApprovedOutcome> {
   if (outcome.rule) return outcome;
   try {
-    const rule = commit(planSimilarRule(outcome.proposal, {}, reviewView(), await reviewContext()));
+    const rule = commit(planSimilarRule(outcome.proposal, {}, reviewView(), await planContext()));
     return { ...outcome, rule };
   } catch (error) {
     console.warn('[review] auto-add rule not saved:', messageOf(error, 'unknown'));
@@ -151,7 +150,7 @@ export async function samePayment(
   edits: ReviewEdits,
   match: DuplicateMatch,
 ): Promise<ReviewResult> {
-  if (!canPairInto(match) || !openRow(proposal.id)) {
+  if (!openRow(proposal.id)) {
     return { status: 'error', message: 'This capture was already reviewed.' };
   }
   try {

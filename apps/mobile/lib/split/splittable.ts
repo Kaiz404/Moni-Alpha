@@ -1,15 +1,12 @@
 import { splitForTransaction, type FinanceTransaction } from '@repo/core';
 
 import { financeProjection$ } from '@/lib/finance/projection';
-import { isMigrated } from '@/lib/store';
 
 /**
- * Money the user paid that a split can take: the same bills `planSplitRecord` accepts, once the
- * server has splits (until then a recorded split would fail its sync).
+ * Money the user paid that a split can take: the same bills `planSplitRecord` accepts.
  */
 export function splittable(transaction: FinanceTransaction, userId: string | null): boolean {
   return (
-    isMigrated('splits') &&
     transaction.userId === userId &&
     transaction.type === 'expense' &&
     !transaction.debtActivityId &&
