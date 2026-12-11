@@ -8,6 +8,7 @@ import {
   monthOf,
   monthsBetween,
   weekday,
+  type Calendar,
   type DayKey,
   type MonthKey,
 } from './calendar';
@@ -185,6 +186,13 @@ export function daysAgo(day: DayKey, today: DayKey): string | null {
           ? [Math.floor(days / 30), 'month']
           : [Math.floor(days / 365), 'year'];
   return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
+/** "Wednesday, 14 Oct": the Home and Today header's date, in the calendar's zone. */
+export function headerDate(at: Date, calendar: Pick<Calendar, 'zone'>): string {
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('en-GB', { timeZone: calendar.zone, ...options }).format(at);
+  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
 }
 
 /** A day group's heading: "Today, Wed 14 Oct", or the date alone. */

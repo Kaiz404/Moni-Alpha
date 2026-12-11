@@ -54,6 +54,7 @@ import {
   categoryLedger,
   compactWalletNames,
   foldSlices,
+  headerDate,
   merchantName,
   periodDays,
   periodSaid,
@@ -74,13 +75,6 @@ function timeAwareGreeting(now: Date): string {
   if (hour < 12) return 'Morning';
   if (hour < 18) return 'Afternoon';
   return 'Evening';
-}
-
-/** "Wednesday, 14 Oct", as the Home header draws it. */
-function headerDate(date: Date): string {
-  const part = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat('en-GB', options).format(date);
-  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
 }
 
 /** The Mint field's flat edge sits 22 under the wallet strip; the sheet's first card 18 under it. */
@@ -279,7 +273,7 @@ export default function HomeScreen() {
       kind="home"
       initial={initial}
       photoUrl={userPhotoUrl(user)}
-      date={headerDate(now)}
+      date={headerDate(now, deviceCalendar)}
       greeting={`${timeAwareGreeting(now)}${name ? `, ${name}` : ''}`}
       onAvatarPress={() => router.push('/profile')}
       trailing={

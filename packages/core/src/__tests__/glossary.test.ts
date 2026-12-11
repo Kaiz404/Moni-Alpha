@@ -17,6 +17,7 @@ import {
   dueWords,
   formatMoney,
   formatSignedMoney,
+  headerDate,
   monthName,
   monthShort,
 } from '../glossary';
@@ -254,5 +255,13 @@ describe('chartTicks', () => {
       { day: 2, label: 'Sep' },
       { day: 32, label: 'Oct' },
     ]);
+  });
+});
+
+describe('headerDate', () => {
+  it('writes the weekday in full and the month short, on the day of the calendar zone', () => {
+    const at = new Date('2026-10-13T20:00:00Z');
+    expect(headerDate(at, { zone: 'Asia/Kuala_Lumpur' })).toBe('Wednesday, 14 Oct');
+    expect(headerDate(at, { zone: 'UTC' })).toBe('Tuesday, 13 Oct');
   });
 });

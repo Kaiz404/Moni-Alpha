@@ -41,6 +41,7 @@ import {
   formatMoney,
   guessAmount,
   habitGuesses,
+  headerDate,
   periodDays,
   totalOf,
   transactionRow,
@@ -53,12 +54,6 @@ import {
 
 const FIELD_GAP = 22;
 const DOTS = 7;
-
-/** "Wednesday, 14 Oct". */
-function longDate(date: Date): string {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', options).format(date);
-  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
-}
 
 /**
  * Today's summary (OB-C3, OB-C4): what the evening notification opens. Today's rings and Moni's
@@ -119,7 +114,7 @@ export default function SummaryScreen() {
       headerScrolls
       screen="summary"
       kind="task"
-      title={longDate(now)}
+      title={headerDate(now, deviceCalendar)}
       onField={{ overline: 'Today' }}
       trailing={
         <View

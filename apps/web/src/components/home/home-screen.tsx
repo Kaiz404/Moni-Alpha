@@ -1,6 +1,6 @@
 'use client';
 
-import { SPEND_PERIODS, categoryLedger, formatMoney, type SpendPeriod } from '@repo/core';
+import { SPEND_PERIODS, categoryLedger, formatMoney, headerDate, type SpendPeriod } from '@repo/core';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -36,7 +36,6 @@ import { SpentHero } from './spent-hero';
 import { WalletStrip } from './wallet-strip';
 import './home.css';
 import { prefersReducedMotion } from '@/lib/dom';
-import { longDate } from '@/lib/ledger/format';
 
 const LAYOUT_KEY = 'moni-home-layout';
 
@@ -142,7 +141,7 @@ export function HomeScreen() {
       : firstRun
         ? `Welcome to Moni, ${user.name}`
         : `${greeting(ledger.now, zone)}, ${user.name}`;
-  const date = ledger.mounted ? longDate(ledger.now, zone) : '';
+  const date = ledger.mounted ? headerDate(ledger.now, ledger.calendar) : '';
   // Unknown until the wallets arrive: a false RM0.00 would read as an empty account.
   const netWorth =
     ledger.loaded && !ledger.failed.includes('wallets')

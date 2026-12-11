@@ -12,6 +12,7 @@ import {
   habitChain,
   habitDays,
   habitGuesses,
+  headerDate,
   planTransaction,
   withOpenedDay,
   type HabitGuess,
@@ -32,7 +33,6 @@ import { PanelField, PhoneField } from './home-field';
 import { SpentHero } from './spent-hero';
 import './home.css';
 import './today.css';
-import { longDate } from '@/lib/ledger/format';
 
 const DOTS = 7;
 const CAUGHT_SHOWN = 5;
@@ -75,7 +75,7 @@ export function TodayScreen() {
     [now, transactions, currency, calendar, projection.categoriesById],
   );
   const linked = ledger.wallets.some((wallet) => wallet.notificationPackage);
-  const date = ledger.mounted ? longDate(now, calendar.zone) : '';
+  const date = ledger.mounted ? headerDate(now, calendar) : '';
   const shown = new Set(days);
   const dots = Array.from({ length: DOTS }, (_, i) => shown.has(addDays(today, i - DOTS + 1)));
 
