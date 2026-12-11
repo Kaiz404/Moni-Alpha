@@ -32,7 +32,7 @@ A change should show (an issue fix, a feature) or should not (a refactor, moving
 
 ### 1. Render parity
 
-Commit first; it compares commits. It mounts every route in `apps/mobile/__tests__/routes.test.tsx` at both commits (full and empty seed, light and dark, the pinned clock) and diffs what each showed: text, testIDs, labels, roles, selected state, `className`, icon names, and colour and font styles. Each route prints `same` or its changed lines, and the last line is `render-parity same …` or `render-parity CHANGED …`. Explain every changed line. A change the task names as intended is fine (say which); any other change is a regression to fix.
+Commit first; it compares commits. It mounts every route in `apps/mobile/__tests__/routes*.test.tsx` at both commits (full and empty seed, light and dark, the pinned clock) and diffs what each showed: text, testIDs, labels, roles, selected state, `className`, icon names, and colour and font styles. Each route prints `same` or its changed lines, and the last line is `render-parity same …` or `render-parity CHANGED …`. Explain every changed line. A change the task names as intended is fine (say which); any other change is a regression to fix.
 
 It sees each route's first screen only. A sheet, a second step, a pressed state, a chart's drawing, an animation, and how a class lays out are invisible to it.
 

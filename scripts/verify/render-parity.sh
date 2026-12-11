@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Proves a change leaves what every route renders the same, without the phone: mounts each route in
-# apps/mobile/__tests__/routes.test.tsx at two commits (full and empty seed, light and dark, the
+# apps/mobile/__tests__/routes*.test.tsx at two commits (full and empty seed, light and dark, the
 # pinned clock), dumps the text, testIDs, labels, classes and colours each showed, and diffs them.
 # Exit 0 only when no route changed.
 set -euo pipefail
@@ -57,7 +57,7 @@ dump_side() {
   ) 9>"$wt.lock"
   tmp=$dir.tmp-$$ log=$dir.log
   rm -rf "$tmp"
-  if (cd "$wt/apps/mobile" && RENDER_DUMP=$tmp pnpm exec jest __tests__/routes.test.tsx --runInBand \
+  if (cd "$wt/apps/mobile" && RENDER_DUMP=$tmp pnpm exec jest __tests__/routes --runInBand \
     --setupFilesAfterEnv "$here/render-dump/setup.cjs" -t '(seeded: rows land|empty first run)') >"$log" 2>&1; then
     rm -rf "$dir" && mv "$tmp" "$dir" && touch "$dir/.done"
   else

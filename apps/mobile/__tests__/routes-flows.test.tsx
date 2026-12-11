@@ -1,0 +1,540 @@
+// First: the harness sets the fake fetch and the native-module mocks before the app loads.
+import {
+  FOOD,
+  MEI,
+  mount,
+  noise,
+  PARAM_VISITS,
+  realSetImmediate,
+  SALARY,
+  setGuide,
+  settle,
+  textsOf,
+  visit,
+  WALLET,
+} from './support/route-harness';
+
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import type { MinorAmount } from '@repo/types';
+import { router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { StyleSheet } from 'react-native';
+import { State } from 'react-native-gesture-handler';
+import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
+import type { ReactTestInstance } from 'react-test-renderer';
+
+import { walletById$ } from '@/lib/finance/selectors';
+import { authMMKV } from '@/lib/mmkv/auth';
+import { saveAppIcon } from '@/lib/notifications/app-icon-cache';
+import { debts$, wallets$ } from '@/lib/store';
+import { patchRow } from '@/lib/store/helpers';
+import { createTransaction, updateTransaction } from '@/lib/supabase/transactions';
+import { showToast } from '@/lib/toast/toast-store';
+import { tid } from '@/lib/test-ids';
+import { id, serve, sessionStorageEntry } from './support/fake-backend';
+
+describe('a new Google sign-up (#190)', () => {
+  it.each(['/', '/login'])('%s opens the app, with no birth month step', async (href) => {
+    await visit({ href, text: 'Let Moni read bank alerts' }, { profile: 'empty', theme: 'light', via: 'google' });
+  });
+});
+
+describe('signing up from the welcome page (#164)', () => {
+  it('Get started opens Create your account, and email opens the sign-up form alone', async () => {
+    await mount('/welcome', { profile: 'empty', theme: 'light', signedOut: true });
+    fireEvent.press(screen.getByTestId('welcome.get-started'));
+    await settle();
+    expect(screen.queryAllByText('Create your account')).toHaveLength(1);
+    fireEvent.press(screen.getByTestId('create-account.email'));
+    await settle();
+    expect(screen.queryByTestId('auth.name')).not.toBeNull();
+    expect(screen.queryByTestId('auth.swap-mode')).toBeNull();
+    expect(screen.queryByTestId('auth.mode.sign-in')).toBeNull();
+    expect(screen.queryByText('See where you spend.')).toBeNull();
+    expect(noise).toEqual([]);
+  });
+
+  it('I have an account opens the sign-in twin of Create your account, and email opens sign in alone', async () => {
+    await mount('/welcome', { profile: 'empty', theme: 'light', signedOut: true });
+    fireEvent.press(screen.getByTestId('welcome.sign-in'));
+    await settle();
+    expect(screen.queryAllByText('Welcome back')).toHaveLength(1);
+    expect(screen.queryByTestId('welcome-back.swap')).not.toBeNull();
+    fireEvent.press(screen.getByTestId('welcome-back.email'));
+    await settle();
+    expect(screen.queryByTestId('auth.email')).not.toBeNull();
+    expect(screen.queryByTestId('auth.sign-in')).not.toBeNull();
+    expect(screen.queryByTestId('auth.name')).toBeNull();
+    expect(screen.queryByTestId('auth.swap-mode')).toBeNull();
+    expect(screen.queryByText('See where you spend.')).toBeNull();
+    expect(noise).toEqual([]);
+  });
+
+  it("Welcome's cat comes after the splash's cat has faded, never beside it", async () => {
+    serve('empty');
+    await authMMKV.removeItem(sessionStorageEntry('email')[0]);
+    jest.mocked(SplashScreen.hide).mockClear();
+    jest.useFakeTimers({ now: new Date('2026-10-14T05:00:00.000Z') });
+    renderRouter('./app', { initialUrl: '/welcome' });
+    for (let step = 0; step < 6; step += 1) {
+      await act(async () => {
+        await new Promise((resolve) => realSetImmediate(resolve));
+      });
+    }
+    expect(screen.queryByTestId('splash.cat')).not.toBeNull();
+    expect(screen.queryByText('See where you spend')).toBeNull();
+    expect(SplashScreen.hide).not.toHaveBeenCalled();
+
+    fireEvent(screen.getByTestId('splash.cat'), 'display');
+    expect(SplashScreen.hide).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await new Promise((resolve) => realSetImmediate(resolve));
+    });
+    expect(screen.queryByText('See where you spend')).not.toBeNull();
+    expect(screen.queryByLabelText('Moni, happy')).toBeNull();
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(screen.queryByTestId('splash.cat')).not.toBeNull();
+    fireEvent(screen.getByTestId(tid('auth', 'first-screen')), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } } });
+    for (let step = 0; step < 3; step += 1) {
+      await act(async () => {
+        await new Promise((resolve) => realSetImmediate(resolve));
+      });
+      act(() => {
+        jest.advanceTimersByTime(200);
+      });
+    }
+    expect(screen.queryByTestId('splash.cat')).toBeNull();
+    await settle();
+    expect(screen.queryByLabelText('Moni, happy')).not.toBeNull();
+    expect(noise).toEqual([]);
+  });
+
+  it("the welcome-back page's link opens Create your account", async () => {
+    await mount('/welcome-back', { profile: 'empty', theme: 'light', signedOut: true });
+    fireEvent.press(screen.getByTestId('welcome-back.swap'));
+    await settle();
+    expect(screen.queryAllByText('Create your account')).toHaveLength(1);
+  });
+});
+
+describe('params', () => {
+  it.each(PARAM_VISITS)('%s', async (_label, target) => {
+    await visit(target, { profile: 'full', theme: 'light' });
+    await visit(target, { profile: 'full', theme: 'dark' });
+  });
+});
+
+describe('a Budget row opens its payments under Budget', () => {
+  const open = async (testID: string) => {
+    fireEvent.press(screen.getByTestId(testID));
+    await settle();
+  };
+  const leave = async () => {
+    act(() => router.back());
+    await settle();
+  };
+  const text = (testID: string) => textsOf(screen.getByTestId(testID).children);
+
+  it('a By category row lists what adds up to its amount, then back keeps the month', async () => {
+    await mount('/budget', { profile: 'full', theme: 'light' });
+    await open('budget.month');
+    await open('sheet.option.2026-09');
+    expect(text('budget.month')).toEqual(['September']);
+    expect(screen.getByTestId('budget.merchant.netflix').props.accessibilityLabel).toBe(
+      'Netflix, 1 payment, Maybank, RM54.90',
+    );
+    const row = screen.getAllByTestId(/^budget\.by-category\./)[0];
+    expect(row.props.accessibilityLabel).toBe('Housing, RM129.00');
+    await open(row.props.testID);
+    expect(text('budget.spending.total')).toEqual(['RM129.00']);
+    expect(text('budget.spending.meta')[0]).toMatch(/^September, \d+ payments?$/);
+    expect(text('budget.spending.change')).toEqual(['Same as Aug']);
+    expect(screen.queryByTestId('budget.back')).not.toBeNull();
+    expect(screen.queryByTestId('activity.search')).toBeNull();
+    await leave();
+    expect(text('budget.month')).toEqual(['September']);
+    expect(noise).toEqual([]);
+  });
+
+  it('shows an edit from the transaction page on this page and on the tab', async () => {
+    await mount('/budget', { profile: 'full', theme: 'light' });
+    const rowId = `budget.by-category.${FOOD}`;
+    await open(rowId);
+    expect(text('budget.spending.total')).toEqual(['RM349.80']);
+    await open(`budget.transaction.${id('transaction', 'sample-34')}`);
+    // Both pages behind the transaction are frozen by the root Stack, so this is the case that could go stale.
+    expect(screen.queryByTestId('budget.spending.total')).toBeNull();
+    expect(screen.queryByTestId(rowId)).toBeNull();
+    await act(() => updateTransaction(id('transaction', 'sample-34'), { amountMinor: 2320 as MinorAmount }));
+    await leave();
+    expect(text('budget.spending.total')).toEqual(['RM359.80']);
+    await leave();
+    expect(screen.getByTestId(rowId).props.accessibilityLabel).toContain('RM359.80');
+    expect(noise).toEqual([]);
+  });
+
+  it('a merchant on a category page counts only that category', async () => {
+    await mount(`/budget/${FOOD}`, { profile: 'full', theme: 'light' });
+    const row = screen.getAllByTestId(/^budget\.merchant\.(?!.*\.)/)[0];
+    const parts = row.props.accessibilityLabel.split(', ');
+    await open(row.props.testID);
+    expect(text('budget.spending.total')).toEqual([parts[parts.length - 1]]);
+    expect(text('budget.spending.meta')[0]).toMatch(/^October, Food & Dining, \d+ payments?$/);
+  });
+
+  it("a category page's See all stays under Budget", async () => {
+    await mount(`/budget/${FOOD}`, { profile: 'full', theme: 'light' });
+    await open('budget.category.see-all');
+    expect(text('budget.spending.meta')).toEqual(['October, 13 payments']);
+  });
+
+  it('the merchant count opens every merchant under Budget, 20 a page, searchable', async () => {
+    await mount('/budget', { profile: 'full', theme: 'light' });
+    expect(screen.getByTestId('budget.merchants.see-all').props.accessibilityLabel).toBe(
+      'See all 22 merchants',
+    );
+    await open('budget.merchants.see-all');
+    expect(screen.getPathname()).toBe('/budget/merchants');
+    expect(text('merchants.month.label')).toEqual(['22 merchants in October']);
+    expect(screen.queryByText('1 code to name')).toBeNull();
+    expect(text('merchants.pager.page')).toEqual(['Page 1 of 2']);
+    expect(screen.queryByTestId('merchants.merchant.parking-klcc')).toBeNull();
+    await open('merchants.pager.next');
+    expect(text('merchants.pager.page')).toEqual(['Page 2 of 2']);
+    expect(
+      screen.getAllByTestId(/^merchants\.merchant\.[^.]+$/).map((row) => row.props.testID),
+    ).toEqual(['merchants.merchant.parking-klcc', 'merchants.merchant.i-cloud']);
+
+    act(() => fireEvent.changeText(screen.getByTestId('merchants.search'), 'PARKING'));
+    await settle();
+    expect(text('merchants.month.label')).toEqual(['1 merchant in October']);
+    expect(screen.queryByTestId('merchants.pager.page')).toBeNull();
+    expect(screen.queryByTestId('merchants.merchant.parking-klcc')).not.toBeNull();
+    act(() => fireEvent.changeText(screen.getByTestId('merchants.search'), 'grab'));
+    await settle();
+    expect(text('merchants.month.label')).toEqual(['2 merchants in October']);
+    expect(screen.queryByTestId('merchants.pager.page')).toBeNull();
+    expect(screen.getByTestId('merchants.merchant.grab').props.accessibilityLabel).toBe(
+      "Grab, 2 payments, Touch 'n Go, RM41.60",
+    );
+    await open('merchants.merchant.grab');
+    expect(screen.getPathname()).toBe('/budget/spending');
+    expect(text('budget.spending.total')).toEqual(['RM41.60']);
+    expect(text('budget.spending.meta')[0]).toMatch(/^October, .*2 payments$/);
+    await leave();
+    await leave();
+    expect(screen.getPathname()).toBe('/budget');
+    expect(noise).toEqual([]);
+  });
+
+  it("Profile's Merchant names keeps the codes to name beside the names given, with no spending list", async () => {
+    await mount('/merchants', { profile: 'full', theme: 'light' });
+    expect(screen.getByText('Merchant names')).toBeTruthy();
+    expect(screen.getByText('1 code to name')).toBeTruthy();
+    expect(screen.getByText(/^\d+ codes? named$/)).toBeTruthy();
+    expect(screen.queryByTestId('merchants.month.label')).toBeNull();
+  });
+
+  it('a subscription payment offers Make it a bill, opening the bill form filled from it', async () => {
+    await mount(`/transaction/${id('transaction', 'sample-15')}`, { profile: 'full', theme: 'light' });
+    expect(screen.getByTestId('txn.more')).toBeTruthy();
+    expect(screen.queryByTestId('txn.delete')).toBeNull();
+    expect(text('txn.link.make-bill')).toContain('Make it a bill');
+    await open('txn.more');
+    await open('txn.menu.make-bill');
+    expect(screen.getPathname()).toBe('/bill/new');
+    expect(screen.getByDisplayValue('YouTube Premium')).toBeTruthy();
+    expect(screen.getByText('RM17.90 every month, on the due date')).toBeTruthy();
+    expect(screen.getByText(/7 Nov/)).toBeTruthy();
+
+    await open('budget.submit');
+    expect(screen.getPathname()).toBe(`/transaction/${id('transaction', 'sample-15')}`);
+    expect(text('txn.link.bill')).toContain('Monthly bill');
+    expect(screen.queryByTestId('txn.more')).toBeNull();
+  });
+
+  it("a bill's payment links to its bill and offers no second one", async () => {
+    await mount(`/transaction/${id('transaction', 'bill-netflix-2026-09')}`, { profile: 'full', theme: 'light' });
+    expect(text('txn.link.bill')).toContain('Monthly bill');
+    expect(screen.queryByTestId('txn.link.make-bill')).toBeNull();
+    expect(screen.getByTestId('txn.delete')).toBeTruthy();
+  });
+
+  it('an income payment has no bill offer', async () => {
+    await mount(`/transaction/${SALARY}`, { profile: 'full', theme: 'light' });
+    expect(screen.queryByTestId('txn.link.make-bill')).toBeNull();
+    expect(screen.queryByTestId('txn.more')).toBeNull();
+  });
+
+  it("a Calendar day's All link lists that day", async () => {
+    await mount('/budget', { profile: 'full', theme: 'light' });
+    await open('budget.view.calendar');
+    await open('budget.calendar.day.10');
+    await open('budget.day.all');
+    expect(text('budget.spending.meta')).toEqual(['4 payments']);
+    expect(screen.getAllByText('Sat 10 Oct').length).toBeGreaterThan(0);
+  });
+
+  it('turns pages when a list runs past one page', async () => {
+    await mount(`/budget/spending?month=2026-10&categoryId=${FOOD}`, { profile: 'full', theme: 'light' });
+    expect(screen.queryByTestId('budget.pager.page')).toBeNull();
+    await act(async () => {
+      for (const day of [1, 2, 3, 4, 5, 6, 7, 8]) {
+        await createTransaction(
+          {
+            walletId: id('wallet', 'cash'),
+            amountMinor: 100 as MinorAmount,
+            type: 'expense',
+            categoryId: FOOD,
+            description: `Lunch ${day}`,
+            transactionDate: new Date(2026, 9, day, 12).toISOString(),
+          },
+          'manual',
+          { id: id('transaction', `lunch-${day}`) },
+        );
+      }
+    });
+    await settle();
+    expect(text('budget.pager.page')).toEqual(['Page 1 of 2']);
+    expect(text('budget.spending.meta')).toEqual(['October, 21 payments']);
+    await open('budget.pager.older');
+    expect(text('budget.pager.page')).toEqual(['Page 2 of 2']);
+    expect(text('budget.spending.total')).toEqual(['RM357.80']);
+  });
+
+  it('the tab leads with the ring and budgets, with no way into a Reports page', async () => {
+    await mount('/budget', { profile: 'full', theme: 'light' });
+    const order = textsOf(screen.toJSON());
+    const places = ['Budgets', 'Bills', 'By category', 'Top merchants'].map((title) =>
+      order.findIndex((line) => line.startsWith(title)),
+    );
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(places.every((place) => place >= 0)).toBe(true);
+    expect(screen.queryByTestId('budget.reports')).toBeNull();
+  });
+});
+
+describe('a toast on a page with pinned actions', () => {
+  const restsAt = (text: string) => {
+    let node: ReactTestInstance | null = screen.getByText(text);
+    while (node && StyleSheet.flatten(node.props.style)?.paddingBottom === undefined) node = node.parent;
+    return StyleSheet.flatten(node?.props.style)?.paddingBottom;
+  };
+
+  it('rests 10 above the bar while its page is in front, and 20 above the edge on a page pushed over it', async () => {
+    await mount(`/debt/${MEI}`, { profile: 'full', theme: 'light' });
+    let bar: ReactTestInstance | null = screen.getByTestId(tid('debts', 'record-repayment'));
+    while (bar && !bar.props.onLayout) bar = bar.parent;
+    act(() => bar?.props.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height: 81 } } }));
+    act(() => showToast({ text: 'Note saved' }));
+    expect(restsAt('Note saved')).toBe(91);
+
+    act(() => router.push('/debt/new'));
+    await settle();
+    act(() => showToast({ text: 'On a page without a bar' }));
+    expect(restsAt('On a page without a bar')).toBe(20);
+  });
+});
+
+describe('the debt page rows that act in place', () => {
+  const chevrons = (testID: string) => screen.getByTestId(testID).findAll((node) => node.props.name === 'chevron-right').length;
+
+  it('Paid back in full has no chevron and says it records the rest', async () => {
+    await mount(`/debt/${id('debt', 'aiman')}`, { profile: 'full', theme: 'light' });
+    const settleRow = screen.getByTestId(tid('debts', 'settle'));
+    expect(settleRow.props.accessibilityHint).toBe('Records RM150.00 paid back and settles the debt');
+    expect(chevrons(tid('debts', 'settle'))).toBe(0);
+  });
+
+  it('Remind says it opens the share sheet', async () => {
+    await mount(`/debt/${id('debt', 'aiman')}`, { profile: 'full', theme: 'light' });
+    expect(screen.getByTestId(tid('debts', 'remind')).props.accessibilityHint).toBe('Opens the share sheet with a message');
+    expect(chevrons(tid('debts', 'remind'))).toBe(0);
+  });
+});
+
+describe('one wallet order for Wallets and the Home strip', () => {
+  const order = (pattern: RegExp) => screen.getAllByTestId(pattern).map((node) => String(node.props.testID).split('.')[3]);
+  const [maybank, tng, cash, wise] = ['maybank', 'tng', 'cash', 'wise'].map((key) => id('wallet', key));
+
+  it('Reorder on Wallets drags Cash to the top of ringgit, and Home shows the same order', async () => {
+    await mount('/wallets', { profile: 'full', theme: 'light' });
+    fireEvent.press(screen.getByTestId(tid('wallet', 'list', 'reorder')));
+    await settle();
+    expect(screen.getByTestId(tid('wallet', 'list', 'reorder')).props.accessibilityState.selected).toBe(true);
+    act(() =>
+      fireGestureHandler(getByGestureTestId(tid('wallet', 'list', 'row', cash!, 'handle')), [
+        { state: State.BEGAN, translationY: 0, absoluteY: 400 },
+        { state: State.ACTIVE, translationY: 0, absoluteY: 400 },
+        { translationY: -140, absoluteY: 260 },
+        { state: State.END, translationY: -140, absoluteY: 260 },
+      ]),
+    );
+    fireEvent.press(screen.getByTestId(tid('wallet', 'list', 'reorder-done')));
+    await settle();
+    expect(order(/^wallet\.list\.row\.[^.]+$/)).toEqual([cash, maybank, tng, wise]);
+
+    act(() => router.dismissTo('/'));
+    await settle();
+    expect(order(/^home\.wallets\.card\./)).toEqual([cash, maybank, tng, wise]);
+  });
+});
+
+describe('the wallet page on the alerts step (OB5-11)', () => {
+  afterEach(() => {
+    setGuide(null);
+  });
+
+  it('holds only the wallet and Alerts from', async () => {
+    setGuide({ kind: 'step', step: 'alerts' });
+    await mount(`/wallet/${WALLET}`, { profile: 'full', theme: 'light' });
+    expect(screen.getByTestId(tid('guide', 'alerts'))).toBeTruthy();
+    expect(screen.getByTestId(tid('guide', 'later'))).toBeTruthy();
+    expect(screen.getByTestId(tid('wallet', 'balance', 'amount'))).toBeTruthy();
+    expect(screen.queryByTestId(tid('wallet', 'chart', 'window'))).toBeNull();
+    expect(screen.queryByText('Transactions')).toBeNull();
+    expect(screen.queryByTestId(tid('wallet', 'more'))).toBeNull();
+  });
+
+  it('gets its chart, list and menu back once the step is passed', async () => {
+    setGuide({ kind: 'step', step: 'tour_activity' });
+    await mount(`/wallet/${WALLET}`, { profile: 'full', theme: 'light' });
+    expect(screen.queryByTestId(tid('guide', 'alerts'))).toBeNull();
+    expect(screen.getByTestId(tid('wallet', 'chart', 'window'))).toBeTruthy();
+    expect(screen.getByText('Transactions')).toBeTruthy();
+    expect(screen.getByTestId(tid('wallet', 'more'))).toBeTruthy();
+  });
+});
+
+describe('the wallet form edits on its card', () => {
+  const [maybank, tng, cash] = ['maybank', 'tng', 'cash'].map((key) => id('wallet', key));
+  const press = async (testID: string) => {
+    fireEvent.press(screen.getByTestId(testID));
+    await settle();
+  };
+  const isBadge = (kind: 'app' | 'type') => (node: ReactTestInstance) =>
+    typeof node.type === 'string' && node.props.testID === tid('wallet', 'badge', kind);
+  const badges = (kind: 'app' | 'type') => screen.queryAllByTestId(tid('wallet', 'badge', kind)).length;
+
+  it('shows the name, type and icon only on the card, and renaming there saves the new name', async () => {
+    await mount(`/wallet/edit?id=${cash}`, { profile: 'full', theme: 'light' });
+    expect(screen.getAllByDisplayValue('Cash')).toHaveLength(1);
+    expect(screen.getByTestId(tid('wallet', 'type')).props.accessibilityLabel).toBe('Type, Cash');
+    expect(screen.queryByText('Name')).toBeNull();
+    expect(textsOf(screen.getByTestId(tid('wallet', 'form', 'balance')))).toEqual(['RM63.60']);
+
+    act(() => fireEvent.changeText(screen.getByTestId(tid('wallet', 'form', 'name')), 'Pocket cash'));
+    await press(tid('wallet', 'form', 'submit'));
+    expect(walletById$(cash!).get()?.name).toBe('Pocket cash');
+  });
+
+  it('the type pill opens the wallet type sheet, and the pick lands on the card', async () => {
+    await mount(`/wallet/edit?id=${cash}`, { profile: 'full', theme: 'light' });
+    await press(tid('wallet', 'type'));
+    expect(screen.getByText('Wallet type')).toBeTruthy();
+    await press('sheet.option.bank');
+    expect(screen.getByTestId(tid('wallet', 'type')).props.accessibilityLabel).toBe('Type, Bank');
+  });
+
+  describe("a wallet linked to an app wears that app's icon; one with none keeps its type glyph", () => {
+    beforeEach(() => saveAppIcon('my.com.tngdigital.ewallet', 'data:image/png;base64,iVBORw0KGgo='));
+
+    it('on the Edit wallet card', async () => {
+      await mount(`/wallet/edit?id=${tng}`, { profile: 'full', theme: 'light' });
+      expect([badges('app'), badges('type')]).toEqual([1, 0]);
+    });
+
+    it('on the Edit wallet card of an unlinked wallet', async () => {
+      await mount(`/wallet/edit?id=${cash}`, { profile: 'full', theme: 'light' });
+      expect([badges('app'), badges('type')]).toEqual([0, 1]);
+    });
+
+    it('on the wallet page', async () => {
+      await mount(`/wallet/${tng}`, { profile: 'full', theme: 'light' });
+      expect(badges('app')).toBe(1);
+    });
+
+    it('on the Wallets list', async () => {
+      await mount('/wallets', { profile: 'full', theme: 'light' });
+      const row = (wallet: string) => screen.getByTestId(tid('wallet', 'list', 'row', wallet));
+      expect(row(tng!).findAll(isBadge('app'))).toHaveLength(1);
+      expect(row(cash!).findAll(isBadge('type'))).toHaveLength(1);
+      // Maybank links an app whose icon this phone has never shown, so it keeps its glyph.
+      expect(row(maybank!).findAll(isBadge('type'))).toHaveLength(1);
+    });
+
+    it('on the Home strip', async () => {
+      await mount('/', { profile: 'full', theme: 'light' });
+      const card = (wallet: string) => screen.getByTestId(tid('home', 'wallets', 'card', wallet));
+      expect(card(tng!).findAll(isBadge('app'))).toHaveLength(1);
+      expect(card(cash!).findAll(isBadge('type'))).toHaveLength(1);
+    });
+
+    it("in a capture's wallet field and in the wallet picker it opens", async () => {
+      await mount(`/transaction/new?walletId=${tng}`, { profile: 'full', theme: 'light' });
+      expect(screen.getByTestId(tid('capture', 'wallet')).findAll(isBadge('app'))).toHaveLength(1);
+
+      await press(tid('capture', 'wallet'));
+      const option = (wallet: string) => screen.getByTestId(tid('sheet', 'option', wallet));
+      expect(option(tng!).findAll(isBadge('app'))).toHaveLength(1);
+      expect(option(cash!).findAll(isBadge('type'))).toHaveLength(1);
+    });
+  });
+
+  it('draws each colour swatch in the tint the card wears once it is picked', async () => {
+    await mount('/wallet/new', { profile: 'full', theme: 'light' });
+    const fill = (node: ReactTestInstance): string | undefined =>
+      node
+        .findAll((child) => typeof child.type === 'string')
+        .map((child) => /\bbg-[a-z]+\b/.exec(String(child.props.className ?? ''))?.[0])
+        .find(Boolean);
+    const worn: Record<string, (string | undefined)[]> = {};
+    expect(screen.queryByTestId(tid('wallet', 'colour', 'midnight-mint'))).toBeNull();
+    for (const colour of ['emerald-grain', 'slate-steel', 'coral-bloom']) {
+      await press(tid('wallet', 'colour', colour));
+      worn[colour] = [fill(screen.getByTestId(tid('wallet', 'colour', colour))), fill(screen.getByTestId(tid('wallet', 'form', 'card')))];
+    }
+    expect(worn).toEqual({
+      'emerald-grain': ['bg-mint', 'bg-mint'],
+      'slate-steel': ['bg-sand', 'bg-sand'],
+      'coral-bloom': ['bg-coral', 'bg-coral'],
+    });
+  });
+
+  it('New wallet saves the finish picked as it is created', async () => {
+    await mount('/wallet/new', { profile: 'full', theme: 'light' });
+    act(() => fireEvent.changeText(screen.getByTestId(tid('wallet', 'form', 'name')), 'Holiday'));
+    await press(tid('wallet', 'finish', 'grain'));
+    await press(tid('wallet', 'form', 'submit'));
+    const created = Object.values(wallets$.get() ?? {}).find((row) => row?.name === 'Holiday');
+    expect(created?.finish).toBe('grain');
+  });
+
+  it('New wallet types its starting balance and picks its currency on the card', async () => {
+    await mount('/wallet/new', { profile: 'full', theme: 'light' });
+    const balance = screen.getByTestId(tid('wallet', 'form', 'starting-balance'));
+    expect(balance.props.accessibilityLabel).toBe('Starting balance in MYR');
+    act(() => fireEvent.changeText(balance, 'RM12a.50'));
+    expect(screen.getByTestId(tid('wallet', 'form', 'starting-balance')).props.value).toBe('12.50');
+
+    await press(tid('wallet', 'currency'));
+    await press('sheet.option.usd');
+    expect(screen.getByTestId(tid('wallet', 'currency')).props.accessibilityLabel).toBe('Currency, USD');
+    expect(screen.getByTestId(tid('wallet', 'form', 'starting-balance')).props.accessibilityLabel).toBe('Starting balance in USD');
+  });
+});
+
+it.each([
+  ['spaces round it', '  Penang trip  '],
+  ['nothing in it', ''],
+])('leaving a debt note untouched saves nothing when the stored note has %s', async (_label, stored) => {
+  await mount(`/debt/${id('debt', 'aiman')}`, { profile: 'full', theme: 'light' });
+  act(() => patchRow(debts$, id('debt', 'aiman'), { note: stored }));
+  await settle();
+  const note = screen.getByTestId(tid('debts', 'note'));
+  fireEvent(note, 'focus');
+  fireEvent(note, 'blur');
+  expect(screen.queryByText('Note saved')).toBeNull();
+});

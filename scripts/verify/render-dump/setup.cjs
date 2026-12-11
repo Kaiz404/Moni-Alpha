@@ -1,4 +1,4 @@
-// A Jest setupFilesAfterEnv for apps/mobile/__tests__/routes.test.tsx. With RENDER_DUMP=<dir>, each
+// A Jest setupFilesAfterEnv for apps/mobile/__tests__/routes*.test.tsx. With RENDER_DUMP=<dir>, each
 // route visit writes what it rendered to <dir>/<route>.<full|empty>.<light|dark>.json just before
 // the visit unmounts. It wraps the testing library from outside the test file, so it dumps any
 // commit's routes test, an old base included. scripts/verify/render-parity.sh runs it.
