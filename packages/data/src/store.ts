@@ -1,4 +1,4 @@
-import { internal, observable, syncState, when, type Observable } from '@legendapp/state';
+import { internal, observable, observe, syncState, when, type Observable } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
 import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
@@ -306,25 +306,33 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       if (!state$.lastSync.peek() && !state$.error.peek()) state$.lastSync.set(Date.now());
     }
     await markStepsOnServer();
-    await keepFirstWalletCurrency();
+    keepFirstWalletCurrency();
   }
+
+  let stopKeepingCurrency: (() => void) | null = null;
 
   /**
    * Adopting a first wallet's currency is a write the wallet's save doesn't wait for, so a reload or a
-   * killed app can cut it off while the wallet still lands. A pull that finds wallets and no stored
-   * currency adopts the oldest wallet's, the one that set it.
+   * killed app can cut it off while the wallet still lands, sometimes after the next pull. From the
+   * first pull on, while no currency is stored and a wallet is there, the oldest wallet's is adopted.
    */
-  async function keepFirstWalletCurrency(): Promise<void> {
-    const preferences = profilePreferences$.peek();
-    if (!preferences || preferences.currency) return;
-    const rows = Object.values((tables.wallets.peek() as Record<string, Row> | undefined) ?? {});
-    const first = firstWalletCurrency(rows.map(toFinanceWallet).filter((wallet): wallet is FinanceWallet => wallet !== null));
-    if (!first) return;
-    try {
-      profilePreferences$.set((await adoptMainCurrency(supabase, first)) ?? (await fetchProfilePreferences(supabase)));
-    } catch {
-      // The next pull tries again.
-    }
+  function keepFirstWalletCurrency(): void {
+    if (stopKeepingCurrency) return;
+    let adopting = false;
+    stopKeepingCurrency = observe(() => {
+      const preferences = profilePreferences$.get();
+      if (!preferences || preferences.currency || adopting) return;
+      const rows = Object.values((tables.wallets.get() as Record<string, Row> | undefined) ?? {});
+      const first = firstWalletCurrency(rows.map(toFinanceWallet).filter((wallet): wallet is FinanceWallet => wallet !== null));
+      if (!first) return;
+      adopting = true;
+      void adoptMainCurrency(supabase, first)
+        .then(async (kept) => profilePreferences$.set(kept ?? (await fetchProfilePreferences(supabase))))
+        .catch(() => {})
+        .finally(() => {
+          adopting = false;
+        });
+    });
   }
 
   /**
@@ -368,6 +376,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       }),
     );
     persist.flags.clearAll();
+    stopKeepingCurrency?.();
+    stopKeepingCurrency = null;
     onboardingAccount += 1;
     onboardingSent.clear();
   }
