@@ -307,8 +307,7 @@ A signed-out phone opens `app/(auth)/welcome.tsx`; Get started and I have an acc
 
 ```bash
 pnpm --filter moni test:notification-detection   # 1000-case prefilter suite
-pnpm --filter moni test:notification-routing     # wallet candidate routing (no LLM)
-pnpm --filter moni test                          # scripts/lint tests (node --test), then Jest
+pnpm --filter moni test                          # node --test script tests, the notification detection and review suites, then Jest
 pnpm --filter moni lint:copy                     # glossary words and money/date formats in UI copy
 pnpm --filter moni lint:test-ids                 # every Pressable, TextInput, Switch has a tid() testID
 pnpm --filter moni lint:flow-ids                 # every Maestro `id:` matches a testID some tid() call renders
