@@ -7,6 +7,7 @@ import {
   type CaptureMark,
   type Planned,
   type ReviewChanges,
+  type ReviewContext,
   type ReviewDecision,
   type ReviewedProposal,
   type ReviewView,
@@ -14,6 +15,7 @@ import {
 } from '@repo/core';
 import {
   autoAddRules$,
+  isMigrated,
   proposedTransactions$,
   wallets$,
 } from '@/lib/store';
@@ -171,7 +173,8 @@ export async function createProposedTransaction(
     category_hint: data.categoryHint ?? null,
     transaction_date: data.transactionDate ?? null,
     status: data.status ?? 'pending',
-    ...(data.receipt ? { receipt: data.receipt } : {}),
+    // An unknown column fails the whole row's sync, so the lines wait for the migration.
+    ...(data.receipt && isMigrated('proposal_receipts') ? { receipt: data.receipt } : {}),
     deleted: false,
   });
 
@@ -193,6 +196,14 @@ export function reviewView(): ReviewView {
     walletsById,
     transactionsById,
     autoAddRules: getRecordValues<StoredRow<'auto_add_rules'>>(autoAddRules$),
+  };
+}
+
+export async function reviewContext(): Promise<ReviewContext> {
+  return {
+    ...(await planContext()),
+    reviewHistory: isMigrated('review_history'),
+    autoAddRules: isMigrated('review_later_and_auto_add_rules'),
   };
 }
 
@@ -218,7 +229,7 @@ export async function planDecision(
     decision.kind === 'approve' && at && decision.place === undefined
       ? { ...decision, place: { latitude: at.latitude, longitude: at.longitude, name: at.name ?? null } }
       : decision;
-  return planReview(proposal, placed, reviewView(), await planContext());
+  return planReview(proposal, placed, reviewView(), await reviewContext());
 }
 
 /** Writes a planned decision, then the phone's own side: the capture log and the location snapshot. */

@@ -1,10 +1,11 @@
 import { merchantAliasSchema } from '@repo/types';
 
-import { planned, refused, type PlanContext, type Planned, type RowInsert, type RowPatch, type RowSoftDelete, type StoredRow } from './types';
+import { NOT_MIGRATED, planned, refused, type PlanContext, type Planned, type RowInsert, type RowPatch, type RowSoftDelete, type StoredRow } from './types';
 
 /** A merchant name as stored, soft-deleted rows included, so naming a code again revives its row. */
 export type MerchantAliasRow = StoredRow<'merchant_aliases'>;
 
+const MIGRATION = 'merchant_aliases_and_wallet_location';
 const newest = (a: MerchantAliasRow, b: MerchantAliasRow) => String(b.updated_at ?? '').localeCompare(String(a.updated_at ?? ''));
 
 /**
@@ -17,6 +18,7 @@ export function planMerchantNames(
   displayName: string,
   ctx: PlanContext,
 ): Planned<null> {
+  if (!ctx.isMigrated(MIGRATION)) return refused(NOT_MIGRATED);
   const insert: RowInsert[] = [];
   const patch: RowPatch[] = [];
   for (const rawKey of new Set(rawKeys)) {
@@ -48,6 +50,7 @@ export function planForgetMerchantNames(
   rawKeys: readonly string[],
   ctx: PlanContext,
 ): Planned<null> {
+  if (!ctx.isMigrated(MIGRATION)) return refused(NOT_MIGRATED);
   const keys = new Set(rawKeys);
   const softDelete: RowSoftDelete[] = rows
     .filter((row) => row.user_id === ctx.userId && keys.has(row.raw_key) && !row.deleted)

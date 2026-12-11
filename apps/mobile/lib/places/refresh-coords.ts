@@ -1,5 +1,5 @@
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
-import { transactions$ } from '@/lib/store';
+import { isMigrated, transactions$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { setPlaceCoords, type PlaceCoordsUpdate } from '@/lib/supabase/transactions';
 
@@ -73,7 +73,7 @@ let running = false;
 /** Once a day, on foreground: refresh or drop Google coordinates that are getting old. */
 export async function refreshPlaceCoordsDaily(now = new Date()): Promise<void> {
   const today = deviceCalendar.dayKey(now);
-  if (running) return;
+  if (running || !isMigrated('transaction_place_ids')) return;
   if (preferencesMMKV.getString(REFRESHED_ON_KEY) === today) return;
   running = true;
   try {

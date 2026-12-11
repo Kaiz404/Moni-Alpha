@@ -22,6 +22,7 @@ import {
   proposalExists,
 } from '@/lib/supabase/proposed-transactions';
 import {
+  canPairInto,
   findProcessedAlert,
   pairCapture,
   toAbsorbedCapture,
@@ -318,7 +319,7 @@ async function persistProposal(
     if (duplicate) trace(logger, 'creator', 'duplicate', { kind: duplicate.kind });
 
     // One payment, two notifications: counted once without review, and both stay in the log.
-    if (automatic && duplicate?.confidence === 'high') {
+    if (automatic && duplicate?.confidence === 'high' && canPairInto(duplicate)) {
       try {
         await pairCapture(toAbsorbedCapture({ ...proposal, id: proposalId }), duplicate);
         return { created: true, skipped: false, reason: 'Same payment', paired: true };

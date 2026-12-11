@@ -9,6 +9,7 @@ import { commit, planContext } from '@/lib/ledger/commit';
 import { firstWalletCurrency } from '@/lib/currencies';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { adoptFirstWalletCurrency } from '@/lib/main-currency';
+import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { newWalletDraft, WalletForm, walletToCreate, type WalletDraft } from './wallet-form';
 import '@/components/ledger/ledger.css';
@@ -51,7 +52,7 @@ export function NewWalletPanel({ ledger, back }: { ledger: Ledger; back: string 
   return (
     <SidePanel name="wallet" label="New wallet" back={back} open={adding} onClose={close}>
       {adding && draft && (
-        <WalletForm editing={false} draft={draft} onDraft={setDraft} onSave={save} onClose={close} />
+        <WalletForm editing={false} draft={draft} onDraft={setDraft} onSave={save} onClose={close} finishes={moniStore().isMigrated('wallet_finish')} />
       )}
     </SidePanel>
   );

@@ -4,6 +4,7 @@ import { approveCapture } from '@/lib/capture/approve-capture';
 import type { CaptureDraft } from '@/lib/capture/capture-stage';
 import { createTransaction } from '@/lib/supabase/transactions';
 
+jest.mock('@/lib/store', () => ({ isMigrated: () => false }));
 jest.mock('@/lib/supabase/transactions', () => ({
   createTransaction: jest.fn(async () => ({ id: 'saved' })),
 }));

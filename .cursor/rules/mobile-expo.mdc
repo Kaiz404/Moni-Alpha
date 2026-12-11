@@ -8,7 +8,7 @@ alwaysApply: false
 
 ## Data layer: Legend-State → Supabase (no SQLite, no Drizzle, no TanStack Query for app data)
 
-All synced data lives in Legend-State observables from `@repo/data`'s `createMoniStore` (paging, revive, retry, sign-out), which `lib/store/index.ts` mounts with the Expo client, the MMKV persist plugin and `expo-crypto`. Sync rules change in `packages/data`, never in the app. Never call the Supabase REST API directly for CRUD — mutate the observables.
+All synced data lives in Legend-State observables from `@repo/data`'s `createMoniStore` (paging, revive, retry, gated migrations, sign-out), which `lib/store/index.ts` mounts with the Expo client, the MMKV persist plugin and `expo-crypto`. Sync rules change in `packages/data`, never in the app. Never call the Supabase REST API directly for CRUD — mutate the observables.
 
 ```typescript
 // Read (reactive) — components use the observable hooks

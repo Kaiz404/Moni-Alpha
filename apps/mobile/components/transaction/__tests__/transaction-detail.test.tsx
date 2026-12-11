@@ -54,9 +54,11 @@ jest.mock('@/components/ui/page', () => ({
 jest.mock('@legendapp/state/react', () => ({
   useValue: (read: () => unknown) => read(),
 }));
+let mockSplitsMigrated = true;
 jest.mock('@/lib/store', () => ({
   transactions$: { t1: { get: () => mockRaw } },
   wallets$: { get: () => ({}) },
+  isMigrated: (migration: string) => migration !== 'splits' || mockSplitsMigrated,
 }));
 jest.mock('@/lib/finance/selectors', () => ({
   transactionById$: () => () => mockRow,
@@ -126,6 +128,7 @@ afterEach(() => {
   mockRaw = { metadata: { source: 'notification' } };
   mockSigns.length = 0;
   mockSplit = null;
+  mockSplitsMigrated = true;
   dismissSheet();
 });
 
@@ -138,6 +141,12 @@ describe('Transaction detail', () => {
       'Split RM15.00',
       ['Tell Moni who had what', 'Split it yourself'],
     ]);
+  });
+
+  it('offers no Split until the server can keep splits', () => {
+    mockSplitsMigrated = false;
+    render(<TransactionDetailScreen />);
+    expect(screen.queryByTestId('txn.split')).toBeNull();
   });
 
   it('leads with your share once the bill is split, lists who owes you, and edits the split from the bar', () => {

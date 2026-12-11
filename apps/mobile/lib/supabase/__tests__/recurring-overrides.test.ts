@@ -4,12 +4,17 @@ import type { MinorAmount } from '@repo/types';
 import { addBill, skipBill, updateBill } from '../recurring-overrides';
 
 let mockNextId = 0;
+const mockMigrated = { bills: true };
 jest.mock('expo-crypto', () => ({ randomUUID: () => `override-${++mockNextId}` }));
 jest.mock('@/lib/supabase/client', () => ({ getUserId: async () => 'user-1' }));
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return {
     recurringOverrides$: observable({}),
+    assertMigrated: () => {
+      if (!mockMigrated.bills) throw new Error('Moni needs a server update');
+    },
+    isMigrated: () => mockMigrated.bills,
   };
 });
 
@@ -46,6 +51,7 @@ const netflix = {
 describe('bill writers', () => {
   beforeEach(() => {
     recurringOverrides$.set({});
+    mockMigrated.bills = true;
   });
 
   it("skipBill(seriesKey, '2026-10') writes skipPeriod and leaves status unchanged", async () => {
@@ -92,5 +98,11 @@ describe('bill writers', () => {
         due_once: null,
       }),
     ]);
+  });
+
+  it('refuses to write the new bill columns before their migration ran', async () => {
+    mockMigrated.bills = false;
+    await expect(skipBill(netflix, '2026-10')).rejects.toThrow('server update');
+    expect(recurringOverrides$.peek()).toEqual({});
   });
 });

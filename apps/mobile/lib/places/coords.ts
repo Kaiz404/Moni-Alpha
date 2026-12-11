@@ -30,6 +30,8 @@ export type PlaceColumnsContext = {
   phone: LatLng | null;
   /** Shop or note at save time: the name a Google place is saved under. */
   note: string;
+  /** The server has `place_id` and `place_coords_at`. */
+  placeIdsReady: boolean;
 };
 
 /**
@@ -39,7 +41,7 @@ export type PlaceColumnsContext = {
  */
 export function placeColumns(
   place: SavedPlace | null,
-  { phone, note }: PlaceColumnsContext,
+  { phone, note, placeIdsReady }: PlaceColumnsContext,
 ): PlaceColumns {
   if (!place) return {};
   const { coords } = place;
@@ -48,11 +50,11 @@ export function placeColumns(
       locationLatitude: place.latitude,
       locationLongitude: place.longitude,
       locationName: place.name,
-      placeId: coords.placeId,
-      placeCoordsAt: null,
+      ...(placeIdsReady ? { placeId: coords.placeId, placeCoordsAt: null } : {}),
     };
   const name = note.trim() || null;
-  const ids = (placeCoordsAt: string | null) => ({ placeId: coords.placeId, placeCoordsAt });
+  const ids = (placeCoordsAt: string | null) =>
+    placeIdsReady ? { placeId: coords.placeId, placeCoordsAt } : {};
   if (phone && distanceM(phone, place) <= SAME_PLACE_M)
     return {
       locationLatitude: phone.latitude,
@@ -60,6 +62,8 @@ export function placeColumns(
       locationName: name,
       ...ids(null),
     };
+  // Without the place ID column, Google's coordinates could never be refreshed, so none are kept.
+  if (!placeIdsReady) return { locationName: name };
   return {
     locationLatitude: place.latitude,
     locationLongitude: place.longitude,

@@ -48,21 +48,42 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('the auto-add rules table', () => {
-  it('pulls and saves like every other table, with no probe first', async () => {
+describe('a synced table whose migration is not on the server yet', () => {
+  it('stays quiet until a probe finds the table, then syncs it', async () => {
     const errors = vi.spyOn(console, 'error');
-    for (const table of ['wallets', 'transactions', 'proposed_transactions', 'merchant_aliases', 'user_category_prefs', 'splits']) {
-      server.tables.set(table, []);
-    }
-    server.tables.set('auto_add_rules', [RULE]);
+    for (const table of ['wallets', 'transactions', 'proposed_transactions']) server.tables.set(table, []);
     await store.enableStoreSync({ fullReset: true });
     await settle();
-    expect(Object.keys(store.autoAddRules$.peek() ?? {})).toEqual(['rule-1']);
 
+    expect(callsFor('auto_add_rules')).toEqual(['probe auto_add_rules']);
+    expect(callsFor('merchant_aliases')).toEqual(['probe merchant_aliases']);
+    expect(server.calls).toContain('list wallets 0-999');
+    expect(store.wallets$.peek()).toEqual({});
+    expect(errors).not.toHaveBeenCalled();
+    expect(() => store.assertMigrated('review_later_and_auto_add_rules')).toThrow('needs a server update');
+    expect(store.isMigrated('review_later_and_auto_add_rules')).toBe(false);
+
+    server.tables.set('auto_add_rules', [RULE]);
+    server.calls.length = 0;
+    await store.enableStoreSync({ fullReset: true });
+    await settle();
+    expect(store.isMigrated('review_later_and_auto_add_rules')).toBe(true);
     store.autoAddRules$['rule-2']!.set({ ...RULE, id: 'rule-2', created_at: undefined, updated_at: undefined });
     await settle();
+
+    const ruleCalls = callsFor('auto_add_rules');
+    expect(new Set(ruleCalls)).toEqual(
+      new Set(['probe auto_add_rules', 'subscribe auto_add_rules', 'list auto_add_rules', 'insert auto_add_rules']),
+    );
+    expect(ruleCalls[0]).toBe('probe auto_add_rules');
+    expect(ruleCalls.at(-1)).toBe('insert auto_add_rules');
+    expect(callsFor('merchant_aliases')).toEqual(['probe merchant_aliases']);
     expect(server.tables.get('auto_add_rules')?.map((rule) => rule.id)).toEqual(['rule-1', 'rule-2']);
-    expect(server.calls.filter((call) => call.startsWith('probe'))).toEqual([]);
+
+    server.calls.length = 0;
+    await store.enableStoreSync({ fullReset: true });
+    await settle();
+    expect(server.calls).not.toContain('probe auto_add_rules');
     expect(errors).not.toHaveBeenCalled();
   });
 });

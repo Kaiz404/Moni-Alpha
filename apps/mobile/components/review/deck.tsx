@@ -90,7 +90,7 @@ import {
   formatSignedMoney,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
-import { undoPairing } from '@/lib/proposals/pairing';
+import { canPairInto, undoPairing } from '@/lib/proposals/pairing';
 import { captureSourceLabel, captureTime } from '@/lib/proposals/capture-source';
 import {
   approve,
@@ -320,7 +320,7 @@ function pairControl(
   if (proposal.pairing) {
     return { kind: 'not-same-payment', label: 'Not the same payment', hint: null };
   }
-  if (duplicate) {
+  if (duplicate && canPairInto(duplicate)) {
     return pairOffer(duplicate);
   }
   if (proposal.type === 'transfer' && proposal.sourceType === 'notification') {

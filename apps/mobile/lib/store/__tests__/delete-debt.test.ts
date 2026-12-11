@@ -21,6 +21,7 @@ jest.mock('@/lib/store', () => {
     recurringOverrides$: observable({}),
     autoAddRules$: observable({}),
     merchantAliases$: observable({}),
+    isMigrated: () => true,
   };
 });
 

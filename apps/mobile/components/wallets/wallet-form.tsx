@@ -27,6 +27,7 @@ import { getWalletTypeIcon, type WalletKind } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { currentGuide } from '@/lib/onboarding/guide-store';
+import { isMigrated } from '@/lib/store';
 import { walletBalanceMinor$ } from '@/lib/finance/selectors';
 import { adoptFirstWalletCurrency, useHasWallet } from '@/lib/finance/main-currency';
 import { createWallet, editWallet } from '@/lib/supabase/wallets';
@@ -113,6 +114,8 @@ export function WalletForm({
   });
   const hasWallet = useHasWallet();
   const [firstWallet] = useState(() => mode.kind === 'new' && !hasWallet);
+  // New wallet and Edit wallet offer a finish once the server keeps one.
+  const finishes = isMigrated('wallet_finish');
 
   const pickType = async () => {
     const picked = await openSheet({
@@ -263,11 +266,13 @@ export function WalletForm({
             onChange={(cardStyleId) => set({ cardStyleId })}
           />
 
-          <WalletFinishPicker
-            value={values.finish}
-            color={tokens[walletTint(values.cardStyleId, values.type)]}
-            onChange={(finish) => set({ finish })}
-          />
+          {finishes ? (
+            <WalletFinishPicker
+              value={values.finish}
+              color={tokens[walletTint(values.cardStyleId, values.type)]}
+              onChange={(finish) => set({ finish })}
+            />
+          ) : null}
 
           {mode.kind === 'new' && !trimmed ? (
             <WalletNotificationLinkSection

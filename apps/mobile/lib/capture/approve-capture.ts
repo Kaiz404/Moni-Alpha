@@ -1,5 +1,6 @@
 import type { CaptureDraft, CaptureSource } from '@/lib/capture/capture-stage';
 import { locationColumns, type EntryPlaceInput } from '@/lib/capture/entry-place';
+import { isMigrated } from '@/lib/store';
 import { createTransaction } from '@/lib/supabase/transactions';
 
 /**
@@ -21,7 +22,7 @@ export async function approveCapture(
       merchant: draft.merchant.trim() || null,
       transactionDate: draft.transactionDate,
       ...(draft.receipt ? { metadata: { receipt: draft.receipt } } : {}),
-      ...locationColumns(place, draft.merchant),
+      ...locationColumns(place, draft.merchant, isMigrated('transaction_place_ids')),
     },
     source,
   );

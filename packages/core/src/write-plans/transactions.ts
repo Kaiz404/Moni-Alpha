@@ -68,8 +68,10 @@ export function planTransaction(
     location_latitude: data.locationLatitude ?? null,
     location_longitude: data.locationLongitude ?? null,
     location_name: data.locationName || null,
-    place_id: data.placeId ?? null,
-    place_coords_at: data.placeCoordsAt ?? null,
+    // An unknown column fails the whole row's sync, so these wait for the migration.
+    ...(ctx.isMigrated('transaction_place_ids')
+      ? { place_id: data.placeId ?? null, place_coords_at: data.placeCoordsAt ?? null }
+      : {}),
     receipt_image_url: null,
     metadata: { ...data.metadata, source },
     deleted: false,
@@ -166,8 +168,10 @@ export function planTransactionEdit(
   if (p.locationLatitude !== undefined) patch.location_latitude = p.locationLatitude;
   if (p.locationLongitude !== undefined) patch.location_longitude = p.locationLongitude;
   if (p.locationName !== undefined) patch.location_name = p.locationName;
-  if (p.placeId !== undefined) patch.place_id = p.placeId;
-  if (p.placeCoordsAt !== undefined) patch.place_coords_at = p.placeCoordsAt;
+  if (ctx.isMigrated('transaction_place_ids')) {
+    if (p.placeId !== undefined) patch.place_id = p.placeId;
+    if (p.placeCoordsAt !== undefined) patch.place_coords_at = p.placeCoordsAt;
+  }
   if (p.walletId !== undefined) {
     const wallet = view.walletsById[p.walletId];
     if (!wallet) return refused('Wallet not found');

@@ -1,7 +1,7 @@
 import { internal, observable, observe, syncState, when, type Observable } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
-import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
+import { firstWalletCurrency, NOT_MIGRATED, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
@@ -25,6 +25,27 @@ type FeedParams = {
 
 const RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
 
+/**
+ * Migrations the operator can push after the build that needs them, each with a table it creates.
+ * Finding that table proves the whole migration ran.
+ */
+const GATED_MIGRATIONS = {
+  review_later_and_auto_add_rules: 'auto_add_rules',
+  merchant_aliases_and_wallet_location: 'merchant_aliases',
+  flat_categories: 'user_category_prefs',
+  splits: 'splits',
+} as const;
+/** Migrations that only add columns, each with one column that proves it ran. */
+const GATED_COLUMNS = {
+  recurring_override_bills: 'recurring_overrides.skip_period',
+  review_history: 'proposed_transactions.reviewed_at',
+  capture_pairing: 'proposed_transactions.pairing',
+  transaction_place_ids: 'transactions.place_id',
+  proposal_receipts: 'proposed_transactions.receipt',
+  wallet_finish: 'wallets.finish',
+} as const;
+export type GatedMigration = keyof typeof GATED_MIGRATIONS | keyof typeof GATED_COLUMNS;
+
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
   wallets: 'wallet_made',
@@ -34,6 +55,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The server's own test for `signed_up`: an account made in the last day. */
 const isNewAccount = (user: { created_at?: string } | undefined) =>
   !!user?.created_at && Date.now() - Date.parse(user.created_at) < DAY_MS;
+
+const TABLE_FOUND_KEY_PREFIX = 'table-found:';
+const SYNC_CREATE_REPAIR_KEY = 'legend-sync-create-repair-v1';
 
 /** What signing out does on one platform besides clearing the store, such as the phone's capture queue. */
 export type SignOutEffects = {
@@ -136,7 +160,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     return () => void channel.unsubscribe();
   };
 
-  function syncTable<T extends SyncedTable>(table: T): Record<string, StoredRow<T>> {
+  function syncTable<T extends SyncedTable>(table: T, gate?: Observable<boolean>): Record<string, StoredRow<T>> {
     // Inferring the row type from the client's schema over a union of tables never finishes; StoredRow names it.
     const sync = syncedCrud as unknown as (props: object) => Record<string, StoredRow<T>>;
     return sync({
@@ -153,9 +177,48 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       generateId: uuid,
       retry: RETRY,
       persist: { name: table, ...persistOptions },
-      waitFor: waitForAuth,
-      waitForSet: waitForAuth,
+      waitFor: gate ?? waitForAuth,
+      waitForSet: gate ? () => gate : waitForAuth,
     });
+  }
+
+  const migrationFound$ = observable<Partial<Record<GatedMigration, boolean>>>({});
+
+  /** For a writer that has an older way to save while its migration is not pushed yet. */
+  function isMigrated(migration: GatedMigration): boolean {
+    return migrationFound$[migration].peek() === true;
+  }
+
+  /**
+   * Writers check this first: a row written while its table is gated never reaches the server and
+   * is gone once the gate opens.
+   */
+  function assertMigrated(migration: GatedMigration): void {
+    if (!isMigrated(migration)) {
+      throw new Error(NOT_MIGRATED);
+    }
+  }
+
+  function syncTableOnceMigrated<M extends keyof typeof GATED_MIGRATIONS>(migration: M) {
+    const ready$ = observable(() => authReady$.get() && migrationFound$[migration].get() === true);
+    return syncTable(GATED_MIGRATIONS[migration], ready$);
+  }
+
+  async function probeGatedMigrations(): Promise<void> {
+    await Promise.all(
+      Object.entries({ ...GATED_MIGRATIONS, ...GATED_COLUMNS }).map(async ([migration, probe]) => {
+        const found$ = migrationFound$[migration as GatedMigration];
+        if (found$.peek()) return;
+        const key = TABLE_FOUND_KEY_PREFIX + probe;
+        if (!persist.flags.getBoolean(key)) {
+          const [table, column = 'id'] = probe.split('.') as [SyncedTable, string?];
+          const { error } = await supabase.from(table).select(column).limit(1);
+          if (error) return;
+          persist.flags.set(key, true);
+        }
+        found$.set(true);
+      }),
+    );
   }
 
   const tables = {
@@ -169,10 +232,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     debt_activities: observable(syncTable('debt_activities')),
     proposed_transactions: observable(syncTable('proposed_transactions')),
     recurring_overrides: observable(syncTable('recurring_overrides')),
-    auto_add_rules: observable(syncTable('auto_add_rules')),
-    merchant_aliases: observable(syncTable('merchant_aliases')),
-    user_category_prefs: observable(syncTable('user_category_prefs')),
-    splits: observable(syncTable('splits')),
+    auto_add_rules: observable(syncTableOnceMigrated('review_later_and_auto_add_rules')),
+    merchant_aliases: observable(syncTableOnceMigrated('merchant_aliases_and_wallet_location')),
+    user_category_prefs: observable(syncTableOnceMigrated('flat_categories')),
+    splits: observable(syncTableOnceMigrated('splits')),
   } satisfies Record<SyncedTable, Observable<unknown>>;
 
   const profilePreferences$ = observable<UserPreferences | undefined>(
@@ -195,6 +258,30 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each table's row type differs; callers that walk them all only sync or clear.
   const all: Observable<any>[] = [...Object.values(tables), profilePreferences$, aiConsent$];
 
+  /**
+   * Legend-State treats rows with `created_at` as updates. Older app versions set timestamps
+   * locally, so those rows never INSERTed: re-queue them once as creates.
+   */
+  function requeueLocalCreates(obs$: (typeof all)[number]): void {
+    const snapshot = obs$.peek() as Record<string, Row> | null;
+    if (!snapshot || typeof snapshot !== 'object') return;
+    for (const id of Object.keys(snapshot)) {
+      const row = snapshot[id];
+      if (!row || typeof row !== 'object' || row.deleted || !row.created_at) continue;
+      const payload = { ...row };
+      delete payload.created_at;
+      delete payload.updated_at;
+      obs$[id].delete();
+      obs$[id].set(payload);
+    }
+  }
+
+  function runOneTimeCreateRepair(): void {
+    if (persist.flags.getBoolean(SYNC_CREATE_REPAIR_KEY)) return;
+    for (const obs$ of all) requeueLocalCreates(obs$);
+    persist.flags.set(SYNC_CREATE_REPAIR_KEY, true);
+  }
+
   let syncing: Promise<void> | null = null;
 
   /**
@@ -207,6 +294,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   async function pullAll(options: { fullReset?: boolean }): Promise<void> {
     if (!authReady$.get()) return;
+    runOneTimeCreateRepair();
+    await probeGatedMigrations();
     for (const obs$ of all) {
       const state$ = syncState(obs$);
       state$.assign({ isSyncEnabled: true, isPersistEnabled: true, error: undefined });
@@ -350,6 +439,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     enableStoreSync,
     whenStoreSynced,
     clearStore,
+    isMigrated,
+    assertMigrated,
     watchSession,
     signOutEverywhere,
     /** Records an onboarding step on this store's platform; see `recordOnboardingStep`. */

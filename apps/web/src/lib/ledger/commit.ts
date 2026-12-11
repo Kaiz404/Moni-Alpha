@@ -9,6 +9,7 @@ import {
   type PlanContext,
   type Planned,
   type RawTable,
+  type ReviewContext,
   type ReviewView,
   type RowWrites,
   type StoredRow,
@@ -19,7 +20,23 @@ import { moniStore } from '@/lib/moni-store';
 
 /** Who writes and when, for a plan made now. */
 export function planContext(userId: string): PlanContext {
-  return { userId, now: new Date().toISOString(), newId: () => crypto.randomUUID() };
+  const store = moniStore();
+  return {
+    userId,
+    now: new Date().toISOString(),
+    newId: () => crypto.randomUUID(),
+    isMigrated: (migration) => store.isMigrated(migration),
+  };
+}
+
+/** Who decides on a capture and when, and which of the review migrations the server has. */
+export function reviewContext(userId: string): ReviewContext {
+  const store = moniStore();
+  return {
+    ...planContext(userId),
+    reviewHistory: store.isMigrated('review_history'),
+    autoAddRules: store.isMigrated('review_later_and_auto_add_rules'),
+  };
 }
 
 /**

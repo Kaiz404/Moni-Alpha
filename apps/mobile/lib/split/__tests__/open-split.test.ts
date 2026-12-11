@@ -6,6 +6,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 let mockAgentOn = true;
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('@/lib/sheet/sheet-store', () => ({ openSheet: jest.fn(async () => 'self') }));
+jest.mock('@/lib/store', () => ({ isMigrated: () => true }));
 jest.mock('@/lib/ai/chat/agent-context', () => ({ agentChatOn: () => mockAgentOn }));
 
 afterEach(() => {

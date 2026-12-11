@@ -17,6 +17,7 @@ jest.mock('@/lib/store', () => {
     transactions$: observable({}),
     proposedTransactions$: observable({}),
     autoAddRules$: observable({}),
+    isMigrated: () => true,
   };
 });
 

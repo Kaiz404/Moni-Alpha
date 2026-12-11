@@ -29,7 +29,7 @@ const wallet = (id: string, name: string): FinanceWallet => ({
   updatedAt: '2026-10-01T00:00:00.000Z',
 });
 const view = { walletsById: { [CASH]: wallet(CASH, 'Cash'), [MAYBANK]: wallet(MAYBANK, 'Maybank') } };
-const ctx: PlanContext = { userId: 'kai', now: now.toISOString(), newId: () => 'new-row' };
+const ctx: PlanContext = { userId: 'kai', now: now.toISOString(), newId: () => 'new-row', isMigrated: () => true };
 
 describe('readAmount', () => {
   it.each([

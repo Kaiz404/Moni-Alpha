@@ -5,9 +5,9 @@ import { billSeriesKey, planAddBill, type RecurringOverrideRow } from '../bills'
 
 const NOW = '2026-10-14T03:00:00.000Z';
 
-function context() {
+function context(migrated = true) {
   let next = 0;
-  return { userId: 'user-1', now: NOW, newId: () => `new-${(next += 1)}` };
+  return { userId: 'user-1', now: NOW, newId: () => `new-${(next += 1)}`, isMigrated: () => migrated };
 }
 
 const row = (over: Partial<RecurringOverrideRow>): RecurringOverrideRow => ({
@@ -131,5 +131,9 @@ describe('planAddBill', () => {
     expect(planAddBill([], { ...unifi, name: '42' }, context())).toEqual({ kind: 'error', message: 'A bill name needs a letter in it.' });
     expect(planAddBill([], { ...unifi, amountMinor: 0 as MinorAmount }, context())).toEqual({ kind: 'error', message: 'Add an amount first.' });
     expect(planAddBill([], { ...unifi, dueDate: '' }, context())).toEqual({ kind: 'error', message: 'Pick a due date first.' });
+    expect(planAddBill([], unifi, context(false))).toEqual({
+      kind: 'error',
+      message: 'Moni needs a server update before it can save this. Try again later.',
+    });
   });
 });

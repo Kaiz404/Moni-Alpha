@@ -5,6 +5,7 @@ import type { FinanceDebt, FinanceTransaction } from '../read-model/types';
 import { isSplitRefusal, planSplit } from '../split/plan';
 import { activitiesOfDebt, planDebt, planDebtActivityAmount, planDebtDelete, planDebtFields } from './debts';
 import {
+  NOT_MIGRATED,
   planned,
   refused,
   type LedgerView,
@@ -118,6 +119,7 @@ const sameDefinition = (a: SplitDefinition, b: SplitDefinition) => JSON.stringif
  * owed to you by everyone else with a part. The same split recorded twice writes nothing the second time.
  */
 export function planSplitRecord(definition: SplitDefinition, view: LedgerView, ctx: PlanContext): Planned<SplitResult> {
+  if (!ctx.isMigrated('splits')) return refused(NOT_MIGRATED);
   const already = view.transactionsById[definition.sources[0]?.transactionId ?? '']?.splitId;
   const recorded = already ? view.splitsById[already] : undefined;
   if (recorded && sameDefinition(recorded.definition, definition)) return planned({}, { splitId: recorded.id });
@@ -171,6 +173,7 @@ export function planSplitEdit(
   view: LedgerView,
   ctx: PlanContext,
 ): Planned<SplitResult> {
+  if (!ctx.isMigrated('splits')) return refused(NOT_MIGRATED);
   const split = view.splitsById[splitId];
   if (!split) return refused('This split is gone');
   if (definition.currency !== split.currency) return refused('A split keeps its currency');
@@ -220,6 +223,7 @@ export function planSplitEdit(
  * someone has paid some back, since their repayment moved real money. A split already gone writes nothing.
  */
 export function planSplitUndo(splitId: string, view: LedgerView, ctx: PlanContext): Planned<null> {
+  if (!ctx.isMigrated('splits')) return refused(NOT_MIGRATED);
   if (!view.splitsById[splitId]) return planned({}, null);
   const debts = debtsOfSplit(view, splitId);
   const paid = debts.find((debt) => hasPayments(debt, view));

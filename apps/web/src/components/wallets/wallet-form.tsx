@@ -76,6 +76,7 @@ export function WalletForm({
   balanceMinor,
   alertsFrom,
   linked,
+  finishes = false,
 }: {
   editing: boolean;
   draft: WalletDraft;
@@ -88,6 +89,8 @@ export function WalletForm({
   alertsFrom?: string | null;
   /** Edit wallet: the wallet as saved, whose linked app's icon is its badge. */
   linked?: { userId: string; notificationPackage: string | null };
+  /** New wallet and Edit wallet offer a finish once the server keeps one. */
+  finishes?: boolean;
 }) {
   const set = (patch: Partial<WalletDraft>) => onDraft({ ...draft, ...patch });
   const choices = useMemo(() => {
@@ -221,27 +224,29 @@ export function WalletForm({
           ))}
         </div>
       </div>
-      <div className="wallet-pick">
-        <span id="wallet-finish-label" className="caps">
-          Finish
-        </span>
-        <RadioGroup
-          aria-labelledby="wallet-finish-label"
-          className="wallet-rail wallet-finishes"
-          value={draft.finish}
-          onValueChange={(next) => next && set({ finish: next as WalletFinish })}
-          style={{ '--finish-colour': tint } as CSSProperties}
-        >
-          {walletFinishIds.map((id) => (
-            <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">
-              <span className="wallet-finish-swatch">
-                <FinishLayer finish={id} />
-              </span>
-              <span className="wallet-finish-name">{walletFinishes[id].name}</span>
-            </Radio>
-          ))}
-        </RadioGroup>
-      </div>
+      {finishes && (
+        <div className="wallet-pick">
+          <span id="wallet-finish-label" className="caps">
+            Finish
+          </span>
+          <RadioGroup
+            aria-labelledby="wallet-finish-label"
+            className="wallet-rail wallet-finishes"
+            value={draft.finish}
+            onValueChange={(next) => next && set({ finish: next as WalletFinish })}
+            style={{ '--finish-colour': tint } as CSSProperties}
+          >
+            {walletFinishIds.map((id) => (
+              <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">
+                <span className="wallet-finish-swatch">
+                  <FinishLayer finish={id} />
+                </span>
+                <span className="wallet-finish-name">{walletFinishes[id].name}</span>
+              </Radio>
+            ))}
+          </RadioGroup>
+        </div>
+      )}
       {editing && (
         <>
           <p className="meta wallet-note">

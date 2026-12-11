@@ -37,5 +37,7 @@ export const {
   enableStoreSync,
   whenStoreSynced,
   clearStore,
+  isMigrated,
+  assertMigrated,
 } = store;
 

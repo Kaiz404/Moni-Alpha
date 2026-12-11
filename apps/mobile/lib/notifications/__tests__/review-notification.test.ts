@@ -51,6 +51,8 @@ jest.mock('@/lib/store', () => {
     store: { all: Object.values(tables) },
     enableStoreSync: jest.fn(async () => {}),
     whenStoreSynced: async () => {},
+    assertMigrated: () => {},
+    isMigrated: () => true,
   };
 });
 

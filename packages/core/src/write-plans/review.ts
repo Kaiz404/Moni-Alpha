@@ -205,6 +205,12 @@ export type ReviewChanges = {
 };
 
 /**
+ * Who decides and when, and which migrations the rows need: without `reviewHistory` a decided capture
+ * is soft-deleted, and without `autoAddRules` no rule is saved.
+ */
+export type ReviewContext = PlanContext & { reviewHistory: boolean; autoAddRules: boolean };
+
+/**
  * The ledger a decision reads: the wallets, the transactions an Attach can reach, and the live
  * auto-add rules for "Don't ask about similar".
  */
@@ -224,7 +230,13 @@ function closeMarks(proposal: ProposedTransaction, status: 'added' | 'auto_added
   return marks;
 }
 
-function closeCapture(id: string, status: 'approved' | 'rejected', transactionId: string | null, ctx: PlanContext): Partial<RowWrites> {
+function closeCapture(id: string, status: 'approved' | 'rejected', transactionId: string | null, ctx: ReviewContext): Partial<RowWrites> {
+  if (!ctx.reviewHistory) {
+    return {
+      patch: [{ table: 'proposed_transactions', id, patch: { status, updated_at: ctx.now } }],
+      softDelete: [{ table: 'proposed_transactions', id, at: ctx.now }],
+    };
+  }
   return {
     patch: [
       {
@@ -261,15 +273,15 @@ function liveRule(rule: SimilarRule, rules: readonly StoredRow<'auto_add_rules'>
 /**
  * "Don't ask about similar" on its own, as the phone's Approved notification offers it after the
  * fact: saves the rule, or updates the live one for this app and merchant. Nothing to write when the
- * capture can't make a rule.
+ * capture can't make a rule or the rules table isn't there yet.
  */
 export function planSimilarRule(
   proposal: ProposedTransaction,
   edits: ReviewEdits,
   view: ReviewView,
-  ctx: PlanContext,
+  ctx: ReviewContext,
 ): Planned<ReviewChanges['rule']> {
-  const rule = similarRule(proposal, edits);
+  const rule = ctx.autoAddRules ? similarRule(proposal, edits) : null;
   if (!rule) return planned({}, null);
   const fields = { merchant_key: rule.merchantKey, source_app: rule.sourceApp, wallet_id: rule.walletId, category_id: rule.categoryId };
   const live = liveRule(rule, view.autoAddRules, ctx.userId);
@@ -284,7 +296,7 @@ function approve(
   proposal: ProposedTransaction,
   decision: Extract<ReviewDecision, { kind: 'approve' }>,
   view: ReviewView,
-  ctx: PlanContext,
+  ctx: ReviewContext,
 ): Planned<ReviewChanges> {
   const next = editedProposal(proposal, decision.edits ?? {});
   if (!next.walletId) return { kind: 'needsInput', field: 'wallet' };
@@ -354,7 +366,7 @@ function attach(
   proposal: ProposedTransaction,
   decision: Extract<ReviewDecision, { kind: 'attach' }>,
   view: ReviewView,
-  ctx: PlanContext,
+  ctx: ReviewContext,
 ): Planned<ReviewChanges> {
   if (!proposal.receipt) return refused('Moni read no lines on this receipt.');
   const payment = view.transactionsById[decision.transactionId];
@@ -389,7 +401,7 @@ export function planReview(
   proposal: ProposedTransaction,
   decision: ReviewDecision,
   view: ReviewView,
-  ctx: PlanContext,
+  ctx: ReviewContext,
 ): Planned<ReviewChanges> {
   if (proposal.status === 'approved' || proposal.status === 'rejected') return refused('This capture was already reviewed.');
   if (decision.kind === 'approve') return approve(proposal, decision, view, ctx);

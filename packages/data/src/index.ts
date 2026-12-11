@@ -13,6 +13,7 @@ export {
 export {
   createMoniStore,
   type CreateMoniStoreOptions,
+  type GatedMigration,
   type MoniStore,
   type SignOutEffects,
 } from './store';

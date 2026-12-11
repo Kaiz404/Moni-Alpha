@@ -58,10 +58,13 @@ export function readStoreSnapshot(store: Tables): StoreSnapshot {
 /**
  * True once every table has pulled from the server since the app opened. Until then the store may
  * be missing rows the server holds, and an import would take them for new. `lastSync` can't say
- * this: `enableStoreSync` stamps it even when the pull failed with no signal.
+ * this: `enableStoreSync` stamps it even when the pull failed with no signal. The splits table
+ * never pulls before its migration, and holds nothing then.
  */
-export function storeHasPulled(store: Pick<MoniStore, 'tables'>): boolean {
-  return TABLE_ORDER.every((table) => syncState(tableOf(store, table)).isLoaded.get());
+export function storeHasPulled(store: Pick<MoniStore, 'tables' | 'isMigrated'>): boolean {
+  return TABLE_ORDER.every(
+    (table) => (table === 'splits' && !store.isMigrated('splits')) || syncState(tableOf(store, table)).isLoaded.get(),
+  );
 }
 
 /** Waits for a table's sets to reach the server, so children do not race their parents. */
@@ -107,7 +110,7 @@ function refreshDebtStatuses(store: Tables, debtIds: readonly string[]): void {
  * from what the store then holds and writes the rest. Returns how many rows it wrote.
  */
 export async function applyPlan(
-  store: Pick<MoniStore, 'tables'>,
+  store: Pick<MoniStore, 'tables' | 'isMigrated'>,
   plan: ImportPlan,
   { newId, onProgress }: ApplyPlanOptions,
 ): Promise<number> {
@@ -117,11 +120,12 @@ export async function applyPlan(
       : { transactions: plan.writes.map((row) => ({ ...row, id: newId() })) };
   const total = TABLE_ORDER.reduce((sum, table) => sum + (writes[table]?.length ?? 0), 0);
   const settle = makeSettle(store);
+  const isMigrated = store.isMigrated;
   let done = 0;
   for (const table of TABLE_ORDER) {
     const rows = writes[table] ?? [];
     for (let at = 0; at < rows.length; at += CHUNK) {
-      applyWrites(store, planImportRows(STORE_TABLE_NAMES[table], rows.slice(at, at + CHUNK)));
+      applyWrites(store, planImportRows(STORE_TABLE_NAMES[table], rows.slice(at, at + CHUNK), { isMigrated }));
       done += Math.min(CHUNK, rows.length - at);
       onProgress?.({ done, total });
       await settle(table);
