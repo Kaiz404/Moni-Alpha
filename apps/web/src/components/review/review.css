@@ -193,28 +193,6 @@ html[data-layout='phone'] .drawer-head .icon-round {
   color: var(--color-state-pending);
 }
 
-.inbox-empty {
-  min-height: 86px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 18px;
-  font-size: 15px;
-  color: var(--color-ink-2);
-}
-
-.inbox-empty-check {
-  width: 40px;
-  height: 40px;
-  flex: none;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-block-mint);
-  color: var(--color-on-mint);
-}
-
 .source-bubble {
   flex: none;
   display: inline-flex;

@@ -186,10 +186,6 @@ html[data-layout='phone'] .ring-card .spend-ring {
   padding: 0 20px;
 }
 
-.bill-row > .cat-bubble {
-  grid-area: icon;
-}
-
 .bill-row > b {
   grid-area: name;
   font-size: 15px;

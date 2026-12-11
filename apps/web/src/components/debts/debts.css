@@ -508,16 +508,6 @@ html[data-layout='phone'] .grid-total.people-row {
   font-size: 14px;
 }
 
-.form-hint {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--color-ink-2);
-  background: var(--color-attention-fill);
-  border-radius: 12px;
-  padding: 8px 12px;
-  animation: rise-in var(--duration-control) var(--ease-control) both;
-}
-
 .remind-note {
   display: flex;
   align-items: center;
@@ -531,7 +521,6 @@ html[data-layout='phone'] .grid-total.people-row {
 
 @media (prefers-reduced-motion: reduce) {
   .repay-form,
-  .form-hint,
   .reminded {
     animation: fade-in 150ms ease both;
   }

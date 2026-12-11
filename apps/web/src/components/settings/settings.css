@@ -1258,12 +1258,6 @@ button.set-row:hover {
   padding: 0 14px;
 }
 
-.mn-menu {
-  position: absolute;
-  right: 8px;
-  z-index: 25;
-}
-
 .mn-bulk {
   position: sticky;
   bottom: 16px;

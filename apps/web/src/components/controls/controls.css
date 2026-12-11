@@ -131,19 +131,6 @@
   color: var(--color-muted);
 }
 
-.popover-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.popover-group-label {
-  padding: 8px 10px 4px;
-}
-
-.popover-group + .popover-group {
-  margin-top: 4px;
-}
-
 .popover-rule {
   flex: none;
   height: 1.5px;
@@ -226,15 +213,10 @@
   font-weight: 400;
 }
 
-.filter-chip[aria-pressed='true'],
-.filter-chip.filter-chip-on {
+.filter-chip[aria-pressed='true'] {
   background: var(--color-primary);
   color: var(--color-primary-foreground);
   box-shadow: none;
-}
-
-.filter-chip.filter-chip-on > svg {
-  color: inherit;
 }
 
 .filter-chip[aria-pressed='true'] .filter-label {
