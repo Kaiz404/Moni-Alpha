@@ -334,3 +334,10 @@ func TestTextKeepsItsMerchantWhenTheModelListsItems(t *testing.T) {
 		t.Fatalf("text: status %q, merchant %q, want ok and Tealive", got.Status, deref(got.Extraction.Merchant))
 	}
 }
+
+func deref(s *string) string {
+	if s == nil {
+		return "<nil>"
+	}
+	return *s
+}

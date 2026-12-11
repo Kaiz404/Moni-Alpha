@@ -418,7 +418,7 @@ for (const [rowId, tags] of finnPick) {
 }
 
 // ---------------------------------------------------------------------------
-// moni-bench: the notification cases from apps/backend/internal/extract/bench_test.go and five
+// moni-bench: the notification cases from the former backend bench and five
 // English codes from testdata/one_time_codes.json. Bench wallets map to the MY wallet ids.
 // ---------------------------------------------------------------------------
 const MAYBANK = 'com.maybank2u.life';
