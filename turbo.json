@@ -34,16 +34,8 @@
         "MEASURE"
       ]
     },
-    "lint": {
-      "dependsOn": [
-        "^lint"
-      ]
-    },
-    "check-types": {
-      "dependsOn": [
-        "^check-types"
-      ]
-    },
+    "lint": {},
+    "check-types": {},
     "dev": {
       "cache": false,
       "persistent": true
