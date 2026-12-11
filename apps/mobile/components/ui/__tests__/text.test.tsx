@@ -72,13 +72,12 @@ describe('Text', () => {
     });
   });
 
-  it("shows a field's lone long word whole on one line rather than split", () => {
+  it("keeps a field's lone long word on one line at its own size", () => {
     render(<FieldValue>Transportation</FieldValue>);
 
-    expect(screen.getByText('Transportation').props).toMatchObject({
-      numberOfLines: 1,
-      adjustsFontSizeToFit: true,
-      android_hyphenationFrequency: 'none',
-    });
+    const props = screen.getByText('Transportation').props;
+    expect(props).toMatchObject({ numberOfLines: 1, android_hyphenationFrequency: 'none' });
+    expect(props.adjustsFontSizeToFit).toBeUndefined();
+    expect(props.minimumFontScale).toBeUndefined();
   });
 });

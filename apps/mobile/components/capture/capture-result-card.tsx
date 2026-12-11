@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/icon-symbol';
 import { InPlaceField, InPlaceGroup } from '@/components/ui/in-place-field';
 import { Page } from '@/components/ui/page';
+import { FieldGrid } from '@/components/ui/field-grid';
 import { PickerField } from '@/components/ui/picker-field';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
@@ -298,51 +299,71 @@ export function CaptureResult({
             }
           </InPlaceField>
         </View>
-        <View className="flex-row gap-2">
-          <PickerField
-            testID={tid('capture', 'result', 'wallet')}
-            className="flex-1"
-            label={draft.kind === 'income' ? 'Into' : 'Paid with'}
-            value={wallet ? (compactWalletNames(allWallets)[wallet.id] ?? wallet.name) : ''}
-            spokenValue={wallet?.name}
-            icon="wallet-outline"
-            leading={wallet ? <WalletBubble wallet={wallet} /> : undefined}
-            onPress={() => void pickWallet()}
-          />
-          <PickerField
-            testID={tid('capture', 'result', 'category')}
-            className="flex-1"
-            label="Category"
-            value={category?.name ?? ''}
-            icon="shape-outline"
-            leading={
-              category ? (
-                <TintBubble
-                  size={32}
-                  icon={resolveTransactionIcon(category.icon ?? 'shape-outline', draft.kind)}
-                  color={category.color}
+        <FieldGrid
+          fields={[
+            {
+              name: 'category',
+              node: (
+                <PickerField
+                  testID={tid('capture', 'result', 'category')}
+                  className="flex-1"
+                  label="Category"
+                  value={category?.name ?? ''}
+                  icon="shape-outline"
+                  leading={
+                    category ? (
+                      <TintBubble
+                        size={32}
+                        icon={resolveTransactionIcon(category.icon ?? 'shape-outline', draft.kind)}
+                        color={category.color}
+                      />
+                    ) : undefined
+                  }
+                  onPress={() => void pickCategory()}
                 />
-              ) : undefined
-            }
-            onPress={() => void pickCategory()}
-          />
-        </View>
-        <View className="flex-row gap-2">
-          <PickerField
-            testID={tid('capture', 'result', 'date')}
-            className="flex-1"
-            label="Date"
-            value={dayLabel(deviceCalendar.dayKey(draft.transactionDate), deviceCalendar.dayKey(new Date()))}
-            spokenValue={dayAndTime(draft.transactionDate)}
-            icon="calendar-today"
-            onPress={() => void pickDate()}
-          />
-          <LocationField
-            state={locationFieldState(entryPlace)}
-            onOpen={() => void pickPlace()}
-            onClear={() => onEdit({ place: { kind: 'off' } })}
-          />
-        </View>
+              ),
+            },
+            {
+              name: 'wallet',
+              node: (
+                <PickerField
+                  testID={tid('capture', 'result', 'wallet')}
+                  className="flex-1"
+                  label={draft.kind === 'income' ? 'Into' : 'Paid with'}
+                  value={wallet ? (compactWalletNames(allWallets)[wallet.id] ?? wallet.name) : ''}
+                  spokenValue={wallet?.name}
+                  icon="wallet-outline"
+                  leading={wallet ? <WalletBubble wallet={wallet} /> : undefined}
+                  onPress={() => void pickWallet()}
+                />
+              ),
+            },
+            {
+              name: 'date',
+              node: (
+                <PickerField
+                  testID={tid('capture', 'result', 'date')}
+                  className="flex-1"
+                  label="Date"
+                  value={dayLabel(deviceCalendar.dayKey(draft.transactionDate), deviceCalendar.dayKey(new Date()))}
+                  spokenValue={dayAndTime(draft.transactionDate)}
+                  icon="calendar-today"
+                  onPress={() => void pickDate()}
+                />
+              ),
+            },
+            {
+              name: 'place',
+              node: (
+                <LocationField
+                  state={locationFieldState(entryPlace)}
+                  onOpen={() => void pickPlace()}
+                  onClear={() => onEdit({ place: { kind: 'off' } })}
+                />
+              ),
+            },
+          ]}
+        />
         <TextTile
           testID={tid('capture', 'shop')}
           label="Shop or note"

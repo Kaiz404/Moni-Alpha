@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { MoniGlyph } from '@/components/brand/mascot';
+import { FieldGrid } from '@/components/ui/field-grid';
 import {
   IconSymbol,
   type IconSymbolName,
@@ -106,14 +107,7 @@ function DetailTile({ tile }: { tile: Tile }) {
 export function DetailTiles({ tiles }: { tiles: [Tile, Tile, Tile, Tile] }) {
   return (
     <View className="gap-2">
-      <View className="flex-row gap-2">
-        <DetailTile tile={tiles[0]} />
-        <DetailTile tile={tiles[1]} />
-      </View>
-      <View className="flex-row gap-2">
-        <DetailTile tile={tiles[2]} />
-        <DetailTile tile={tiles[3]} />
-      </View>
+      <FieldGrid fields={tiles.map((tile) => ({ name: tile.name, node: <DetailTile tile={tile} /> }))} />
     </View>
   );
 }

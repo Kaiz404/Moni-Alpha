@@ -13,6 +13,7 @@ import {
 } from '@/components/capture/duplicate-sheet';
 import { WalletBubble } from '@/components/ui/field-bubble';
 import { LocationField } from '@/components/capture/location-field';
+import { FieldGrid } from '@/components/ui/field-grid';
 import { PickerField } from '@/components/ui/picker-field';
 import { Segmented } from '@/components/ui/segmented';
 import { TintBubble } from '@/components/ui/transaction-row';
@@ -549,78 +550,105 @@ export default function TypeItScreen() {
       >
         {kind === 'transfer' ? (
           <>
-            <View className="flex-row gap-2">
-              <PickerField
-                testID={tid('capture', 'wallet')}
-                className="flex-1"
-                label="From"
-                value={walletName(wallet)}
-                spokenValue={wallet?.name}
-                icon="wallet-outline"
-                leading={walletBubble(wallet)}
-                onPress={() => void pickWallet('from')}
-              />
-              <PickerField
-                testID={tid('capture', 'to-wallet')}
-                className="flex-1"
-                label="To"
-                value={walletName(toWallet)}
-                spokenValue={toWallet?.name}
-                icon="wallet-outline"
-                leading={walletBubble(toWallet)}
-                onPress={() => void pickWallet('to')}
-              />
-            </View>
-            {dateField}
+            <FieldGrid
+              fields={[
+                {
+                  name: 'from',
+                  node: (
+                    <PickerField
+                      testID={tid('capture', 'wallet')}
+                      className="flex-1"
+                      label="From"
+                      value={walletName(wallet)}
+                      spokenValue={wallet?.name}
+                      icon="wallet-outline"
+                      leading={walletBubble(wallet)}
+                      onPress={() => void pickWallet('from')}
+                    />
+                  ),
+                },
+                {
+                  name: 'to',
+                  node: (
+                    <PickerField
+                      testID={tid('capture', 'to-wallet')}
+                      className="flex-1"
+                      label="To"
+                      value={walletName(toWallet)}
+                      spokenValue={toWallet?.name}
+                      icon="wallet-outline"
+                      leading={walletBubble(toWallet)}
+                      onPress={() => void pickWallet('to')}
+                    />
+                  ),
+                },
+                { name: 'date', node: dateField },
+              ]}
+            />
             {noteField}
           </>
         ) : (
           <>
-            <View className="flex-row gap-2">
-              <PickerField
-                testID={tid('capture', 'wallet')}
-                className="flex-1"
-                label={kind === 'income' ? 'Into' : 'Paid with'}
-                value={walletName(wallet)}
-                spokenValue={wallet?.name}
-                icon="wallet-outline"
-                leading={walletBubble(wallet)}
-                onPress={() => void pickWallet('from')}
-              />
-              <PickerField
-                testID={tid('capture', 'category')}
-                className="flex-1"
-                label="Category"
-                value={category?.name ?? ''}
-                icon="shape-outline"
-                leading={
-                  category ? (
-                    <TintBubble
-                      size={32}
-                      icon={resolveTransactionIcon(category.icon ?? 'shape-outline', kind)}
-                      color={category.color}
+            <FieldGrid
+              fields={[
+                {
+                  name: 'category',
+                  node: (
+                    <PickerField
+                      testID={tid('capture', 'category')}
+                      className="flex-1"
+                      label="Category"
+                      value={category?.name ?? ''}
+                      icon="shape-outline"
+                      leading={
+                        category ? (
+                          <TintBubble
+                            size={32}
+                            icon={resolveTransactionIcon(category.icon ?? 'shape-outline', kind)}
+                            color={category.color}
+                          />
+                        ) : undefined
+                      }
+                      onPress={() => void pickCategory()}
                     />
-                  ) : undefined
-                }
-                onPress={() => void pickCategory()}
-              />
-            </View>
-            <View className="flex-row gap-2">
-              {dateField}
-              <LocationField
-                state={locationFieldState({ place, here, phoneAllowed })}
-                offer={
-                  offer && {
-                    merchant: offer.merchant,
-                    categoryName:
-                      categories.find((item) => item.id === offer.categoryId)?.name ?? null,
-                    onAccept: acceptOffer,
-                  }
-                }
-                onOpen={() => void pickPlace()}
-                onClear={() => setPlace({ kind: 'off' })}
-              />
-            </View>
+                  ),
+                },
+                {
+                  name: 'wallet',
+                  node: (
+                    <PickerField
+                      testID={tid('capture', 'wallet')}
+                      className="flex-1"
+                      label={kind === 'income' ? 'Into' : 'Paid with'}
+                      value={walletName(wallet)}
+                      spokenValue={wallet?.name}
+                      icon="wallet-outline"
+                      leading={walletBubble(wallet)}
+                      onPress={() => void pickWallet('from')}
+                    />
+                  ),
+                },
+                { name: 'date', node: dateField },
+                {
+                  name: 'place',
+                  node: (
+                    <LocationField
+                      state={locationFieldState({ place, here, phoneAllowed })}
+                      offer={
+                        offer && {
+                          merchant: offer.merchant,
+                          categoryName:
+                            categories.find((item) => item.id === offer.categoryId)?.name ?? null,
+                          onAccept: acceptOffer,
+                        }
+                      }
+                      onOpen={() => void pickPlace()}
+                      onClear={() => setPlace({ kind: 'off' })}
+                    />
+                  ),
+                },
+              ]}
+            />
             {noteField}
           </>
         )}
