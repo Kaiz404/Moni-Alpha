@@ -8,7 +8,6 @@ import {
   nextSort,
   noMatchLine,
   deleteWords,
-  pageOf,
   parseActivityQuery,
   parseSavedViews,
   selectActivity,
@@ -96,14 +95,6 @@ describe('selectActivity', () => {
   });
 });
 
-describe('pageOf', () => {
-  it('cuts 25 a page and keeps a page past the end on the last one', () => {
-    const many = Array.from({ length: 34 }, (_, index) => index);
-    expect(pageOf(many, 2)).toMatchObject({ page: 2, pages: 2, first: 26, last: 34, total: 34 });
-    expect(pageOf(many, 9).page).toBe(2);
-    expect(pageOf([], 1)).toMatchObject({ page: 1, pages: 1, first: 0, last: 0 });
-  });
-});
 
 describe('saved views', () => {
   it('reads back saved filters and drops what is not a view', () => {

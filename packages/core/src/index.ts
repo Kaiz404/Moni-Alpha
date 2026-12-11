@@ -16,6 +16,7 @@ export * from './ledger';
 export * from './money-month';
 export * from './guide-bar';
 export * from './onboarding';
+export * from './paged';
 export * from './read-model';
 export * from './receipts';
 export * from './user-photo';

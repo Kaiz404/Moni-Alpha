@@ -10,10 +10,10 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TransactionRow } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { pageOf, type Page } from '@/lib/finance/paged';
+import { PAGE_SIZE } from '@/lib/finance/paged';
 import { tid, type Screen, type TestId } from '@/lib/test-ids';
 import { type TransactionRowData } from '@/lib/transactions/row';
-import { transactionRow, type RowLookups } from '@repo/core';
+import { pageOf, transactionRow, type Page, type RowLookups } from '@repo/core';
 import {
   groupActivityDays,
   type ActivityDay,
@@ -162,7 +162,7 @@ export function PagedTransactions({
   /** In select mode: each row's tick, or null for a row that can't be picked. Rows then toggle on tap. */
   selectedFor?: (transaction: FinanceTransaction) => boolean | null;
 }) {
-  const current = useMemo(() => pageOf(transactions, page), [transactions, page]);
+  const current = useMemo(() => pageOf(transactions, page, PAGE_SIZE), [transactions, page]);
   const totals = useMemo(() => {
     const byDay = new Map<string, string>();
     for (const day of groupActivityDays(transactions, deviceCalendar)) byDay.set(day.key, dayTotal(day, currency));

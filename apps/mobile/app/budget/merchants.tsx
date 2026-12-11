@@ -14,9 +14,9 @@ import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Text } from '@/components/ui/text';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
-import { pageOf, usePageNumber } from '@/lib/finance/paged';
+import { PAGE_SIZE, usePageNumber } from '@/lib/finance/paged';
 import { tid } from '@/lib/test-ids';
-import { isMonthKey, monthMerchants, monthName } from '@repo/core';
+import { isMonthKey, monthMerchants, monthName, pageOf } from '@repo/core';
 
 /**
  * Budget's merchant count: every merchant a month's spending went to, 20 a page, each row opening
@@ -55,7 +55,7 @@ export default function BudgetMerchantsScreen() {
     ? merchants.filter((merchant) => merchant.name.toLowerCase().includes(words))
     : merchants;
   const [page, setPage] = usePageNumber(JSON.stringify([month, words]));
-  const current = pageOf(spent, page);
+  const current = pageOf(spent, page, PAGE_SIZE);
   const turnPage = (next: number) => {
     setPage(next);
     scroll.current?.scrollTo({ y: contentTop + listY.current, animated: !reduceMotion });

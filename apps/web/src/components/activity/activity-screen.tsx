@@ -8,6 +8,7 @@ import {
   dayLabel,
   firstDayOf,
   formatMoney,
+  pageOf,
   paymentBill,
   planTransactionEdit,
   planTransactionsDelete,
@@ -38,7 +39,7 @@ import {
   filtersOf,
   nextSort,
   noMatchLine,
-  pageOf,
+  PAGE_SIZE,
   parseActivityQuery,
   parseSavedViews,
   selectActivity,
@@ -175,7 +176,7 @@ export function ActivityScreen() {
   const savedView = views.find((view) => view.id === query.saved);
   const base: ActivityFilters = savedView?.filters ?? NO_FILTERS;
   const all = useMemo(() => selectActivity(items, query, range) as Shown[], [items, query, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
-  const page = pageOf(all, query.page);
+  const page = pageOf(all, query.page, PAGE_SIZE);
   const open = openId ? ledger.projection.transactionsById[openId] : undefined;
   const openIndex = all.findIndex((item) => item.id === openId);
 
@@ -764,12 +765,12 @@ export function ActivityScreen() {
                     <button type="button" className="pg press" aria-label="Previous page" disabled={page.page === 1} onClick={() => go({ page: page.page - 1 })}>
                       <Icon name="chevron-left" size={20} />
                     </button>
-                    {Array.from({ length: page.pages }, (_, index) => index + 1).map((number) => (
+                    {Array.from({ length: page.pageCount }, (_, index) => index + 1).map((number) => (
                       <button type="button" key={number} className="pg num press" aria-current={number === page.page ? 'page' : undefined} onClick={() => go({ page: number })}>
                         {number}
                       </button>
                     ))}
-                    <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pages} onClick={() => go({ page: page.page + 1 })}>
+                    <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pageCount} onClick={() => go({ page: page.page + 1 })}>
                       <Icon name="chevron-right" size={20} />
                     </button>
                   </nav>

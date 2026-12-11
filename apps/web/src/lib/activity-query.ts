@@ -12,7 +12,7 @@ export const SOURCE_KEYS = ['manual', 'voice', 'moni', 'notification', 'camera',
 export type SourceFilter = (typeof SOURCE_KEYS)[number];
 export const BUILT_IN_VIEWS = ['all', 'check', 'auto'] as const;
 
-const PAGE_SIZE = 25;
+export const PAGE_SIZE = 25;
 
 export type ActivityFilters = {
   /** Local days, both ends kept; null is "this month so far". */
@@ -193,17 +193,6 @@ export function selectActivity(
       const right = value(b);
       return (left < right ? -1 : left > right ? 1 : 0) * direction || b.at.localeCompare(a.at);
     });
-}
-
-type ActivityPage<T> = { rows: T[]; page: number; pages: number; first: number; last: number; total: number };
-
-/** Numbered pages of 25 (W2-Activity); a page past the end shows the last one. */
-export function pageOf<T>(rows: readonly T[], page: number, size = PAGE_SIZE): ActivityPage<T> {
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  const current = Math.min(Math.max(1, page), pages);
-  const start = (current - 1) * size;
-  const shown = rows.slice(start, start + size);
-  return { rows: shown, page: current, pages, first: shown.length ? start + 1 : 0, last: start + shown.length, total: rows.length };
 }
 
 /** A sort header's click: the same column flips, another starts descending. */
