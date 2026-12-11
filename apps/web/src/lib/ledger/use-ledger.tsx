@@ -36,7 +36,7 @@ import {
   type StoredRow,
 } from '@repo/core';
 import type { CurrencyCode, MerchantAlias, MinorAmount } from '@repo/types';
-import { useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useShellApi } from '@/components/shell/shell-context';
 import { moniStore } from '@/lib/moni-store';
 
@@ -79,6 +79,17 @@ export type Ledger = {
 };
 
 const EMPTY: Record<string, never> = {};
+const EMPTY_TABLES = {
+  wallets: EMPTY,
+  transactions: EMPTY,
+  categories: EMPTY,
+  categoryPrefs: EMPTY,
+  budgets: EMPTY,
+  debts: EMPTY,
+  debtActivities: EMPTY,
+  proposals: EMPTY,
+  splits: EMPTY,
+};
 
 export type LedgerPart = 'wallets' | 'transactions' | 'captures';
 
@@ -149,8 +160,21 @@ function browserZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
+const LedgerContext = createContext<Ledger | null>(null);
+
 /** The shared read model over the synced store, for the signed-in user in their main currency. */
 export function useLedger(): Ledger {
+  const ledger = useContext(LedgerContext);
+  if (!ledger) throw new Error('useLedger needs the app shell');
+  return ledger;
+}
+
+/** Builds the ledger once per change for every `useLedger` under it. */
+export function LedgerProvider({ children }: { children: ReactNode }) {
+  return <LedgerContext.Provider value={useBuiltLedger()}>{children}</LedgerContext.Provider>;
+}
+
+function useBuiltLedger(): Ledger {
   const { user } = useShellApi();
   const clock = useNow();
   const synced = useTables();
@@ -163,24 +187,20 @@ export function useLedger(): Ledger {
     }
   }, [user.zone]);
 
+  // Apart from the clock's parts below, so a new minute doesn't project every table again.
+  const projection = useMemo(() => projectFinance(tables ?? EMPTY_TABLES), [tables]);
+  const transactions = useMemo(
+    () =>
+      Object.values(projection.transactionsById)
+        .filter((transaction) => transaction.userId === user.id)
+        .map((transaction) => ({ transaction, at: Date.parse(transaction.transactionDate) }))
+        .sort((a, b) => b.at - a.at)
+        .map(({ transaction }) => transaction),
+    [projection, user.id],
+  );
+
   return useMemo(() => {
     const now = clock ?? new Date(0);
-    const projection = tables
-      ? projectFinance({
-          wallets: tables.wallets,
-          transactions: tables.transactions,
-          categories: tables.categories,
-          categoryPrefs: tables.categoryPrefs,
-          budgets: tables.budgets,
-          debts: tables.debts,
-          debtActivities: tables.debtActivities,
-          proposals: tables.proposals,
-          splits: tables.splits,
-        })
-      : projectFinance({ wallets: {}, transactions: {}, categories: {}, categoryPrefs: {}, budgets: {}, debts: {}, debtActivities: {}, proposals: {}, splits: {} });
-    const transactions = Object.values(projection.transactionsById)
-      .filter((transaction) => transaction.userId === user.id)
-      .sort((a, b) => Date.parse(b.transactionDate) - Date.parse(a.transactionDate));
     const wallets = walletsForUser(projection.walletsById, user.id);
     // The store's preferences once pulled, so a first wallet's currency shows before the server's page catches up.
     const currency = mainCurrencyOf(tables?.currency ?? (user.currencyStored ? user.currency : null), wallets);
@@ -204,6 +224,7 @@ export function useLedger(): Ledger {
       ),
     };
     const money = moneyLedger(moneyRows, now, calendar);
+    const aliases = merchantAliasesFromRows(tables?.aliases ?? {}, user.id);
     return {
       loaded: (tables?.loaded ?? false) && clock !== null,
       mounted: clock !== null,
@@ -216,7 +237,7 @@ export function useLedger(): Ledger {
       wallets,
       balances,
       walletNames: compactWalletNames(Object.values(projection.walletsById)),
-      aliases: merchantAliasesFromRows(tables?.aliases ?? {}, user.id),
+      aliases,
       categoryPrefs: categoryPrefsFromRows(tables?.categoryPrefs ?? EMPTY),
       moneyRows,
       money,
@@ -233,12 +254,12 @@ export function useLedger(): Ledger {
       autoAddRules: autoAddRuleItems(
         liveAutoAddRules(Object.values(tables?.rules ?? EMPTY).filter(Boolean) as StoredRow<'auto_add_rules'>[], user.id),
         {
-          aliases: new Map(merchantAliasesFromRows(tables?.aliases ?? {}, user.id).map((alias) => [alias.rawKey, alias.displayName])),
+          aliases: new Map(aliases.map((alias) => [alias.rawKey, alias.displayName])),
           categoryNames: Object.fromEntries(Object.values(projection.categoriesById).map((category) => [category.id, category.name])),
         },
       ),
       defaultWalletId: tables?.defaultWalletId ?? null,
       failed: tables?.failed ?? [],
     };
-  }, [tables, clock, calendar, user.currency, user.currencyStored, user.id]);
+  }, [projection, transactions, tables, clock, calendar, user.currency, user.currencyStored, user.id]);
 }
