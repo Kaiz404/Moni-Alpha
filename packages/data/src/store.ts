@@ -337,16 +337,24 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   /**
    * A reload or a killed app can cut off a step's mark after its row reached the server, so each pull
-   * marks the steps its rows prove. A row the server has stamped `created_at` on is on the server.
+   * of a new account asks the server whether it holds a row for each step not yet sent. The local rows
+   * can't answer: the pull may not have landed yet, and a create retried after it lands goes out as an
+   * update, which marks nothing.
    */
   async function markStepsOnServer(): Promise<void> {
+    const account = onboardingAccount;
     const { data } = await supabase.auth.getSession();
     if (!isNewAccount(data.session?.user)) return;
     markOnboarding('signed_up');
-    for (const [table, step] of Object.entries(ONBOARDING_STEP_OF_CREATE) as [SyncedTable, 'wallet_made' | 'first_entry'][]) {
-      const rows = Object.values((tables[table].peek() as Record<string, Row | undefined> | undefined) ?? {});
-      if (rows.some((row) => row?.created_at)) markOnboarding(step);
-    }
+    const unsent = (Object.entries(ONBOARDING_STEP_OF_CREATE) as [SyncedTable, 'wallet_made' | 'first_entry'][]).filter(
+      ([, step]) => !onboardingSent.has(step),
+    );
+    await Promise.all(
+      unsent.map(async ([table, step]) => {
+        const { data: rows } = await supabase.from(table).select('id').limit(1);
+        if (rows?.length && account === onboardingAccount) markOnboarding(step);
+      }),
+    );
   }
 
   /** Turn sync on and pull from Supabase, after sign-in or when the tables become observed. */
