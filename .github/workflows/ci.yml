@@ -48,6 +48,9 @@ jobs:
           key: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/babel.config.js', 'apps/mobile/jest.config.js') }}-${{ github.sha }}
           restore-keys: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/babel.config.js', 'apps/mobile/jest.config.js') }}-
       - run: scripts/verify/gate.sh
+      - name: Test task durations
+        if: always()
+        run: jq -r '.tasks[] | "\(.execution.endTime - .execution.startTime | . / 1000 | floor)s \(.taskId)"' .turbo/runs/*.json | sort -rn | head -12
 
   # Prebuild and assembleDebug take 17 to 28 minutes and catch only native breakage the release build
   # also catches, so they run on a release tag or by hand rather than on every push.

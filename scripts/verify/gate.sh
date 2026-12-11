@@ -14,8 +14,10 @@ logs=$(mktemp -d)
 run() {
   local name=$1
   shift
+  local start=$SECONDS
   "$@" >"$logs/$name.log" 2>&1
   echo $? >"$logs/$name.rc"
+  echo $((SECONDS - start)) >"$logs/$name.secs"
 }
 
 moni_lints=(lint:tokens lint:copy lint:taste lint:test-ids lint:flow-ids lint:unreferenced)
@@ -24,7 +26,7 @@ $fast || checks+=(test verify-scripts web-build)
 
 # The checks run at once and report in the fixed order above. Everything but the tests runs niced, so on a
 # small CI runner the test suites, the longest check, keep their cores.
-$fast || run test pnpm turbo test --output-logs=errors-only &
+$fast || run test pnpm turbo test --output-logs=errors-only --summarize &
 # A resolved conflict that left its markers behind type-checks fine in docs and YAML.
 run no-conflict-markers nice bash -c '! git grep -nE "^(<<<<<<<|>>>>>>>)( |$)|^=======$" -- . ":!*.lock"' &
 # next build rewrites .next/types, which the web check-types reads, so the build waits for it.
@@ -45,9 +47,9 @@ wait
 failed=()
 for name in "${checks[@]}"; do
   if [[ $(cat "$logs/$name.rc" 2>/dev/null) == 0 ]]; then
-    echo "PASS $name"
+    echo "PASS $name ($(cat "$logs/$name.secs")s)"
   else
-    echo "FAIL $name (log: $logs/$name.log)"
+    echo "FAIL $name ($(cat "$logs/$name.secs" 2>/dev/null)s, log: $logs/$name.log)"
     tail -n 30 "$logs/$name.log" | sed 's/^/    /'
     failed+=("$name")
   fi
