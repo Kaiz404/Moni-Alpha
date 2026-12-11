@@ -33,7 +33,7 @@ func NewCredits(max int, ttl time.Duration) *Credits {
 func (c *Credits) Grant(ctx *gin.Context, n int) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	key := callerKey(ctx)
+	key := UserID(ctx)
 	b := c.balance[key]
 	if b == nil || time.Now().After(b.expires) {
 		b = &credit{}
@@ -47,7 +47,7 @@ func (c *Credits) Grant(ctx *gin.Context, n int) {
 // false.
 func (c *Credits) Spend(ctx *gin.Context) bool {
 	c.mu.Lock()
-	b := c.balance[callerKey(ctx)]
+	b := c.balance[UserID(ctx)]
 	ok := b != nil && b.left > 0 && time.Now().Before(b.expires)
 	if ok {
 		b.left--

@@ -41,9 +41,7 @@ func parseTools(raw []byte) (toolList, error) {
 		}
 		list.names[d.Function.Name] = true
 	}
-	if len(defs) > 0 {
-		list.raw = json.RawMessage(raw)
-	}
+	list.raw = json.RawMessage(raw)
 	return list, nil
 }
 
@@ -113,7 +111,7 @@ func (s *Service) Step(ctx context.Context, req StepRequest) StepResult {
 	messages := stepMessages(req)
 	rounds, used := progress(req.Turns)
 	var reply string
-	if len(s.tools.names) > 0 && rounds < AgentMaxRounds && used < AgentMaxCalls {
+	if rounds < AgentMaxRounds && used < AgentMaxCalls {
 		calls, text, err := s.toolTurn(ctx, messages, AgentMaxCalls-used, callIDs(req.Turns))
 		if err != nil {
 			return StepResult{Status: "unavailable", Reason: "Model call failed: " + err.Error()}
@@ -276,7 +274,7 @@ func groundingSources(req StepRequest) []string {
 // options for a step call; an empty toolChoice sends no tools.
 func (s *Service) options(name, toolChoice string) llm.Options {
 	opts := llm.Options{Name: name, Temperature: 0.35, MaxTokens: 900, MaxRetryWait: 5 * time.Second}
-	if s.tools.raw != nil && toolChoice != "" {
+	if toolChoice != "" {
 		opts.Tools, opts.ToolChoice, opts.ParallelToolCalls = s.tools.raw, toolChoice, true
 	}
 	return opts

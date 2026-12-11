@@ -298,9 +298,7 @@ func (s *Service) finalize(
 	}
 
 	var walletID *string
-	if skipWalletInference {
-		walletID = nil
-	} else {
+	if !skipWalletInference {
 		walletID = ResolveWalletWithLock(wallets, lockedWalletID, out.WalletID, out.WalletHint, extraContext)
 	}
 

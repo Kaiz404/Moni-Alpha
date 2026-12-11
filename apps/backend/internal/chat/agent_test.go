@@ -369,21 +369,6 @@ func TestStepRefusesAnAnswerThatStaysUngrounded(t *testing.T) {
 	}
 }
 
-func TestStepWithoutToolsAnswersLikeAnalyze(t *testing.T) {
-	model := &stepModel{turns: []turn{{content: "You spent RM1,116.20 in the last 30 days."}}}
-	srv := httptest.NewServer(model)
-	t.Cleanup(srv.Close)
-	svc := &Service{llm: llm.NewClient("test", srv.URL), tools: mustParseTools([]byte(`[]`))}
-
-	res := svc.Step(t.Context(), StepRequest{Message: "how much did I spend?", Snapshot: snapshot, Turns: []Turn{}})
-	if res.Reply != "You spent RM1,116.20 in the last 30 days." {
-		t.Fatalf("got %+v", res)
-	}
-	if _, sent := model.requests[0]["tools"]; sent {
-		t.Fatal("sent tools with an empty tool list")
-	}
-}
-
 func TestStepRejectsBrokenTurns(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	cases := map[string]string{
