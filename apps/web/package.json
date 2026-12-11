@@ -11,6 +11,7 @@
     "lint:copy": "node ../mobile/scripts/lint/check-copy.mjs web",
     "check-types": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:live": "MONI_LIVE_TESTS=1 vitest run live",
     "verify": "scripts/verify/with-slot.sh node scripts/verify/drive.mjs"
   },
   "dependencies": {

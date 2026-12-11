@@ -28,7 +28,8 @@
     },
     "test": {
       "env": [
-        "TZ"
+        "TZ",
+        "MONI_LIVE_TESTS"
       ],
       "passThroughEnv": [
         "MEASURE"
