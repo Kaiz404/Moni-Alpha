@@ -7,7 +7,7 @@ import {
   type IconSymbolName,
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
-import { FieldValue, Text } from '@/components/ui/text';
+import { FieldValue, fieldValueText, Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 
@@ -183,7 +183,7 @@ export function FieldText({
       <View className="flex-row items-center gap-1.5">
         {glyph}
         <FieldValue
-          className={`min-w-0 flex-1 text-[15px] leading-[20px] font-display-semibold ${muted ? 'text-muted' : 'text-foreground'}`}
+          className={`min-w-0 flex-1 ${fieldValueText} ${muted ? 'text-muted' : 'text-foreground'}`}
         >
           {value}
         </FieldValue>

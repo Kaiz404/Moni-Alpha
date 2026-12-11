@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { FieldGlyph } from '@/components/ui/picker-field';
-import { Text } from '@/components/ui/text';
+import { fieldValueText, Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 
@@ -31,6 +31,12 @@ type TextTileProps = Pick<
 };
 
 /**
+ * Android draws a placeholder without the line-height span a typed value gets, padded for the font's
+ * tallest glyphs, so without this it sits about 1 dp above a `FieldValue` beside it.
+ */
+const inputLine: TextStyle = { includeFontPadding: false, textAlignVertical: 'center' };
+
+/**
  * The typed field, shaped like `PickerField`
  * (V2A-CaptureType): 60 tall, a 32 bubble, label 12/16 over a 15/20 600 input.
  */
@@ -47,7 +53,8 @@ export function TextTile({
     <TextInput
       testID={testID}
       accessibilityLabel={label}
-      className={`${layout}p-0 text-[15px] leading-[20px] font-display-semibold text-foreground`}
+      className={`${layout}p-0 ${fieldValueText} text-foreground`}
+      style={inputLine}
       placeholderTextColor={tokens.muted}
       {...input}
     />
@@ -61,7 +68,7 @@ export function TextTile({
         </Text>
         {prefix ? (
           <View className="flex-row items-center">
-            <Text className="text-[15px] leading-[20px] font-display-semibold text-muted">
+            <Text className={`${fieldValueText} text-muted`}>
               {prefix}
             </Text>
             {field('min-w-0 flex-1 ')}

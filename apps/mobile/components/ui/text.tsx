@@ -91,6 +91,9 @@ export function Text({
   );
 }
 
+/** A field's value type, 15/20 600, shared by `FieldValue` in a picker and a text tile's input. */
+export const fieldValueText = 'text-[15px] leading-[20px] font-display-semibold';
+
 /**
  * A field's or tile's value at one size, wrapping between words onto a second line and never
  * hyphenating or shrinking. A lone word stays on one line (C7).
