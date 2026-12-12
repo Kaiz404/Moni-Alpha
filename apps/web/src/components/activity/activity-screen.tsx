@@ -974,11 +974,12 @@ export function ActivityScreen() {
                 icon={<Glyph name="tray-arrow-down" size={18} />}
                 render={<a className="bulk-btn press" download={`moni-activity-${today}.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(selectedRows))}`} />}
               />
-              <button type="button" className="bulk-btn bulk-delete press" onClick={() => removeRows([...selected], `${selected.size} deleted`)}>
-                <Icon name="delete-outline" size={18} />
-                Delete
-                <span className="kbd kbd-on-ink bulk-kbd">Del</span>
-              </button>
+              <BulkAction
+                label="Delete"
+                icon={<Icon name="delete-outline" size={18} />}
+                kbd="Del"
+                render={<button type="button" className="bulk-btn bulk-delete press" onClick={() => removeRows([...selected], `${selected.size} deleted`)} />}
+              />
             </div>
           </div>
         )}
@@ -1058,12 +1059,13 @@ export function ActivityScreen() {
 }
 
 /** A bulk bar action: its icon and word, or only the icon with the word as a tooltip when the bar is narrow. */
-function BulkAction({ label, icon, render }: { label: string; icon: ReactNode; render: ReactElement }) {
+function BulkAction({ label, icon, kbd, render }: { label: string; icon: ReactNode; kbd?: string; render: ReactElement }) {
   return (
     <Tooltip type="label" delay={300}>
       <TooltipTrigger render={render}>
         {icon}
         <span className="bulk-label">{label}</span>
+        {kbd && <span className="kbd kbd-on-ink bulk-kbd">{kbd}</span>}
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={10} className="bulk-tip">
         {label}
