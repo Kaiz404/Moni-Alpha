@@ -38,7 +38,7 @@ export function walletToCreate(draft: WalletDraft): CreateWallet {
     name: draft.name.trim(),
     type: draft.type,
     currency: draft.currency,
-    initialBalanceMinor: parseBalance(draft.balance) ?? (0 as MinorAmount),
+    initialBalanceMinor: parseBalance(draft.balance, draft.currency) ?? (0 as MinorAmount),
     color: colour.hex,
     icon: typeIcon(draft.type),
     cardStyleId: colour.id,
@@ -92,7 +92,7 @@ export function WalletForm({
   const set = (patch: Partial<WalletDraft>) => onDraft({ ...draft, ...patch });
   const choices = useMemo(currencyChoices, []);
   const name = draft.name.trim();
-  const balanceOk = editing || parseBalance(draft.balance) !== null;
+  const balanceOk = editing || parseBalance(draft.balance, draft.currency) !== null;
   const ready = Boolean(name) && balanceOk;
   const tint = `var(--color-${walletTint(draft.colourId, draft.type)})`;
   const typeLabel = WALLET_TYPES.find((option) => option.value === draft.type)?.label ?? 'Wallet';

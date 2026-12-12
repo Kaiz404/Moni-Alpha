@@ -38,7 +38,7 @@ function CheckIn({ ledger }: { ledger: Ledger }) {
   const fixing = draft !== null;
 
   const answer = (typed: string | null) => {
-    const value = typed === null ? null : parseBalanceInput(typed);
+    const value = typed === null ? null : parseBalanceInput(typed, currency);
     if (typed !== null && value === null) return;
     const correction = value === null ? null : correctBalance({ balance: minorToNumber(ask.balanceMinor) }, value);
     setDraft(null);
@@ -71,7 +71,7 @@ function CheckIn({ ledger }: { ledger: Ledger }) {
           <button type="button" className="icon-round press" aria-label="Cancel" onClick={() => setDraft(null)}>
             <Icon name="close" size={18} />
           </button>
-          <button type="submit" className="icon-round icon-round-ink press" aria-label="Save" disabled={parseBalanceInput(draft) === null}>
+          <button type="submit" className="icon-round icon-round-ink press" aria-label="Save" disabled={parseBalanceInput(draft, currency) === null}>
             <Icon name="check" size={18} />
           </button>
         </form>

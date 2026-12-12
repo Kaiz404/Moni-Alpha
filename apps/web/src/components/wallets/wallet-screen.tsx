@@ -205,7 +205,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   }, [amount]);
 
   const saveAmount = () => {
-    const typed = parseBalanceInput(amount ?? '');
+    const typed = parseBalanceInput(amount ?? '', wallet.currency);
     if (typed === null) return;
     const correction = correctBalance({ balance: minorToNumber(balanceMinor) }, typed);
     const saved = commit(
@@ -316,7 +316,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
                 <button type="button" className="btn btn-sand press" onClick={() => setAmount(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-ink press" disabled={parseBalanceInput(amount) === null}>
+                <button type="submit" className="btn btn-ink press" disabled={parseBalanceInput(amount, wallet.currency) === null}>
                   Save
                 </button>
                 <p className="meta wallet-note">

@@ -19,13 +19,19 @@ describe("a first wallet's currency", () => {
 
 describe('a balance as typed', () => {
   it('reads a starting balance as typed, and refuses what is not money', () => {
-    expect(parseBalance('2,281.80')).toBe(228180);
-    expect(parseBalance('RM 86.4')).toBe(8640);
-    expect(parseBalance('')).toBe(0);
-    expect(parseBalance('-120')).toBe(-12000);
-    expect(parseBalance('12.345')).toBeNull();
-    expect(parseBalance('1.2.3')).toBeNull();
-    expect(parseBalance('12.')).toBe(1200);
-    expect(parseBalance('99999999999999')).toBeNull();
+    expect(parseBalance('2,281.80', 'MYR')).toBe(228180);
+    expect(parseBalance('RM 86.4', 'MYR')).toBe(8640);
+    expect(parseBalance('', 'MYR')).toBe(0);
+    expect(parseBalance('-120', 'MYR')).toBe(-12000);
+    expect(parseBalance('12.345', 'MYR')).toBeNull();
+    expect(parseBalance('1.2.3', 'MYR')).toBeNull();
+    expect(parseBalance('12.', 'MYR')).toBe(1200);
+    expect(parseBalance('99999999999999', 'MYR')).toBeNull();
+  });
+
+  it("takes no more decimals than the wallet's currency has", () => {
+    expect(parseBalance('1,280', 'JPY')).toBe(128000);
+    expect(parseBalance('12.50', 'JPY')).toBeNull();
+    expect(parseBalance('12.', 'JPY')).toBe(1200);
   });
 });
