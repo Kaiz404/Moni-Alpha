@@ -2,7 +2,7 @@ import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import { walletsMainFirst } from '@repo/core';
+import { walletChoices } from '@repo/core';
 
 import { processQueue } from '@/lib/ai/queue-processor';
 import { releaseHeld } from '@/lib/ai/processing-queue';
@@ -86,7 +86,7 @@ export function useCaptureFlow(source: CaptureSource) {
       quote.source === 'voice' && !quote.text.trim()
         ? ({ status: 'unreadable', reason: 'Nothing was heard' } as const)
         : await readCapture(quote, {
-            wallets: walletsMainFirst(wallets, currency),
+            wallets: walletChoices(wallets, currency),
             categories,
             history,
             defaultWalletId: getDefaultWalletId(),

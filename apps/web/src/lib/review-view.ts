@@ -1,4 +1,4 @@
-import { formatMoney, monthName, type ReviewedProposal } from '@repo/core';
+import { formatMoney, monthName, type ReviewedProposal, sumInCurrency } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 
 type Capture = { id: string; merchant: string | null; description: string | null; amountMinor: MinorAmount | null; currency: string };
@@ -34,8 +34,7 @@ export function captureName(capture: Pick<Capture, 'merchant' | 'description'>):
 /** The header's line: what the waiting captures add up to in the main currency, or that nothing waits. */
 export function waitingLine(waiting: readonly Capture[], currency: string): string {
   if (waiting.length === 0) return 'Nothing waiting';
-  const total = waiting.filter((capture) => capture.currency === currency).reduce((sum, capture) => sum + Number(capture.amountMinor ?? 0), 0);
-  return `${formatMoney(total as MinorAmount, currency)} not counted yet`;
+  return `${formatMoney(sumInCurrency(waiting, currency), currency)} not counted yet`;
 }
 
 /** The list's toolbar count, beside its sort control: "3 waiting". */
@@ -75,7 +74,7 @@ export function caughtUpLine(reviewed: readonly ReviewedProposal[], today: strin
   const approved = todays.filter((proposal) => proposal.status === 'approved');
   const notMine = todays.length - approved.length;
   if (todays.length === 0) return 'Nothing waiting. New captures land here.';
-  const added = approved.filter((proposal) => proposal.currency === currency).reduce((sum, proposal) => sum + Number(proposal.amountMinor ?? 0), 0);
+  const added = sumInCurrency(approved, currency);
   const counts = [approved.length ? `${approved.length} approved` : null, notMine ? `${notMine} not mine` : null].filter(Boolean).join(', ');
-  return approved.length ? `${counts}, ${formatMoney(added as MinorAmount, currency)} added to ${monthName(today.slice(0, 7))}` : counts;
+  return approved.length ? `${counts}, ${formatMoney(added, currency)} added to ${monthName(today.slice(0, 7))}` : counts;
 }

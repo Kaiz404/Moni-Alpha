@@ -94,7 +94,7 @@ import {
   guessCategory,
   compactWalletNames,
   clockTime,
-  walletsMainFirst,
+  walletChoices,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -283,10 +283,8 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
   const openSplit = () =>
     router.push({ pathname: '/transaction/[id]/split', params: { id: tx.id } });
 
-  // A transfer's two ends and a split bill keep one currency; any other entry takes its new wallet's.
-  const walletChoices = (exclude?: string | null) =>
-    walletsMainFirst(wallets, mainCurrency)
-      .filter((w) => (transfer || tx.splitId ? w.currency === tx.currency : true) && w.id !== exclude)
+  const walletOptions = (exclude?: string | null) =>
+    walletChoices(wallets, mainCurrency, { lockedTo: transfer || tx.splitId ? tx.currency : null, exclude })
       .map((w) => ({
         id: w.id,
         name: w.name,
@@ -342,7 +340,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
     const picked = await openSheet({
       kind: 'wallet',
       title: end === 'from' ? 'Change wallet' : 'Change where it went',
-      wallets: walletChoices(
+      wallets: walletOptions(
         transfer ? (end === 'from' ? tx.transferToWalletId : tx.walletId) : null,
       ),
       selectedId: current,

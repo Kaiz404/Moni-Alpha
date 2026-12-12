@@ -20,7 +20,7 @@ import {
   type ReviewEdits,
   clockTime,
   parseTypedAmount,
-  walletsMainFirst,
+  walletChoices,
 } from '@repo/core';
 import type { TransactionType } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -214,9 +214,8 @@ export function CapturePane({
       </Select>
     </div>
   );
-  // Any wallet can take a capture, which then takes its currency; a transfer's other end keeps the first's.
   const walletOptions = (skip?: string | null) =>
-    (skip ? wallets.filter((each) => each.id !== skip && each.currency === wallet?.currency) : walletsMainFirst(wallets, ledger.currency)).map((each) => ({ value: each.id, label: each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={28} glyph={15} /> }));
+    walletChoices(wallets, ledger.currency, skip ? { lockedTo: wallet?.currency, exclude: skip } : {}).map((each) => ({ value: each.id, label: each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={28} glyph={15} /> }));
 
   return (
     <section className="capture-card" aria-label="Capture" data-capture={capture.id}>

@@ -88,7 +88,7 @@ import {
   daysAgo,
   formatMoney,
   formatSignedMoney,
-  walletsMainFirst,
+  walletChoices,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { undoPairing } from '@/lib/proposals/pairing';
@@ -645,9 +645,9 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
     setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
   }, []);
 
-  const walletChoices = useMemo<WalletOption[]>(
+  const walletOptions = useMemo<WalletOption[]>(
     () =>
-      walletsMainFirst(
+      walletChoices(
         wallets.filter((w) => w.isActive),
         mainCurrency,
       ).map((w) => ({
@@ -677,10 +677,11 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
               ? 'Paid into'
               : 'Paid from',
         wallets: destination
-          ? walletChoices.filter(
-              (w) => w.id !== current && w.currency === wallets.find((each) => each.id === current)?.currency,
-            )
-          : walletChoices,
+          ? walletChoices(walletOptions, mainCurrency, {
+              lockedTo: wallets.find((each) => each.id === current)?.currency,
+              exclude: current,
+            })
+          : walletOptions,
         selectedId: destination
           ? (edits[top.id]?.transferToWalletId ?? top.transferToWalletId)
           : current,
@@ -690,7 +691,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
             : lastWalletForMerchant(
                 top.merchant,
                 ledger,
-                new Set(walletChoices.map((w) => w.id)),
+                new Set(walletOptions.map((w) => w.id)),
               ),
       });
       if (picked?.walletId) {
@@ -698,7 +699,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       }
       send({ type: 'resolved' });
     },
-    [top, edits, wallets, walletChoices, ledger, setEdit, send],
+    [top, edits, wallets, walletOptions, mainCurrency, ledger, setEdit, send],
   );
 
   const pickCategory = useCallback(async () => {

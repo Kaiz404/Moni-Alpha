@@ -8,7 +8,7 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
-import { type FinanceProposal, formatMoney } from '@repo/core';
+import { type FinanceProposal, formatMoney, sumInCurrency } from '@repo/core';
 
 const sourceIcon: Record<FinanceProposal['sourceType'], IconSymbolName> = {
   notification: 'bell-outline',
@@ -30,10 +30,7 @@ export function ReviewBlock({
   if (!proposals.length) return null;
   const count = proposals.length;
   const title = `${count} ${count === 1 ? 'capture' : 'captures'} to review`;
-  const waitingMinor = proposals
-    .filter((proposal) => proposal.currency === currency)
-    .reduce((sum, proposal) => sum + Number(proposal.amountMinor ?? 0), 0);
-  const waiting = `${formatMoney(waitingMinor, currency)} waiting`;
+  const waiting = `${formatMoney(sumInCurrency(proposals, currency), currency)} waiting`;
 
   return (
     <Press

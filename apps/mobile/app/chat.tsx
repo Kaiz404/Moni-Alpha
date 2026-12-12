@@ -66,7 +66,7 @@ import {
 } from '@/lib/speech/speech-recognition';
 import { tid } from '@/lib/test-ids';
 import MoniAndroidApps from '@/modules/moni-android-apps';
-import { dateLabel, parseDayKey, type ForcedIntent } from '@repo/core';
+import { dateLabel, parseDayKey, type ForcedIntent, sumInCurrency } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 function idsOf(param: string | undefined): string[] {
@@ -301,9 +301,7 @@ export default function ChatScreen() {
       snapshot,
       {
         count: waiting.length,
-        amount: waiting
-          .filter((proposal) => proposal.currency === snapshot.currency)
-          .reduce((sum, proposal) => sum + Number(proposal.amountMinor ?? 0), 0),
+        amount: sumInCurrency(waiting, snapshot.currency),
       },
       now,
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, fitTypedAmount, notNow, parseTypedAmount, turnOnFor, walletsMainFirst, type FinanceWallet } from '@repo/core';
+import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, fitTypedAmount, notNow, parseTypedAmount, turnOnFor, walletChoices, type FinanceWallet } from '@repo/core';
 import { useValue } from '@legendapp/state/react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
@@ -112,7 +112,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
   const { run } = useShellApi();
   const { addForm: form } = useShell();
   const [creating, setCreating] = useState(false);
-  const wallets = walletsMainFirst(ledger.wallets, ledger.currency);
+  const wallets = walletChoices(ledger.wallets, ledger.currency);
   const walletId = form.walletId ?? (wallets.find((wallet) => wallet.id === ledger.defaultWalletId) ?? wallets[0])?.id ?? null;
   const wallet = wallets.find((each) => each.id === walletId) ?? null;
   const currency = wallet?.currency ?? ledger.currency;
@@ -299,7 +299,7 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
     setReading(true);
     const asked = getShell();
     const at = new Date();
-    const wallets = walletsMainFirst(ledger.wallets, ledger.currency);
+    const wallets = walletChoices(ledger.wallets, ledger.currency);
     const result = await webAiClient('add').extractFromText({
       text: sentence,
       wallets: wallets.map((wallet) => ({ id: wallet.id, name: wallet.name, type: wallet.type, currency: wallet.currency })),

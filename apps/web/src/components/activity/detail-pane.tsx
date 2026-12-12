@@ -15,7 +15,7 @@ import {
   type PaymentBill,
   clockTime,
   parseTypedAmount,
-  walletsMainFirst,
+  walletChoices,
 } from '@repo/core';
 import { ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
@@ -230,7 +230,7 @@ export function DetailPane({
                 listClassName="pane-pop"
                 text={row.kind === 'transfer' ? <FromTo from={row.wallet} to={row.toWallet} /> : row.wallet}
                 triggerLabel={row.kind === 'transfer' ? `Wallet: ${row.wallet} to ${row.toWallet}` : undefined}
-                options={(row.kind === 'transfer' || transaction.splitId ? wallets.filter((wallet) => wallet.currency === transaction.currency) : walletsMainFirst(wallets, ledger.currency))
+                options={walletChoices(wallets, ledger.currency, { lockedTo: row.kind === 'transfer' || transaction.splitId ? transaction.currency : null })
                   .map((wallet) => ({
                     value: wallet.id,
                     label: wallet.name,
