@@ -52,10 +52,10 @@ export function StoreSyncActivator() {
     });
 
     const networkBack = addNetworkStateListener(({ isConnected, isInternetReachable }) => {
-      if (isConnected && isInternetReachable !== false) store.retryWrites();
+      if (isConnected && isInternetReachable !== false) store.wake();
     });
     const appBack = AppState.addEventListener('change', (state) => {
-      if (state === 'active') store.retryWrites();
+      if (state === 'active') store.wake();
     });
 
     return () => {

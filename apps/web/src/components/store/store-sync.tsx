@@ -16,13 +16,8 @@ export function StoreSync() {
     const store = moniStore();
     const disposers = store.all.map((table$) => observe(() => table$.get()));
     const stopWatching = store.watchSession();
-    let refused = 0;
-    const stopRefusals = observe(() => {
-      const now = store.refusedWrites$.get();
-      if (now > refused) showToast({ text: "Couldn't save that change.", tone: 'error' });
-      refused = now;
-    });
-    window.addEventListener('online', store.retryWrites);
+    const stopRefusals = store.onWriteRefused(() => showToast({ text: "Couldn't save that change.", tone: 'error' }));
+    window.addEventListener('online', store.wake);
     let cancelled = false;
     void store.supabase.auth.getSession().then(({ data }) => {
       if (cancelled || !data.session?.user) return;
@@ -33,7 +28,7 @@ export function StoreSync() {
       cancelled = true;
       stopWatching();
       stopRefusals();
-      window.removeEventListener('online', store.retryWrites);
+      window.removeEventListener('online', store.wake);
       disposers.forEach((dispose) => dispose());
     };
   }, []);

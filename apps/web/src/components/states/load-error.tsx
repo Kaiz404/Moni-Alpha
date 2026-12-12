@@ -12,7 +12,7 @@ import './states.css';
  */
 export function LoadError({ what }: { what: string }) {
   useEffect(() => {
-    const retry = () => void moniStore().enableStoreSync();
+    const retry = () => void moniStore().retryNow();
     window.addEventListener('focus', retry);
     return () => window.removeEventListener('focus', retry);
   }, []);
@@ -22,7 +22,7 @@ export function LoadError({ what }: { what: string }) {
         <Glyph name="cloud-alert-outline" size={22} />
       </span>
       <b>Couldn&apos;t load {what}</b>
-      <button type="button" className="btn btn-sand press" onClick={() => void moniStore().enableStoreSync()}>
+      <button type="button" className="btn btn-sand press" onClick={() => void moniStore().retryNow()}>
         <Glyph name="refresh" size={18} />
         Try again
       </button>

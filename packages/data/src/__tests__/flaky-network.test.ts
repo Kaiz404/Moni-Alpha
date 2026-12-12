@@ -35,7 +35,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.useFakeTimers();
-  store.retryWrites();
+  store.wake();
   await vi.advanceTimersByTimeAsync(100);
   server.tables.set('transactions', []);
 });
@@ -56,11 +56,11 @@ describe('a write whose request never gets an answer', () => {
     await vi.advanceTimersByTimeAsync(1_000);
     expect(saved()).toEqual([]);
 
-    store.retryWrites();
+    store.wake();
     await vi.advanceTimersByTimeAsync(100);
 
     expect(saved()).toEqual(['hung-retry']);
-    expect(store.unsentWrites$.peek()).toBe(0);
+    expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
   });
 
   it('gives up on the request after a while and sends it again on its own', async () => {
@@ -70,7 +70,7 @@ describe('a write whose request never gets an answer', () => {
     await vi.advanceTimersByTimeAsync(2 * 60_000);
 
     expect(saved()).toEqual(['hung-alone']);
-    expect(store.unsentWrites$.peek()).toBe(0);
+    expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
   });
 });
 
@@ -81,12 +81,12 @@ describe('a write that gets an answer Supabase did not decide', () => {
       call === 'insert transactions' && (attempts += 1) <= 2 ? { message: '<html><body>Sign in to the Wi-Fi</body></html>', status: 403 } : null;
     store.transactions$['behind-proxy']!.set(expense('behind-proxy'));
     await vi.advanceTimersByTimeAsync(1_500);
-    expect(store.refusedWrites$.peek()).toBe(0);
+    expect(store.writes$.refused.peek()).toBe(0);
 
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(saved()).toEqual(['behind-proxy']);
-    expect(store.unsentWrites$.peek()).toBe(0);
+    expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
   });
 
   it('is not refused when its earlier attempt landed and the look-up of that row gets no answer', async () => {
@@ -96,8 +96,8 @@ describe('a write that gets an answer Supabase did not decide', () => {
     store.transactions$['landed-before']!.set(expense('landed-before'));
     await vi.advanceTimersByTimeAsync(5_000);
 
-    expect(store.refusedWrites$.peek()).toBe(0);
-    expect(store.unsentWrites$.peek()).toBe(0);
+    expect(store.writes$.refused.peek()).toBe(0);
+    expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
   });
 });
 
@@ -109,6 +109,20 @@ describe('a write sent with a session the server says has expired', () => {
     await vi.advanceTimersByTimeAsync(10_000);
 
     expect(saved()).toEqual(['expired-token']);
-    expect(store.unsentWrites$.peek()).toBe(0);
+    expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
+  });
+
+  it('refreshes and lands when the request went out without a session and row-level security answered 401', async () => {
+    let attempts = 0;
+    server.fail = (call) =>
+      call === 'insert transactions' && (attempts += 1) === 1 ? { message: 'new row violates row-level security policy', code: '42501', status: 401 } : null;
+    server.calls.length = 0;
+    store.transactions$['sent-as-anon']!.set(expense('sent-as-anon'));
+
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(saved()).toEqual(['sent-as-anon']);
+    expect(server.calls.filter((call) => call === 'refresh session')).toEqual(['refresh session']);
+    expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
   });
 });
