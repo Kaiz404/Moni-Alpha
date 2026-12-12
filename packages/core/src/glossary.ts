@@ -106,7 +106,7 @@ export function formatMoney(
       });
   const sign = value < 0 && /[1-9]/.test(digits) ? MINUS : '';
   const { code, symbol } = currencyInfo(currency);
-  return `${sign}${symbol}${symbol === code ? ' ' : ''}${digits}`;
+  return `${sign}${symbol}${symbol && symbol === code ? ' ' : ''}${digits}`;
 }
 
 export type MoneyDirection = 'expense' | 'income' | 'transfer';
