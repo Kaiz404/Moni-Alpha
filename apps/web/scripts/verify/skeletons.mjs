@@ -12,14 +12,20 @@ export const SKELETON_ROUTES = [
     name: 'home',
     cards: ['.home-hero', '.home-strip', '.review-card', '.bars-card', '.recent-card', '.next-card', '.places-card'],
   },
-  { path: '/activity', name: 'activity', cards: [] },
+  {
+    path: '/activity',
+    name: 'activity',
+    // Each pair is the 1440 card and its 390 twin; the hidden one has no box, so the visible one is measured.
+    cards: ['.view-tabs, .to-review-row', '.filter-bar, .phone-search', '.th-row, .phone-filters', '.activity-table, .activity-days > [role="rowgroup"]'],
+    grows: ['.activity-table, .activity-days > [role="rowgroup"]'],
+  },
   { path: '/budget', name: 'budget', cards: [] },
   { path: '/debts', name: 'debts', cards: [] },
   { path: '/home/wallets', name: 'wallets', cards: [] },
   { path: '/home/places', name: 'places', cards: [] },
   { path: '/home/today', name: 'today', cards: ['.today-field', '.today-sheet'], grows: ['.today-sheet'] },
-  { path: '/settings/categories', name: 'categories', cards: [] },
-  { path: '/settings/merchants', name: 'merchants', cards: [] },
+  { path: '/settings/categories', name: 'categories', cards: ['.set-head', '.cat-tools', '.cat-list'], grows: ['.cat-list'] },
+  { path: '/settings/merchants', name: 'merchants', cards: ['.mn-tools', '.mn-table'], grows: ['.mn-table'] },
 ];
 
 /** Words of the loaded-and-empty states (W2-Empty); none may show while the data is still on its way. */
@@ -53,17 +59,17 @@ function readLoading(emptyWords) {
     return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden' && box.bottom > 0 && box.top < innerHeight;
   };
   const texts = [];
-  // A control's own label ("7 days" on a period picker) is known before the data; only its value text counts.
-  const data = [];
+  // A period picker's own label ("7 days") is known before the data; a count in a button is not.
+  const labels = [];
   const walker = document.createTreeWalker(document.body, globalThis.NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent.replace(/\s+/g, ' ').trim();
     if (!text || !node.parentElement || !seen(node.parentElement)) continue;
     texts.push(text);
-    if (!node.parentElement.closest('button')) data.push(text);
+    if (node.parentElement.closest('[aria-haspopup]')) labels.push(text);
   }
   // A money figure, a bare count, a streak or a pager count can only come from the user's rows.
-  const madeUp = data.filter((t) => /(RM|US\$|S\$|¥|€|£)\s?-?\d/.test(t) || /^-?\d[\d,.]*$/.test(t) || /^\d+ days?$/.test(t) || /\bof 0$/.test(t));
+  const madeUp = texts.filter((t) => /(RM|US\$|S\$|¥|€|£)\s?-?\d/.test(t) || /^-?\d[\d,.]*$/.test(t) || (/^\d+ days?$/.test(t) && !labels.includes(t)) || /\bof 0$/.test(t));
   return {
     blocks: [...document.querySelectorAll('.sk')].filter(seen).length,
     empty: emptyWords.filter((w) => texts.some((t) => t.includes(w))),

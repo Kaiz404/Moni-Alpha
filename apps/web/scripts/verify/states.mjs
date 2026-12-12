@@ -174,7 +174,7 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await sl.keyboard.press('g');
     await sl.keyboard.press('a');
     await sl.waitForURL(`${base}/activity`).catch(() => {});
-    check('moving to Activity in the same session shows no blocks', (await sl.locator('.activity-loading').count()) === 0 && (await sl.locator('.activity[data-loaded]').count()) === 1);
+    check('moving to Activity in the same session shows no blocks', (await sl.locator('.activity .sk').count()) === 0 && (await sl.locator('.activity[data-loaded]').count()) === 1);
     await slow.close();
     await pair('states-loading', await boardBand(STATES, 'states-loading', 640, 700), `${out}/states-first-load-1440.png`);
   });

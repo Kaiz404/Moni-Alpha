@@ -25,6 +25,7 @@ import { Floating } from '@/components/controls/floating';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { Block } from '@/components/states/skeleton';
 import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { useDraftMarks } from '@/components/chat/draft-marks';
@@ -64,7 +65,7 @@ import { FromTo } from '@/components/ledger/from-to';
 import { COLUMN_SPANS, parseColumnWidths, type ColumnWidths, type ResizableColumn } from '@/lib/sizes';
 import { BillForm } from './bill-form';
 import { ConfirmDelete } from './confirm-delete';
-import { DetailPane } from './detail-pane';
+import { DetailPane, DetailPaneLoading } from './detail-pane';
 import { DatesChip, FilterBar } from './filters';
 import './activity.css';
 
@@ -78,6 +79,17 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'source', label: 'Source' },
   { key: 'amount', label: 'Amount' },
 ];
+/** Merchant, category and amount widths for W2-States' block rows, so they read as rows and not as a striped bar. */
+const BLOCK_ROWS = [
+  [96, 70, 64],
+  [130, 84, 70],
+  [78, 60, 58],
+  [112, 92, 66],
+  [90, 76, 60],
+  [140, 70, 72],
+  [84, 88, 62],
+] as const;
+const blockRow = (index: number) => BLOCK_ROWS[index % BLOCK_ROWS.length]!;
 const PHONE_KINDS = [
   { kind: 'all', label: 'All' },
   { kind: 'expense', label: 'Expenses' },
@@ -179,6 +191,7 @@ export function ActivityScreen() {
   const page = pageOf(all, query.page, PAGE_SIZE);
   const open = openId ? ledger.projection.transactionsById[openId] : undefined;
   const openIndex = all.findIndex((item) => item.id === openId);
+  const openLoading = !ledger.loaded && Boolean(openId);
 
   const go = (next: Partial<ActivityQuery>, path = pathname) => {
     router.replace(`${path}${activityQueryString({ ...query, ...next }, new URLSearchParams(params.toString()))}`, { scroll: false });
@@ -497,6 +510,43 @@ export function ActivityScreen() {
     return groups;
   }, [page.rows]);
 
+  const headRow = (
+    <div role="row" className="tr th-row">
+      <span role="columnheader">
+        <button
+          type="button"
+          role="checkbox"
+          className="cbx"
+          aria-checked={ticked === 0 ? false : ticked === pageIds.length ? true : 'mixed'}
+          aria-label="Select all on this page"
+          onClick={() => setSelected(ticked === pageIds.length ? new Set() : new Set([...selected, ...pageIds]))}
+        >
+          {ticked > 0 && <Glyph name={ticked === pageIds.length ? 'check' : 'minus'} size={14} />}
+        </button>
+      </span>
+      {COLUMNS.map(({ key: sortKey, label }) => (
+        <span role="columnheader" key={sortKey} aria-sort={query.sort === sortKey ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+          <button type="button" className="th" data-right={sortKey === 'amount' || undefined} onClick={() => go({ ...nextSort(query, sortKey), page: 1 })}>
+            {label}
+            <Glyph name={query.sort === sortKey && query.dir === 'asc' ? 'arrow-up' : 'arrow-down'} size={15} className={query.sort === sortKey ? 'sort-on' : 'sort-off'} />
+          </button>
+          {sortKey !== 'merchant' && (
+            <ResizeHandle
+              label={`Resize ${label}`}
+              span={COLUMN_SPANS[sortKey]}
+              value={columns[sortKey] ?? COLUMN_SPANS[sortKey].initial}
+              grows="right"
+              sizes="parent"
+              onChange={(width) => resizeColumn(sortKey, width)}
+              className="col-resize"
+            />
+          )}
+        </span>
+      ))}
+      <span />
+    </div>
+  );
+
   return (
     <Page
       title="Activity"
@@ -518,15 +568,23 @@ export function ActivityScreen() {
     >
       <div className="activity" data-show={query.show} data-loaded={ledger.loaded || undefined}>
         <div className="phone-tools" data-only="phone">
-          {ledger.waiting.length > 0 && (
-            <Link href={reviewHref()} className="to-review press">
-              <span className="to-review-n">{ledger.waiting.length}</span>
-              <span className="to-review-text">
-                To review
-                <span className="num">{formatMoney(ledger.waiting.reduce((sum, each) => sum + Number(each.amountMinor ?? 0), 0), ledger.currency)}</span>
-              </span>
-              <Icon name="chevron-right" size={18} />
-            </Link>
+          {!ledger.loaded ? (
+            <div className="to-review-row">
+              <Block w={150} h={44} />
+            </div>
+          ) : (
+            ledger.waiting.length > 0 && (
+              <div className="to-review-row">
+                <Link href={reviewHref()} className="to-review press">
+                  <span className="to-review-n">{ledger.waiting.length}</span>
+                  <span className="to-review-text">
+                    To review
+                    <span className="num">{formatMoney(ledger.waiting.reduce((sum, each) => sum + Number(each.amountMinor ?? 0), 0), ledger.currency)}</span>
+                  </span>
+                  <Icon name="chevron-right" size={18} />
+                </Link>
+              </div>
+            )
           )}
           <label className="phone-search">
             <Glyph name="magnify" size={20} />
@@ -548,14 +606,14 @@ export function ActivityScreen() {
           {BUILT_IN_VIEWS.map((view) => (
             <button type="button" role="tab" key={view} aria-selected={query.saved === view} className="view-tab press" onClick={() => pickView(view)}>
               {view === 'all' ? 'All' : view === 'check' ? 'To check' : 'Auto-added'}
-              <span className="view-count num">{viewCount(view)}</span>
+              {ledger.loaded ? <span className="view-count num">{viewCount(view)}</span> : <Block w={24} h={24} />}
             </button>
           ))}
           {views.map((view) => (
             <button type="button" role="tab" key={view.id} aria-selected={query.saved === view.id} className="view-tab press" onClick={() => pickView(view.id)}>
               <Glyph name="bookmark" size={16} />
               {view.name}
-              <span className="view-count num">{viewCount(view.id)}</span>
+              {ledger.loaded ? <span className="view-count num">{viewCount(view.id)}</span> : <Block w={24} h={24} />}
             </button>
           ))}
           <span className="grow-space" />
@@ -589,15 +647,78 @@ export function ActivityScreen() {
           </div>
           <section ref={listCard} aria-label="Transactions" className="card activity-list-card">
             {!ledger.loaded ? (
-              <div className="activity-loading" aria-busy="true" aria-label="Loading transactions">
-                {Array.from({ length: 8 }, (_, index) => (
-                  <span key={index} className="activity-loading-row">
-                    <span className="block" />
-                    <span className="block" />
-                    <span className="block" />
-                  </span>
-                ))}
-              </div>
+              <>
+                <div role="grid" aria-label="Transactions" aria-busy="true" className="activity-table" data-only="sidebar rail" style={columnStyle(columns)}>
+                  {headRow}
+                  {Array.from({ length: PAGE_SIZE }, (_, index) => {
+                    const [merchant, category, amount] = blockRow(index);
+                    return (
+                      <div role="row" key={index} className="tr" aria-hidden="true">
+                        <span>
+                          <Block w={20} h={20} shape="box" style={{ borderRadius: 6 }} />
+                        </span>
+                        <span>
+                          <Block w={62} h={11} />
+                        </span>
+                        <span>
+                          <Block w={merchant} h={13} />
+                        </span>
+                        <span className="td-plain">
+                          <Block shape="circle" h={22} />
+                          <Block w={category} h={11} />
+                        </span>
+                        <span className="td-plain">
+                          <Block shape="circle" h={22} />
+                          <Block w={56} h={11} />
+                        </span>
+                        <span>
+                          <Block w={72} h={11} />
+                        </span>
+                        <span className="td-end">
+                          <Block w={amount} h={13} />
+                        </span>
+                        <span />
+                      </div>
+                    );
+                  })}
+                </div>
+                <div aria-busy="true" aria-label="Transactions by day" className="activity-days" data-only="rail-one-column phone">
+                  {Array.from({ length: 5 }, (_, group) => (
+                    <div role="rowgroup" key={group} aria-hidden="true">
+                      <div className="day-head">
+                        <Block w={120} h={11} />
+                        <Block w={64} h={11} />
+                      </div>
+                      {Array.from({ length: 5 }, (_, index) => {
+                        const [merchant, category, amount] = blockRow(group * 5 + index);
+                        return (
+                          <div key={index} className="lrow">
+                            <Block shape="circle" h={42} />
+                            <span className="row-text row-text-loading">
+                              <Block w={merchant} h={14} />
+                              <Block w={category + 40} h={11} />
+                            </span>
+                            <Block w={amount} h={14} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+                <div className="activity-foot">
+                  <Block w={96} h={13} />
+                  <span className="foot-totals" />
+                  <nav aria-label="Pages" className="pager">
+                    <button type="button" className="pg" aria-label="Previous page" disabled>
+                      <Icon name="chevron-left" size={20} />
+                    </button>
+                    <Block shape="circle" h={36} />
+                    <button type="button" className="pg" aria-label="Next page" disabled>
+                      <Icon name="chevron-right" size={20} />
+                    </button>
+                  </nav>
+                </div>
+              </>
             ) : empty ? (
               <div className="activity-empty">
                 <Cat mood="neutral" size={72} id="activity-empty" />
@@ -629,40 +750,7 @@ export function ActivityScreen() {
             ) : (
               <>
                 <div role="grid" aria-label="Transactions" aria-rowcount={page.total} className="activity-table" data-only="sidebar rail" style={columnStyle(columns)}>
-                  <div role="row" className="tr th-row">
-                    <span role="columnheader">
-                      <button
-                        type="button"
-                        role="checkbox"
-                        className="cbx"
-                        aria-checked={ticked === 0 ? false : ticked === pageIds.length ? true : 'mixed'}
-                        aria-label="Select all on this page"
-                        onClick={() => setSelected(ticked === pageIds.length ? new Set() : new Set([...selected, ...pageIds]))}
-                      >
-                        {ticked > 0 && <Glyph name={ticked === pageIds.length ? 'check' : 'minus'} size={14} />}
-                      </button>
-                    </span>
-                    {COLUMNS.map(({ key: sortKey, label }) => (
-                      <span role="columnheader" key={sortKey} aria-sort={query.sort === sortKey ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                        <button type="button" className="th" data-right={sortKey === 'amount' || undefined} onClick={() => go({ ...nextSort(query, sortKey), page: 1 })}>
-                          {label}
-                          <Glyph name={query.sort === sortKey && query.dir === 'asc' ? 'arrow-up' : 'arrow-down'} size={15} className={query.sort === sortKey ? 'sort-on' : 'sort-off'} />
-                        </button>
-                        {sortKey !== 'merchant' && (
-                          <ResizeHandle
-                            label={`Resize ${label}`}
-                            span={COLUMN_SPANS[sortKey]}
-                            value={columns[sortKey] ?? COLUMN_SPANS[sortKey].initial}
-                            grows="right"
-                            sizes="parent"
-                            onChange={(width) => resizeColumn(sortKey, width)}
-                            className="col-resize"
-                          />
-                        )}
-                      </span>
-                    ))}
-                    <span />
-                  </div>
+                  {headRow}
                   {page.rows.map((item, index) => (
                     <div
                       role="row"
@@ -898,7 +986,7 @@ export function ActivityScreen() {
       <SidePanel
         label={splitting ? 'Split' : makingBill ? 'New bill' : 'Transaction'}
         name="transaction"
-        item={splitting ? `${open?.id}/split` : makingBill ? `${open?.id}/bill` : open?.id}
+        item={splitting ? `${open?.id}/split` : makingBill ? `${open?.id}/bill` : openId}
         back={splitting || makingBill ? 'Transaction' : 'Activity'}
         onBack={splitting ? endSplit : makingBill ? () => setBillFor(null) : undefined}
         steps={makingBill || splitting ? undefined : { noun: 'transaction', position: openIndex === -1 ? '' : `${openIndex + 1} of ${all.length}`, onMove: move, first: openIndex === 0, last: openIndex === all.length - 1 }}
@@ -908,9 +996,14 @@ export function ActivityScreen() {
               <Icon name="delete-outline" size={20} />
               <span className="kbd kbd-inline">Del</span>
             </button>
+          ) : openLoading ? (
+            <button type="button" className="icon-round icon-round-line icon-round-key side-panel-step" aria-label="Delete transaction (Del)" disabled>
+              <Icon name="delete-outline" size={20} />
+              <span className="kbd kbd-inline">Del</span>
+            </button>
           ) : undefined
         }
-        open={Boolean(open) && !pane}
+        open={(Boolean(open) || openLoading) && !pane}
         onClose={() => (endSplit(), close())}
       >
         {open && splitting && splitAsk ? (
@@ -936,6 +1029,8 @@ export function ActivityScreen() {
             onDelete={() => removeRows([open.id], `${items.find((item) => item.id === open.id)?.title ?? 'Transaction'} deleted`)}
             onMakeBill={() => setBillFor(open.id)}
           />
+        ) : openLoading ? (
+          <DetailPaneLoading onClose={close} />
         ) : null}
       </SidePanel>
       {creating && (

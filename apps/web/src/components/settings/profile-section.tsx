@@ -1,5 +1,6 @@
 'use client';
 
+import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 import { updateProfilePreferences } from '@repo/data';
 import { userPreferencesSchema, type MoniTone } from '@repo/types';
@@ -46,12 +47,17 @@ async function saveTone(tone: MoniTone): Promise<boolean> {
 export function ProfileSection() {
   const { user, run } = useShellApi();
   const { pref, setTheme } = useTheme();
-  const picked = useValue(() => moniStore().profilePreferences$.get()?.moni_tone ?? 'friendly');
+  // Null until the preferences pull lands, so no tone reads as picked before the user's own is known (M4).
+  const picked = useValue(() => {
+    const preferences$ = moniStore().profilePreferences$;
+    const state = syncState(preferences$);
+    return state.isLoaded.get() || state.error.get() ? (preferences$.get()?.moni_tone ?? 'friendly') : null;
+  });
   const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState(false);
 
   const pickTone = (tone: MoniTone) => {
-    if (tone === picked) return;
+    if (picked === null || tone === picked) return;
     const before = picked;
     void saveTone(tone).then((kept) => {
       if (kept) showToast({ text: `Moni's tone: ${TONES[tone].title}`, tone: 'done', undo: () => void saveTone(before) });
@@ -124,6 +130,7 @@ export function ProfileSection() {
                 role="radio"
                 className="tone-option press"
                 aria-checked={picked === tone}
+                disabled={picked === null}
                 title={TONES[tone].meta}
                 onClick={() => pickTone(tone)}
               >
