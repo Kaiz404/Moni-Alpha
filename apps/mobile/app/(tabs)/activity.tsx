@@ -13,6 +13,7 @@ import { setTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { chooseSplit } from '@/lib/split/open-split';
+import { LoadErrorTile, useFirstReadFailed } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
@@ -60,6 +61,7 @@ export default function ActivityScreen() {
   const loaded = useSelector(
     () => syncState(transactionTable$).get().isPersistLoaded,
   );
+  const failed = useFirstReadFailed(all.length);
   const [selected, setSelected] = useState<string[] | null>(null);
   // A split keeps one currency and its total reads in the main one.
   const pickable = (transaction: FinanceTransaction) =>
@@ -249,8 +251,10 @@ export default function ActivityScreen() {
             onChangeText={setQuery}
           />
         ) : null}
-        <SyncBanner screen="activity" />
-        {!loaded ? (
+        {failed ? null : <SyncBanner screen="activity" />}
+        {failed ? (
+          <LoadErrorTile screen="activity" what="your spending" />
+        ) : !loaded ? (
           <Skeleton rows={4} />
         ) : named.length === 0 ? (
           <EmptyTile

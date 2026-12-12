@@ -32,6 +32,7 @@ import {
 } from '@/components/budget/use-budget';
 import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
+import { LoadErrorTile, useFirstReadFailed } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
@@ -182,6 +183,7 @@ export default function HomeScreen() {
     [overview.wallets, overview.balancesByWallet, currency],
   );
   const netWorthMinor = groups.find((group) => group.main)?.totalMinor ?? 0;
+  const failed = useFirstReadFailed(overview.transactions.length);
   const firstRun =
     overview.wallets.length === 0 &&
     overview.transactions.length === 0;
@@ -251,6 +253,7 @@ export default function HomeScreen() {
   }, [contentLaidOut, alertSettled]);
   const showSetup =
     !guideHolds &&
+    !failed &&
     overview.transactions.length === 0 &&
     steps.some((step) => !step.done);
 
@@ -316,37 +319,43 @@ export default function HomeScreen() {
             className="mt-1"
             onLayout={field.onBandLayout}
           >
-            <SpentHero
-              parts={hero.parts}
-              totalMinor={hero.totalMinor}
-              currency={heroCurrency}
-              onOther={showEveryCategory}
-              period={periodSaid(heroPeriod)}
-            />
-            <View className="mt-6 gap-2.5">
-              <NetWorth
-                amountMinor={netWorthMinor}
-                currency={heroCurrency}
-                firstRun={firstRun && !guideHolds}
-                onPress={() => router.push('/wallets')}
-              />
-              {groups.length > 0 || guided ? (
-                <WalletStrip
-                  groups={groups}
-                  balances={overview.balancesByWallet}
-                  onOpen={(id) =>
-                    router.push({ pathname: '/wallet/[id]', params: { id } })
-                  }
-                  onAdd={() => router.push('/wallet/new')}
-                  onReorder={reorderWallets}
-                  moving={field.running}
-                  guided={guided}
+            {failed ? (
+              <LoadErrorTile screen="home" what="your spending" />
+            ) : (
+              <>
+                <SpentHero
+                  parts={hero.parts}
+                  totalMinor={hero.totalMinor}
+                  currency={heroCurrency}
+                  onOther={showEveryCategory}
+                  period={periodSaid(heroPeriod)}
                 />
-              ) : null}
-            </View>
+                <View className="mt-6 gap-2.5">
+                  <NetWorth
+                    amountMinor={netWorthMinor}
+                    currency={heroCurrency}
+                    firstRun={firstRun && !guideHolds}
+                    onPress={() => router.push('/wallets')}
+                  />
+                  {groups.length > 0 || guided ? (
+                    <WalletStrip
+                      groups={groups}
+                      balances={overview.balancesByWallet}
+                      onOpen={(id) =>
+                        router.push({ pathname: '/wallet/[id]', params: { id } })
+                      }
+                      onAdd={() => router.push('/wallet/new')}
+                      onReorder={reorderWallets}
+                      moving={field.running}
+                      guided={guided}
+                    />
+                  ) : null}
+                </View>
+              </>
+            )}
           </View>
           <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
-          <SyncBanner screen="home" />
+          {failed ? null : <SyncBanner screen="home" />}
           {showSetup ? <SetupTiles steps={steps} /> : null}
           {guideHolds ? null : <FreshStartCard userId={userId} />}
           <GuideGlow
@@ -377,7 +386,7 @@ export default function HomeScreen() {
             <CaptureAlertCard model={captureAlert} />
           )}
           <View className="h-1" />
-          {guideHolds && recent.length === 0 ? null : (
+          {failed || (guideHolds && recent.length === 0) ? null : (
             <RecentList
               transactions={recent}
               lookups={lookups}
@@ -387,7 +396,7 @@ export default function HomeScreen() {
             />
           )}
           {/* While guided, nothing below asks for a tap the guide bar isn't pointing at. */}
-          {guideHolds ? null : (
+          {guideHolds || failed ? null : (
             <CameBack when={comesBack && !reduceMotion}>
               <View
                 onLayout={(event) => {
