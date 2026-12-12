@@ -17,7 +17,7 @@ export function ListCard({
   /** The card's height follows rows that come and go (`ListItemMotion`). */
   settles?: boolean;
 }) {
-  return (
+  const card = (
     <Animated.View
       layout={settles ? listSettle : undefined}
       className={`overflow-hidden rounded-card bg-card ${className ?? ''}`}
@@ -25,6 +25,10 @@ export function ListCard({
       <PressRows>{children}</PressRows>
     </Animated.View>
   );
+  if (!settles) return card;
+  // Flattened into the page, the card's frame would move with every block that appears above it,
+  // restarting its transition each time; on Android those restarts left it drawn out of place (#240).
+  return <View collapsable={false}>{card}</View>;
 }
 
 export function ListSection({
