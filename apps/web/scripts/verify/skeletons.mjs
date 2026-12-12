@@ -17,7 +17,7 @@ export const SKELETON_ROUTES = [
   { path: '/debts', name: 'debts', cards: [] },
   { path: '/home/wallets', name: 'wallets', cards: [] },
   { path: '/home/places', name: 'places', cards: [] },
-  { path: '/home/today', name: 'today', cards: [] },
+  { path: '/home/today', name: 'today', cards: ['.today-field', '.today-sheet'], grows: ['.today-sheet'] },
   { path: '/settings/categories', name: 'categories', cards: [] },
   { path: '/settings/merchants', name: 'merchants', cards: [] },
 ];
