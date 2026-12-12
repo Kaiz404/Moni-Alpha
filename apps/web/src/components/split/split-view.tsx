@@ -7,6 +7,7 @@ import {
   definitionOf,
   formatMoney,
   holdersOf,
+  methodLine,
   itemsFoot,
   merchantName,
   previewSplit,
@@ -34,7 +35,7 @@ import { clockTime } from '@/lib/ledger/format';
 import { editSplit, recordSplit } from '@/lib/ledger/splits';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { parseAmountDraft } from '@/lib/budget-view';
-import { methodLine, recordBlocker } from '@/lib/split';
+import { recordBlocker } from '@/lib/split';
 import { Face, FaceStack } from './faces';
 import './split.css';
 

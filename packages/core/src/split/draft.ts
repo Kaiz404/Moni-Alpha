@@ -253,6 +253,16 @@ export function holdersOf(people: Holders, draft: Pick<SplitDraft, 'people'>): s
   return people ?? draft.people.map((person) => person.key);
 }
 
+/** A bill's second line in a split of several: "By amounts", "By items", "Evenly, Me and Ben", "Evenly, 3 people". */
+export function methodLine(bill: BillDraft, draft: Pick<SplitDraft, 'people'>): string {
+  if (bill.method === 'amounts') return 'By amounts';
+  if (bill.method === 'items') return 'By items';
+  const keys = holdersOf(bill.evenly, draft);
+  const people = draft.people.filter((person) => keys.includes(person.key));
+  if (people.length === 2) return `Evenly, ${people[0]!.name} and ${people[1]!.name}`;
+  return `Evenly, ${people.length} ${people.length === 1 ? 'person' : 'people'}`;
+}
+
 export function itemsMinor(bill: BillDraft): number {
   return (bill.items ?? []).reduce((sum, item) => sum + item.amountMinor, 0);
 }

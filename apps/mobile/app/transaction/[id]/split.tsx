@@ -10,6 +10,7 @@ import {
   extrasMinor,
   formatMoney,
   holdersOf,
+  methodLine,
   itemsMinor,
   amountsLeft,
   merchantName,
@@ -118,16 +119,6 @@ export default function SplitScreen() {
 
 function asBill(transaction: FinanceTransaction): SplitBill {
   return { id: transaction.id, totalMinor: transaction.amountMinor, receipt: receiptDetails(transaction) };
-}
-
-/** A C4 row's second line: how this bill is shared. */
-function methodLine(bill: BillDraft, draft: SplitDraft): string {
-  if (bill.method === 'amounts') return 'By amounts';
-  if (bill.method === 'items') return 'By items';
-  const keys = holdersOf(bill.evenly, draft);
-  const people = draft.people.filter((person) => keys.includes(person.key));
-  if (people.length === 2) return `Evenly, ${people[0]!.name} and ${people[1]!.name}`;
-  return `Evenly, ${people.length} ${people.length === 1 ? 'person' : 'people'}`;
 }
 
 function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; draft: SplitDefinition | null }) {

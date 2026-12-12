@@ -1,14 +1,4 @@
-import { amountsLeft, formatMoney, holdersOf, type BillDraft, type SplitDraft } from '@repo/core';
-
-/** "Evenly, 3 people", "Evenly, Me and Ben", "Amounts", "By item": a bill's row in a split of several. */
-export function methodLine(bill: BillDraft, draft: SplitDraft): string {
-  if (bill.method === 'amounts') return 'Amounts';
-  if (bill.method === 'items') return 'By item';
-  if (!bill.evenly) return `Evenly, ${draft.people.length} people`;
-  const keys = holdersOf(bill.evenly, draft);
-  const names = draft.people.filter((person) => keys.includes(person.key)).map((person) => person.name);
-  return names.length === 1 ? `All on ${names[0]}` : `Evenly, ${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-}
+import { amountsLeft, formatMoney, type SplitDraft } from '@repo/core';
 
 /** The pinned bar's words for the state the split is in. */
 export function recordBlocker(draft: SplitDraft): string | null {
