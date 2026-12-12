@@ -120,9 +120,11 @@ export default function HomeScreen() {
       (wallet) => !wallet.deleted && wallet.notification_package,
     ),
   );
-  const firstSync = useValue(
-    () => !syncState(wallets$).isLoaded.get(),
-  );
+  // A failed wallets read ends the wait too, so a failed first read shows its error, not the skeleton for good.
+  const firstSync = useValue(() => {
+    const state = syncState(wallets$);
+    return !state.isLoaded.get() && !state.error.get();
+  });
   const [refreshing, setRefreshing] = useState(false);
   const tokens = useThemeTokens();
   const field = useFieldBand(EDGE_UNDER_STRIP);
