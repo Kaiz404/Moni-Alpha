@@ -1,11 +1,12 @@
 'use client';
 
-import { syncState, when } from '@legendapp/state';
+import { when } from '@legendapp/state';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { showToast } from '@/components/shell/shell-store';
 import { Glyph } from '@/components/ledger/glyph';
 import { clockTime } from '@/lib/ledger/format';
 import { moniStore } from '@/lib/moni-store';
+import { pendingWrites as pendingIn, warnWhilePending } from '@/lib/pending-writes';
 import './states.css';
 
 /** When the tab last had the network: the numbers on screen are as of then. */
@@ -29,9 +30,15 @@ export function useOnline(): boolean {
   return useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
 }
 
-/** Rows written in this tab that the server hasn't taken yet, across every synced table. */
-function pendingWrites(): number {
-  return moniStore().all.reduce((sum, table$) => sum + (syncState(table$).numPendingSets.get() ?? 0), 0);
+const pendingWrites = () => pendingIn(moniStore().all);
+
+/** While a write hasn't reached the server, closing or reloading the tab asks first (#232). */
+export function useLeaveWarning() {
+  useEffect(() => {
+    const warn = warnWhilePending(moniStore().all);
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
 }
 
 /**

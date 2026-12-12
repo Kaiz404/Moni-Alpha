@@ -11,7 +11,7 @@ import { Rail, Sidebar, TabBar } from './nav-bars';
 import { AccountMenu, ShortcutsDialog, Toaster } from './overlays';
 import { ChatPane } from '@/components/chat/chat-pane';
 import { AppearancePanel } from '@/components/appearance/appearance-panel';
-import { useReconnectToast } from '@/components/states/connection';
+import { useLeaveWarning, useReconnectToast } from '@/components/states/connection';
 import { AddPane } from './panes';
 import { setNavFolded } from './use-layout';
 import { LAYOUT_QUERIES, NAV_FOLDED_ATTR } from '@/lib/layout';
@@ -44,6 +44,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const keys = useRef<KeyState>(INITIAL_KEY_STATE);
   useReconnectToast();
+  useLeaveWarning();
   const returnFocus = useRef<HTMLElement | null>(null);
 
   const setPane = useCallback(
