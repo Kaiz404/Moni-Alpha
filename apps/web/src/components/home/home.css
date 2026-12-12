@@ -344,6 +344,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
 }
 
 .hero-legend {
+  container-type: inline-size;
   list-style: none;
   margin: 12px 0 0;
   padding: 0;
@@ -375,9 +376,12 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   color: var(--color-on-field-2);
 }
 
+/* A huge amount takes at most half the row and shrinks to fit it, so the name keeps its room (#234). */
 .hero-legend-amount {
-  flex: none;
-  font-size: 15px;
+  flex: 0 1 auto;
+  max-width: 50%;
+  white-space: nowrap;
+  font-size: clamp(8px, calc(50cqi / (var(--chars, 1) * 0.66)), 15px);
   line-height: 20px;
   font-weight: 700;
   color: var(--color-on-field);

@@ -1,6 +1,7 @@
 'use client';
 
 import { amountsBetween, foldSlices, formatMoney, periodDays, periodSaid, totalOf, type CategoryLedger, type FinanceCategory, type SpendPeriod } from '@repo/core';
+import type { CSSProperties } from 'react';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
 import { Block } from '@/components/states/skeleton';
@@ -78,7 +79,9 @@ export function SpentHero({
                   <Bubble icon={look.icon} color={look.color} size={22} glyph={12} />
                   <span className="hero-legend-name">{look.name}</span>
                   {slice.kind === 'other' && onOther && <Icon name="chevron-right" size={16} />}
-                  <span className="hero-legend-amount num">{money(slice.amountMinor)}</span>
+                  <span className="hero-legend-amount num" style={{ '--chars': money(slice.amountMinor).length } as CSSProperties}>
+                    {money(slice.amountMinor)}
+                  </span>
                 </>
               );
               const delay = { animationDelay: `${400 + index * 60}ms` };
