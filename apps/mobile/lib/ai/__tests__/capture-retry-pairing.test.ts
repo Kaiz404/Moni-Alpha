@@ -66,9 +66,12 @@ jest.mock('@/lib/notifications/review-notification', () => ({
   postReviewNotification: jest.fn(async () => {}),
   postAutoAddedNotification: jest.fn(async () => {}),
 }));
+/** Another row's write still waits for Supabase, so only a wait for named rows can pass. */
+let mockUnrelatedWritePending = false;
 jest.mock('@/lib/store/headless-sync', () => ({
   ensureStoreSync: async () => true,
-  waitForSync: async () => true,
+  waitForSync: async (_tables: unknown, options?: { rowIds?: readonly string[] }) =>
+    !mockUnrelatedWritePending || options?.rowIds !== undefined,
 }));
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
@@ -178,6 +181,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mockUnrelatedWritePending = false;
   jest.useRealTimers();
   jest.restoreAllMocks();
 });
@@ -432,5 +436,37 @@ describe('capture health while an alert retries', () => {
     expect(logEntry(retried.id).status).toBe('same_payment');
     expect(lastCaptured(MAYBANK_APP)).toBe(new Date(T0).toISOString());
     expect(lastCaptured(TNG_APP)).toBe(new Date(T0 + MINUTE).toISOString());
+  });
+});
+
+describe('a paired alert while another row waits to sync', () => {
+  it('settles as done at once instead of retrying', async () => {
+    const first = ewallet();
+    capture(first);
+    await run();
+
+    mockUnrelatedWritePending = true;
+    const second = bank();
+    capture(second);
+    await run();
+
+    expect(pairingOf(openProposals()[0]!)).toMatchObject({ absorbed: { id: second.id } });
+    expect(logEntry(second.id).status).toBe('same_payment');
+    expect(queueState(second.id)).toEqual({ status: 'done', attempts: 0 });
+  });
+
+  it('settles a transfer pair that completed a transaction the same way', async () => {
+    const first = bankReload();
+    capture(first);
+    await run();
+
+    mockUnrelatedWritePending = true;
+    const second = tngReload();
+    capture(second);
+    await run();
+
+    expect(ledgerRows()).toHaveLength(1);
+    expect(logEntry(second.id).status).toBe('same_payment');
+    expect(queueState(second.id)).toEqual({ status: 'done', attempts: 0 });
   });
 });

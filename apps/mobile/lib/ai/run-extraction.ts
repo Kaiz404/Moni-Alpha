@@ -80,6 +80,8 @@ export type RunExtractionResult = {
   transactionId?: string;
   /** Set when this capture was counted once with another row. */
   paired?: boolean;
+  /** The rows a paired capture now lives in, which its save waits for. */
+  pairedInto?: string[];
 };
 
 /** How much recent history routine detection looks at. */
@@ -320,8 +322,8 @@ async function persistProposal(
     // One payment, two notifications: counted once without review, and both stay in the log.
     if (automatic && duplicate?.confidence === 'high') {
       try {
-        await pairCapture(toAbsorbedCapture({ ...proposal, id: proposalId }), duplicate);
-        return { created: true, skipped: false, reason: 'Same payment', paired: true };
+        const pairedInto = await pairCapture(toAbsorbedCapture({ ...proposal, id: proposalId }), duplicate);
+        return { created: true, skipped: false, reason: 'Same payment', paired: true, pairedInto };
       } catch (e) {
         trace(logger, 'creator', 'pairing-failed', {
           message: e instanceof Error ? e.message : String(e),

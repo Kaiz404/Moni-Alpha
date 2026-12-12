@@ -68,12 +68,11 @@ let heldResumed = false;
 let runFrom: CaptureRanIn = currentRuntime();
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-/**
- * Whether Supabase accepted the row this attempt wrote. A paired capture names no row of its own,
- * so it waits for both tables.
- */
+/** Whether Supabase accepted the rows this attempt wrote, or that a paired capture now lives in. */
 function isSaved(result: RunExtractionResult): Promise<boolean> {
-  const rowIds = [result.transactionId, result.proposalId].filter((id): id is string => !!id);
+  const rowIds = [result.transactionId, result.proposalId, ...(result.pairedInto ?? [])].filter(
+    (id): id is string => !!id,
+  );
   return waitForSync([transactions$, proposedTransactions$], {
     rowIds: rowIds.length ? rowIds : undefined,
   });
@@ -204,7 +203,7 @@ async function drain(): Promise<void> {
       if (result.created) {
         console.log(
           TAG,
-          `\u{2502}  \u{2705} ${result.reason} (${elapsed}ms) id=${result.transactionId ?? result.proposalId ?? '?'}`,
+          `\u{2502}  \u{2705} ${result.reason} (${elapsed}ms) id=${result.transactionId ?? result.proposalId ?? result.pairedInto?.[0] ?? '?'}`,
         );
         processedCount++;
       } else {

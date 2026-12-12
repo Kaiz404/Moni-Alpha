@@ -10,6 +10,10 @@ export type EntryLocation =
   | { status: 'finding' }
   | { status: 'found'; location: TransactionLocationSnapshot };
 
+/** How long Type it waits for a fresh fix before it falls back to the last known position. */
+export const ENTRY_FIX_TIMEOUT_MS = 8_000;
+const LAST_KNOWN_MAX_AGE_MS = 5 * 60_000;
+
 /** A geocoder part that is only the "Off" of a Malaysian "Off Jalan …" address, not a name. */
 const CONNECTOR = /^\s*off\s*$/i;
 
@@ -32,6 +36,23 @@ export async function placeName(position: {
   }
 }
 
+/** A fresh fix, else once the wait runs out the last position the phone knew, if it is recent. */
+async function entryPosition(): Promise<Location.LocationObject | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timedOut = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ENTRY_FIX_TIMEOUT_MS);
+  });
+  try {
+    const fresh = await Promise.race([
+      Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+      timedOut,
+    ]);
+    return fresh ?? (await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS }));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Best-effort position for a new transaction, reported as it firms up: coordinates first, then
  * the place name. Only reads a permission the user already gave; it never asks.
@@ -46,12 +67,14 @@ export async function prefetchTransactionLocation(
       return;
     }
     onChange({ status: 'finding' });
-    const { coords } = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.Balanced,
-    });
+    const fix = await entryPosition();
+    if (!fix) {
+      onChange({ status: 'none' });
+      return;
+    }
     const position = {
-      latitude: coords.latitude,
-      longitude: coords.longitude,
+      latitude: fix.coords.latitude,
+      longitude: fix.coords.longitude,
     };
     onChange({ status: 'found', location: { ...position, name: null, coords: OWN_COORDS } });
     const name = await placeName(position);

@@ -4,7 +4,7 @@ import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
 import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
-import { createRowGateway, type Failure, type Row } from './gateway';
+import { createRowGateway, type Failure, type Row, type RowResult } from './gateway';
 import type { MoniPersist } from './persist';
 import { adoptMainCurrency, fetchAiConsent, fetchProfilePreferences, recordOnboardingStep } from './profile';
 import { createRowSync } from './row-sync';
@@ -62,16 +62,16 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    */
   const onboardingSent = new Set<OnboardingStep>();
   let onboardingQueue: Promise<unknown> = Promise.resolve();
-  // Bumped by clearStore, so a mark still queued when one account signs out never lands on the next.
-  let onboardingAccount = 0;
+  // Bumped by clearStore, so a mark or write still queued when one account signs out never lands on the next.
+  let accountNumber = 0;
   function markOnboarding(step: 'signed_up' | 'wallet_made' | 'first_entry'): void {
     if (onboardingSent.has(step)) return;
     onboardingSent.add(step);
-    const account = onboardingAccount;
+    const account = accountNumber;
     onboardingQueue = onboardingQueue
-      .then(() => (account === onboardingAccount ? recordOnboardingStep(supabase, platform, step) : undefined))
+      .then(() => (account === accountNumber ? recordOnboardingStep(supabase, platform, step) : undefined))
       .catch(() => {
-        if (account === onboardingAccount) onboardingSent.delete(step);
+        if (account === accountNumber) onboardingSent.delete(step);
       });
   }
   const persistOptions = { plugin: persist.plugin, retrySync: true as const };
@@ -89,10 +89,49 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   const rowSync = createRowSync();
 
+  /** Rows whose last write never reached Supabase, by `table/id`. A row leaves once a write to it lands. */
+  const unsent$ = observable<Record<string, true>>({});
+  let wake = () => {};
+  let woken = new Promise<void>((resolve) => (wake = resolve));
+
+  /** Sends every write waiting on the network now, rather than at its next attempt. */
+  function retryWrites(): void {
+    const wakeAll = wake;
+    woken = new Promise<void>((resolve) => (wake = resolve));
+    wakeAll();
+  }
+
+  /**
+   * Tries a write until it reaches Supabase or is refused. Legend-State's own retry can't be cut short,
+   * and after a few minutes offline its next attempt is minutes away, so the write retries here, where
+   * `retryWrites` (Retry, the network coming back) can send it at once.
+   */
+  async function untilSent(table: SyncedTable, row: Row, attempt: () => Promise<RowResult>): Promise<RowResult> {
+    const key = `${table}/${String(row.id)}`;
+    const account = accountNumber;
+    for (let tries = 0; ; tries += 1) {
+      const result = await attempt();
+      if (account !== accountNumber) return { ok: false, message: 'Signed out', retryable: false };
+      if (result.ok || !result.retryable) {
+        unsent$[key]!.delete();
+        return result;
+      }
+      unsent$[key]!.set(true);
+      const delay = Math.min(RETRY.delay * 2 ** tries, RETRY.maxDelay);
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, delay);
+        void woken.then(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+    }
+  }
+
   // The row is copied as it is now: Legend-State hands over the live object, which later edits change.
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'create', () => gateway.createOrRevive(table, row));
+    const result = await rowSync.send(table, row, 'create', () => untilSent(table, row, () => gateway.createOrRevive(table, row)));
     if (!result.ok) return failWrite(params, result, 'create', input);
     const step = ONBOARDING_STEP_OF_CREATE[table];
     if (step) markOnboarding(step);
@@ -101,7 +140,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   const update = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'update', () => gateway.update(table, row));
+    const result = await rowSync.send(table, row, 'update', () => untilSent(table, row, () => gateway.update(table, row)));
     return result.ok ? result.row : failWrite(params, result, 'update', input);
   };
 
@@ -212,9 +251,9 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       state$.assign({ isSyncEnabled: true, isPersistEnabled: true, error: undefined });
       await when(state$.isPersistLoaded);
       const needsFullPull = (options.fullReset ?? false) || !state$.isLoaded.peek();
+      // An empty pull leaves lastSync unset, so the next one reads the whole table again. The device's
+      // clock must not stand in: a fast one would skip rows the server stamps before it.
       await state$.get().sync?.({ resetLastSync: needsFullPull });
-      // Legend-State leaves lastSync unset after an empty pull; still mark success for the UI.
-      if (!state$.lastSync.peek() && !state$.error.peek()) state$.lastSync.set(Date.now());
     }
     await markStepsOnServer();
     keepFirstWalletCurrency();
@@ -253,7 +292,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    * update, which marks nothing.
    */
   async function markStepsOnServer(): Promise<void> {
-    const account = onboardingAccount;
+    const account = accountNumber;
     const { data } = await supabase.auth.getSession();
     if (!isNewAccount(data.session?.user)) return;
     markOnboarding('signed_up');
@@ -263,7 +302,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     await Promise.all(
       unsent.map(async ([table, step]) => {
         const { data: rows } = await supabase.from(table).select('id').limit(1);
-        if (rows?.length && account === onboardingAccount) markOnboarding(step);
+        if (rows?.length && account === accountNumber) markOnboarding(step);
       }),
     );
   }
@@ -297,8 +336,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     persist.flags.clearAll();
     stopKeepingCurrency?.();
     stopKeepingCurrency = null;
-    onboardingAccount += 1;
+    accountNumber += 1;
     onboardingSent.clear();
+    unsent$.set({});
+    retryWrites();
   }
 
   /**
@@ -347,6 +388,9 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     splits$: tables.splits,
     profilePreferences$,
     aiConsent$,
+    /** How many rows hold a write that has not reached Supabase after trying. */
+    unsentWrites$: observable(() => Object.keys(unsent$.get()).length),
+    retryWrites,
     enableStoreSync,
     whenStoreSynced,
     clearStore,

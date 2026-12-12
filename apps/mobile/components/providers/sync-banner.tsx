@@ -3,7 +3,7 @@ import { useSelector } from '@legendapp/state/react';
 import { useNetworkState } from 'expo-network';
 
 import { Banner } from '@/components/ui/banner';
-import { transactions$ } from '@/lib/store';
+import { store, transactions$ } from '@/lib/store';
 import { syncBannerState } from '@/lib/store/sync-banner-state';
 import { tid, type Screen } from '@/lib/test-ids';
 
@@ -15,13 +15,11 @@ export function SyncBanner({
   className?: string;
 }) {
   const network = useNetworkState();
-  const failed = useSelector(() => {
-    const state = syncState(transactions$).get();
-    return state.error ? (state.numPendingSets ?? 0) : null;
-  });
+  const unsent = useSelector(() => store.unsentWrites$.get());
+  const failedPull = useSelector(() => !!syncState(transactions$).error.get());
   const banner = syncBannerState(network, {
-    error: failed !== null,
-    pending: failed ?? 0,
+    error: unsent > 0 || failedPull,
+    pending: unsent,
   });
   if (!banner) return null;
   if (banner.kind === 'offline') {
@@ -48,7 +46,10 @@ export function SyncBanner({
       action={{
         testID: tid(screen, 'sync', 'retry'),
         label: 'Retry',
-        onPress: () => void syncState(transactions$).sync(),
+        onPress: () => {
+          store.retryWrites();
+          void syncState(transactions$).sync();
+        },
       }}
     />
   );

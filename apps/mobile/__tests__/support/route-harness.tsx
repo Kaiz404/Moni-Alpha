@@ -184,6 +184,7 @@ jest.mock('expo-camera', () => ({
   useCameraPermissions: () => [{ granted: false, canAskAgain: true, status: 'undetermined' }, async () => {}],
 }));
 jest.mock('expo-network', () => ({
+  addNetworkStateListener: () => ({ remove: () => {} }),
   useNetworkState: () => ({
     isConnected: mockOnline,
     isInternetReachable: mockOnline,

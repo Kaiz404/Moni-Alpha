@@ -90,5 +90,14 @@ describe('the default wallet and currency of a proposal', () => {
     expect(resolveInitialWalletId({ walletId: null, currency: 'SGD' }, wallets, 'a')).toBeNull();
     expect(resolveInitialWalletId({ walletId: null, currency: 'MYR' }, wallets, 'a')).toBe('a');
   });
+
+  it('reads "US$" as no currency, so the wallet\'s shows and the default wallet is kept', () => {
+    expect(displayCurrencyForProposal({ walletId: 'a', currency: 'US$' }, wallets, 'a')).toBe('MYR');
+    expect(resolveInitialWalletId({ walletId: null, currency: 'US$' }, wallets, 'a')).toBe('a');
+    const kept = finalizeProposalWallet(proposal({ walletId: null, currency: 'US$', amount: 5 }), wallets, 'a', {
+      currencyFromWallet: false,
+    });
+    expect(kept.walletId).toBe('a');
+  });
 });
 
