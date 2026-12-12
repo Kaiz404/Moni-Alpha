@@ -420,6 +420,32 @@ textarea::placeholder {
   appearance: none;
 }
 
+/* The error line's slot: its height opens and closes, so what sits under it glides (#248). */
+.field-error-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-value) var(--ease-value),
+    opacity 120ms ease-out;
+}
+
+.field-error-slot[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.field-error-slot > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-error-slot {
+    transition: none;
+  }
+}
+
 .field-error {
   display: flex;
   gap: 6px;

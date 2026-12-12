@@ -7,6 +7,12 @@ import { store, transactions$ } from '@/lib/store';
 import { syncBannerState } from '@/lib/store/sync-banner-state';
 import { tid, type Screen } from '@/lib/test-ids';
 
+/** Sends what is waiting, then pulls the transactions again. */
+export function retrySync() {
+  store.retryWrites();
+  void syncState(transactions$).sync();
+}
+
 export function SyncBanner({
   screen,
   className,
@@ -46,10 +52,7 @@ export function SyncBanner({
       action={{
         testID: tid(screen, 'sync', 'retry'),
         label: 'Retry',
-        onPress: () => {
-          store.retryWrites();
-          void syncState(transactions$).sync();
-        },
+        onPress: retrySync,
       }}
     />
   );

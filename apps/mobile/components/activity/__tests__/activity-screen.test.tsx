@@ -84,8 +84,9 @@ jest.mock('@legendapp/state/react', () => ({
 jest.mock('@/lib/store', () => ({
   transactions$: {},
 }));
+let mockShown = mockRows;
 jest.mock('@/lib/finance/selectors', () => ({
-  transactions$: () => () => mockRows,
+  transactions$: () => () => mockShown,
   walletsForUser$: () => () => [
     { id: 'maybank', name: 'Maybank', currency: 'MYR' },
     { id: 'tng', name: 'TNG', currency: 'MYR' },
@@ -98,7 +99,8 @@ jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'kai
 jest.mock('@/lib/finance/main-currency', () => ({ useMainCurrency: () => 'MYR' }));
 jest.mock('@/lib/supabase/merchant-aliases', () => ({ listMerchantAliases: () => [] }));
 jest.mock('@/components/nav/tab-bar', () => ({ useTabBarClearance: () => 100 }));
-jest.mock('@/components/providers/sync-banner', () => ({ SyncBanner: () => null }));
+const mockRetry = jest.fn();
+jest.mock('@/components/providers/sync-banner', () => ({ SyncBanner: () => null, retrySync: () => mockRetry() }));
 jest.mock('@/components/ui/hold-menu', () => ({
   ...jest.requireActual('@/components/ui/hold-menu'),
 }));
@@ -126,6 +128,28 @@ beforeEach(() => {
 afterEach(() => {
   dismissSheet();
   jest.useRealTimers();
+});
+
+describe('Activity on a failed first read', () => {
+  afterEach(() => {
+    mockShown = mockRows;
+  });
+
+  // The store mock reports every sync flag true, so here the read has errored before any pull landed.
+  it("says Couldn't load with Try again, not No spending yet, when nothing is saved", () => {
+    mockShown = [];
+    render(<ActivityScreen />);
+    expect(screen.getByText("Couldn't load your spending")).toBeTruthy();
+    expect(screen.queryByText('No spending yet')).toBeNull();
+    fireEvent.press(screen.getByTestId('activity.load.retry'));
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the saved rows as usual', () => {
+    render(<ActivityScreen />);
+    expect(screen.queryByText("Couldn't load your spending")).toBeNull();
+    expect(shown('r1')).toBe(true);
+  });
 });
 
 describe('Activity pages', () => {

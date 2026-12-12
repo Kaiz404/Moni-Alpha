@@ -283,6 +283,30 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     );
     await shot(b, 'states-transactions-error-activity-1440');
 
+    for (const [path, what, name, empty] of [
+      ['/home/today', 'your spending', 'today', null],
+      ['/home/places', 'your places', 'places', 'No places yet'],
+      ['/budget', 'your budget', 'budget', 'No budgets yet'],
+      ['/home/wallets', 'your wallets', 'wallets', null],
+      ['/home/wallets/not-loaded', 'this wallet', 'wallet', "This wallet isn't here any more"],
+    ]) {
+      await b.goto(`${base}${path}`);
+      const alert = b.getByRole('alert').filter({ hasText: `Couldn't load ${what}` });
+      await alert.waitFor({ timeout: 30_000 }).catch(() => {});
+      const main = (await b.locator('main').textContent()) ?? '';
+      check(
+        `${path} with transactions failing: Couldn't load ${what} with Try again, no amount${empty ? `, not ${empty}` : ''}`,
+        (await alert.count()) === 1 &&
+          (await alert.getByRole('button', { name: 'Try again' }).isVisible()) &&
+          !/\d\.\d\d/.test(main) &&
+          (!empty || !main.includes(empty)),
+        { main: main.slice(0, 160) },
+      );
+      await shot(b, `states-transactions-error-${name}-1440`);
+    }
+    await b.goto(`${base}/activity`);
+    await listAlert.waitFor({ timeout: 30_000 }).catch(() => {});
+
     failing = false;
     await listAlert.getByRole('button', { name: 'Try again' }).click();
     await b.locator('.activity-table [data-row-id]').first().waitFor({ timeout: 20_000 }).catch(() => {});

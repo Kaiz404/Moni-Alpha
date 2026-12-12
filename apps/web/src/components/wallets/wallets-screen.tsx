@@ -19,6 +19,8 @@ import '@/components/ledger/table-pane.css';
 import './wallets.css';
 import { downloadCsv } from '@/lib/download';
 import { useLateArrival } from '@/components/states/grow';
+import { ScreenLoadError } from '@/components/states/load-error';
+import { loadState } from '@/lib/ledger/load-state';
 
 function Frame({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -32,7 +34,15 @@ function Frame({ actions, children }: { actions?: React.ReactNode; children: Rea
 export function WalletsScreen() {
   const ledger = useLedger();
   const late = useLateArrival(ledger.loaded);
-  if (!ledger.loaded) return <WalletsBlocks ledger={ledger} />;
+  const state = loadState(ledger, ['wallets', 'transactions'], false);
+  if (state === 'failed') {
+    return (
+      <Frame>
+        <ScreenLoadError label="Wallets" what="your wallets" />
+      </Frame>
+    );
+  }
+  if (state === 'loading') return <WalletsBlocks ledger={ledger} />;
   return <WalletsLoaded ledger={ledger} late={late} />;
 }
 

@@ -25,9 +25,11 @@ import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
 import { Grow } from '@/components/states/grow';
+import { LoadError } from '@/components/states/load-error';
 import { Block } from '@/components/states/skeleton';
 import { useShellApi } from '@/components/shell/shell-context';
 import { commit, planContext } from '@/lib/ledger/commit';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { captureName, reviewHref } from '@/lib/review-view';
@@ -80,6 +82,7 @@ export function TodayScreen() {
   const date = ledger.mounted ? headerDate(now, calendar) : '';
   // The chain reads the opened days in the preferences, which pull apart from the ledger.
   const chainKnown = ledger.loaded && preferences !== undefined;
+  const state = loadState(ledger, ['transactions'], false);
   const shown = new Set(days);
   const dots = Array.from({ length: DOTS }, (_, i) => shown.has(addDays(today, i - DOTS + 1)));
 
@@ -100,7 +103,11 @@ export function TodayScreen() {
             </span>
           </div>
           <div data-on-field>
-            {ledger.loaded ? (
+            {state === 'failed' ? (
+              <div className="card card-error">
+                <LoadError what="your spending" />
+              </div>
+            ) : state === 'ready' ? (
               <SpentHero spend={spend} period="today" categoriesById={projection.categoriesById} currency={currency} />
             ) : (
               <SpentHeroBlocks />
@@ -128,7 +135,7 @@ export function TodayScreen() {
           </div>
         </section>
         <Grow>
-          {!ledger.loaded ? (
+          {state === 'failed' ? null : state === 'loading' ? (
             <SheetBlocks />
           ) : linked ? (
             <Caught ledger={ledger} today={today} />

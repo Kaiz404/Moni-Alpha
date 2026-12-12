@@ -406,6 +406,13 @@ export function ActivityScreen() {
           To {item.row.toWallet}
         </span>
       );
+    if (item.debt && !item.categoryId)
+      return (
+        <span className="td-plain">
+          <Bubble icon={item.row.icon} color={null} size={22} glyph={12} />
+          Debt
+        </span>
+      );
     if (cell?.id === item.id) {
       const kind = item.kind === 'income' ? 'income' : 'expense';
       const typed = cell.text.trim().toLowerCase();

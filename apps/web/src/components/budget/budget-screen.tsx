@@ -30,6 +30,7 @@ import { useState, type ReactNode } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { Page } from '@/components/shell/page';
+import { ScreenLoadError } from '@/components/states/load-error';
 import { useShellApi } from '@/components/shell/shell-context';
 import { showToast } from '@/components/shell/shell-store';
 import { useLayout } from '@/components/shell/use-layout';
@@ -39,6 +40,7 @@ import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param
 import { useScreenKeys } from '@/lib/screen-keys';
 import { parseBudgetDraft, type BudgetLine } from '@/lib/budget-view';
 import { applyPlan, budgetRowsNow, commit, planContext } from '@/lib/ledger/commit';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { saveMonthlyTotal } from '@/lib/budget-save';
 import { startBudgetAsk } from '@/components/chat/budget-ask';
@@ -54,7 +56,15 @@ import './budget.css';
 
 export function BudgetScreen() {
   const ledger = useLedger();
-  if (!ledger.loaded) return <BudgetBlocks ledger={ledger} />;
+  const state = loadState(ledger, ['transactions'], false);
+  if (state === 'failed') {
+    return (
+      <Page title="Budget" phone="tab">
+        <ScreenLoadError label="Budget" what="your budget" />
+      </Page>
+    );
+  }
+  if (state === 'loading') return <BudgetBlocks ledger={ledger} />;
   return <BudgetLoaded ledger={ledger} />;
 }
 

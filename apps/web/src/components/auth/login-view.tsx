@@ -14,7 +14,7 @@ import {
 } from '@/lib/auth-form';
 import { createClient } from '@/lib/supabase/client';
 import { AuthFrame } from './auth-frame';
-import { FieldError, PasswordField, TextField } from './fields';
+import { FormError, PasswordField, TextField } from './fields';
 import { PromoPanel } from './promo-panel';
 import { QrPanel } from './qr-panel';
 
@@ -150,7 +150,7 @@ export function LoginView({
                 invalid={status.kind === 'wrongDetails'}
                 onChange={(e) => edited(setPassword)(e.target.value)}
               />
-              {message && <FieldError>{message}</FieldError>}
+              <FormError message={message} />
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
                 <Link className="link" style={{ fontSize: 14 }} href={`/login/forgot${email ? `?email=${encodeURIComponent(email)}` : ''}`}>
                   Forgot password?
@@ -190,27 +190,29 @@ export function LoginView({
               value={email}
               onChange={(e) => edited(setEmail)(e.target.value)}
             />
-            <PasswordField
-              id="new-password"
-              label="Password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => edited(setPassword)(e.target.value)}
-              hint={
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
-                  }}
-                >
-                  {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
-                  At least 8 characters
-                </span>
-              }
-            />
-            {message && <FieldError>{message}</FieldError>}
+            <div>
+              <PasswordField
+                id="new-password"
+                label="Password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => edited(setPassword)(e.target.value)}
+                hint={
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
+                    }}
+                  >
+                    {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
+                    At least 8 characters
+                  </span>
+                }
+              />
+              <FormError message={message} />
+            </div>
             <button type="submit" className="btn btn-sand btn-lg press" disabled={busy || !canCreate(details)} aria-busy={busy}>
               {status.kind === 'busy' && status.via === 'password' ? (
                 <>

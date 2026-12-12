@@ -78,6 +78,7 @@ export const iconNames = [
   'circle-multiple-outline',
   'clock-outline',
   'close',
+  'cloud-alert-outline',
   'cloud-off-outline',
   'cloud-outline',
   'coffee',

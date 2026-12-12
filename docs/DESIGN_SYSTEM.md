@@ -150,7 +150,7 @@ Use Tailwind's 4-point scale (`p-1` = 4) plus the v2 named spacing in `global.cs
 - Prefer a single clean content plane over nested cards.
 - Use one strong focal block per viewport, especially on Home and review screens.
 - Financial dense areas may use compact list rows, but never compensate by shrinking body text below legibility.
-- Keep touch targets at least 44 × 44pt on iOS and 48 × 48 dp on Android; use visual size smaller than touch size when needed (`HeaderIconButton` and the Home avatar are 44 circles with a 2 `hitSlop`).
+- Keep touch targets at least 44 × 44pt on iOS and 48 × 48 dp on Android; use visual size smaller than touch size when needed (`HeaderIconButton`, the Home avatar, Activity's Select and its to-review strip are 44 tall with a 2 `hitSlop`; the period capsules and Home's 22-tall Net worth row slop up and down to 48).
 
 ### 5.2 Shape
 
@@ -349,7 +349,7 @@ Never mimic real payment cards unless users need a real card identifier. The vis
 
 - `lib/toast/toast-store.ts` holds at most one toast. `showToast({ text, tone, icon, undo, commit })` shows it for 5 s; Undo runs `undo`, and leaving any other way (timeout, a newer toast, the app going to the background) runs `commit`. `components/ui/toast.tsx` mounts `ToastHost` once in `app/_layout.tsx`: an Ink capsule at least 56 tall, Mint check (a grey bin for `removed`, or `icon` in cream, as the Review deck's close for Not mine and clock for Later), cream 14/19 text, and Undo on the pressed-Ink fill. It rises 8 on the `sheet` spring, 20 above the bottom inset, or 10 above a page's `PageActions` bar while that page is in front (the bar holds its height in the store with `holdToastFloor`).
 - Delete from the hold menu opens the confirm sheet the detail page uses ("Delete this transaction?", **Keep it** first, then **Delete**), as `V2A-ActivityMenu` draws it, and soft-deletes on **Delete**. It shows no toast: a deleted row drops out of the synced store once the delete syncs back, so an Undo could not restore it.
-- `components/ui/banner.tsx`: the capsule under the header that says what happened and what happens next. `SyncBanner` shows the Sand "You're offline. New spends save here and sync later." while the phone has no connection (`expo-network`), the Lemon "Couldn't sync N changes. It's safe on this phone." with Retry when sync fails online, and nothing while sync works. Offline wins over a sync error (`lib/store/sync-banner-state.ts`).
+- `components/ui/banner.tsx`: the capsule under the header that says what happened and what happens next. `SyncBanner` shows the Sand "You're offline. New spends save here and sync later." while the phone has no connection (`expo-network`), the Lemon "Couldn't sync N changes. It's safe on this phone." with Retry when sync fails online, and nothing while sync works. Offline wins over a sync error (`lib/store/sync-banner-state.ts`). When the first transactions read fails with nothing saved, Home's hero and Activity's list show `LoadErrorTile` (`components/providers/load-error-tile.tsx`) instead, "Couldn't load your spending" with Try again as on the web, never a zero or No spending yet (rule M4), and the banner steps aside.
 
 ### 7.6c In-place edit and transaction detail (v2)
 

@@ -29,3 +29,12 @@ export function LoadError({ what }: { what: string }) {
     </div>
   );
 }
+
+/** A whole screen whose read failed: its page keeps its title and the card says what couldn't load. */
+export function ScreenLoadError({ label, what }: { label: string; what: string }) {
+  return (
+    <section className="card card-error screen-error" aria-label={label}>
+      <LoadError what={what} />
+    </section>
+  );
+}

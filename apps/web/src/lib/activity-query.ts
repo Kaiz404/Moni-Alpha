@@ -133,11 +133,13 @@ export type ActivityItem = {
   currency: string;
   hasPlace: boolean;
   notes: string | null;
+  /** Money lent, borrowed or paid back: it has no category by design (#239). */
+  debt: boolean;
 };
 
-/** What "To check" asks about: spending with no category, or with no place to show on the map. */
-export function checkReason(item: Pick<ActivityItem, 'kind' | 'categoryId' | 'hasPlace'>): 'No category' | 'No place' | null {
-  if (item.kind !== 'expense') return null;
+/** What "To check" asks about: spending with no category, or with no place to show on the map. A debt is neither. */
+export function checkReason(item: Pick<ActivityItem, 'kind' | 'categoryId' | 'hasPlace' | 'debt'>): 'No category' | 'No place' | null {
+  if (item.kind !== 'expense' || item.debt) return null;
   if (!item.categoryId) return 'No category';
   return item.hasPlace ? null : 'No place';
 }
