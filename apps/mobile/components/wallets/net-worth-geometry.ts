@@ -9,6 +9,7 @@ import {
   chartTicks,
   type DayKey,
   dayLabel,
+  axisMoney,
   formatMoney,
   monthOf,
   monthShort,
@@ -141,7 +142,7 @@ export function netWorthTarget({
   if (low > high) [low, high] = [0, 0];
   const { floor, unit } = axisSpan(low, high);
   const ceiling = floor + unit * 2;
-  const axisMoney = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const axis = (minor: number) => axisMoney(minor, currency);
 
   const money = (minor: number) => formatMoney(minor, currency);
   const count = to - from + 1;
@@ -161,9 +162,9 @@ export function netWorthTarget({
     low: floor,
     high: ceiling,
     axis: [
-      { value: ceiling, text: axisMoney(ceiling), line: 'solid' },
-      { value: (ceiling + floor) / 2, text: axisMoney((ceiling + floor) / 2), line: 'dashed' },
-      { value: floor, text: axisMoney(floor), line: 'solid' },
+      { value: ceiling, text: axis(ceiling), line: 'solid' },
+      { value: (ceiling + floor) / 2, text: axis((ceiling + floor) / 2), line: 'dashed' },
+      { value: floor, text: axis(floor), line: 'solid' },
     ],
     ticks: chartTicks({ range, firstDay: index.firstDay, first: from, last: to }).map((tick) => ({
       u: tick.day,
@@ -171,7 +172,7 @@ export function netWorthTarget({
     })),
     points: netWorthScrubPoints(index, from, to),
     accessibilityLabel:
-      floor === 0 ? reading : `${reading} The axis starts at ${axisMoney(floor)}, not zero.`,
+      floor === 0 ? reading : `${reading} The axis starts at ${axis(floor)}, not zero.`,
   };
 }
 

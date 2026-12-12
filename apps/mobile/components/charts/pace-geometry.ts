@@ -5,6 +5,7 @@ import {
   daysInMonth,
   evenPace as evenPaceOf,
   firstDayOf,
+  axisMoney,
   formatMoney,
   type MonthKey,
   monthName,
@@ -143,11 +144,11 @@ export function paceGeometry({
       top: TOP,
       baseline: BAR_BASE,
       labels: [
-        { y: TOP, text: formatMoney(max, currency, { whole: true }), tone: 'meta' },
+        { y: TOP, text: axisMoney(max, currency), tone: 'meta' },
         ...(evenY === null
           ? []
-          : [{ y: evenY, text: formatMoney(evenPace!, currency, { whole: true }), tone: 'ink' as const }]),
-        { y: BAR_BASE, text: formatMoney(0, currency, { whole: true }), tone: 'meta' },
+          : [{ y: evenY, text: axisMoney(evenPace!, currency), tone: 'ink' as const }]),
+        { y: BAR_BASE, text: axisMoney(0, currency), tone: 'meta' },
       ],
       points: series.values.map((value, index) => ({
         x: centre(index),
@@ -203,22 +204,22 @@ export function paceGeometry({
   const labels: AxisLabel[] =
     budget !== null && budget >= max
       ? [
-          { y: TOP, text: formatMoney(budget, currency, { whole: true }), tone: 'mint' },
-          { y: (TOP + LINE_BASE) / 2, text: formatMoney(budget / 2, currency, { whole: true }), tone: 'meta' },
+          { y: TOP, text: axisMoney(budget, currency), tone: 'mint' },
+          { y: (TOP + LINE_BASE) / 2, text: axisMoney(budget / 2, currency), tone: 'meta' },
         ]
       : [
           // Just over budget, the two labels would print on each other.
           ...(budgetY !== null && budgetY - TOP < AXIS_LABEL_HEIGHT
             ? []
-            : [{ y: TOP, text: formatMoney(max, currency, { whole: true }), tone: 'meta' as const }]),
-          ...(budgetY === null ? [] : [{ y: budgetY, text: formatMoney(budget!, currency, { whole: true }), tone: 'mint' as const }]),
+            : [{ y: TOP, text: axisMoney(max, currency), tone: 'meta' as const }]),
+          ...(budgetY === null ? [] : [{ y: budgetY, text: axisMoney(budget!, currency), tone: 'mint' as const }]),
         ];
   return {
     mode,
     width,
     top: TOP,
     baseline: LINE_BASE,
-    labels: [...labels, { y: LINE_BASE, text: formatMoney(0, currency, { whole: true }), tone: 'meta' as const }].filter(
+    labels: [...labels, { y: LINE_BASE, text: axisMoney(0, currency), tone: 'meta' as const }].filter(
       (label, index, all) => index === all.length - 1 || label.text !== all[all.length - 1]!.text,
     ),
     points,

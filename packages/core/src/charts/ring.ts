@@ -1,4 +1,4 @@
-import { formatMoney } from '../glossary';
+import { axisMoney, formatMoney } from '../glossary';
 
 export type RingOptions = {
   /** Centre line of the stroke. */
@@ -128,7 +128,7 @@ export type SpentCentre = {
 /** What the Budget ring's middle reads at rest, the same on the phone and the web. */
 export function spentCentre(totalMinor: number, budgetMinor: number | null, currency: string): SpentCentre {
   const whole = totalMinor === 0;
-  const total = formatMoney(totalMinor, currency, { whole });
+  const total = whole ? axisMoney(0, currency) : formatMoney(totalMinor, currency);
   if (budgetMinor === null) return { total, whole, line: 'spent', over: false };
   const overMinor = totalMinor - budgetMinor;
   return overMinor > 0

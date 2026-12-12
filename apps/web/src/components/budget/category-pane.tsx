@@ -2,6 +2,7 @@
 
 import {
   dayLabel,
+  axisMoney,
   formatMoney,
   formatSignedMoney,
   monthName,
@@ -78,16 +79,16 @@ function HistoryChart({ line, months, currency }: { line: BudgetLine; months: re
           })}
         </svg>
         <span className="num history-axis" style={{ top: -8 }}>
-          {formatMoney(top, currency, { whole: true })}
+          {axisMoney(top, currency)}
         </span>
         <span className="num history-axis" style={{ top: PLOT_H - 8 }}>
-          {formatMoney(0, currency, { whole: true })}
+          {axisMoney(0, currency)}
         </span>
         {lineY !== null && (
           <>
             <span className="history-budget" style={{ left: x0, top: lineY }} />
             <span className="num history-budget-label" style={{ left: x0, top: lineY - 18 }}>
-              {formatMoney(line.budgetMinor!, currency, { whole: true })} budget
+              {axisMoney(line.budgetMinor!, currency)} budget
             </span>
           </>
         )}

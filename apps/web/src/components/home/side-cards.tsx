@@ -1,6 +1,6 @@
 'use client';
 
-import { firstDayOf, formatMoney, groupPlaces, nextDays, summarizeDebts, type FinanceDebtActivity } from '@repo/core';
+import { axisMoney, firstDayOf, formatMoney, groupPlaces, nextDays, summarizeDebts, type FinanceDebtActivity } from '@repo/core';
 import { miniMapStyles } from '@repo/design';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -124,7 +124,7 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
   const framed = height - (image ? 0 : LABEL_ROOM / zoom);
   const frame = width > 0 && height > 0 && places.length ? staticFrame(places.map((place) => ({ lat: place.latitude, lng: place.longitude })), width, framed, 36 / zoom) : null;
   const offset = { x: (size.width - width * zoom) / 2, y: (size.height - height * zoom) / 2 };
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const whole = (minor: number) => axisMoney(minor, currency);
   const pins = frame
     ? miniMapPins(places, ({ latitude, longitude }) => {
         const at = frame.at({ lat: latitude, lng: longitude });

@@ -6,6 +6,7 @@ import type { ChartRange } from '../chart-range';
 import {
   amountDraft,
   amountPlaceholder,
+  axisMoney,
   chartTicks,
   clockTime,
   clockWords,
@@ -90,7 +91,7 @@ describe('formatMoney', () => {
   });
 
   it('rounds forward-looking amounts down to whole ringgit', () => {
-    expect(formatMoney(rm(100.99), 'MYR', { whole: true })).toBe('RM100');
+    expect(axisMoney(rm(100.99), 'MYR')).toBe('RM100');
   });
 
   it('marks negatives with U+2212', () => {
@@ -100,7 +101,7 @@ describe('formatMoney', () => {
   it('drops the sign when the amount rounds to zero', () => {
     expect(formatMoney(-40, 'JPY')).toBe('¥0');
     expect(formatMoney(-0.4, 'MYR')).toBe('RM0.00');
-    expect(formatMoney(rm(-0.5), 'MYR', { whole: true })).toBe('RM0');
+    expect(axisMoney(rm(-0.5), 'MYR')).toBe('RM0');
   });
 
   it('names the country of a dollar and keeps every other currency in its own symbol', () => {
