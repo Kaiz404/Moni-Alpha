@@ -37,6 +37,8 @@ import { useShellApi } from '@/components/shell/shell-context';
 import { Block } from '@/components/states/skeleton';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { rowDay } from '@/lib/ledger/format';
+import { ScreenLoadError } from '@/components/states/load-error';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
@@ -61,7 +63,15 @@ function Frame({ actions, children }: { actions?: React.ReactNode; children: Rea
 export function WalletScreen({ id }: { id: string }) {
   const ledger = useLedger();
   const wallet = ledger.wallets.find((item) => item.id === id);
-  if (!ledger.loaded) return <WalletBlocks ledger={ledger} />;
+  const state = loadState(ledger, ['wallets', 'transactions'], false);
+  if (state === 'failed') {
+    return (
+      <Frame>
+        <ScreenLoadError label="Wallet" what="this wallet" />
+      </Frame>
+    );
+  }
+  if (state === 'loading') return <WalletBlocks ledger={ledger} />;
   if (!wallet) {
     return (
       <Frame>

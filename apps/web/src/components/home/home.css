@@ -1415,10 +1415,6 @@ html[data-layout='phone'] .home :is(.toggle, .seg-tabs) button::before {
   margin-right: 6px;
 }
 
-.card-error {
-  padding: 18px 22px;
-}
-
 /* ---------- wallet strip (#120, XW-WalletCardStyle-Final) ---------- */
 
 .wallet-strip {

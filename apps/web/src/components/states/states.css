@@ -278,6 +278,14 @@ html[data-layout='phone'] .offline-time {
 }
 
 /* W2-States, Couldn't load: what failed says so in its own place. */
+.card-error {
+  padding: 18px 22px;
+}
+
+.screen-error {
+  min-height: 220px;
+}
+
 .card-error-body {
   flex: 1 1 auto;
   display: flex;
