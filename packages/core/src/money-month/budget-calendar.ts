@@ -184,5 +184,5 @@ export function calendarDayLine(
   const count = payments === 1 ? '1 payment' : `${payments} payments`;
   if (paceMinor === null) return count;
   const diff = tile.spentMinor - paceMinor;
-  return `${count}, ${formatMoney(Math.abs(diff), currency)} ${diff > 0 ? 'over' : 'under'} ${formatMoney(paceMinor, currency, { whole: true })} a day`;
+  return `${count}, ${formatMoney(Math.abs(diff), currency)} ${diff > 0 ? 'over' : 'under'} ${formatMoney(paceMinor, currency)} a day`;
 }

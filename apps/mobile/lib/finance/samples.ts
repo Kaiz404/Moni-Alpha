@@ -18,7 +18,7 @@ export function sampleSpend(currency: string): string {
 
 /** A month's sample food budget in the main currency: "RM450", or "¥45,000" in yen. */
 export function sampleFoodBudget(currency: string): string {
-  return formatMoney(sampleMajor(currency).food * 100, currency, { whole: true });
+  return formatMoney(sampleMajor(currency).food * 100, currency);
 }
 
 /** Say it's spoken example, a price in the main currency with no mark: "Coffee, 5", or "Coffee, 500" in yen. */

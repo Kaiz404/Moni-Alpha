@@ -111,7 +111,7 @@ export default function PlaceScreen() {
   const regular = placeRegular(place);
   const regularWallet = regular?.walletId ? lookups.walletNames[regular.walletId] : null;
   const noticed = regular
-    ? `${nameOf(regular.merchant)} is your regular. ${regular.visits} visits ${range.words}, about ${formatMoney(regular.averageMinor, currency, { whole: true })} each${regularWallet ? `, always ${regularWallet}` : ''}.`
+    ? `${nameOf(regular.merchant)} is your regular. ${regular.visits} visits ${range.words}, about ${formatMoney(regular.averageMinor, currency)} each${regularWallet ? `, always ${regularWallet}` : ''}.`
     : null;
   const lead = categoryLook(place.categories[0]?.categoryId ?? null);
 
@@ -161,7 +161,7 @@ export default function PlaceScreen() {
                 className="text-[15px] leading-[20px] font-display-bold text-primary-foreground"
                 style={{ fontVariant: ['tabular-nums'] }}
               >
-                {formatMoney(place.totalMinor, currency, { whole: true })}
+                {formatMoney(place.totalMinor, currency)}
               </Text>
             </View>
             <View className="mt-2 h-3 w-3 rounded-full border-2 border-card bg-primary" />

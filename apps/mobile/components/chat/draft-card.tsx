@@ -179,7 +179,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
         meta: [
           chosen?.name,
           afterMinor !== null && category
-            ? `${category.name} now ${formatMoney(Math.abs(afterMinor), currency, { whole: true })} ${afterMinor < 0 ? 'over' : 'left'}`
+            ? `${category.name} now ${formatMoney(Math.abs(afterMinor), currency)} ${afterMinor < 0 ? 'over' : 'left'}`
             : null,
         ]
           .filter(Boolean)
@@ -305,7 +305,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
           className="font-display-semibold"
           style={{ color: afterMinor < 0 ? tokens.states.destructive : tokens.ink2 }}
         >
-          {`${category.name}: ${formatMoney(Math.abs(afterMinor), currency, { whole: true })} ${afterMinor < 0 ? 'over' : 'left'} after this`}
+          {`${category.name}: ${formatMoney(Math.abs(afterMinor), currency)} ${afterMinor < 0 ? 'over' : 'left'} after this`}
         </Text>
       ) : null}
 

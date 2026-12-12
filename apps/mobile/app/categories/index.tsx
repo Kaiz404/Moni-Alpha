@@ -159,8 +159,8 @@ export default function CategoriesScreen() {
     if (!budget?.budgetAmountMinor) return `${amount}, no budget`;
     const left = Number(budget.budgetAmountMinor) - spent(category);
     return left < 0
-      ? `${amount}, ${formatMoney(-left, currency, { whole: true })} over`
-      : `${amount} of ${formatMoney(budget.budgetAmountMinor, currency, { whole: true })}`;
+      ? `${amount}, ${formatMoney(-left, currency)} over`
+      : `${amount} of ${formatMoney(budget.budgetAmountMinor, currency)}`;
   };
 
   /** Expense categories open their page; income has no budget, so it lists the month's rows under Categories. */

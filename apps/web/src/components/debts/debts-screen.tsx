@@ -6,7 +6,6 @@ import {
   daysBetween,
   DEBT_SIDES,
   DEBT_STATUS_CHOICES,
-  debtMoney,
   dueWords,
   filterDebts,
   formatMoney,
@@ -355,7 +354,7 @@ function NetStrip({ data, currency }: { data: DebtsData; currency: string }) {
         {SIDE_LABEL[value]}
       </span>
       <span className="num net-end-amount" data-testid={`net-${value}`}>
-        {debtMoney(amount, currency)}
+        {formatMoney(amount, currency)}
       </span>
     </span>
   );
@@ -364,7 +363,7 @@ function NetStrip({ data, currency }: { data: DebtsData; currency: string }) {
       <div className="net-words">
         <span className="net-label">{netLabel(summary)}</span>
         <span className="num net-amount" data-testid="net-amount">
-          {debtMoney(Math.abs(summary.netMinor), currency)}
+          {formatMoney(Math.abs(summary.netMinor), currency)}
         </span>
       </div>
       {bar && (

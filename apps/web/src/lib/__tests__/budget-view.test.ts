@@ -32,8 +32,8 @@ describe('budgetTable', () => {
     expect(
       table.budgeted.map((row) => [row.name, row.note.label, row.note.tone, row.lastMonthMinor]),
     ).toEqual([
-      ['Food & Dining', 'RM100 left', 'near', 42000],
-      ['Transport', 'RM20 over', 'over', 6000],
+      ['Food & Dining', 'RM100.20 left', 'near', 42000],
+      ['Transport', 'RM20.00 over', 'over', 6000],
     ]);
     expect(table.unbudgeted.map((row) => [row.name, row.note.label, row.lastMonthMinor, row.months])).toEqual([
       ['Gifts', 'RM45.00 spent', 0, [0, 0, 0, 0]],

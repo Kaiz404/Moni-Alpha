@@ -27,7 +27,7 @@ import {
   type DebtFilter,
   type DebtSide,
   type DebtStatusChoice,
-  debtMoney,
+  formatMoney,
   SIDE_WORDS,
 } from '@repo/core';
 import { tid } from '@/lib/test-ids';
@@ -68,8 +68,8 @@ export default function DebtsScreen() {
       title: 'Show',
       selectedIds: filter.sides,
       options: [
-        { id: 'owed_to_me', label: SIDE_LABEL.owed_to_me, icon: 'arrow-bottom-left', meta: debtMoney(summary.owedToMeMinor, summary.currency) },
-        { id: 'i_owe', label: SIDE_LABEL.i_owe, icon: 'arrow-top-right', meta: debtMoney(summary.iOweMinor, summary.currency) },
+        { id: 'owed_to_me', label: SIDE_LABEL.owed_to_me, icon: 'arrow-bottom-left', meta: formatMoney(summary.owedToMeMinor, summary.currency) },
+        { id: 'i_owe', label: SIDE_LABEL.i_owe, icon: 'arrow-top-right', meta: formatMoney(summary.iOweMinor, summary.currency) },
       ],
     });
     if (picked) setFilter((current) => ({ ...current, sides: picked.ids.filter(isSide) }));

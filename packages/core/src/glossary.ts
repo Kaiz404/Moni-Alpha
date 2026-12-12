@@ -87,9 +87,9 @@ export function amountDraft(amount: MinorAmount | number, currency: string): str
 
 /**
  * Glossary money: symbol with no space, or a code and a space ("CHF 1,234.00"), thousands commas,
- * U+2212 for negatives. `whole` rounds toward
- * zero for forward-looking numbers ("RM100 left"); money that exists keeps the currency's decimals
- * ("RM96.50", "¥1,234").
+ * U+2212 for negatives, and the currency's decimals ("RM96.50", "¥1,234") everywhere money is
+ * written (rule C8, #235). `whole` rounds toward zero, only for a chart's axis labels and a map
+ * pin, where a figure marks a scale rather than states an amount.
  */
 export function formatMoney(
   amount: MinorAmount | number,

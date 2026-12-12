@@ -248,7 +248,7 @@ export const ROUTES: Record<string, RouteSpec> = {
     "This bill isn't due this month",
   ),
   'bill/new.tsx': same('/bill/new', 'How much is it each time?'),
-  'budget/[categoryId].tsx': differ(`/budget/${FOOD}`, 'of RM450', 'No budget for Food & Dining'),
+  'budget/[categoryId].tsx': differ(`/budget/${FOOD}`, 'of RM450.00', 'No budget for Food & Dining'),
   'budget/edit.tsx': same('/budget/edit', 'Monthly total'),
   'budget/list.tsx': same('/budget/list', 'Monthly total'),
   'budget/merchants.tsx': differ(
@@ -272,7 +272,7 @@ export const ROUTES: Record<string, RouteSpec> = {
   'categories/form.tsx': same('/categories/form', 'Give it a name to save'),
   'categories/index.tsx': differ(
     '/categories',
-    'RM235.30 of RM350',
+    'RM235.30 of RM350.00',
     "Make one for anything the presets don't fit",
   ),
   'chat.tsx': same('/chat', 'What did you spend?'),

@@ -19,11 +19,11 @@ describe('noticedItems', () => {
     const items = noticedItems(snapshot, { count: 3, amount: 11580 }, new Date(2026, 9, 14, 14, 5));
     expect(items).toEqual([
       {
-        title: 'Transport is RM20 over',
-        meta: 'RM140 of your RM120 budget',
+        title: 'Transport is RM20.00 over',
+        meta: 'RM140.00 of your RM120.00 budget',
         icon: 'car',
         tint: { color: '#9FC4E8' },
-        target: { kind: 'ask', question: 'Why is Transport RM20 over?' },
+        target: { kind: 'ask', question: 'Why is Transport RM20.00 over?' },
       },
       {
         title: '3 captures to review',

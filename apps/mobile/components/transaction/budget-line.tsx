@@ -12,10 +12,8 @@ export function BudgetLine({ budget }: { budget: BudgetProgress }) {
   const tokens = useThemeTokens();
   if (budget.budgetAmountMinor === null || budget.remainingMinor === null) return null;
   const over = Number(budget.remainingMinor) < 0;
-  const cap = formatMoney(budget.budgetAmountMinor, budget.currency, { whole: true });
-  const value = formatMoney(Math.abs(Number(budget.remainingMinor)), budget.currency, {
-    whole: true,
-  });
+  const cap = formatMoney(budget.budgetAmountMinor, budget.currency);
+  const value = formatMoney(Math.abs(Number(budget.remainingMinor)), budget.currency);
   const text = over ? `${value} over its ${cap} budget` : `${value} left of its ${cap} budget`;
   return (
     <Press

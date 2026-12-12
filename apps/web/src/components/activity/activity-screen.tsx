@@ -345,7 +345,7 @@ export function ActivityScreen() {
     const spend = ledger.month.budgeted.find((each) => each.categoryId === categoryId);
     if (!spend || spend.budgetMinor === null) return null;
     const left = spend.budgetMinor - spend.spentMinor;
-    return left >= 0 ? `${formatMoney(left, ledger.currency, { whole: true })} left` : `${formatMoney(-left, ledger.currency, { whole: true })} over`;
+    return left >= 0 ? `${formatMoney(left, ledger.currency)} left` : `${formatMoney(-left, ledger.currency)} over`;
   };
   const empty = ledger.loaded && items.length === 0;
 

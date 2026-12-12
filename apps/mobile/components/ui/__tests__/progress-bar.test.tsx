@@ -26,7 +26,7 @@ describe('ProgressBar', () => {
         currency="MYR"
       />,
     );
-    expect(screen.getByText('RM20 over')).toBeTruthy();
+    expect(screen.getByText('RM20.00 over')).toBeTruthy();
     expect(fill().width).toBe('100%');
     expect(fill().className).toContain('bg-coral');
     expect(
@@ -42,7 +42,7 @@ describe('ProgressBar', () => {
         currency="MYR"
       />,
     );
-    expect(screen.getByText('RM21 left')).toBeTruthy();
+    expect(screen.getByText('RM21.50 left')).toBeTruthy();
     expect(fill().width).toBe('78.5%');
     expect(fill().className).toContain('bg-ink-2');
   });

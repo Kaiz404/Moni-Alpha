@@ -38,7 +38,7 @@ export function TopPlaces({ places, currency, look, onOpen, emptyLine }: TopPlac
             className="text-muted"
             style={{ fontVariant: ['tabular-nums'] }}
           >
-            {`${formatMoney(placesTotal(places), currency, { whole: true })} at ${plural(places.length, 'place')}`}
+            {`${formatMoney(placesTotal(places), currency)} at ${plural(places.length, 'place')}`}
           </Text>
         ) : null}
       </View>

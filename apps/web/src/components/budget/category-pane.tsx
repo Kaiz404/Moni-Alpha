@@ -78,16 +78,16 @@ function HistoryChart({ line, months, currency }: { line: BudgetLine; months: re
           })}
         </svg>
         <span className="num history-axis" style={{ top: -8 }}>
-          {formatMoney(top, currency, { whole: true })}
+          {formatMoney(top, currency)}
         </span>
         <span className="num history-axis" style={{ top: PLOT_H - 8 }}>
-          {formatMoney(0, currency, { whole: true })}
+          {formatMoney(0, currency)}
         </span>
         {lineY !== null && (
           <>
             <span className="history-budget" style={{ left: x0, top: lineY }} />
             <span className="num history-budget-label" style={{ left: x0, top: lineY - 18 }}>
-              {formatMoney(line.budgetMinor!, currency, { whole: true })} budget
+              {formatMoney(line.budgetMinor!, currency)} budget
             </span>
           </>
         )}
@@ -186,8 +186,8 @@ export function CategoryPane({
           {editing && edit ? (
             <BudgetEditor name={`${line.name} budget`} draft={edit.draft} at={edit.at} onDraft={onDraft} onSave={onSave} onCancel={onCancel} wide />
           ) : line.budgetMinor !== null ? (
-            <button type="button" className="pill-field num" onClick={onEdit} aria-label={`${line.name} monthly budget, ${formatMoney(line.budgetMinor, currency, { whole: true })}, edit (E)`}>
-              {formatMoney(line.budgetMinor, currency, { whole: true })}
+            <button type="button" className="pill-field num" onClick={onEdit} aria-label={`${line.name} monthly budget, ${formatMoney(line.budgetMinor, currency)}, edit (E)`}>
+              {formatMoney(line.budgetMinor, currency)}
               <Glyph name="pencil-outline" size={16} />
               <span className="kbd kbd-inline desk-nav">E</span>
             </button>

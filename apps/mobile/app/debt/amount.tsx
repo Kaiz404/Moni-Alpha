@@ -148,7 +148,7 @@ function DebtMoneyForm({
         },
       ]
     : [5000, 10000].map((minor) => ({
-        label: formatMoney(minor, currency, { whole: true }),
+        label: formatMoney(minor, currency),
         minor,
       }));
 

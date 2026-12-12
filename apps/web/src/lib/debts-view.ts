@@ -1,7 +1,6 @@
 import {
   dateLabel,
   dayLabel,
-  debtMoney,
   formatMoney,
   SIDE_WORDS,
   tickedChoices,
@@ -147,8 +146,8 @@ export type FilterOption<T extends string> = { value: T; label: string; meta: st
 /** Owed to you and You owe, each with its amount, as the phone's picker. */
 export function sideOptions(summary: Pick<DebtSummary, 'owedToMeMinor' | 'iOweMinor' | 'currency'>): FilterOption<DebtSide>[] {
   return [
-    { value: 'owed_to_me', label: SIDE_LABEL.owed_to_me, meta: debtMoney(summary.owedToMeMinor, summary.currency) },
-    { value: 'i_owe', label: SIDE_LABEL.i_owe, meta: debtMoney(summary.iOweMinor, summary.currency) },
+    { value: 'owed_to_me', label: SIDE_LABEL.owed_to_me, meta: formatMoney(summary.owedToMeMinor, summary.currency) },
+    { value: 'i_owe', label: SIDE_LABEL.i_owe, meta: formatMoney(summary.iOweMinor, summary.currency) },
   ];
 }
 

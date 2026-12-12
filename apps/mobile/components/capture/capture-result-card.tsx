@@ -143,7 +143,7 @@ export function CaptureResult({
       ? null
       : left < 0
         ? {
-            text: `Puts ${category.name} ${formatMoney(-left, currency, { whole: true })} over`,
+            text: `Puts ${category.name} ${formatMoney(-left, currency)} over`,
             over: true,
           }
         : {

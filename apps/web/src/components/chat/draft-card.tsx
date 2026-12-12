@@ -17,8 +17,8 @@ function After({ line, currency }: { line: CategoryAfter; currency: string }) {
   const value =
     line.budgetMinor === null
       ? `${formatMoney(line.afterMinor, currency)} this month`
-      : `${formatMoney(line.afterMinor, currency)} of ${formatMoney(line.budgetMinor, currency, { whole: true })}${
-          over ? `, ${formatMoney(line.afterMinor - line.budgetMinor, currency, { whole: true })} over` : ''
+      : `${formatMoney(line.afterMinor, currency)} of ${formatMoney(line.budgetMinor, currency)}${
+          over ? `, ${formatMoney(line.afterMinor - line.budgetMinor, currency)} over` : ''
         }`;
   return (
     <span className="draft-after num">
