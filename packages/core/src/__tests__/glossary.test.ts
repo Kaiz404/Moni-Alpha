@@ -298,6 +298,7 @@ describe('clock times', () => {
   it('reads one instant on each calendar', () => {
     expect(clockTime(at, createCalendar('UTC'))).toBe('12:05 am');
     expect(clockTime(at, createCalendar('Asia/Kuala_Lumpur'))).toBe('8:05 am');
+    expect(clockTime('', createCalendar('UTC'))).toBe('');
     expect(clockTime('2026-12-12T04:00:00Z', createCalendar('Asia/Kuala_Lumpur'))).toBe('12:00 pm');
     expect(clockTime(new Date('2026-12-12T14:30:00Z'), createCalendar('UTC'))).toBe('2:30 pm');
   });

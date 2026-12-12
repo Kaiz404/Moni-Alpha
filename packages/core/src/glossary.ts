@@ -211,8 +211,10 @@ export function clockWords(hours: number, minutes: number): string {
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** "2:05 pm": the time of an instant on the calendar's clock. */
+/** "2:05 pm": the time of an instant on the calendar's clock; empty for a row with no time yet. */
 export function clockTime(at: Instant, calendar: Pick<Calendar, 'zone'>): string {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return '';
   let format = clockFormats.get(calendar.zone);
   if (!format) {
     format = new Intl.DateTimeFormat('en-US', {
@@ -223,7 +225,7 @@ export function clockTime(at: Instant, calendar: Pick<Calendar, 'zone'>): string
     });
     clockFormats.set(calendar.zone, format);
   }
-  const parts = format.formatToParts(new Date(at));
+  const parts = format.formatToParts(date);
   const part = (type: string) => Number(parts.find((each) => each.type === type)?.value);
   return clockWords(part('hour'), part('minute'));
 }

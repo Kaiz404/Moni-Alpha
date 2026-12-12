@@ -291,7 +291,6 @@ function LedgerAnswer({
     categoryId ? (financeProjection$.categoriesById[categoryId].name.get() ?? 'This category') : '',
   );
   const daily = useMonthDaily(message.createdAt, currency, categoryId);
-  const money = (minor: number) => formatMoney(minor, currency);
   const asked = new Date(message.createdAt);
   const openBudget = () => router.dismissTo('/budget');
 
