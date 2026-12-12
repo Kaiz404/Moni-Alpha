@@ -197,11 +197,11 @@ export function HomeScreen() {
               <Glyph name="palette-outline" size={20} />
               <span className="customise-text">Appearance</span>
             </button>
-{!guided && (
-                          <button type="button" className="btn btn-out customise-btn press" onClick={() => setEditing(true)} aria-label="Customise Home">
-              <Glyph name="view-dashboard-edit-outline" size={20} />
-              <span className="customise-text">Customise</span>
-            </button>
+            {!guided && (
+              <button type="button" className="btn btn-out customise-btn press" onClick={() => setEditing(true)} aria-label="Customise Home">
+                <Glyph name="view-dashboard-edit-outline" size={20} />
+                <span className="customise-text">Customise</span>
+              </button>
             )}
           </>
         )
