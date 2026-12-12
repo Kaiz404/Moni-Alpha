@@ -45,7 +45,7 @@ export function Banner({
         <Press
           testID={action.testID}
           onPress={action.onPress}
-          hitSlop={6}
+          hitSlop={8}
           pressedClassName="bg-sand-light"
           className="h-8 items-center justify-center rounded-full bg-card px-3"
         >
