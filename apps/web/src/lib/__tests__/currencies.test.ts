@@ -28,5 +28,7 @@ describe('a balance as typed', () => {
     expect(parseBalance('-120')).toBe(-12000);
     expect(parseBalance('12.345')).toBeNull();
     expect(parseBalance('1.2.3')).toBeNull();
+    expect(parseBalance('12.')).toBe(1200);
+    expect(parseBalance('99999999999999')).toBeNull();
   });
 });

@@ -42,7 +42,7 @@ import { Press } from '@/components/ui/press';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Face } from '@/components/split/face';
 import { chooseSplit } from '@/lib/split/open-split';
-import { liveSplitOf, splittable } from '@/lib/split/splittable';
+import { liveSplitOf } from '@/lib/split/live-split';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useUserId } from '@/lib/auth/use-user-id';
@@ -74,6 +74,7 @@ import { captureSourceLabel } from '@/lib/proposals/capture-source';
 import { transactionPairing } from '@/lib/transactions/alert';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import {
+  canSplitBill,
   listParams,
   merchantKey,
   merchantName,
@@ -281,7 +282,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
   );
   const split = useValue(() => liveSplitOf(tx.id));
   const myShare = split?.plan?.perSource.find((source) => source.transactionId === tx.id)?.shares.me ?? null;
-  const canSplit = splittable(tx, userId);
+  const canSplit = canSplitBill(tx, userId);
   const openSplit = () =>
     router.push({ pathname: '/transaction/[id]/split', params: { id: tx.id } });
 

@@ -10,6 +10,7 @@ export * from './charts/ring';
 export * from './chat';
 export * from './currency-region';
 export * from './debt-words';
+export * from './error-text';
 export * from './glossary';
 export * from './habit';
 export * from './ledger';

@@ -360,7 +360,7 @@ func TestExtractTextWithoutClientClockReturnsNoDate(t *testing.T) {
 
 func TestExtractTextRetriesOnce(t *testing.T) {
 	s := newTestServer(t, nil,
-		llmReply{http.StatusInternalServerError, "overloaded"},
+		ok(`{"amount":8,`),
 		ok(`{"amount":8,"type":"expense","merchant":"Grab","confidence":0.8,"reasoning":"ride"}`))
 
 	_, res := s.post(t, "/v1/extract/text", map[string]any{"text": "grab 8", "wallets": wallets})

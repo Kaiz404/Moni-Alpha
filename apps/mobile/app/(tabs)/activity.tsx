@@ -13,7 +13,6 @@ import { setTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { chooseSplit } from '@/lib/split/open-split';
-import { splittable } from '@/lib/split/splittable';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
@@ -29,6 +28,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { transactions$ as transactionTable$ } from '@/lib/store';
 import { tid } from '@/lib/test-ids';
 import {
+  canSplitBill,
   ACTIVITY_KIND_LABELS,
   allTimeRange,
   filterActivity,
@@ -60,7 +60,7 @@ export default function ActivityScreen() {
     () => syncState(transactionTable$).get().isPersistLoaded,
   );
   const [selected, setSelected] = useState<string[] | null>(null);
-  const pickable = (transaction: FinanceTransaction) => splittable(transaction, userId) && !transaction.splitId;
+  const pickable = (transaction: FinanceTransaction) => canSplitBill(transaction, userId) && !transaction.splitId;
   const hold = useTransactionHold('activity', (transaction) =>
     setSelected(pickable(transaction) ? [transaction.id] : []),
   );

@@ -9,7 +9,6 @@ const PUBLIC_PATHS = [
   '/privacy',
   '/privacy/ms',
   '/terms',
-  '/help',
   '/maintenance',
 ];
 const PUBLIC_PREFIXES = ['/auth/'];

@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./calendar": "./src/calendar.ts",
     "./chat": "./src/chat/index.ts",
+    "./error-text": "./src/error-text.ts",
     "./ledger": "./src/ledger.ts",
     "./money-month": "./src/money-month/index.ts",
     "./read-model": "./src/read-model/index.ts"

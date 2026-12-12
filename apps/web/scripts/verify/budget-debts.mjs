@@ -479,6 +479,7 @@ export async function verifyBudgetDebts(t) {
     await deletes.getByRole('button', { name: 'Delete' }).click();
     await deleted.waitFor({ timeout: 5000 }).catch(() => {});
     const removed = await settles(allGone);
+    await d.waitForURL((url) => !url.href.includes(`person=${target.id}`), { timeout: 5000 }).catch(() => {});
     check('Delete removes the debt, every entry on it and their wallet rows, in the dev project, and closes the pane', removed.ok && !d.url().includes(`person=${target.id}`), { rows: removed.rows, url: d.url() });
     await deleted.hover().catch(() => {});
     await d.keyboard.press('Control+z');

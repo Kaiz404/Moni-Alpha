@@ -145,13 +145,6 @@ export function AccountMenu({ anchor }: { anchor: DOMRect | null }) {
           <span style={{ flex: '1 1 auto' }}>Shortcuts</span>
           <span className="kbd kbd-on-ink">?</span>
         </MenuItem>
-        <MenuItem className="menu-item" label="Help" render={<a href="/help" />}>
-          <Icon name="help-circle-outline" size={22} />
-          <span style={{ display: 'flex', flexDirection: 'column' }}>
-            Help
-            <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--color-inactive)' }}>Guides, privacy policy and terms</span>
-          </span>
-        </MenuItem>
         <span className="menu-rule" aria-hidden="true" />
         <MenuItem className="menu-item" onSelect={() => run({ kind: 'signOut' })}>
           <Icon name="logout" size={22} />

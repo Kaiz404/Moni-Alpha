@@ -5,7 +5,7 @@ import { projectFinance, type RawTable } from '../../read-model/projection';
 import { splitForTransaction } from '../../read-model/splits';
 import { planDebtActivity, planDebtEdit } from '../debts';
 import { applyToTables, type MemoryTables } from '../memory';
-import { planSplitEdit, planSplitRecord, planSplitUndo } from '../splits';
+import { canSplitBill, planSplitEdit, planSplitRecord, planSplitUndo } from '../splits';
 import { planTransactionEdit, planTransactionsDelete } from '../transactions';
 import type { LedgerView, PlanContext, Planned, RowWrites } from '../types';
 import { undoWrites } from '../undo';
@@ -44,6 +44,7 @@ const START: MemoryTables = {
     lent: bill('lent', '20.00', { debt_activity_id: 'act-1', analysis_excluded: true }),
     sgd: bill('sgd', '12.00', { currency: 'SGD' }),
     theirs: bill('theirs', '9.00', { user_id: 'someone-else' }),
+    fix: bill('fix', '15.00', { metadata: { kind: 'balance_correction' } }),
   },
 };
 
@@ -161,6 +162,7 @@ describe('planSplitRecord', () => {
     ['lent', "Money lent or paid back can't be split"],
     ['sgd', 'Every bill in a split needs the same currency'],
     ['theirs', 'Only your own bills can be split'],
+    ['fix', "A balance correction can't be split"],
     ['gone', 'A bill in this split is gone'],
   ])('refuses %s', (transactionId, message) => {
     const definition: SplitDefinition = {
@@ -177,6 +179,13 @@ describe('planSplitRecord', () => {
     expect(planSplitRecord(other, viewOf(tables), context())).toEqual({ kind: 'error', message: 'This bill is already split' });
     const wrong: SplitDefinition = { ...DEFINITION, sources: [{ transactionId: LUNCH, method: 'amounts', amounts: { me: 1000 } }] };
     expect(planSplitRecord(wrong, viewOf(START), context())).toEqual({ kind: 'error', message: 'amounts add up to 1000, the bill is 3000' });
+  });
+
+  it('names the bills a split can take, a bill already in a split included', () => {
+    const view = viewOf(recorded().tables);
+    const ids = Object.keys(view.transactionsById).filter((id) => canSplitBill(view.transactionsById[id]!, 'kai'));
+    expect(ids.sort()).toEqual([DINNER, LUNCH, 'sgd'].sort());
+    expect(canSplitBill(view.transactionsById[LUNCH]!, null)).toBe(false);
   });
 
   it("is put back by the toast's Undo", () => {

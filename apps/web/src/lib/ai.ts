@@ -47,11 +47,11 @@ export async function changeAiConsent(change: ConsentChange): Promise<void> {
   if (!Object.keys(change).length) return;
   const store = moniStore();
   const before = store.aiConsent$.peek() ?? UNASKED;
-  store.aiConsent$.set(applyChange(before, change, new Date().toISOString()));
+  store.setAiConsent(applyChange(before, change, new Date().toISOString()));
   try {
     await recordAiConsent(store.supabase, change);
   } catch (error) {
-    store.aiConsent$.set(before);
+    store.setAiConsent(before);
     throw error;
   }
   await store.supabase.auth.refreshSession().catch(() => {});

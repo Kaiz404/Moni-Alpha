@@ -445,7 +445,7 @@ func replyText(content string) (string, bool) {
 	if text == "" {
 		return "", markup
 	}
-	return clamp(GlossaryReply(text), 2000), markup
+	return Clamp(GlossaryReply(text), 2000), markup
 }
 
 func quote(s string) string {
