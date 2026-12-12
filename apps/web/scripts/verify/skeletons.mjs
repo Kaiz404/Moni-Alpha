@@ -8,14 +8,20 @@
  */
 export const SKELETON_ROUTES = [
   { path: '/home', name: 'home', cards: [] },
-  { path: '/activity', name: 'activity', cards: [] },
+  {
+    path: '/activity',
+    name: 'activity',
+    // Each pair is the 1440 card and its 390 twin; the hidden one has no box, so the visible one is measured.
+    cards: ['.view-tabs, .to-review-row', '.filter-bar, .phone-search', '.th-row, .phone-filters', '.activity-table, .activity-days > [role="rowgroup"]'],
+    grows: ['.activity-table, .activity-days > [role="rowgroup"]'],
+  },
   { path: '/budget', name: 'budget', cards: [] },
   { path: '/debts', name: 'debts', cards: [] },
   { path: '/home/wallets', name: 'wallets', cards: [] },
   { path: '/home/places', name: 'places', cards: [] },
   { path: '/home/today', name: 'today', cards: [] },
-  { path: '/settings/categories', name: 'categories', cards: [] },
-  { path: '/settings/merchants', name: 'merchants', cards: [] },
+  { path: '/settings/categories', name: 'categories', cards: ['.set-head', '.cat-tools', '.cat-list'], grows: ['.cat-list'] },
+  { path: '/settings/merchants', name: 'merchants', cards: ['.mn-tools', '.mn-table'], grows: ['.mn-table'] },
 ];
 
 /** Words of the loaded-and-empty states (W2-Empty); none may show while the data is still on its way. */
@@ -49,7 +55,7 @@ function readLoading(emptyWords) {
     return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden' && box.bottom > 0 && box.top < innerHeight;
   };
   const texts = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(document.body, document.defaultView.NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent.replace(/\s+/g, ' ').trim();
     if (text && node.parentElement && seen(node.parentElement)) texts.push(text);
@@ -69,7 +75,7 @@ function boxes(selectors) {
       const el = [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0);
       if (!el) return [s, null];
       const b = el.getBoundingClientRect();
-      return [s, { x: Math.round(b.x), y: Math.round(b.y + scrollY), w: Math.round(b.width), h: Math.round(b.height) }];
+      return [s, { x: Math.round(b.x), y: Math.round(b.y + document.defaultView.scrollY), w: Math.round(b.width), h: Math.round(b.height) }];
     }),
   );
 }
