@@ -1,6 +1,6 @@
 'use client';
 
-import { compactWalletNames, formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletTint, type WalletGroup } from '@repo/core';
+import { formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletTint, type WalletGroup } from '@repo/core';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
@@ -26,7 +26,6 @@ type Press = { id: string; currency: string; pointer: number; x: number; y: numb
 export function WalletStrip({ ledger }: { ledger: Ledger }) {
   const { wallets, balances, currency, projection } = ledger;
   const groups = walletGroups(wallets, balances, currency);
-  const names = compactWalletNames(wallets);
   const scroller = useRef<HTMLDivElement>(null);
   const press = useRef<Press | null>(null);
   const dragged = useRef(false);
@@ -173,7 +172,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                           <Glyph name={typeIcon(wallet.type)} size={16} />
                         </span>
                       </WalletBadge>
-                      <span className="wallet-card-name">{names[wallet.id] ?? wallet.name}</span>
+                      <span className="wallet-card-name">{wallet.name}</span>
                     </span>
                     <span className="wallet-card-balance num">{balance}</span>
                   </Link>
