@@ -17,6 +17,7 @@ import {
   TAB_BAR_REACH,
   tabBarBottom,
 } from '@/components/nav/plus-button';
+import { useKeyboardUp } from '@/components/nav/tab-bar';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
@@ -39,6 +40,7 @@ export function ToastHost() {
   const toast = useToast();
   const insets = useSafeAreaInsets();
   const keyboard = useAnimatedKeyboard();
+  const keyboardUp = useKeyboardUp();
   const onTabRoot = useSegments()[0] === '(tabs)';
   const floor = useToastFloor();
 
@@ -56,7 +58,8 @@ export function ToastHost() {
       ? insets.bottom + floor + 10
       : insets.bottom + 20;
   const lift = useAnimatedStyle(() => {
-    const up = keyboard.height.get();
+    // Android can leave the animated height at the closed keyboard's size, so the toast also asks the keyboard events.
+    const up = keyboardUp ? keyboard.height.get() : 0;
     return { paddingBottom: up > 0 ? up + 20 : rest };
   });
 
