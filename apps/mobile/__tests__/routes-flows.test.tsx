@@ -8,6 +8,7 @@ import {
   realSetImmediate,
   SALARY,
   setGuide,
+  setNetwork,
   settle,
   textsOf,
   visit,
@@ -155,6 +156,58 @@ describe('Home on a slow first read of the guide (#259)', () => {
     await settle();
     expect(screen.queryByLabelText('Loading')).toBeNull();
     expect(screen.queryByText('Mamak Ali')).not.toBeNull();
+  });
+});
+
+describe('Home when a first read gets no answer or is refused', () => {
+  const answered = global.fetch;
+  /** Holds each request to these tables until the returned release, then sends it on as the network then stands. */
+  const holdTables = (tables: RegExp) => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
+      if (tables.test(String(input instanceof Request ? input.url : input))) await held;
+      return answered(input, init);
+    });
+    return () => act(async () => release());
+  };
+  afterEach(() => setNetwork(true));
+
+  it('opens with the wallets and the offline banner when the transactions get no answer', async () => {
+    // The debt entries too: once they land, Moni rebuilds their cash rows into the transactions.
+    const release = holdTables(/\/rest\/v1\/(transactions|debt_activities)\b/);
+    await mount('/', { profile: 'full', theme: 'light' });
+    expect(screen.queryByLabelText('Loading')).not.toBeNull();
+
+    setNetwork(false);
+    await release();
+    await settle();
+    expect(screen.queryByLabelText('Loading')).toBeNull();
+    expect(screen.queryByText('Net worth')).not.toBeNull();
+    expect(screen.queryByText("You're offline.")).not.toBeNull();
+  });
+
+  it('keeps the skeleton, never RM0.00, when only the wallets get no answer (#259)', async () => {
+    const release = holdTables(/\/rest\/v1\/wallets\b/);
+    await mount('/', { profile: 'full', theme: 'light' });
+    setNetwork(false);
+    await release();
+    await settle();
+    expect(screen.queryByLabelText('Loading')).not.toBeNull();
+    expect(screen.queryByText('RM0.00')).toBeNull();
+    expect(screen.queryByText('Mamak Ali')).toBeNull();
+  });
+
+  it('says it could not load, not zero balances, when the wallets read is refused', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async (input, init) =>
+      String(input instanceof Request ? input.url : input).includes('/rest/v1/wallets')
+        ? new Response(JSON.stringify({ code: 'XX000', message: 'boom' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
+        : answered(input, init),
+    );
+    await mount('/', { profile: 'full', theme: 'light' });
+    expect(screen.queryByText("Couldn't load your spending")).not.toBeNull();
+    expect(screen.queryByText('Net worth')).toBeNull();
+    expect(screen.queryByText('RM0.00')).toBeNull();
   });
 });
 

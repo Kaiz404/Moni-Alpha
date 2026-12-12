@@ -1,21 +1,6 @@
-import { syncState } from '@legendapp/state';
-import { useSelector } from '@legendapp/state/react';
-
 import { EmptyTile } from '@/components/ui/empty-tile';
-import { store, transactions$ } from '@/lib/store';
+import { store } from '@/lib/store';
 import { tid, type Screen } from '@/lib/test-ids';
-
-/**
- * The first transactions read failed and this phone holds none, so a zero or "No spending yet" would be false
- * (rule M4). Once a pull lands, a later error is the sync banner's.
- */
-export function useFirstReadFailed(saved: number): boolean {
-  const failed = useSelector(() => {
-    const state = syncState(transactions$);
-    return !!state.error.get() && !state.isLoaded.get();
-  });
-  return failed && saved === 0;
-}
 
 /** Said in the place of what failed, in the web's words, with Try again to send and pull once more. */
 export function LoadErrorTile({

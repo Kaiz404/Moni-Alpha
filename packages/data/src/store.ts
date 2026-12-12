@@ -92,6 +92,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   const reauth = () => void supabase.auth.refreshSession().catch(() => {});
   const rowSync = createRowSync({ account: () => accountNumber, reauth });
+  /** Tables whose last pull got no answer and is trying again on its own, which Legend-State's state never shows. */
+  const unanswered$ = observable<Partial<Record<SyncedTable, boolean>>>({});
 
   // The row is copied as it is now: Legend-State hands over the live object, which later edits change.
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
@@ -139,6 +141,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   // `wake` (Retry, the network or the app coming back) drops a pull still waiting, as it does a write.
   const list = (table: SyncedTable) => async (params: ListParams) => {
     const result = await (fullPulls.has(table) ? fullList(table) : gateway.list(table, params.lastSync, rowSync.woken()));
+    unanswered$[table].set(!result.ok && result.retryable);
     if (result.ok) return result.rows;
     if (result.reauth) reauth();
     // Thrown, so Legend-State's retry runs it again.
@@ -374,6 +377,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     accountNumber += 1;
     onboardingSent.clear();
     rowSync.reset();
+    unanswered$.set({});
   }
 
   /**
@@ -430,6 +434,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     onWriteRefused: rowSync.onRefused,
     /** The network or the app is back: drops every request still out and sends each waiting write now. */
     wake: rowSync.wake,
+    unanswered$,
     retryNow,
     /** Moves the AI choice at once, before the server has it; only a pull started after this reads the server again. */
     setAiConsent: (consent: AiConsent) => {
