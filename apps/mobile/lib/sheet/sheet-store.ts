@@ -216,6 +216,9 @@ function emit() {
 function close(id: number) {
   if (current?.id !== id) return false;
   current = null;
+  // A sheet's own search field still has the keyboard: Android hands it to the page's first field as
+  // the sheet goes, where it hides the page's main button and eats the next tap.
+  Keyboard.dismiss();
   emit();
   return true;
 }
