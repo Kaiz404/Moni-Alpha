@@ -11,6 +11,9 @@ import type { TestId } from '@/lib/test-ids';
 /** A 44 circle tightens to 16 corners under the finger (V2F-Components "Icon button"). */
 const PRESSED_CORNERS = { rest: 22, pressed: 16 };
 
+/** The 44 circle reaches the 48 dp Android touch target. */
+const TOUCH_SLOP = 2;
+
 type HeaderIconButtonProps = {
   testID: TestId;
   icon: IconSymbolName;
@@ -57,6 +60,7 @@ export function HeaderIconButton({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, selected: active }}
       radius={PRESSED_CORNERS}
+      hitSlop={TOUCH_SLOP}
       pressedClassName={active ? 'bg-primary-pressed' : 'bg-sand'}
       className={`h-11 w-11 items-center justify-center border-[1.5px] ${edge}`}
     >

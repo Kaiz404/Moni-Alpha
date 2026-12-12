@@ -240,6 +240,7 @@ function HeaderRow(props: PageProps) {
             onPress={props.onAvatarPress}
             accessibilityLabel="Profile and settings"
             radius={{ rest: 16, pressed: 12 }}
+            hitSlop={2}
             className="h-11 w-11"
           >
             <UserAvatar
