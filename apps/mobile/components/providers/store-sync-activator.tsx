@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { AppState } from 'react-native';
+import { addNetworkStateListener } from 'expo-network';
 import { observe } from '@legendapp/state';
 import { useAuth } from '@/lib/auth/auth-context';
 import { authReady$, enableStoreSync, store, wallets$ } from '@/lib/store';
@@ -49,8 +51,17 @@ export function StoreSyncActivator() {
       refreshLinkedPackagesFromStore();
     });
 
+    const networkBack = addNetworkStateListener(({ isConnected, isInternetReachable }) => {
+      if (isConnected && isInternetReachable !== false) store.retryWrites();
+    });
+    const appBack = AppState.addEventListener('change', (state) => {
+      if (state === 'active') store.retryWrites();
+    });
+
     return () => {
       cancelled = true;
+      networkBack.remove();
+      appBack.remove();
       stopProjection?.();
       walletsDispose();
       for (const dispose of disposers) {
