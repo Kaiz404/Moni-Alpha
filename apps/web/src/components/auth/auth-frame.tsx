@@ -17,7 +17,6 @@ export function AuthFrame({ panel, children }: { panel: ReactNode; children: Rea
         <footer className="auth-foot">
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
-          <Link href="/help">Help</Link>
         </footer>
       </div>
       {panel}
