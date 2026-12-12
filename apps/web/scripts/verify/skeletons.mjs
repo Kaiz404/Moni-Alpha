@@ -49,13 +49,17 @@ function readLoading(emptyWords) {
     return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden' && box.bottom > 0 && box.top < innerHeight;
   };
   const texts = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  // A control's own label ("7 days" on a period picker) is known before the data; only its value text counts.
+  const data = [];
+  const walker = document.createTreeWalker(document.body, globalThis.NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent.replace(/\s+/g, ' ').trim();
-    if (text && node.parentElement && seen(node.parentElement)) texts.push(text);
+    if (!text || !node.parentElement || !seen(node.parentElement)) continue;
+    texts.push(text);
+    if (!node.parentElement.closest('button')) data.push(text);
   }
   // A money figure, a bare count, a streak or a pager count can only come from the user's rows.
-  const madeUp = texts.filter((t) => /(RM|US\$|S\$|¥|€|£)\s?-?\d/.test(t) || /^-?\d[\d,.]*$/.test(t) || /^\d+ days?$/.test(t) || /\bof 0$/.test(t));
+  const madeUp = data.filter((t) => /(RM|US\$|S\$|¥|€|£)\s?-?\d/.test(t) || /^-?\d[\d,.]*$/.test(t) || /^\d+ days?$/.test(t) || /\bof 0$/.test(t));
   return {
     blocks: [...document.querySelectorAll('.sk')].filter(seen).length,
     empty: emptyWords.filter((w) => texts.some((t) => t.includes(w))),
@@ -69,7 +73,7 @@ function boxes(selectors) {
       const el = [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0);
       if (!el) return [s, null];
       const b = el.getBoundingClientRect();
-      return [s, { x: Math.round(b.x), y: Math.round(b.y + scrollY), w: Math.round(b.width), h: Math.round(b.height) }];
+      return [s, { x: Math.round(b.x), y: Math.round(b.y + globalThis.scrollY), w: Math.round(b.width), h: Math.round(b.height) }];
     }),
   );
 }
