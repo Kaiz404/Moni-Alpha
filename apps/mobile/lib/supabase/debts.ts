@@ -7,7 +7,6 @@ import {
   planDebtActivityDelete,
   planDebtDelete,
   planDebtEdit,
-  planDebtMirrorRepair,
   toFinanceDebt,
   toFinanceDebtActivity,
   type DebtActivityInput,
@@ -168,11 +167,4 @@ export function editDebtActivityAmount(debt: Debt, activityId: string, amountMin
  */
 export function deleteDebt(debt: Debt): () => void {
   return commitUndoable(planDebtDelete(debt, ledgerView(), { now: new Date().toISOString() })).undo;
-}
-
-/** Idempotently reconstruct a missing local cash mirror after an interrupted offline write. */
-export async function reconcileDebtTransactions(): Promise<number> {
-  const userId = await getUserId();
-  if (!userId) return 0;
-  return commit(planDebtMirrorRepair(ledgerView(), { userId })).repaired;
 }

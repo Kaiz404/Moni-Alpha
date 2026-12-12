@@ -247,6 +247,25 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await broken.close();
   });
 
+  // ---------- a first load where one table's pull gets no answer: the rest of the app still opens ----------
+  await block(check, 'first load with no answer', async () => {
+    const cut = await pinned({ viewport: { width: 1440, height: 900 } });
+    await cut.route('**/rest/v1/debts*', (route) => route.abort('internetdisconnected'));
+    const c = await cut.newPage();
+    await c.goto(`${base}/home`);
+    const opened = await c
+      .locator('.home[data-loaded]')
+      .waitFor({ timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    check(
+      'first load: a debts pull with no answer never holds Home on its blocks; the wallets and Recent show',
+      opened && (await c.locator('.home .sk').count()) === 0 && (await c.locator('.wallet-strip .wallet-card').count()) > 0 && (await c.locator('.recent-card .txn-row').count()) > 0,
+    );
+    await shot(c, 'states-first-load-no-answer-1440');
+    await cut.close();
+  });
+
   await block(check, "a transactions read that fails says so on Home and Activity, never 0 or empty", async () => {
     const broken = await pinned({ viewport: { width: 1440, height: 900 } });
     let failing = true;

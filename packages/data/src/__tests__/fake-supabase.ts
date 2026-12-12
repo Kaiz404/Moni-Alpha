@@ -85,6 +85,10 @@ export function fakeSupabase() {
         filters.push((row) => row[field] === value);
         return builder;
       },
+      in: (field: string, values: unknown[]) => {
+        filters.push((row) => values.includes(row[field]));
+        return builder;
+      },
       order: (field: string) => {
         orderBy = field;
         return builder;

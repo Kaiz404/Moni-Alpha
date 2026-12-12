@@ -1,9 +1,8 @@
-import { syncState } from '@legendapp/state';
 import { useSelector } from '@legendapp/state/react';
 import { useNetworkState } from 'expo-network';
 
 import { Banner } from '@/components/ui/banner';
-import { store, transactions$ } from '@/lib/store';
+import { store } from '@/lib/store';
 import { syncBannerState } from '@/lib/store/sync-banner-state';
 import { tid, type Screen } from '@/lib/test-ids';
 
@@ -16,7 +15,7 @@ export function SyncBanner({
 }) {
   const network = useNetworkState();
   const writes = useSelector(() => store.writes$.get());
-  const failedPull = useSelector(() => !!syncState(transactions$).error.get());
+  const failedPull = useSelector(() => Object.values(store.refusedPulls$.get()).some(Boolean));
   const banner = syncBannerState(network, { failedPull, ...writes });
   if (!banner) return null;
   if (banner.kind === 'offline') {

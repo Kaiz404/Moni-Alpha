@@ -4,8 +4,8 @@ import { getRecordValues, patchRow } from '@/lib/store/helpers';
 import { normalizeCurrency } from '@repo/core';
 
 /**
- * Runs only after a completed Legend sync. It repairs the one deterministic legacy case: a debt
- * with no ISO currency takes the currency of its first cash wallet.
+ * Runs once this account's pulls of wallets, debts and their entries have landed. It repairs the one
+ * deterministic legacy case: a debt with no ISO currency takes the currency of its first cash wallet.
  */
 export function repairDebtCurrencies(): void {
   const debts = getRecordValues<{ id: string; currency?: unknown }>(debts$).filter(

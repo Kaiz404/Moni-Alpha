@@ -1,6 +1,5 @@
 'use client';
 
-import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 import {
   autoAddRuleItems,
@@ -9,6 +8,7 @@ import {
   createCalendar,
   debtsWithBalance,
   liveAutoAddRules,
+  loadStateOf,
   categoryPrefsFromRows,
   merchantAliasesFromRows,
   mainCurrencyOf,
@@ -34,6 +34,8 @@ import {
   type RawTable,
   type ReviewedProposal,
   type StoredRow,
+  type SyncedTable,
+  type TableRead,
 } from '@repo/core';
 import type { CurrencyCode, MerchantAlias, MinorAmount } from '@repo/types';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -74,8 +76,8 @@ export type Ledger = {
   autoAddRules: AutoAddRuleItem[];
   /** The wallet the profile picks for new entries, if any. */
   defaultWalletId: string | null;
-  /** Tables whose pull failed, so a card can say it couldn't load while the rest of the screen stays. */
-  failed: readonly LedgerPart[];
+  /** Where each part's first pull stands and how many rows it holds, so a card can say it couldn't load. */
+  reads: Record<LedgerPart, TableRead>;
 };
 
 const EMPTY: Record<string, never> = {};
@@ -93,29 +95,42 @@ const EMPTY_TABLES = {
 
 export type LedgerPart = 'wallets' | 'transactions' | 'captures';
 
+const OUT: Record<LedgerPart, TableRead> = {
+  wallets: { pull: 'out', rows: 0 },
+  transactions: { pull: 'out', rows: 0 },
+  captures: { pull: 'out', rows: 0 },
+};
+
 /** Every table a screen reads, copied so a change in place still gives React a new reference. */
 function useTables() {
   return useValue(() => {
     if (typeof window === 'undefined') return null;
     const store = moniStore();
     const copy = (table$: { get(): unknown }) => ({ ...((table$.get() as RawTable | undefined) ?? EMPTY) });
+    const read = (table: SyncedTable): TableRead => ({
+      pull: store.firstPull(table),
+      rows: Object.keys((store.tables[table].get() as RawTable | undefined) ?? EMPTY).length,
+    });
     return {
       // Every table copied below, the merchant names too: they pull last, behind a migration probe and a
       // second page, and a screen that called itself loaded without them reshuffled its rows once they came.
-      loaded: [
-        store.wallets$,
-        store.transactions$,
-        store.categories$,
-        store.categoryBudgets$,
-        store.debts$,
-        store.debtActivities$,
-        store.proposedTransactions$,
-        store.recurringOverrides$,
-        store.merchantAliases$,
-      ].every(
-        // A table whose pull failed counts as settled, so its card can say so while the rest show.
-        (table$) => syncState(table$).isLoaded.get() || Boolean(syncState(table$).error.get()),
-      ),
+      // The phone's rule (`loadStateOf`), with wallets as the table a screen is drawn from: a table settles
+      // once its pull lands or is refused, and one with no answer stops holding the screens once wallets
+      // hold rows, so a pull that never answers can't keep every screen on its blocks.
+      loaded: (
+        [
+          'wallets',
+          'transactions',
+          'categories',
+          'category_budgets',
+          'debts',
+          'debt_activities',
+          'proposed_transactions',
+          'recurring_overrides',
+          'merchant_aliases',
+        ] as const
+      ).every((table) => loadStateOf([read('wallets'), read(table)]) !== 'loading'),
+      reads: { wallets: read('wallets'), transactions: read('transactions'), captures: read('proposed_transactions') },
       wallets: copy(store.wallets$),
       transactions: copy(store.transactions$),
       categories: copy(store.categories$),
@@ -133,16 +148,6 @@ function useTables() {
       currency: store.profilePreferences$.get()?.currency,
       monthlyBudget: store.profilePreferences$.get()?.monthly_budget ?? null,
       defaultWalletId: store.profilePreferences$.get()?.default_wallet_id ?? null,
-      failed: (
-        [
-          ['wallets', store.wallets$],
-          ['transactions', store.transactions$],
-          ['captures', store.proposedTransactions$],
-        ] as const
-      )
-        // A table with rows in hand isn't failed: a write that fails offline also sets the error, and it stays
-        // after the sync recovers.
-        .flatMap(([part, table$]) => (syncState(table$).error.get() && !syncState(table$).isLoaded.get() ? [part] : [])) as LedgerPart[],
     };
   });
 }
@@ -262,7 +267,7 @@ function useBuiltLedger(): Ledger {
         },
       ),
       defaultWalletId: tables?.defaultWalletId ?? null,
-      failed: tables?.failed ?? [],
+      reads: tables?.reads ?? OUT,
     };
   }, [projection, transactions, tables, clock, calendar, user.currency, user.currencyStored, user.id]);
 }
