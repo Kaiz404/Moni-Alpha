@@ -15,7 +15,7 @@ import {
 } from './support/route-harness';
 
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
-import type { MinorAmount } from '@repo/types';
+import type { MinorAmount, OnboardingProgress } from '@repo/types';
 import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StyleSheet } from 'react-native';
@@ -26,7 +26,8 @@ import type { ReactTestInstance } from 'react-test-renderer';
 import { walletById$ } from '@/lib/finance/selectors';
 import { authMMKV } from '@/lib/mmkv/auth';
 import { saveAppIcon } from '@/lib/notifications/app-icon-cache';
-import { debts$, wallets$ } from '@/lib/store';
+import { onboardingMMKV } from '@/lib/mmkv/onboarding';
+import { debts$, store, wallets$ } from '@/lib/store';
 import { patchRow } from '@/lib/store/helpers';
 import { createTransaction, updateTransaction } from '@/lib/supabase/transactions';
 import { showToast } from '@/lib/toast/toast-store';
@@ -116,6 +117,25 @@ describe('signing up from the welcome page (#164)', () => {
     fireEvent.press(screen.getByTestId('welcome-back.swap'));
     await settle();
     expect(screen.queryAllByText('Create your account')).toHaveLength(1);
+  });
+});
+
+describe('Home on a slow first read of the guide (#259)', () => {
+  it('shows the skeleton until this phone knows whether the guide is on, then Home', async () => {
+    onboardingMMKV.clearAll();
+    let answer: (progress: OnboardingProgress) => void = () => {};
+    jest.spyOn(store, 'recordOnboardingStep').mockImplementation(
+      () => new Promise((resolve) => (answer = resolve)),
+    );
+    await mount('/', { profile: 'full', theme: 'light' });
+    expect(screen.queryByLabelText('Loading')).not.toBeNull();
+    expect(screen.queryByText('Recent')).toBeNull();
+
+    await act(async () => answer({ signed_up: { at: '2026-01-02T00:00:00.000Z', platform: 'android' }, finished: { at: '2026-01-02T00:00:00.000Z', platform: 'android' } }));
+    await settle();
+    expect(screen.queryByLabelText('Loading')).toBeNull();
+    expect(screen.queryByText('Recent')).not.toBeNull();
+    expect(screen.queryByText('Spent by category')).not.toBeNull();
   });
 });
 

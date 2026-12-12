@@ -188,7 +188,6 @@ export default function HomeScreen() {
     overview.transactions.length === 0;
   // The first wallet sets the main currency, so until then the hero's zeros carry no mark.
   const heroCurrency = firstRun ? '' : currency;
-  const loading = userId === null || (firstSync && firstRun);
   // Under the splash's veil the content is there before the veil fades; after it, it fades in (M1).
   const splashGone = useSplashGone();
   const recent = useMemo(
@@ -232,16 +231,15 @@ export default function HomeScreen() {
       onPress: () => router.push('/capture-sources'),
     },
   ];
-  // The guide walks a new account through these itself, and they wait while its record loads.
+  // The guide walks a new account through these itself. Until this phone knows whether it is on (the
+  // first read after sign-in can take seconds), Home shows its skeleton rather than half a page (#259).
   const guideKind = useGuide().kind;
   const guided = guideKind === 'step' || guideKind === 'finishing';
-  // A newcomer's first read of the guide can take seconds; the New wallet tile holds its place
-  // meanwhile, so the bar arriving doesn't push Home down.
   const newAccount = now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
-  const newcomerWaits = guideKind === 'loading' && groups.length === 0 && newAccount;
+  const loading = userId === null || (firstSync && firstRun) || guideKind === 'loading';
   // The finish moment keeps Home calm under it, so the blocks coming back never show through the bar.
   const finishing = useGuideMoment()?.kind === 'finished';
-  const guideHolds = guideKind !== 'off' || finishing;
+  const guideHolds = guided || finishing;
   const heldBefore = useRef(guideHolds);
   const comesBack = heldBefore.current && !guideHolds;
   if (guideHolds) heldBefore.current = true;
@@ -334,7 +332,7 @@ export default function HomeScreen() {
                 firstRun={firstRun && !guideHolds}
                 onPress={() => router.push('/wallets')}
               />
-              {groups.length > 0 || guided || newcomerWaits ? (
+              {groups.length > 0 || guided ? (
                 <WalletStrip
                   groups={groups}
                   balances={overview.balancesByWallet}
@@ -344,7 +342,7 @@ export default function HomeScreen() {
                   onAdd={() => router.push('/wallet/new')}
                   onReorder={reorderWallets}
                   moving={field.running}
-                  guided={guided || newcomerWaits}
+                  guided={guided}
                 />
               ) : null}
             </View>
