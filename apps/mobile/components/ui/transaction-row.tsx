@@ -185,25 +185,35 @@ export function TransactionRowBody({
   );
 }
 
+const HALF = { maxWidth: '50%' } as const;
+
 function RowAmount({ row, amount }: { row: TransactionRowData; amount: string }) {
   const bill = billOf(row);
+  // A huge amount shrinks to fit half the row, so the name beside it stays readable (#234).
   const text = (
     <Text
       variant="rowTitle"
       className={amountTone[row.kind]}
-      style={{ fontVariant: ['tabular-nums'] }}
+      style={[{ fontVariant: ['tabular-nums'] }, bill ? null : HALF]}
+      numberOfLines={1}
+      adjustsFontSizeToFit
     >
       {amount}
     </Text>
   );
   if (!bill) return text;
   return (
-    <View className="items-end">
+    <View
+      className="items-end"
+      style={HALF}
+    >
       {text}
       <Text
         variant="meta"
         className="text-muted"
         style={{ fontVariant: ['tabular-nums'] }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
         {bill}
       </Text>

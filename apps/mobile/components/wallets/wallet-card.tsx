@@ -75,6 +75,7 @@ export function WalletCard({
       </View>
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
         className="absolute bottom-3 left-3.5 right-3 text-[18px] leading-[22px] font-display-bold text-on-category"
         style={{ fontVariant: ['tabular-nums'] }}
       >

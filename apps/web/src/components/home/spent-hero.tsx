@@ -13,6 +13,14 @@ const BOX = 148;
  * outermost, each arc its share; beside them Spent, the amount and the legend, high to low. With `onOther`,
  * the legend's Other is a button.
  */
+/** The phone's digit sizes by how long the whole part runs, so a huge total stays on one line (#234). */
+function heroSize(totalMinor: number, whole: string): number {
+  if (whole.length > 11) return 22;
+  if (whole.length > 9) return 26;
+  if (whole.length > 7) return 30;
+  return totalMinor < 100_000 ? 46 : 38;
+}
+
 export function SpentHero({
   spend,
   period,
@@ -31,8 +39,8 @@ export function SpentHero({
   const total = totalOf(amounts);
   const parts = foldSlices(amounts, RING_COUNT).map((slice) => ({ slice, look: categoryLook(slice, categoriesById) }));
   const money = (minor: number) => formatMoney(minor, currency);
-  const big = total < 100_000 ? 46 : 38;
   const amount = amountParts(total, currency);
+  const big = heroSize(total, amount.whole);
   const label = total
     ? `${money(total)} spent ${periodSaid(period)}: ${parts.map(({ slice, look }) => `${look.name} ${money(slice.amountMinor)}`).join(', ')}`
     : `Nothing spent ${periodSaid(period)}`;
