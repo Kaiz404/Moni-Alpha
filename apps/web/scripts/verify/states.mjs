@@ -293,6 +293,74 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await pair('states-offline', await boardBand(STATES, 'states-offline', 4680, 620), `${out}/states-offline-1440.png`);
   });
 
+  // ---------- leaving with a write still out asks first; with everything saved it doesn't (#232) ----------
+  await block(check, 'unsaved writes', async () => {
+    const ctx = await pinned({ viewport: { width: 1440, height: 900 } });
+    const u = await ctx.newPage();
+    let held = null;
+    let releaseHeld = () => {};
+    await ctx.route('**/rest/v1/transactions*', async (route) => {
+      if (route.request().method() !== 'PATCH' || held) return route.continue();
+      held = new Promise((resolve) => (releaseHeld = resolve));
+      await held;
+      await route.continue();
+    });
+    const dialogs = [];
+    u.on('dialog', (dialog) => {
+      dialogs.push(dialog.type());
+      void dialog.dismiss();
+    });
+    const leave = async () => {
+      const seen = dialogs.length;
+      await u.reload({ timeout: 4000 }).catch(() => {});
+      return dialogs.slice(seen);
+    };
+    await u.goto(`${base}/activity`);
+    await u.locator('.activity[data-loaded]').waitFor({ timeout: 30_000 });
+    const row = u.locator('.activity-table [role="row"][data-row-id]').filter({ has: u.locator('.cell') }).first();
+    const rowId = await row.getAttribute('data-row-id');
+    const before = (await row.locator('.cell-text').first().textContent()) ?? '';
+    const [server] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+    await row.locator('.cell').dblclick();
+    const options = u.getByRole('listbox', { name: 'Categories' }).getByRole('option');
+    const target = ((await options.allTextContents()).map((text) => text.replace(/RM.*$/, '').trim()).find((name) => name && name !== before)) ?? '';
+    await u.locator('#cell-edit-input').fill(target);
+    await u.locator('#cell-edit-input').press('Enter');
+    for (let tries = 0; tries < 50 && !held; tries++) await new Promise((resolve) => setTimeout(resolve, 100));
+    const whileHeld = await leave();
+    const [stillServer] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+    check(
+      'unsaved: with an edit held on its way to the server, reloading asks with the browser\'s "Leave site?" and the tab stays',
+      held !== null && whileHeld.join() === 'beforeunload' && stillServer?.category_id === server?.category_id && u.url().endsWith('/activity'),
+      { held: held !== null, whileHeld, server, stillServer, url: u.url() },
+    );
+    releaseHeld();
+    let landed = null;
+    for (let tries = 0; tries < 20; tries++) {
+      [landed] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+      if (landed?.category_id !== server?.category_id) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    const undoAnswered = u.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().includes('/rest/v1/transactions'), { timeout: 15_000 }).catch(() => null);
+    await u.keyboard.press('Control+z');
+    await undoAnswered;
+    let undone = null;
+    for (let tries = 0; tries < 20; tries++) {
+      [undone] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+      if (undone?.category_id === server?.category_id) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    // The browser has the answer; the store counts the write done a few promise steps later.
+    await u.waitForTimeout(500);
+    const afterSaved = await leave();
+    check(
+      'unsaved: once the edit and its Undo have landed, reloading asks nothing and the page reloads',
+      landed?.category_id !== server?.category_id && undone?.category_id === server?.category_id && afterSaved.length === 0,
+      { landed, undone, server, afterSaved },
+    );
+    await ctx.close();
+  });
+
   // ---------- Sign in again, over the page ----------
   await block(check, 'Sign in again', async () => {
     const two = await pinned({ viewport: { width: 1440, height: 900 } });
