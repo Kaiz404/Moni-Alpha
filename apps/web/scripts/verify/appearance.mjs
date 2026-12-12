@@ -212,16 +212,16 @@ export async function verifyAppearance(t) {
   check('with no pick, the page turns light when the browser does, without a reload', followed.top === themes.mint.light.fieldTop, followed);
   await fresh.close();
 
-  const picked = await pinned({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
-  await picked.addInitScript(() => {
+  const lightPick = await pinned({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  await lightPick.addInitScript(() => {
     localStorage.setItem('moni-theme', 'light');
     localStorage.removeItem('moni-field-theme');
   });
-  const l = await picked.newPage();
+  const l = await lightPick.newPage();
   await open(l, '/home');
   await l.locator('.home[data-loaded] .wallet-card').first().waitFor({ timeout: 30_000 });
   const kept = await shown(l);
   check('a picked Light stays light in a dark browser', kept.attribute === 'light' && kept.top === themes.mint.light.fieldTop, kept);
   await shot(l, 'appearance-picked-light-1440-system-dark');
-  await picked.close();
+  await lightPick.close();
 }
