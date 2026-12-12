@@ -577,3 +577,10 @@ html[data-layout='phone'] .tl-amount-edit::before {
   text-align: right;
   outline: none;
 }
+
+/* A block standing in for a line of text sits in that line, so the row keeps the text's line height. */
+:is(.net-words, .net-end, .row-text, .phone-amount, .grid-total.people-row) > * > .sk,
+.people-row > .num > .sk {
+  display: inline-block;
+  vertical-align: middle;
+}

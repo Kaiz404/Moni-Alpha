@@ -14,6 +14,7 @@ import { Floating } from '@/components/controls/floating';
 import { Select } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { merchantPage, type MerchantFilter, type MerchantSort } from '@/lib/merchant-names-view';
 import { moniStore } from '@/lib/moni-store';
@@ -27,6 +28,15 @@ const FILTERS: { key: MerchantFilter; label: string }[] = [
   { key: 'named', label: 'Named' },
 ];
 
+/** Code, name and category widths for the first load's block rows (W2-States). */
+const BLOCK_ROWS = [
+  [120, 96, 84],
+  [96, 120, 70],
+  [140, 84, 92],
+  [104, 108, 76],
+  [88, 92, 88],
+  [128, 76, 64],
+] as const;
 
 /** Every merchant name the store holds, soft-deleted ones too, for a plan to revive rather than add. */
 function aliasRows(): MerchantAliasRow[] {
@@ -147,7 +157,7 @@ export function MerchantsSection() {
             <div className="mn-seg" role="group" aria-label="Show">
               {FILTERS.map((each) => (
                 <button key={each.key} type="button" aria-pressed={filter === each.key} onClick={() => go(() => setFilter(each.key))}>
-                  {each.label} <span className="num">{page.counts[each.key]}</span>
+                  {each.label} {loaded ? <span className="num">{page.counts[each.key]}</span> : <Block w={10} h={11} tone="text" />}
                 </button>
               ))}
             </div>
@@ -216,6 +226,31 @@ export function MerchantsSection() {
                 </div>
               </div>
             )}
+            {!loaded &&
+              BLOCK_ROWS.map(([code, named, usual], index) => (
+                <div key={index} className="mn-row" aria-hidden="true">
+                  <span className="mn-tick">
+                    <Block w={20} h={20} shape="box" style={{ borderRadius: 6 }} />
+                  </span>
+                  <span className="mn-code">
+                    <Block shape="circle" h={26} />
+                    <Block w={code} h={13} />
+                  </span>
+                  <span className="mn-name">
+                    <span className="mn-cell-loading">
+                      <Block w={named} h={13} />
+                    </span>
+                  </span>
+                  <span className="mn-count">
+                    <Block w={24} h={13} style={{ marginLeft: 'auto' }} />
+                  </span>
+                  <span className="mn-usual">
+                    <Block shape="circle" h={26} />
+                    <Block w={usual} h={13} />
+                  </span>
+                  <span style={{ width: 36, flex: 'none' }} />
+                </div>
+              ))}
             {page.rows.map((entry) => {
               const wallet = entry.walletId ? ledger.projection.walletsById[entry.walletId] : undefined;
               const category = entry.categoryId ? ledger.projection.categoriesById[entry.categoryId] : undefined;
@@ -319,22 +354,38 @@ export function MerchantsSection() {
           </div>
 
           <div className="mn-foot">
-            <span className="meta num">
-              {page.first}–{page.last} of {page.total}
-            </span>
-            <nav aria-label="Pages" className="pager">
-              <button type="button" className="pg press" aria-label="Previous page" disabled={page.page === 1} onClick={() => setPageNumber(page.page - 1)}>
-                <Icon name="chevron-left" size={20} />
-              </button>
-              {Array.from({ length: page.pages }, (_, index) => index + 1).map((number) => (
-                <button type="button" key={number} className="pg num press" aria-current={number === page.page ? 'page' : undefined} onClick={() => setPageNumber(number)}>
-                  {number}
+            {loaded ? (
+              <span className="meta num">
+                {page.first}–{page.last} of {page.total}
+              </span>
+            ) : (
+              <Block w={80} h={13} />
+            )}
+            {loaded ? (
+              <nav aria-label="Pages" className="pager">
+                <button type="button" className="pg press" aria-label="Previous page" disabled={page.page === 1} onClick={() => setPageNumber(page.page - 1)}>
+                  <Icon name="chevron-left" size={20} />
                 </button>
-              ))}
-              <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pages} onClick={() => setPageNumber(page.page + 1)}>
-                <Icon name="chevron-right" size={20} />
-              </button>
-            </nav>
+                {Array.from({ length: page.pages }, (_, index) => index + 1).map((number) => (
+                  <button type="button" key={number} className="pg num press" aria-current={number === page.page ? 'page' : undefined} onClick={() => setPageNumber(number)}>
+                    {number}
+                  </button>
+                ))}
+                <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pages} onClick={() => setPageNumber(page.page + 1)}>
+                  <Icon name="chevron-right" size={20} />
+                </button>
+              </nav>
+            ) : (
+              <nav aria-label="Pages" className="pager">
+                <button type="button" className="pg" aria-label="Previous page" disabled>
+                  <Icon name="chevron-left" size={20} />
+                </button>
+                <Block shape="circle" h={36} />
+                <button type="button" className="pg" aria-label="Next page" disabled>
+                  <Icon name="chevron-right" size={20} />
+                </button>
+              </nav>
+            )}
           </div>
         </>
       )}

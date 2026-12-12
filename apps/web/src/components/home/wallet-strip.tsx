@@ -4,6 +4,7 @@ import { compactWalletNames, formatMoney, moveWallet, planWalletOrder, reorderSl
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { FinishLayer } from '@/components/wallets/wallet-finish';
 import { typeIcon } from '@/components/wallets/wallet-form';
@@ -183,6 +184,27 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
         );
       })}
       <Link href="/home?new=wallet" scroll={false} className="wallet-card-new press" data-glow="home.new-wallet">
+        <span className="wallet-card-new-plus">
+          <Glyph name="plus" size={20} />
+        </span>
+        New wallet
+      </Link>
+    </div>
+  );
+}
+
+/** The strip before the first pull: three wallet-sized blocks and New wallet, so nothing under it moves when the wallets land. */
+export function WalletStripBlocks() {
+  const cards = (tone?: 'field') => [0, 1, 2].map((index) => <Block key={index} w={148} h={96} shape="card" tone={tone} style={{ borderRadius: 22 }} />);
+  return (
+    <div className="wallet-strip" role="group" aria-label="Wallets" aria-busy="true">
+      <span className="wallet-strip-sk" data-only="sidebar rail rail-one-column">
+        {cards()}
+      </span>
+      <span className="wallet-strip-sk" data-only="phone">
+        {cards('field')}
+      </span>
+      <Link href="/home?new=wallet" scroll={false} className="wallet-card-new press">
         <span className="wallet-card-new-plus">
           <Glyph name="plus" size={20} />
         </span>

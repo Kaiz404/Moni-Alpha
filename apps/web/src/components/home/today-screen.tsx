@@ -24,13 +24,14 @@ import { AskMoniMark, Cat } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { Block } from '@/components/states/skeleton';
 import { useShellApi } from '@/components/shell/shell-context';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { captureName, reviewHref } from '@/lib/review-view';
 import { PanelField, PhoneField } from './home-field';
-import { SpentHero } from './spent-hero';
+import { SpentHero, SpentHeroBlocks } from './spent-hero';
 import './home.css';
 import './today.css';
 
@@ -76,6 +77,8 @@ export function TodayScreen() {
   );
   const linked = ledger.wallets.some((wallet) => wallet.notificationPackage);
   const date = ledger.mounted ? headerDate(now, calendar) : '';
+  // The chain reads the opened days in the preferences, which pull apart from the ledger.
+  const chainKnown = ledger.loaded && preferences !== undefined;
   const shown = new Set(days);
   const dots = Array.from({ length: DOTS }, (_, i) => shown.has(addDays(today, i - DOTS + 1)));
 
@@ -90,31 +93,72 @@ export function TodayScreen() {
               <span className="meta">Today</span>
               <b>{date}</b>
             </span>
-            <span className="today-chain-pill num" aria-label={`${chain.days} day chain`}>
+            <span className="today-chain-pill num" aria-label={chainKnown ? `${chain.days} day chain` : undefined} aria-busy={!chainKnown || undefined}>
               <Glyph name="hand-coin" size={20} />
-              {chain.days} {chain.days === 1 ? 'day' : 'days'}
+              {chainKnown ? `${chain.days} ${chain.days === 1 ? 'day' : 'days'}` : <Block w={44} h={14} tone="field" />}
             </span>
           </div>
           <div data-on-field>
             {ledger.loaded ? (
               <SpentHero spend={spend} period="today" categoriesById={projection.categoriesById} currency={currency} />
             ) : (
-              <div className="spent-hero" aria-busy="true" aria-label="Spent" />
+              <SpentHeroBlocks />
             )}
           </div>
           <div className="today-chain" data-on-field>
             <Cat mood={chain.doneToday ? 'celebrate' : 'happy'} size={52} id="today-chain" alive />
-            <b>{chainLine(chain, rhythm)}</b>
-            <span className="today-dots" aria-hidden="true">
-              {dots.map((on, i) => (
-                <span key={i} className="today-dot" data-on={on || undefined} />
-              ))}
-            </span>
+            {chainKnown ? (
+              <>
+                <b>{chainLine(chain, rhythm)}</b>
+                <span className="today-dots" aria-hidden="true">
+                  {dots.map((on, i) => (
+                    <span key={i} className="today-dot" data-on={on || undefined} />
+                  ))}
+                </span>
+              </>
+            ) : (
+              <>
+                <Block w={120} h={14} tone="field" />
+                <span className="today-dots">
+                  <Block w={113} h={11} tone="field" />
+                </span>
+              </>
+            )}
           </div>
         </section>
-        {ledger.loaded && (linked ? <Caught ledger={ledger} today={today} /> : <Guesses ledger={ledger} today={today} onType={() => run({ kind: 'ask' })} />)}
+        {!ledger.loaded ? (
+          <SheetBlocks />
+        ) : linked ? (
+          <Caught ledger={ledger} today={today} />
+        ) : (
+          <Guesses ledger={ledger} today={today} onType={() => run({ kind: 'ask' })} />
+        )}
       </div>
     </Page>
+  );
+}
+
+/** The sheet before the first pull: Moni can't yet tell caught captures from guesses, so even its title waits. */
+function SheetBlocks() {
+  return (
+    <section className="card today-sheet" aria-busy="true" aria-label="Today">
+      <div className="today-sheet-head">
+        <Block w={140} h={12} />
+      </div>
+      <div className="today-caught">
+        {[110, 90, 150, 100].map((width) => (
+          <div key={width} className="today-caught-row">
+            <Block h={40} shape="circle" />
+            <span className="row-text today-row-sk">
+              <Block w={width} h={13} />
+              <Block w={120} h={10} />
+            </span>
+            <Block w={64} h={13} />
+          </div>
+        ))}
+      </div>
+      <Block h={52} style={{ marginTop: 6 }} />
+    </section>
   );
 }
 

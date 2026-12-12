@@ -26,6 +26,7 @@ import { verifySplit } from './split.mjs';
 import { verifyReview } from './review.mjs';
 import { verifySettings } from './settings.mjs';
 import { verifySite } from './site.mjs';
+import { verifySkeletons } from './skeletons.mjs';
 import { verifyFirstRun, verifyStates } from './states.mjs';
 import { verifyOnboarding } from './onboarding.mjs';
 import { slotEmail } from '../../../mobile/scripts/e2e/seed.mjs';
@@ -910,6 +911,8 @@ try {
     await verifyChat({ browser, base, storage, check, shot, settle, pair, seed, supabaseUrl, publishable, token: await userToken(), secret: env.SUPABASE_SECRET_KEY, widths: WIDTHS, background: BACKGROUND, realGateway });
   await keepSignedIn();
   if (runs('settings')) await verifySettings({ browser, base, storage, check, shot, pair, settle, widths: WIDTHS, background: BACKGROUND, out: OUT, rest, seed });
+  await keepSignedIn();
+  if (runs('skeletons')) await verifySkeletons({ browser, base, storage, check, shot, settle, seed });
   await keepSignedIn();
   if (runs('states')) await verifyStates({ browser, base, storage, check, shot, settle, pair, boardBand, out: OUT, widths: WIDTHS, background: BACKGROUND, seed, rest, password: env.password });
   await keepSignedIn();

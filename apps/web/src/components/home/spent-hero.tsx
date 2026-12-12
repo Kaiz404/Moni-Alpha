@@ -3,6 +3,7 @@
 import { amountsBetween, foldSlices, formatMoney, periodDays, periodSaid, totalOf, type CategoryLedger, type FinanceCategory, type SpendPeriod } from '@repo/core';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { RING_COUNT, RING_STROKE, amountParts, categoryLook, ringArc } from '@/lib/home-charts';
 
 const BOX = 148;
@@ -95,6 +96,26 @@ export function SpentHero({
         ) : (
           <p className="hero-empty" aria-hidden="true">Nothing spent yet</p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** The rings hero before the first pull: the Spent label at once, blocks where the rings, figure and top category land. */
+export function SpentHeroBlocks() {
+  return (
+    <div className="spent-hero" aria-busy="true" aria-label="Spent">
+      <Block h={BOX} shape="circle" tone="field" />
+      <div className="hero-side">
+        <span className="hero-label" aria-hidden="true">Spent</span>
+        <span className="hero-amount hero-amount-sk">
+          <Block w={132} h={36} tone="field" />
+        </span>
+        <span className="hero-legend hero-legend-sk">
+          <Block h={22} shape="circle" tone="field" />
+          <Block w={72} h={12} tone="field" />
+          <Block w={64} h={14} tone="field" style={{ marginLeft: 'auto' }} />
+        </span>
       </div>
     </div>
   );

@@ -32,6 +32,7 @@ import { FromTo } from '@/components/ledger/from-to';
 import { TxnRow } from '@/components/ledger/txn-row';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
+import { Block } from '@/components/states/skeleton';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { rowDay } from '@/lib/ledger/format';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
@@ -58,18 +59,7 @@ function Frame({ actions, children }: { actions?: React.ReactNode; children: Rea
 export function WalletScreen({ id }: { id: string }) {
   const ledger = useLedger();
   const wallet = ledger.wallets.find((item) => item.id === id);
-  if (!ledger.loaded) {
-    return (
-      <Frame>
-        <div className="ledger" aria-busy="true">
-          <div className="ledger-main">
-            <div className="card skeleton" style={{ height: 160 }} />
-            <div className="card skeleton" style={{ height: 300 }} />
-          </div>
-        </div>
-      </Frame>
-    );
-  }
+  if (!ledger.loaded) return <WalletBlocks ledger={ledger} />;
   if (!wallet) {
     return (
       <Frame>
@@ -87,6 +77,80 @@ export function WalletScreen({ id }: { id: string }) {
     );
   }
   return <WalletLoaded ledger={ledger} wallet={wallet} />;
+}
+
+/**
+ * A wallet's first load (W2-States): Delete and Edit amount wait disabled, Edit wallet opens its pane once the row lands, the hero waits on the card ground until
+ * the wallet's own colour is known, the chart draws its grid and dates, and the transactions wait in blocks.
+ */
+function WalletBlocks({ ledger }: { ledger: Ledger }) {
+  const [, setParams] = useQueryParams();
+  return (
+    <Frame
+      actions={
+        <>
+          <button type="button" className="btn btn-out press" onClick={() => setParams({ edit: 'wallet' }, 'push')}>
+            <Glyph name="pencil-outline" size={18} />
+            Edit wallet
+          </button>
+          <button type="button" className="round-btn press" aria-label="Delete wallet" disabled>
+            <Glyph name="delete-outline" size={20} />
+          </button>
+        </>
+      }
+    >
+      <div className="ledger" data-screen="wallet" aria-busy="true">
+        <div className="ledger-main">
+          <section className="wallet-hero" data-wait aria-label="Wallet">
+            <div className="wallet-hero-top">
+              <Block shape="box" w={48} h={48} style={{ borderRadius: 14 }} />
+              <span className="row-text">
+                <span className="wallet-hero-name">
+                  <Block w={150} h={18} />
+                </span>
+                <span className="meta">
+                  <Block w={110} h={12} />
+                </span>
+              </span>
+            </div>
+            <div className="wallet-hero-balance">
+              <span className="balance-total num">
+                <Block w={170} h={30} />
+              </span>
+              <button type="button" className="btn wallet-hero-edit press" disabled>
+                <Glyph name="pencil-outline" size={18} />
+                Edit amount
+              </button>
+            </div>
+          </section>
+          <BalanceCard ledger={ledger} index={null} series="total" currency={ledger.currency} label="Balance" head={<span className="caps">Balance</span>} />
+          <section className="card wallet-transactions" aria-label="Transactions">
+            <div className="section-head">
+              <h2 className="card-title">Transactions</h2>
+            </div>
+            <div className="wallet-txns">
+              {[132, 96, 148, 110, 124].map((width, index) => (
+                <span key={index} className="txn-row">
+                  <Block shape="circle" h={42} />
+                  <span className="row-text">
+                    <span className="row-title">
+                      <Block w={width} h={14} />
+                    </span>
+                    <span className="row-meta">
+                      <Block w={width + 30} h={12} />
+                    </span>
+                  </span>
+                  <span className="num txn-amount">
+                    <Block w={72} h={15} />
+                  </span>
+                </span>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </Frame>
+  );
 }
 
 function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWallet }) {

@@ -8,6 +8,7 @@ import { AskMoniMark } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { Block } from '@/components/states/skeleton';
 import { useShellApi } from '@/components/shell/shell-context';
 import {
   DEFAULT_HOME_LAYOUT,
@@ -18,22 +19,23 @@ import {
   type HomeCard,
   type HomeLayout,
 } from '@/lib/home-layout';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger, type LedgerPart } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { useGuideHolds } from '@/lib/onboarding/guide';
-import { RecentCard } from './recent-card';
+import { RecentCard, RecentCardBlocks } from './recent-card';
 import { GetAppBanner } from './get-app-banner';
 import { NewWalletPanel } from '@/components/wallets/new-wallet-panel';
 import { ReviewDrawer } from '@/components/review/review-drawer';
-import { ReviewCard } from './review-card';
+import { ReviewCard, ReviewCardBlocks } from './review-card';
 import { CheckInCard } from '@/components/wallets/check-in-card';
-import { NextDaysCard, PlacesCard } from './side-cards';
+import { NextDaysCard, NextDaysCardBlocks, PlacesCard, PlacesCardBlocks } from './side-cards';
 import { CategoryBarsCard, type CategoryBarsHandle } from './category-bars-card';
 import { PanelField, PhoneField } from './home-field';
 import { PeriodPicker } from './period-picker';
-import { SpentHero } from './spent-hero';
-import { WalletStrip } from './wallet-strip';
+import { SpentHero, SpentHeroBlocks } from './spent-hero';
+import { WalletStrip, WalletStripBlocks } from './wallet-strip';
 import './home.css';
 import { prefersReducedMotion } from '@/lib/dom';
 
@@ -75,8 +77,18 @@ const CARD_PART: Record<HomeCard, { part: LedgerPart; what: string }> = {
   map: { part: 'transactions', what: 'your places' },
 };
 
+const CARD_BLOCKS: Record<HomeCard, ReactNode> = {
+  review: <ReviewCardBlocks />,
+  recent: <RecentCardBlocks />,
+  next: <NextDaysCardBlocks />,
+  map: <PlacesCardBlocks />,
+};
+
 function cardFor(card: HomeCard, ledger: Ledger): ReactNode {
-  if (ledger.failed.includes(CARD_PART[card].part)) return <CardError title={HOME_CARD_LABELS[card]} what={CARD_PART[card].what} />;
+  const { part, what } = CARD_PART[card];
+  const state = loadState(ledger, [part], false);
+  if (state === 'failed') return <CardError title={HOME_CARD_LABELS[card]} what={what} />;
+  if (state === 'loading') return CARD_BLOCKS[card];
   switch (card) {
     case 'review':
       return <ReviewCard ledger={ledger} />;
@@ -148,6 +160,9 @@ export function HomeScreen() {
       ? ledger.wallets.filter((wallet) => wallet.currency === ledger.currency).reduce((sum, wallet) => sum + Number(ledger.balances[wallet.id] ?? 0), 0)
       : null;
 
+  const stripState = loadState(ledger, ['wallets'], false);
+  const barsState = loadState(ledger, ['transactions'], false);
+
   const dropOn = (target: HomeCard) => (event: DragEvent) => {
     event.preventDefault();
     const from = event.dataTransfer.getData('text/plain') as HomeCard;
@@ -212,13 +227,13 @@ export function HomeScreen() {
                 onOther={() => bars.current?.showAll(period)}
               />
             ) : (
-              <div className="spent-hero" aria-busy="true" aria-label="Spent" />
+              <SpentHeroBlocks />
             )}
           </div>
           <Link href="/home/wallets" className="net-worth-row press" data-on-field>
             Net worth
             <span className="net-worth num" data-net-worth={netWorth ?? undefined} aria-busy={!ledger.loaded || undefined}>
-              {netWorth !== null ? formatMoney(netWorth, shownCurrency) : !ledger.loaded && <span className="net-worth-wait" />}
+              {netWorth !== null ? formatMoney(netWorth, shownCurrency) : !ledger.loaded && <Block w={96} h={18} tone="field" />}
               <Icon name="chevron-right" size={18} />
             </span>
           </Link>
@@ -228,9 +243,9 @@ export function HomeScreen() {
           </Link>
           {editing && <SlotLock text="Spent stays first" />}
         </section>
-        {ledger.loaded && !editing && (
+        {!editing && (
           <div className="home-strip" data-on-field>
-            {ledger.failed.includes('wallets') ? <CardError title="Wallets" what="your wallets" /> : <WalletStrip ledger={ledger} />}
+            {stripState === 'failed' ? <CardError title="Wallets" what="your wallets" /> : stripState === 'loading' ? <WalletStripBlocks /> : <WalletStrip ledger={ledger} />}
           </div>
         )}
         {!guided && <GetAppBanner />}
@@ -241,12 +256,10 @@ export function HomeScreen() {
         {renderSlot(0)}
         {!guided && (
           <div className="home-slot slot-bars">
-            {ledger.failed.includes('transactions') ? (
+            {barsState === 'failed' ? (
               <CardError title="Spent by category" what="your spending" />
-            ) : ledger.loaded ? (
-              <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={shownCurrency} />
             ) : (
-              <LoadingCard title="Spent by category" chart />
+              <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={shownCurrency} loading={barsState === 'loading'} />
             )}
             {editing && <SlotLock text="Spent by category stays here" />}
           </div>
@@ -275,7 +288,7 @@ export function HomeScreen() {
         onDragOver={editing ? (event) => event.preventDefault() : undefined}
         onDrop={editing ? dropOn(card) : undefined}
       >
-        {(!hidden || editing) && (ledger.loaded ? cardFor(card, ledger) : <LoadingCard title={label} />)}
+        {(!hidden || editing) && cardFor(card, ledger)}
         {editing && (
           <div
             className="slot-edit"
@@ -326,18 +339,6 @@ function SlotLock({ text }: { text: string }) {
         {text}
       </span>
     </div>
-  );
-}
-
-/** A card on a session's first load: its title at once, still Sand blocks where the numbers will be. */
-function LoadingCard({ title, chart = false }: { title: string; chart?: boolean }) {
-  return (
-    <section className="card card-loading" aria-busy="true" aria-label={title}>
-      <h2 className={chart ? 'caps' : 'card-title'}>{title}</h2>
-      <span className="block" style={{ width: '42%', height: chart ? 34 : 22 }} />
-      <span className="block" style={{ flex: '1 1 auto', minHeight: 40 }} />
-      {!chart && <span className="block" style={{ width: '64%', height: 18 }} />}
-    </section>
   );
 }
 

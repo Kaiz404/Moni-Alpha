@@ -1153,6 +1153,20 @@ button.set-row:hover {
   background: var(--color-sand-light);
 }
 
+/* W2-States: the first load's blocks sit where the counts and names will. */
+.mn-seg button .sk {
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.mn-cell-loading {
+  flex: 1 1 auto;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding-left: 14px;
+}
+
 .mn-foot {
   display: flex;
   align-items: center;
@@ -1408,7 +1422,7 @@ html[data-layout='phone'] .mn-name {
 
 /* On the phone layout a control drawn under 44 keeps a 44 hit area. The name chip clips its text, so a
    clear border makes its room instead. */
-html[data-layout='phone'] :is(.mn-search, .mn-cell) {
+html[data-layout='phone'] :is(.mn-search, .mn-cell, .mn-cell-loading) {
   height: 44px;
 }
 

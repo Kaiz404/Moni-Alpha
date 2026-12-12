@@ -38,7 +38,7 @@ export async function verifyWallets(t) {
       await ctx.addInitScript(() => localStorage.setItem('moni-theme', 'system'));
       const p = await ctx.newPage();
       await open(p, '/home/wallets');
-      await p.locator('[data-screen="wallets"]').waitFor({ timeout: 20_000 });
+      await p.locator('[data-screen="wallets"]:not([aria-busy])').waitFor({ timeout: 20_000 });
       const where = `/home/wallets at ${size.width} ${theme}`;
       const state = await p.evaluate(() => ({
         layout: document.documentElement.dataset.layout,
@@ -102,7 +102,7 @@ export async function verifyWallets(t) {
   check("the sidebar's Map opens Where you spend and lights itself, not Home", (await nav.getByRole('link', { name: 'Map', exact: true }).getAttribute('aria-current')) === 'page' && (await nav.getByRole('link', { name: 'Home', exact: true }).getAttribute('aria-current')) === null, p.url());
   await nav.getByRole('link', { name: 'Wallets', exact: true }).click();
   await p.waitForURL(/\/home\/wallets$/);
-  await p.locator('[data-screen="wallets"]').waitFor({ timeout: 20_000 });
+  await p.locator('[data-screen="wallets"]:not([aria-busy])').waitFor({ timeout: 20_000 });
   check("the sidebar's Wallets opens the Wallets page and lights itself", p.url().endsWith('/home/wallets') && (await nav.getByRole('link', { name: 'Wallets', exact: true }).getAttribute('aria-current')) === 'page', p.url());
   const checkIn = p.getByRole('region', { name: 'Check-in' });
   check("All wallets asks the balance check-in in landscape, with That's right, Fix it and Not now", (await checkIn.isVisible()) && (await checkIn.getByRole('button', { name: "That's right" }).isVisible()) && (await checkIn.getByRole('button', { name: 'Fix it' }).isVisible()));
@@ -178,7 +178,7 @@ export async function verifyWallets(t) {
   const name = await first.locator('.row-title').textContent();
   await first.click();
   await p.waitForURL(/\/home\/wallets\/[0-9a-f-]+$/);
-  await p.locator('[data-screen="wallet"]').waitFor({ timeout: 20_000 });
+  await p.locator('[data-screen="wallet"]:not([aria-busy])').waitFor({ timeout: 20_000 });
   const hero = await p.locator('.wallet-hero-name').textContent();
   const listed = await p.locator('.wallet-txns .txn-row').count();
   check('a wallet row opens its page with its name and transactions', hero === name && listed > 0, { hero, name, listed });
@@ -256,7 +256,7 @@ export async function verifyWallets(t) {
 
   const defaultId = query('preferences')?.default_wallet_id;
   await open(p, `/home/wallets/${defaultId}`);
-  await p.locator('[data-screen="wallet"]').waitFor({ timeout: 20_000 });
+  await p.locator('[data-screen="wallet"]:not([aria-busy])').waitFor({ timeout: 20_000 });
   const defaultName = await p.locator('.wallet-hero-name').textContent();
   await p.getByRole('button', { name: 'Delete wallet', exact: true }).click();
   await p.getByRole('alertdialog', { name: `Delete ${defaultName}?` }).getByRole('button', { name: 'Delete', exact: true }).click();

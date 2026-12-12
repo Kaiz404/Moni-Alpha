@@ -447,19 +447,11 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  min-height: 22px;
   font-size: 17px;
   line-height: 22px;
   font-weight: 700;
   color: var(--color-on-field);
-}
-
-/* W2-States first load: a still block where the figure will be, never a false 0. */
-.net-worth-wait {
-  width: 96px;
-  height: 18px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
-  animation: fade-in 180ms ease 300ms both;
 }
 
 /* ---------- the period capsules and their menu ---------- */
@@ -1375,19 +1367,6 @@ html[data-layout='phone'] .home :is(.toggle, .seg-tabs) button::before {
   display: none;
 }
 
-/* W2-States, Home's first load: each card keeps its size and title; Sand blocks wait for the numbers. */
-.card-loading {
-  padding: 18px 22px;
-  gap: 12px;
-}
-
-.card-loading .block {
-  display: block;
-  border-radius: 12px;
-  background: var(--color-sand-light);
-  animation: fade-in 180ms ease 300ms both;
-}
-
 /* W2-States, Couldn't load: one card fails in its own place. */
 .card-error-body {
   flex: 1 1 auto;
@@ -1615,4 +1594,54 @@ html[data-layout='phone'] .wallet-strip {
     transition: opacity 180ms ease;
     scale: none;
   }
+}
+
+/* ---------- W2-States, first load: each card's blocks sit where its content lands ---------- */
+
+.hero-amount-sk {
+  height: 42px;
+  align-items: center;
+}
+
+.hero-legend-sk {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.wallet-strip-sk {
+  flex: none;
+  display: flex;
+  gap: 10px;
+}
+
+.wallet-strip-sk > .sk {
+  scroll-snap-align: start;
+}
+
+.review-titles-sk,
+.review-row-sk,
+.recent-row-sk .row-text {
+  gap: 8px;
+}
+
+.review-row-skeleton,
+.txn-row.recent-row-sk {
+  pointer-events: none;
+}
+
+.timeline-sk {
+  display: flex;
+  align-items: center;
+}
+
+.bills-strip-sk {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+
+.mini-map-sk {
+  background: none;
 }
