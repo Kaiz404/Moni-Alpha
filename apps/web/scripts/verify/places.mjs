@@ -81,7 +81,7 @@ export async function verifyPlaces(t) {
     return { ok: test(rows), rows };
   }
   const ready = async (p) => {
-    await p.locator('[data-screen="places"]').waitFor({ timeout: 20_000 });
+    await p.locator('[data-screen="places"]:not([aria-busy])').waitFor({ timeout: 20_000 });
     await p.locator('.map-pin-big[data-shown]').first().waitFor({ timeout: 10_000 });
   };
   const scrolls = (p) => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);

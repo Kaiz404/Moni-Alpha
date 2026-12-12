@@ -42,7 +42,7 @@ export async function verifyBudgetDebts(t) {
   const budgetMap = (rows) =>
     Object.fromEntries(rows.filter((row) => row.currency === 'MYR').map((row) => [row.categories?.name, Number(row.amount)]));
   const sameMap = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
-  const ready = (p) => p.locator('[data-screen]').waitFor({ timeout: 20_000 });
+  const ready = (p) => p.locator('[data-screen]:not([aria-busy])').waitFor({ timeout: 20_000 });
   const scrolls = (p) => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
 
   // ---------- every layout, light and dark ----------
@@ -639,7 +639,7 @@ export async function verifyDebtFlows({ browser, base, storage, shot, open, seed
     await ctx.clock.setFixedTime(seed.pin);
     return ctx;
   };
-  const ready = (p) => p.locator('[data-screen]').waitFor({ timeout: 20_000 });
+  const ready = (p) => p.locator('[data-screen]:not([aria-busy])').waitFor({ timeout: 20_000 });
   const anyOpen = query('debts').some((row) => row.status === 'open');
   for (const theme of ['light', 'dark']) {
     for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {

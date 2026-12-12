@@ -89,7 +89,7 @@ export async function verifyChat(t) {
   };
   const ready = async (page) => {
     await page.waitForFunction(() => document.documentElement.dataset.shellReady === 'true');
-    await page.locator('.activity[data-loaded], .home[data-loaded], [data-screen]').first().waitFor({ timeout: 30_000 }).catch(() => {});
+    await page.locator('.activity[data-loaded], .home[data-loaded], [data-screen]:not([aria-busy])').first().waitFor({ timeout: 30_000 }).catch(() => {});
     await page.locator('aside[data-pane="chat"]').waitFor({ timeout: 10_000 });
   };
   const box = (page) => page.getByLabel('Ask or add a transaction');
