@@ -26,7 +26,7 @@ import { useUniwind } from 'uniwind';
 import { scrubPoints, useChartScrub } from '@/components/charts/scrub';
 import type { Frame } from '@/components/charts/zoom';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
@@ -331,15 +331,14 @@ function Breakdown({
   tokens: ThemeTokens;
   onClear: (() => void) | null;
 }) {
-  const layout = useLayoutMotion(RESIZE);
   const total = totalOf(amounts);
   const folded = foldSlices(amounts, LIST_MOST);
   const other = folded.find((slice) => slice.kind === 'other');
   const shown = expanded ? foldSlices(amounts, Infinity) : folded.filter((slice) => slice.kind === 'category');
   const spacer = other ? <View className="w-5" /> : null;
   return (
-    <Animated.View
-      layout={layout}
+    <LayoutView
+      layout={RESIZE}
       style={{ minHeight: 37 + Math.max(rowsMost * ROW_HEIGHT, 40) }}
     >
       <View className="flex-row items-center gap-2.5 border-t border-hairline pt-1">
@@ -381,9 +380,9 @@ function Breakdown({
           {shown.map((slice) => {
             const look = categoryLook(slice, categoriesById, tokens);
             return (
-              <Animated.View
+              <LayoutView
                 key={look.key}
-                layout={layout}
+                layout={RESIZE}
                 entering={FadeIn.duration(150)}
                 exiting={FadeOut.duration(120)}
               >
@@ -394,7 +393,7 @@ function Breakdown({
                   amount={formatMoney(slice.amountMinor, currency)}
                   tail={spacer}
                 />
-              </Animated.View>
+              </LayoutView>
             );
           })}
           {other && !expanded ? (
@@ -441,7 +440,7 @@ function Breakdown({
           ) : null}
         </>
       )}
-    </Animated.View>
+    </LayoutView>
   );
 }
 

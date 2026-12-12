@@ -47,6 +47,7 @@ export function setNetwork(online: boolean): void {
 // expo-router's testing library swaps in Reanimated's bare mock, which lacks these.
 Object.assign(jest.requireMock('react-native-reanimated'), {
   useReducedMotion: () => false,
+  makeMutable: jest.requireMock('react-native-reanimated').useSharedValue,
   useFrameCallback: () => ({ setActive: () => {}, isActive: false, callbackId: -1 }),
   LayoutAnimationConfig: ({ children }: { children: unknown }) => children,
   useAnimatedKeyboard: () => ({

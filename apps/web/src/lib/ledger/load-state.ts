@@ -1,11 +1,8 @@
+import type { LoadState } from '@repo/core';
+
 import type { Ledger, LedgerPart } from './use-ledger';
 
-/**
- * What a card or screen draws: its blocks while the first pull is out, its error where a table it reads
- * failed, its empty state only once the pull landed with nothing, and its content otherwise (W2-States, M4).
- */
-export type LoadState = 'loading' | 'failed' | 'empty' | 'ready';
-
+/** A web card's `LoadState` from the ledger: failed where a table it reads failed, then the first pull. */
 export function loadState(
   ledger: Pick<Ledger, 'loaded' | 'failed'>,
   reads: readonly LedgerPart[],

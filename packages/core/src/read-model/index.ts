@@ -10,6 +10,7 @@ export * from './category-periods';
 export * from './check-in';
 export * from './debt-summary';
 export * from './list-scope';
+export * from './load-state';
 export * from './merchants';
 export * from './place-map';
 export * from './places';

@@ -1,14 +1,14 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
+import { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 
 import { Pager } from '@/components/activity/paged-transactions';
 import { MerchantSpendRow } from '@/components/budget/merchant-list';
 import { openSpending } from '@/components/budget/open-spending';
 import { useBudgetData } from '@/components/budget/use-budget';
 import { EmptyTile } from '@/components/ui/empty-tile';
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { ListCard } from '@/components/ui/list-card';
 import { ListItemMotion, listSettle } from '@/components/ui/list-motion';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
@@ -24,7 +24,6 @@ import { isMonthKey, monthMerchants, monthName, pageOf } from '@repo/core';
  * its payments under Budget. Naming bank codes lives on Profile's Merchant names (#140).
  */
 export default function BudgetMerchantsScreen() {
-  const pagerLayout = useLayoutMotion(listSettle);
   const params = useLocalSearchParams<{ month?: string }>();
   const data = useBudgetData();
   const [query, setQuery] = useState('');
@@ -142,14 +141,14 @@ export default function BudgetMerchantsScreen() {
                   </ListItemMotion>
                 ))}
               </ListCard>
-              <Animated.View layout={pagerLayout}>
+              <LayoutView layout={listSettle}>
                 <Pager
                   screen="merchants"
                   page={current}
                   onPage={turnPage}
                   of="merchants"
                 />
-              </Animated.View>
+              </LayoutView>
             </LayoutAnimationConfig>
           </View>
         )}

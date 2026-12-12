@@ -1,4 +1,3 @@
-import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 import { router, useScrollToTop } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -32,7 +31,7 @@ import {
 } from '@/components/budget/use-budget';
 import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
-import { LoadErrorTile, useFirstReadFailed } from '@/components/providers/load-error-tile';
+import { LoadErrorTile } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
@@ -41,8 +40,9 @@ import { Bone, SKELETON_DELAY_MS, SkeletonHandoff } from '@/components/ui/skelet
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
-import { transactions$, wallets$ } from '@/lib/store';
+import { wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
+import { useLoadState } from '@/lib/store/load-state';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { useOpenSheet } from '@/lib/sheet/sheet-store';
@@ -120,15 +120,7 @@ export default function HomeScreen() {
       (wallet) => !wallet.deleted && wallet.notification_package,
     ),
   );
-  // A failed read ends the wait too, so a failed first read shows its error, not the skeleton for good.
-  const walletsPending = useValue(() => {
-    const state = syncState(wallets$);
-    return !state.isLoaded.get() && !state.error.get();
-  });
-  const transactionsPending = useValue(() => {
-    const state = syncState(transactions$);
-    return !state.isLoaded.get() && !state.error.get();
-  });
+  const loadState = useLoadState(['wallets', 'transactions']);
   const [refreshing, setRefreshing] = useState(false);
   const tokens = useThemeTokens();
   const field = useFieldBand(EDGE_UNDER_STRIP);
@@ -189,7 +181,6 @@ export default function HomeScreen() {
     [overview.wallets, overview.balancesByWallet, currency],
   );
   const netWorthMinor = groups.find((group) => group.main)?.totalMinor ?? 0;
-  const failed = useFirstReadFailed(overview.transactions.length);
   const firstRun =
     overview.wallets.length === 0 &&
     overview.transactions.length === 0;
@@ -242,13 +233,7 @@ export default function HomeScreen() {
   const guideKind = useGuide().kind;
   const guided = guideKind === 'step' || guideKind === 'finishing';
   const newAccount = now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
-  // Each first read holds the skeleton until it lands, unless this phone already keeps its rows: the
-  // transactions often land before the wallets, which drew RM0.00 and "Wallet" rows (#259).
-  const loading =
-    userId === null ||
-    (walletsPending && overview.wallets.length === 0) ||
-    (transactionsPending && overview.transactions.length === 0) ||
-    guideKind === 'loading';
+  const page = userId === null || guideKind === 'loading' ? 'loading' : loadState;
   // The finish moment keeps Home calm under it, so the blocks coming back never show through the bar.
   const finishing = useGuideMoment()?.kind === 'finished';
   const guideHolds = guided || finishing;
@@ -265,7 +250,6 @@ export default function HomeScreen() {
   }, [contentLaidOut, alertSettled]);
   const showSetup =
     !guideHolds &&
-    !failed &&
     overview.transactions.length === 0 &&
     steps.some((step) => !step.done);
 
@@ -299,7 +283,7 @@ export default function HomeScreen() {
       backdrop={field.backdrop}
     >
       <SkeletonHandoff
-        loading={loading}
+        loading={page === 'loading'}
         fades={splashGone && !reduceMotion}
         skeleton={
           <PageScroll scrollEnabled={false}>
@@ -308,157 +292,162 @@ export default function HomeScreen() {
         }
         onContentLayout={() => setContentLaidOut(true)}
       >
-        <PageScroll
-          ref={scroll}
-          className="flex-1"
-          contentContainerClassName="gap-3 px-5"
-          contentContainerStyle={{ paddingBottom: clearance }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={refresh}
-            />
-          }
-          showsVerticalScrollIndicator={false}
-          scrollEventThrottle={32}
-          onScroll={(event) => {
-            field.onScroll(event);
-            byCategory.current?.clear();
-          }}
-          onTouchStart={() => byCategory.current?.touched()}
-        >
-          <View
-            className="mt-1"
-            onLayout={field.onBandLayout}
-          >
-            {failed ? (
+        {page === 'failed' ? (
+          <PageScroll contentContainerClassName="px-5">
+            <View
+              className="mt-1"
+              onLayout={field.onBandLayout}
+            >
               <LoadErrorTile screen="home" what="your spending" />
-            ) : (
-              <>
-                <SpentHero
-                  parts={hero.parts}
-                  totalMinor={hero.totalMinor}
-                  currency={heroCurrency}
-                  onOther={showEveryCategory}
-                  period={periodSaid(heroPeriod)}
-                />
-                <View className="mt-6 gap-2.5">
-                  <NetWorth
-                    amountMinor={netWorthMinor}
-                    currency={heroCurrency}
-                    firstRun={firstRun && !guideHolds}
-                    onPress={() => router.push('/wallets')}
-                  />
-                  {groups.length > 0 || guided ? (
-                    <WalletStrip
-                      groups={groups}
-                      balances={overview.balancesByWallet}
-                      onOpen={(id) =>
-                        router.push({ pathname: '/wallet/[id]', params: { id } })
-                      }
-                      onAdd={() => router.push('/wallet/new')}
-                      onReorder={reorderWallets}
-                      moving={field.running}
-                      guided={guided}
-                    />
-                  ) : null}
-                </View>
-              </>
-            )}
-          </View>
-          <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
-          {failed ? null : <SyncBanner screen="home" />}
-          {showSetup ? <SetupTiles steps={steps} /> : null}
-          {guideHolds ? null : <FreshStartCard userId={userId} />}
-          <GuideGlow
-            screen="home"
-            target="home.ask"
-            radius={24}
+            </View>
+          </PageScroll>
+        ) : (
+          <PageScroll
+            ref={scroll}
+            className="flex-1"
+            contentContainerClassName="gap-3 px-5"
+            contentContainerStyle={{ paddingBottom: clearance }}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={refresh}
+              />
+            }
+            showsVerticalScrollIndicator={false}
+            scrollEventThrottle={32}
+            onScroll={(event) => {
+              field.onScroll(event);
+              byCategory.current?.clear();
+            }}
+            onTouchStart={() => byCategory.current?.touched()}
           >
-            <AskBox
+            <View
+              className="mt-1"
+              onLayout={field.onBandLayout}
+            >
+              <SpentHero
+                parts={hero.parts}
+                totalMinor={hero.totalMinor}
+                currency={heroCurrency}
+                onOther={showEveryCategory}
+                period={periodSaid(heroPeriod)}
+              />
+              <View className="mt-6 gap-2.5">
+                <NetWorth
+                  amountMinor={netWorthMinor}
+                  currency={heroCurrency}
+                  firstRun={firstRun && !guideHolds}
+                  onPress={() => router.push('/wallets')}
+                />
+                {groups.length > 0 || guided ? (
+                  <WalletStrip
+                    groups={groups}
+                    balances={overview.balancesByWallet}
+                    onOpen={(id) =>
+                      router.push({ pathname: '/wallet/[id]', params: { id } })
+                    }
+                    onAdd={() => router.push('/wallet/new')}
+                    onReorder={reorderWallets}
+                    moving={field.running}
+                    guided={guided}
+                  />
+                ) : null}
+              </View>
+            </View>
+            <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
+            <SyncBanner screen="home" />
+            {showSetup ? <SetupTiles steps={steps} /> : null}
+            {guideHolds ? null : <FreshStartCard userId={userId} />}
+            <GuideGlow
+              screen="home"
+              target="home.ask"
+              radius={24}
+            >
+              <AskBox
+                onPress={() =>
+                  router.push({
+                    pathname: '/chat',
+                    params: { focus: '1' },
+                  })
+                }
+              />
+            </GuideGlow>
+            <ReviewBlock
+              proposals={proposals}
+              currency={currency}
               onPress={() =>
                 router.push({
-                  pathname: '/chat',
-                  params: { focus: '1' },
+                  pathname: '/review',
+                  params: { id: proposals[0]!.id },
                 })
               }
             />
-          </GuideGlow>
-          <ReviewBlock
-            proposals={proposals}
-            currency={currency}
-            onPress={() =>
-              router.push({
-                pathname: '/review',
-                params: { id: proposals[0]!.id },
-              })
-            }
-          />
-          {guideHolds || captureAlert === 'checking' ? null : (
-            <CaptureAlertCard model={captureAlert} />
-          )}
-          <View className="h-1" />
-          {failed || (guideHolds && recent.length === 0) ? null : (
-            <RecentList
-              transactions={recent}
-              lookups={lookups}
-              onOpen={openTransaction}
-              onSeeAll={() => router.navigate('/activity')}
-              onAdd={() => void openCaptureChooser()}
-            />
-          )}
-          {/* While guided, nothing below asks for a tap the guide bar isn't pointing at. */}
-          {guideHolds || failed ? null : (
-            <CameBack when={comesBack && !reduceMotion}>
-              <View
-                onLayout={(event) => {
-                  byCategoryY.current = event.nativeEvent.layout.y;
-                }}
-              >
-                <CategorySpendCard
-                  ref={byCategory}
-                  ledger={ledger}
-                  categoriesById={overview.categoriesById}
-                  currency={currency}
-                />
-              </View>
-              {overview.transactions.length > 0 ? (
-                <MapTeaser
-                  places={places}
-                  currency={currency}
-                  onOpen={() => router.push('/map')}
-                />
-              ) : null}
-              {firstRun ? (
-                <EmptyTile
-                  tone="quiet"
-                  icon="calendar-clock"
-                  title="No bills yet"
-                  body="Each bill shows here a few days before it's due."
-                  action={{
-                    testID: tid('home', 'bills', 'add'),
-                    label: 'Add a bill',
-                    icon: 'plus',
-                    onPress: () => router.push('/bill/new'),
+            {guideHolds || captureAlert === 'checking' ? null : (
+              <CaptureAlertCard model={captureAlert} />
+            )}
+            <View className="h-1" />
+            {guideHolds && recent.length === 0 ? null : (
+              <RecentList
+                transactions={recent}
+                lookups={lookups}
+                onOpen={openTransaction}
+                onSeeAll={() => router.navigate('/activity')}
+                onAdd={() => void openCaptureChooser()}
+              />
+            )}
+            {/* While guided, nothing below asks for a tap the guide bar isn't pointing at. */}
+            {guideHolds ? null : (
+              <CameBack when={comesBack && !reduceMotion}>
+                <View
+                  onLayout={(event) => {
+                    byCategoryY.current = event.nativeEvent.layout.y;
                   }}
-                />
-              ) : (
-                <BillsStrip
-                  month={month}
-                  currency={currency}
-                  now={now}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/bill/[seriesKey]',
-                      params: { seriesKey: month.billsDue[0]!.seriesKey },
-                    })
-                  }
-                />
-              )}
-              <CheckInCard currency={currency} />
-            </CameBack>
-          )}
-        </PageScroll>
+                >
+                  <CategorySpendCard
+                    ref={byCategory}
+                    ledger={ledger}
+                    categoriesById={overview.categoriesById}
+                    currency={currency}
+                  />
+                </View>
+                {overview.transactions.length > 0 ? (
+                  <MapTeaser
+                    places={places}
+                    currency={currency}
+                    onOpen={() => router.push('/map')}
+                  />
+                ) : null}
+                {firstRun ? (
+                  <EmptyTile
+                    tone="quiet"
+                    icon="calendar-clock"
+                    title="No bills yet"
+                    body="Each bill shows here a few days before it's due."
+                    action={{
+                      testID: tid('home', 'bills', 'add'),
+                      label: 'Add a bill',
+                      icon: 'plus',
+                      onPress: () => router.push('/bill/new'),
+                    }}
+                  />
+                ) : (
+                  <BillsStrip
+                    month={month}
+                    currency={currency}
+                    now={now}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/bill/[seriesKey]',
+                        params: { seriesKey: month.billsDue[0]!.seriesKey },
+                      })
+                    }
+                  />
+                )}
+                <CheckInCard currency={currency} />
+              </CameBack>
+            )}
+          </PageScroll>
+        )}
       </SkeletonHandoff>
       {field.statusBar}
     </Page>

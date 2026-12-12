@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 
 import { PersonAvatar } from '@/components/debts/person-avatar';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -215,7 +215,6 @@ function BillGrid({ view }: { view: SplitCardView }) {
 
 /** Moni's split (B2, C3): the bills, one row per person, then Record and Edit; Recorded with Undo after (B5). */
 export function SplitCard({ message }: { message: SplitMessage }) {
-  const layout = useLayoutMotion(RESIZE);
   const tokens = useThemeTokens();
   const userId = useUserId();
   const [busy, setBusy] = useState(false);
@@ -265,8 +264,8 @@ export function SplitCard({ message }: { message: SplitMessage }) {
   const sameCategory = view.bills.every((bill) => bill.categoryId === firstCategoryId);
 
   return (
-    <Animated.View
-      layout={layout}
+    <LayoutView
+      layout={RESIZE}
       className="gap-3"
     >
       <View
@@ -379,6 +378,6 @@ export function SplitCard({ message }: { message: SplitMessage }) {
           </Text>
         </Animated.View>
       ) : null}
-    </Animated.View>
+    </LayoutView>
   );
 }

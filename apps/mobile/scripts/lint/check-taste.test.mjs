@@ -76,11 +76,10 @@ test('an allow entry names the file and rule, not the line', () => {
   assert.equal(allowKey({ file: 'a.tsx', line: 9, rule: 'text arrow' }), 'a.tsx: text arrow');
 });
 
-test('a layout transition on an Animated view goes through useLayoutMotion (#240)', () => {
+test('a layout transition goes on LayoutView, and only LayoutView sets it on an Animated view (#240)', () => {
   assert.deepEqual(rules(`const A = () => <Animated.View layout={LinearTransition} />;`), ['1 raw layout transition']);
-  assert.deepEqual(
-    rules(`const A = () => {\n  const layout = useLayoutMotion(LinearTransition);\n  return <Animated.View layout={layout} />;\n};`),
-    [],
-  );
+  assert.deepEqual(rules(`const A = () => <LayoutView layout={LinearTransition} />;`), []);
   assert.deepEqual(rules(`const A = () => <PageGridPicker layout={dayGrid(a, b)} />;`), []);
+  const own = `export const LayoutView = (p) => <Animated.View {...p} layout={p.layout} />;`;
+  assert.deepEqual(rules(own, 'mobile', 'apps/mobile/components/ui/layout-view.tsx'), []);
 });

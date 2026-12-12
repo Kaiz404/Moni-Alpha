@@ -1,5 +1,4 @@
-import { syncState } from '@legendapp/state';
-import { useSelector, useValue } from '@legendapp/state/react';
+import { useValue } from '@legendapp/state/react';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
@@ -13,7 +12,7 @@ import { setTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { Press } from '@/components/ui/press';
 import { HEADER_CONTROL_SCALE, Text } from '@/components/ui/text';
 import { chooseSplit } from '@/lib/split/open-split';
-import { LoadErrorTile, useFirstReadFailed } from '@/components/providers/load-error-tile';
+import { LoadErrorTile } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
@@ -26,7 +25,7 @@ import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, pendingProposals$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { pickActivityRange } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
-import { transactions$ as transactionTable$ } from '@/lib/store';
+import { useLoadState } from '@/lib/store/load-state';
 import { tid } from '@/lib/test-ids';
 import {
   canSplitBill,
@@ -58,10 +57,7 @@ export default function ActivityScreen() {
   const categories = useValue(categoriesForUser$(userId));
   const proposals = useValue(pendingProposals$(userId));
   const aliases = useMerchantAliases(userId);
-  const loaded = useSelector(
-    () => syncState(transactionTable$).get().isPersistLoaded,
-  );
-  const failed = useFirstReadFailed(all.length);
+  const loadState = useLoadState(['wallets', 'transactions']);
   const [selected, setSelected] = useState<string[] | null>(null);
   // A split keeps one currency and its total reads in the main one.
   const pickable = (transaction: FinanceTransaction) =>
@@ -164,7 +160,7 @@ export default function ActivityScreen() {
       ),
     [selected, all],
   );
-  const canSelect = loaded && named.some(pickable);
+  const canSelect = named.some(pickable);
 
   useFocusEffect(
     useCallback(() => {
@@ -241,7 +237,7 @@ export default function ActivityScreen() {
         contentContainerClassName="gap-3 px-screen"
         contentContainerStyle={{ paddingBottom: clearance }}
       >
-        {!loaded || named.length > 0 ? (
+        {loadState === 'loading' || named.length > 0 ? (
           <SearchField
             compact
             testID={tid('activity', 'search')}
@@ -251,10 +247,10 @@ export default function ActivityScreen() {
             onChangeText={setQuery}
           />
         ) : null}
-        {failed ? null : <SyncBanner screen="activity" />}
-        {failed ? (
+        {loadState === 'failed' ? null : <SyncBanner screen="activity" />}
+        {loadState === 'failed' ? (
           <LoadErrorTile screen="activity" what="your spending" />
-        ) : !loaded ? (
+        ) : loadState === 'loading' ? (
           <Skeleton rows={4} />
         ) : named.length === 0 ? (
           <EmptyTile

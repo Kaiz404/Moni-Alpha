@@ -13,7 +13,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 
@@ -57,11 +57,10 @@ function Coin({ index, rim }: { index: number; rim: string }) {
 export function ThinkingCard({ label }: { label: string }) {
   const tokens = useThemeTokens();
   const rim = tokens.moniCard;
-  const layout = useLayoutMotion(RESIZE);
   return (
-    <Animated.View
+    <LayoutView
       entering={FadeIn.duration(220)}
-      layout={layout}
+      layout={RESIZE}
       accessibilityRole="progressbar"
       accessibilityLabel={`Moni is thinking. ${label}`}
       accessibilityLiveRegion="polite"
@@ -87,6 +86,6 @@ export function ThinkingCard({ label }: { label: string }) {
           />
         ))}
       </View>
-    </Animated.View>
+    </LayoutView>
   );
 }

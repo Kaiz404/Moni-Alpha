@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
 
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { listSettle } from '@/components/ui/list-motion';
 import { PressRows } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
@@ -18,14 +17,13 @@ export function ListCard({
   /** The card's height follows rows that come and go (`ListItemMotion`). */
   settles?: boolean;
 }) {
-  const layout = useLayoutMotion(settles ? listSettle : undefined);
   const card = (
-    <Animated.View
-      layout={layout}
+    <LayoutView
+      layout={settles ? listSettle : undefined}
       className={`overflow-hidden rounded-card bg-card ${className ?? ''}`}
     >
       <PressRows>{children}</PressRows>
-    </Animated.View>
+    </LayoutView>
   );
   if (!settles) return card;
   // Flattened into the page, the card's frame would move with every block that appears above it,
