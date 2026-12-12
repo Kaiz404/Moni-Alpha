@@ -236,7 +236,7 @@ export async function verifyPhoneLayout({ browser, base, storage, check, shot, s
         await page.goto(`${base}${path}`);
         await page.waitForFunction(() => document.documentElement.dataset.shellReady === 'true', null, { timeout: 20_000 }).catch(() => {});
         if (screen.loaded) await page.waitForSelector(screen.loaded, { timeout: 20_000 }).catch(() => {});
-        await page.waitForFunction(() => !document.querySelector('.skeleton'), null, { timeout: 20_000 }).catch(() => {});
+        await page.waitForFunction(() => !document.querySelector('.sk'), null, { timeout: 20_000 }).catch(() => {});
         if (screen.titleAt) await page.waitForSelector(screen.titleAt, { timeout: 20_000 }).catch(() => {});
         await settle(page);
         const seen = await page.evaluate(measure, { titleAt: screen.titleAt ?? null, layerSelector: LAYER });
