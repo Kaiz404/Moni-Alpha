@@ -28,8 +28,8 @@ import {
 const rm = (ringgit: number) => Math.round(ringgit * 100) as MinorAmount;
 
 describe('amount fields', () => {
-  it('types yen, won and dong with no decimals and ringgit with two', () => {
-    expect(['JPY', 'KRW', 'VND', 'MYR', 'usd', 'KWD', 'IDR', 'HUF'].map(currencyDecimals)).toEqual([0, 0, 0, 2, 2, 2, 2, 2]);
+  it('types yen, won, dong and pesos with no decimals and ringgit with two', () => {
+    expect(['JPY', 'KRW', 'VND', 'clp', 'MYR', 'usd', 'KWD', 'IDR', 'HUF'].map(currencyDecimals)).toEqual([0, 0, 0, 0, 2, 2, 2, 2, 2]);
   });
 
   it('shows a placeholder with the currency’s decimals', () => {

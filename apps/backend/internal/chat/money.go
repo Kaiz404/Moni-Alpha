@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"math"
 	"regexp"
@@ -54,9 +55,29 @@ var moneyKeys = map[string]rounding{
 	"likelyAfter":                  wholeUnits,
 }
 
-// The currencies written with no decimals, the same list as @repo/core ZERO_DECIMAL_CURRENCIES (a test there
-// reads this map): "JPY 1,234".
-var zeroDecimal = map[string]bool{"JPY": true, "KRW": true, "VND": true}
+// currencies.json is @repo/core's currency table, each code's symbol and decimals, written by
+// `pnpm --filter @repo/core gen:currencies` (a test there holds the two together).
+//
+//go:embed currencies.json
+var currenciesJSON []byte
+
+// zeroDecimal holds the currencies written with no decimals: "JPY 1,234".
+var zeroDecimal = func() map[string]bool {
+	var table []struct {
+		Code     string `json:"code"`
+		Decimals int    `json:"decimals"`
+	}
+	if err := json.Unmarshal(currenciesJSON, &table); err != nil {
+		panic("chat: currencies.json: " + err.Error())
+	}
+	out := map[string]bool{}
+	for _, c := range table {
+		if c.Decimals == 0 {
+			out[c.Code] = true
+		}
+	}
+	return out
+}()
 
 func formatMoney(value float64, currency string, r rounding) string {
 	magnitude := math.Abs(value)
