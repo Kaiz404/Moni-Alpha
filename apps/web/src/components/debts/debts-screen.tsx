@@ -51,6 +51,7 @@ import {
 import { applyPlan, commit, ledgerViewNow, planContext } from '@/lib/ledger/commit';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { useScreenKeys } from '@/lib/screen-keys';
+import { DebtsBlocks } from './debts-blocks';
 import { PersonPane, type RepayDraft } from './person-pane';
 import { RecordDebt, type DebtDraft } from './record-debt';
 import { useDebts, type DebtsData } from './use-debts';
@@ -62,18 +63,7 @@ type Side = 'owed_to_me' | 'i_owe';
 
 export function DebtsScreen() {
   const ledger = useLedger();
-  if (!ledger.loaded) {
-    return (
-      <Page title="Debts" phone="tab">
-        <div className="ledger" aria-busy="true">
-          <div className="ledger-main">
-            <div className="card skeleton" style={{ height: 120 }} />
-            <div className="card skeleton" style={{ height: 320 }} />
-          </div>
-        </div>
-      </Page>
-    );
-  }
+  if (!ledger.loaded) return <DebtsBlocks />;
   return <DebtsLoaded ledger={ledger} />;
 }
 
