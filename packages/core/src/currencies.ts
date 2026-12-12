@@ -172,3 +172,9 @@ export function currencyInfo(code: string): Currency {
   const upper = code.trim().toUpperCase();
   return BY_CODE.get(upper) ?? { code: upper, name: upper, plural: upper, symbol: upper };
 }
+
+/** A code the table holds, from text such as an AI's reading ("myr", "MYR"); "US$", "RM" or an unknown code is none. */
+export function knownCurrencyCode(text: string | null | undefined): string | null {
+  const upper = text?.trim().toUpperCase() ?? '';
+  return BY_CODE.has(upper) ? upper : null;
+}

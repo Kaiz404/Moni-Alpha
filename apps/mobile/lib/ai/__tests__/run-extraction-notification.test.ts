@@ -159,6 +159,28 @@ describe('an alert from an app Moni has never heard of', () => {
     expect(saved()).toHaveBeenCalledWith('n1', place);
   });
 
+  it('keeps the wallet and its currency when the reading names a symbol, not a code', async () => {
+    mockExtract.mockResolvedValueOnce({
+      status: 'ok',
+      extraction: { ...extraction('w2').extraction, currency: 'US$' },
+    } as never);
+
+    await runExtraction(alert('com.example.anybank'));
+
+    expect(proposal().mock.calls[0]?.[0]).toMatchObject({ walletId: 'w2', currency: 'MYR' });
+  });
+
+  it("keeps a bank alert's own currency when it is a real code", async () => {
+    mockExtract.mockResolvedValueOnce({
+      status: 'ok',
+      extraction: { ...extraction('w2').extraction, currency: 'sgd' },
+    } as never);
+
+    await runExtraction(alert('com.example.anybank'));
+
+    expect(proposal().mock.calls[0]?.[0]).toMatchObject({ walletId: null, currency: 'SGD' });
+  });
+
   it('drops the place when this wallet has location off', async () => {
     mockExtract.mockResolvedValueOnce(extraction('w3') as never);
 
