@@ -62,7 +62,7 @@ describe('WalletBalanceChart', () => {
     expect(screen.getByText('Down RM100.00')).toBeTruthy();
     expect(figures()).toEqual(['In RM0.00', 'Out RM100.00', 'Moved RM0.00']);
     expect(screen.getByTestId('wallet.chart.plot').props.accessibilityLabel).toBe(
-      'Maybank balance, 1 Sep to 30 Sep, from RM698.90 to RM598.90. The axis starts at RM550, not zero.',
+      'Maybank balance, 1 Sep to 30 Sep, from RM698.90 to RM598.90. The axis starts at RM500, not zero.',
     );
 
     fireEvent.press(screen.getByTestId('wallet.chart.earlier'));
