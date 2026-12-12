@@ -140,4 +140,29 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
       }
     }
   }
+
+  // The pinned clock above makes the server's clock and the page's disagree, so hydration is read on the real one.
+  for (const route of routes) {
+    const ctx = await browser.newContext({ storageState: storage, viewport: { width: 1440, height: 900 } });
+    const release = await holdRest(ctx);
+    const p = await ctx.newPage();
+    const errors = [];
+    p.on('console', (message) => {
+      if (message.type() === 'error' && /Minified React error #(418|423|425)|[Hh]ydrat/.test(message.text())) errors.push(message.text().slice(0, 160));
+    });
+    p.on('pageerror', (error) => {
+      if (/#(418|423|425)|[Hh]ydrat/.test(error.message)) errors.push(error.message.slice(0, 160));
+    });
+    try {
+      await p.goto(`${base}${route.path}`);
+      await p.waitForFunction(() => document.documentElement.dataset.shellReady === 'true', null, { timeout: 30_000 }).catch(() => {});
+      const blocks = await p.locator('.sk').count();
+      release();
+      await p.waitForFunction(() => !document.querySelector('.sk'), null, { timeout: 30_000 }).catch(() => {});
+      check(`hydrate ${route.path}: the server's blocks are the first client render, with no hydration error`, blocks > 0 && errors.length === 0, { blocks, errors });
+    } finally {
+      release();
+      await ctx.close();
+    }
+  }
 }
