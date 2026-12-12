@@ -137,6 +137,25 @@ describe('Home on a slow first read of the guide (#259)', () => {
     expect(screen.queryByText(/^recent$/i)).not.toBeNull();
     expect(screen.queryByText(/^spent by category$/i)).not.toBeNull();
   });
+
+  it('keeps the skeleton while the wallets are out, though the transactions have landed', async () => {
+    const answered = global.fetch;
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
+      if (String(input instanceof Request ? input.url : input).includes('/rest/v1/wallets')) await held;
+      return answered(input, init);
+    });
+    await mount('/', { profile: 'full', theme: 'light' });
+    expect(screen.queryByLabelText('Loading')).not.toBeNull();
+    expect(screen.queryByText('Mamak Ali')).toBeNull();
+    expect(screen.queryByText('RM0.00')).toBeNull();
+
+    await act(async () => release());
+    await settle();
+    expect(screen.queryByLabelText('Loading')).toBeNull();
+    expect(screen.queryByText('Mamak Ali')).not.toBeNull();
+  });
 });
 
 describe('params', () => {

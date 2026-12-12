@@ -41,7 +41,7 @@ import { Bone, SKELETON_DELAY_MS, SkeletonHandoff } from '@/components/ui/skelet
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
-import { wallets$ } from '@/lib/store';
+import { transactions$, wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
@@ -120,9 +120,13 @@ export default function HomeScreen() {
       (wallet) => !wallet.deleted && wallet.notification_package,
     ),
   );
-  // A failed wallets read ends the wait too, so a failed first read shows its error, not the skeleton for good.
-  const firstSync = useValue(() => {
+  // A failed read ends the wait too, so a failed first read shows its error, not the skeleton for good.
+  const walletsPending = useValue(() => {
     const state = syncState(wallets$);
+    return !state.isLoaded.get() && !state.error.get();
+  });
+  const transactionsPending = useValue(() => {
+    const state = syncState(transactions$);
     return !state.isLoaded.get() && !state.error.get();
   });
   const [refreshing, setRefreshing] = useState(false);
@@ -238,7 +242,13 @@ export default function HomeScreen() {
   const guideKind = useGuide().kind;
   const guided = guideKind === 'step' || guideKind === 'finishing';
   const newAccount = now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
-  const loading = userId === null || (firstSync && firstRun) || guideKind === 'loading';
+  // Each first read holds the skeleton until it lands, unless this phone already keeps its rows: the
+  // transactions often land before the wallets, which drew RM0.00 and "Wallet" rows (#259).
+  const loading =
+    userId === null ||
+    (walletsPending && overview.wallets.length === 0) ||
+    (transactionsPending && overview.transactions.length === 0) ||
+    guideKind === 'loading';
   // The finish moment keeps Home calm under it, so the blocks coming back never show through the bar.
   const finishing = useGuideMoment()?.kind === 'finished';
   const guideHolds = guided || finishing;
