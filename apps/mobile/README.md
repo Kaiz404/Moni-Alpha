@@ -26,6 +26,8 @@ Rebuild the dev client when you change `app.json` plugins, native deps, or local
 
 Formatting is enforced with [Prettier](https://prettier.io/) (repo-root `.prettierrc`: `printWidth` 70 for `.tsx`, 100 for `.ts` so screens wrap label text while hooks keep one-line `useState`). Run `pnpm format` / `pnpm format:check` from the repo root.
 
+`package.json` turns off Reanimated's `FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS` (a static flag, built into the native code, so it takes a new build). With it on, Reanimated 4.5 drops a finished animation's last values after two seconds and hands them to React only if the JS thread checks in during the second before that. On a busy JS thread (a slow phone, an emulator) it misses them, and the next render under that view puts it back to its first frame: Appearance vanished offscreen while still open and Home took no taps until Back, and the segmented pills lost their width. With it off, Reanimated keeps each view's last values.
+
 ### Android dev client on WSL (recommended on Windows)
 
 Clone and build on the **WSL Linux filesystem** (e.g. `~/Moni`), not `/mnt/c/...` — Windows paths break Gradle autolinking and hit path-length limits. Open the repo in Cursor via **Connect to WSL**.

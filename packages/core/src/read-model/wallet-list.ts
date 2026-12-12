@@ -63,6 +63,14 @@ export function walletTint(cardStyleId: string | null, type: string): WalletTint
   return WALLET_COLOURS.find((colour) => colour.id === cardStyleId)?.tint ?? TYPE_TINT[type] ?? 'sand';
 }
 
+/**
+ * The text colour role on a wallet's band: Ink on the solid tints in both themes, but the theme's own
+ * foreground on Sand, which turns dark in dark mode.
+ */
+export function walletInk(tint: WalletTint): 'on-category' | 'foreground' {
+  return tint === 'sand' ? 'foreground' : 'on-category';
+}
+
 export function walletColour(id: string): WalletColour {
   return WALLET_COLOURS.find((colour) => colour.id === id)!;
 }

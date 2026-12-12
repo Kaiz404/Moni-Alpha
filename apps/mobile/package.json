@@ -114,6 +114,11 @@
     "typescript": "~6.0.3"
   },
   "private": true,
+  "reanimated": {
+    "staticFeatureFlags": {
+      "FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS": false
+    }
+  },
   "expo": {
     "autolinking": {
       "nativeModulesDir": "./modules"

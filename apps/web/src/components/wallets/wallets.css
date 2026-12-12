@@ -198,7 +198,7 @@ html[data-layout='phone'] .wallet-line-balance {
   gap: 18px;
   border-radius: var(--radius-card);
   background: var(--wallet-tint);
-  color: var(--color-on-category);
+  color: var(--wallet-ink);
 }
 
 .wallet-hero > :not(.finish) {
@@ -211,8 +211,9 @@ html[data-layout='phone'] .wallet-line-balance {
   }
 }
 
-.wallet-hero .meta {
-  color: var(--color-on-category);
+.wallet-hero .meta,
+.wallet-hero .wallet-note {
+  color: var(--wallet-ink);
 }
 
 .wallet-hero-badge {

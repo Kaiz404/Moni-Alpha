@@ -118,7 +118,7 @@ function TintPaint({ width, height, edge, tint, finish }: { width: number; heigh
  * marked `data-on-field`, ending 22 under the lowest of them (#171, SX7-20). A `tint` paints the band in
  * the wallet's colour and finish instead of the field, as a wallet's page does (#177).
  */
-export function PhoneField({ tint, finish = 'soft' }: { tint?: string; finish?: WalletFinish } = {}) {
+export function PhoneField({ tint, ink, finish = 'soft' }: { tint?: string; ink?: 'on-category' | 'foreground'; finish?: WalletFinish } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ width: number; edge: number } | null>(null);
   useLayoutEffect(() => {
@@ -145,7 +145,7 @@ export function PhoneField({ tint, finish = 'soft' }: { tint?: string; finish?: 
     };
   }, []);
   return (
-    <div ref={ref} className="phone-field" data-only="phone" data-tint={tint ? '' : undefined} aria-hidden="true" style={{ height: box ? box.edge + CORNER : 0 }}>
+    <div ref={ref} className="phone-field" data-only="phone" data-tint={tint ? '' : undefined} data-ink={ink} aria-hidden="true" style={{ height: box ? box.edge + CORNER : 0 }}>
       {box &&
         (tint ? (
           <TintPaint width={box.width} height={box.edge + CORNER} edge={box.edge} tint={tint} finish={finish} />

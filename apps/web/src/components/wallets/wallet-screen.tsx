@@ -14,6 +14,7 @@ import {
   transactionRow,
   waitingLine,
   walletColour,
+  walletInk,
   walletTint,
   WALLET_TYPES,
   type FinanceWallet,
@@ -196,7 +197,8 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const deleteCount = transactions.filter((transaction) => transaction.walletId === wallet.id).length;
   /** The wallet's own colour, as its Home card wears it: the page's band (#177 decision 5). While
    * Edit wallet is open the band wears the unsaved colour and finish, so a pick shows before Save. */
-  const tint = `var(--color-${walletTint(editing ? draft.colourId : wallet.cardStyleId, editing ? draft.type : wallet.type)})`;
+  const tintName = walletTint(editing ? draft.colourId : wallet.cardStyleId, editing ? draft.type : wallet.type);
+  const tint = `var(--color-${tintName})`;
   const finish = editing ? draft.finish : wallet.finish;
 
   const amountRef = useRef<HTMLInputElement>(null);
@@ -272,10 +274,10 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
 
   return (
     <Frame actions={actions}>
-      <PhoneField tint={tint} finish={finish} />
+      <PhoneField tint={tint} ink={walletInk(tintName)} finish={finish} />
       <div className="ledger" data-screen="wallet">
         <div className="ledger-main">
-          <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint, '--finish-colour': tint } as CSSProperties} data-on-field>
+          <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint, '--wallet-ink': `var(--color-${walletInk(tintName)})`, '--finish-colour': tint } as CSSProperties} data-on-field>
             <FinishLayer finish={finish} blobs="hero" />
             <div className="wallet-hero-top">
               <WalletBadge wallet={wallet} size={48} radius={14}>
