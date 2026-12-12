@@ -2,12 +2,12 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { addNetworkStateListener } from 'expo-network';
 import { observe } from '@legendapp/state';
+import { repairDebtMirrors } from '@repo/data';
 import { useAuth } from '@/lib/auth/auth-context';
 import { startStoreSync } from '@/lib/auth/device-account';
 import { store, wallets$ } from '@/lib/store';
 import { startFinanceProjection } from '@/lib/finance/projection';
 import { repairDebtCurrencies } from '@/lib/finance/integrity';
-import { reconcileDebtTransactions } from '@/lib/supabase/debts';
 import { fillLinkedAppIcons } from '@/lib/notifications/installed-apps';
 import { refreshLinkedPackagesFromStore } from '@/lib/notifications/linked-packages-cache';
 import { syncDefaultWalletFromProfile } from '@/lib/wallets/default-wallet';
@@ -36,12 +36,13 @@ export function StoreSyncActivator() {
       .then(() => {
         if (cancelled) return;
         stopProjection = startFinanceProjection();
-        repairDebtCurrencies();
-        // A previous offline write may have made the debt activity before its cash
-        // mirror. This is a post-sync repair, never a read-side effect.
-        void reconcileDebtTransactions().catch(() => {});
       })
       .catch(() => {});
+    // Store sync resolves before its pulls land, so the repairs wait for this account's rows.
+    void store.whenPulled(['wallets', 'debts', 'debt_activities']).then((landed) => {
+      if (landed && !cancelled) repairDebtCurrencies();
+    });
+    void repairDebtMirrors(store).catch(() => {});
     refreshLinkedPackagesFromStore();
     void fillLinkedAppIcons().catch(() => {});
     void syncDefaultWalletFromProfile().catch(() => {});

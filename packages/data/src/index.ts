@@ -17,6 +17,7 @@ export {
   type SignOutEffects,
 } from './store';
 export { applyWrites } from './apply';
+export { repairDebtMirrors } from './debt-repair';
 export { gotNoAnswer, type MoniSupabase } from './supabase';
 export {
   applyPlan,
