@@ -1,6 +1,7 @@
+import type { MinorAmount } from '@repo/types';
 import { describe, expect, it } from 'vitest';
 
-import { compactWalletName, compactWalletNames, transactionRow } from '../transaction-row';
+import { compactWalletName, compactWalletNames, rowBill, transactionRow } from '../transaction-row';
 import type { FinanceTransaction } from '../types';
 
 const lookups = {
@@ -50,6 +51,7 @@ describe('transactionRow', () => {
       title: 'Transfer',
       date: '2026-10-14T00:05:00.000Z',
       amountMinor: 1320,
+      billMinor: null,
       currency: 'MYR',
       icon: 'silverware-fork-knife',
       color: null,
@@ -59,6 +61,15 @@ describe('transactionRow', () => {
       toWallet: "Touch 'n Go",
       autoAdded: false,
     });
+  });
+
+  it('reads a split bill as my share, with the whole bill beside it (#241)', () => {
+    const split = transactionRow(row({ amountMinor: 1250 as MinorAmount, myShareMinor: 418 as MinorAmount, splitId: 's' }), lookups);
+    expect(split).toMatchObject({ amountMinor: 418, billMinor: 1250 });
+    expect(rowBill(split)).toBe('of RM12.50');
+    const whole = transactionRow(row({ myShareMinor: null }), lookups);
+    expect(whole).toMatchObject({ amountMinor: 1320, billMinor: null });
+    expect(rowBill(whole)).toBeNull();
   });
 
   it('reads a balance correction as one, never Auto', () => {

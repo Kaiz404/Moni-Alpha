@@ -13,7 +13,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 import type { TransactionRowData } from '@/lib/transactions/row';
-import { dayLabel, formatMoney, formatSignedMoney } from '@repo/core';
+import { dayLabel, formatMoney, formatSignedMoney, rowBill } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 export type MetaLead = 'category' | 'date';
@@ -51,6 +51,10 @@ export function rowAmount(row: TransactionRowData): string {
     : formatSignedMoney(row.kind, row.amountMinor, row.currency);
 }
 
+function billOf(row: TransactionRowData): string | null {
+  return row.kind === 'pending' ? null : rowBill(row);
+}
+
 /** The pill a row shows first in its meta, read aloud with the row. */
 function rowPill(row: TransactionRowData): string | null {
   if (row.kind === 'pending') return 'To review';
@@ -83,7 +87,7 @@ export function TransactionRow({
     >
       <Press
         testID={testID}
-        accessibilityLabel={[row.title, rowPill(row), meta, amount]
+        accessibilityLabel={[row.title, rowPill(row), meta, amount, billOf(row)]
           .filter(Boolean)
           .join(', ')}
         accessibilityRole={selected === undefined ? undefined : 'checkbox'}
@@ -172,12 +176,35 @@ export function TransactionRowBody({
           )}
         </View>
       </View>
+      <RowAmount
+        row={row}
+        amount={amount}
+      />
+    </View>
+  );
+}
+
+function RowAmount({ row, amount }: { row: TransactionRowData; amount: string }) {
+  const bill = billOf(row);
+  const text = (
+    <Text
+      variant="rowTitle"
+      className={amountTone[row.kind]}
+      style={{ fontVariant: ['tabular-nums'] }}
+    >
+      {amount}
+    </Text>
+  );
+  if (!bill) return text;
+  return (
+    <View className="items-end">
+      {text}
       <Text
-        variant="rowTitle"
-        className={amountTone[row.kind]}
+        variant="meta"
+        className="text-muted"
         style={{ fontVariant: ['tabular-nums'] }}
       >
-        {amount}
+        {bill}
       </Text>
     </View>
   );

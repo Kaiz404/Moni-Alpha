@@ -252,6 +252,15 @@ describe('groupActivityDays', () => {
     ]);
   });
 
+  it("counts a split bill's share in its day's spending, as its row shows it (#241)", () => {
+    const lunch = row('lunch', 'Mamak', new Date('2026-10-14T12:00:00+08:00'), {
+      amountMinor: 1250 as MinorAmount,
+      splitId: 's',
+      myShareMinor: 418 as MinorAmount,
+    });
+    expect(groupActivityDays([lunch], KL).map((day) => day.spentMinor)).toEqual([418]);
+  });
+
   it("files a row under the calendar's day, not the process zone's", () => {
     const morning = row('morning', null, new Date('2026-10-14T09:00:00+08:00'));
     expect(groupActivityDays([morning], KL).map((day) => day.key)).toEqual(['2026-10-14']);

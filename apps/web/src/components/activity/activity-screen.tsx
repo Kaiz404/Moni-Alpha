@@ -13,6 +13,7 @@ import {
   planTransactionEdit,
   planTransactionsDelete,
   planTransactionsEdit,
+  rowBill,
   type FinanceTransaction,
 } from '@repo/core';
 import Link from 'next/link';
@@ -358,9 +359,11 @@ export function ActivityScreen() {
   };
   const amountCell = (item: Shown) => {
     const amount = rowAmount(item.row);
+    const bill = rowBill(item.row);
     return (
       <span className="num td-amount" data-tone={amount.tone}>
         {amount.text}
+        {bill && <span className="meta amount-bill">{bill}</span>}
       </span>
     );
   };
@@ -504,7 +507,7 @@ export function ActivityScreen() {
       let group = groups.at(-1);
       if (group?.day !== item.day) groups.push((group = { day: item.day, rows: [], out: 0, in: 0 }));
       group.rows.push(item);
-      if (item.kind === 'expense') group.out += item.amountMinor;
+      if (item.kind === 'expense') group.out += item.row.amountMinor;
       if (item.kind === 'income') group.in += item.amountMinor;
     }
     return groups;

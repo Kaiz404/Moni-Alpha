@@ -197,6 +197,13 @@ html:not([data-layout='phone']) .icon-round-key {
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
+  text-align: right;
+}
+
+/* A split bill's whole amount, under the share the row shows (#241). */
+.amount-bill {
+  display: block;
+  font-weight: 400;
 }
 
 [data-tone='income'] {
