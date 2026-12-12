@@ -1,12 +1,15 @@
+import { looksLikeEmail, MIN_PASSWORD_LENGTH, SHORT_PASSWORD } from '@repo/core';
+
 /** The sign-in and create-account forms' states. The words match the phone's login page. */
 export type FormStatus =
   | { kind: 'idle' }
   | { kind: 'busy'; via: 'password' | 'google' }
   | { kind: 'wrongDetails' }
+  /** The email can't be an address; the line sits under the Email field. */
+  | { kind: 'badEmail' }
   | { kind: 'offline' }
   | { kind: 'failed'; message: string };
 
-export const MIN_PASSWORD_LENGTH = 8;
 const WRONG_DETAILS = "That email and password don't match. Check both and try again.";
 export const OFFLINE = "Moni can't reach the internet. Check your connection and try again.";
 
@@ -20,12 +23,9 @@ type CreateDetails = {
   password: string;
 };
 
-/** Only the shape: one @, something either side, a dot in the domain with letters after it. */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/;
-
 export function checkSignIn(details: SignInDetails): FormStatus | null {
   if (!details.email.trim() || !details.password) return { kind: 'failed', message: 'Add your email and password.' };
-  if (!EMAIL_SHAPE.test(details.email.trim())) return { kind: 'failed', message: 'Check the email address and try again.' };
+  if (!looksLikeEmail(details.email)) return { kind: 'badEmail' };
   if (details.password.length < MIN_PASSWORD_LENGTH) return { kind: 'wrongDetails' };
   return null;
 }
@@ -52,8 +52,8 @@ export function authErrorStatus(mode: 'signIn' | 'createAccount', message: strin
   if (/already (registered|exists)/i.test(message)) {
     return { kind: 'failed', message: 'That email already has an account. Sign in instead.' };
   }
-  if (/password/i.test(message)) return { kind: 'failed', message: 'Use at least 8 characters for your password.' };
-  if (/email/i.test(message)) return { kind: 'failed', message: 'Check the email address and try again.' };
+  if (/password/i.test(message)) return { kind: 'failed', message: SHORT_PASSWORD };
+  if (/email/i.test(message)) return { kind: 'badEmail' };
   return { kind: 'failed', message: "Moni couldn't create your account. Try again." };
 }
 
