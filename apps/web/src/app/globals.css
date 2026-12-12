@@ -557,3 +557,25 @@ textarea::placeholder {
     animation: fade-in 180ms ease both !important;
   }
 }
+
+/* W2-States: loading blocks are still (they never pulse or shimmer) and appear 300 ms into a first load. */
+.sk {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: 9999px;
+  background: var(--color-sand-light);
+  animation: fade-in 180ms ease 300ms both;
+}
+
+.sk[data-shape='card'] {
+  border-radius: var(--radius-card);
+}
+
+.sk[data-shape='box'] {
+  border-radius: 12px;
+}
+
+.sk[data-tone='field'] {
+  background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
+}
