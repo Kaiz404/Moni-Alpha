@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 
 import {
+  ENTRY_FIX_TIMEOUT_MS,
   prefetchTransactionLocation,
   type EntryLocation,
 } from '@/lib/transactions/prefetch-location';
@@ -10,6 +11,7 @@ jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: jest.fn(),
   requestForegroundPermissionsAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
+  getLastKnownPositionAsync: jest.fn(),
   reverseGeocodeAsync: jest.fn(),
 }));
 
@@ -70,6 +72,38 @@ describe('the location for a new transaction', () => {
       { status: 'finding' },
       { status: 'found', location: { ...POSITION, name: null, coords: OWN } },
     ]);
+  });
+
+  describe('when the phone gets no fix', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      granted('granted');
+      location.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}));
+    });
+    afterEach(() => jest.useRealTimers());
+
+    async function runWithoutFix(): Promise<EntryLocation[]> {
+      const updates: EntryLocation[] = [];
+      const done = prefetchTransactionLocation((update) => updates.push(update));
+      await jest.advanceTimersByTimeAsync(ENTRY_FIX_TIMEOUT_MS);
+      await done;
+      return updates;
+    }
+
+    it('stops finding and reports none', async () => {
+      location.getLastKnownPositionAsync.mockResolvedValue(null);
+      expect(await runWithoutFix()).toEqual([{ status: 'finding' }, { status: 'none' }]);
+    });
+
+    it('uses the last position the phone knew', async () => {
+      location.getLastKnownPositionAsync.mockResolvedValue({
+        coords: POSITION,
+      } as Location.LocationObject);
+      expect((await runWithoutFix()).at(-1)).toEqual({
+        status: 'found',
+        location: { ...POSITION, name: 'Jalan Telawi 3, Kuala Lumpur', coords: OWN },
+      });
+    });
   });
 
   it('falls back to none when the phone cannot give a position', async () => {
