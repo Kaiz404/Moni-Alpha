@@ -64,3 +64,57 @@ Removing the client-side migration gates (all 54 migrations are applied) first m
 ## Models
 
 Audits and the tests, CI, packages and mobile lanes ran on Opus. The ledger performance lane ran on Fable, the one design-heavy problem. Backend, docs, web, lint and issue filing ran on Sonnet. The Opus lanes paused at the usage limit at about 03:00 and resumed at 03:16 with their work intact.
+
+# Fix round, 12 and 13 Dec 2026
+
+The owner asked for the open bugs to be fixed after the overnight cleanup. This round changes behaviour on purpose. It covers 54c3215e to the tip of `cleanup/2026-12-12`.
+
+## Owner decisions built
+
+- **Any wallet takes expenses** (#252). Lists never filter by currency. The main currency only decides headline sums, and different currencies are never added together.
+- **Loading blocks get one quiet shimmer**, with none under reduced motion. Cards that only sometimes exist grow in instead of pushing the page.
+- **The phone's Appearance offers System, Light and Dark** (#251), and System is the default.
+- **Times are 12-hour everywhere** (#250, 24-hour declined). One formatter in core.
+
+## Fixed
+
+- **Bug reports:** #218 to #249, #252 to #257, #259 and #260. #233 (offline sync) took four passes before it held on a real phone.
+- **Reviews:** two Fable thermo-nuclear reviews, one for bugs and one for code quality, found no server data loss. Their findings are fixed:
+  - **Sync.** One owner of write state (`row-sync.ts`), `store.retryNow()`, timeouts and cuts, and 401 always retries. Another account's rows never carry over.
+  - **Money.** One `parseTypedAmount`, one wallet-picker rule, one waiting total.
+  - **Phone.** One `LoadState` on the phone, shared with the web, and `LayoutView`.
+- **Older bugs found on the way:**
+  - The startup debt repair revived deleted debt cash rows on every start (`debt-repair.ts` now waits for the pulls and asks the server).
+  - A debt's cash row could be deleted on its own.
+  - Activity's To review summed every currency.
+- **Lint.** A `layout=` transition on an `Animated.*` view must go through `LayoutView`, because with Android's animations off rows drew on top of each other (#240).
+- **Ask Moni.** The step prompt's money examples go back to the old line. The new wording cut drafting a two-currency trip from about 90% to about 40% on deepseek-v4.1-flash (125 eval runs).
+
+## Verification
+
+- **Gate:** full `scripts/verify/gate.sh` passes on the tip.
+- **Web verify:** `web-verify PASS (1791 checks)`. Before the round, four checks failed on main (#230).
+- **AI testers on GitHub emulators** (Kenji, Mehmet, Olga, Layla). The final round confirmed 19 of 20 checks, and the 20th (Budget ring cents) is fixed after it. Average score went from 5.8 to 7.4.
+- **Device Farm real phones, about 90 minutes this round.** Confirmed on a Pixel 8a running Android 17:
+  - offline sync, before and after;
+  - rows with animations off, before and after;
+  - System theme;
+  - large text;
+  - cold-start add;
+  - debts after a fresh sign-in.
+- **Evals.** About $0.70 across the round, on deepseek-v4.1-flash.
+- **Before and after gallery:** `moni-agent-testers/gallery/fixes.html`, served locally.
+
+## Your calls
+
+1. **Split bills in the web Activity CSV.** It now exports your share of a split bill. Should the whole bill be its own column?
+2. **The ringgit heading.** The wallet heading reads "Ringgit" for MYR only. Keep it, or show "Malaysian ringgit" like other currencies?
+3. **Currencies whose minor units ISO keeps but phones drop** (IDR, HUF, PKR and 13 more). Show decimals (ISO) or not (ICU)?
+4. **Global Reanimated flag.** `FORCE_REACT_RENDER_FOR_SETTLED_ANIMATIONS: false` fixes the vanishing Appearance sheet on slow phones and changes how every animation settles. Testers saw no regressions.
+
+## Still open
+
+- **#258:** the Writing it down bubble sits high in chat. No cause found.
+- **#261:** Google's Location Accuracy dialog on a cold-start add.
+- **Three-decimal currencies** (KWD, BHD, OMR and others) need a schema change.
+- **tokyo-mixed-phone:** this eval runs out of tool rounds at every commit.
