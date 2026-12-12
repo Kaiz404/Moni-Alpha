@@ -24,7 +24,6 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { setHomeBackground, setHomeTheme, useHomeLook } from '@/lib/theme/home-look';
 import { setThemePreference, useThemePreference, type ThemePreference } from '@/lib/theme/preference';
-import { switchTheme } from '@/lib/theme/reveal';
 
 const SWATCH = 60;
 /** A swatch in its 5 pick ring, as wide as each tile is. */
@@ -52,8 +51,8 @@ const BACKGROUND_ROW = [
 
 /**
  * CU-C2: Appearance, the app's sheet with no scrim, low over Home so the page above it changes as the
- * user picks. Theme recolours the field and the accent; Background picks the field's texture; the moon
- * flips dark mode; System, Light and Dark above them say whether the phone decides. Done, Back, or a drag down puts it away. Each tab is one side-scrolling row of the
+ * user picks. System, Light and Dark (the web's order) say whether the phone decides; Theme recolours
+ * the field and the accent; Background picks the field's texture. Done, Back, or a drag down puts it away. Each tab is one side-scrolling row of the
  * same height, so the sheet stays short and never jumps as they swap.
  */
 export function AppearanceDrawer(frame: SheetFrameProps) {
@@ -91,7 +90,6 @@ export function AppearanceDrawer(frame: SheetFrameProps) {
               accessibilityLabel="Appearance"
             />
           </View>
-          <MoonButton />
         </View>
       }
       actions={
@@ -134,32 +132,6 @@ export function AppearanceDrawer(frame: SheetFrameProps) {
         </View>
       </View>
     </Sheet>
-  );
-}
-
-function MoonButton() {
-  const { theme } = useUniwind();
-  const tokens = useThemeTokens();
-  const dark = theme === 'dark';
-  return (
-    <Press
-      testID={tid('home', 'appearance', 'dark')}
-      accessibilityRole="switch"
-      accessibilityLabel="Dark mode"
-      accessibilityState={{ checked: dark }}
-      className={`h-11 w-11 items-center justify-center rounded-full ${dark ? 'bg-foreground' : 'bg-sand'}`}
-      pressedClassName=""
-      onPress={(event) => {
-        const { pageX, pageY } = event.nativeEvent;
-        void switchTheme(dark ? 'light' : 'dark', { x: pageX, y: pageY });
-      }}
-    >
-      <IconSymbol
-        name="weather-night"
-        size={22}
-        color={dark ? tokens.card : tokens.foreground}
-      />
-    </Press>
   );
 }
 
