@@ -1,4 +1,4 @@
-import { checkDetails, initialLoginState, loginReducer, type LoginState } from '../login-mode';
+import { checkDetails, classifyAuthError, initialLoginState, loginReducer, type LoginState } from '../login-mode';
 
 const signingIn: LoginState = { mode: 'signIn', status: { kind: 'busy', via: 'password' } };
 
@@ -99,5 +99,11 @@ describe('checkDetails', () => {
   it('clears the email line once the user edits', () => {
     const bad: LoginState = { mode: 'signIn', status: { kind: 'badEmail' } };
     expect(loginReducer(bad, { type: 'edited' })).toEqual(initialLoginState);
+  });
+});
+
+describe('classifyAuthError', () => {
+  it('puts a refused address under the Email field, as the web does', () => {
+    expect(classifyAuthError('createAccount', 'Unable to validate email address: invalid format', 'kai@x')).toEqual({ kind: 'badEmail' });
   });
 });

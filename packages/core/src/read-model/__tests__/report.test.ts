@@ -11,6 +11,7 @@ import {
   spendingChange,
   spendingParams,
   spendingRows,
+  sumInCurrency,
   totalMinor,
 } from '../report';
 
@@ -332,5 +333,18 @@ describe('changePhrase', () => {
 
   it('says nothing when there was nothing before', () => {
     expect(changePhrase(4000, 0, comparison, 'MYR')).toBeNull();
+  });
+});
+
+describe('sumInCurrency', () => {
+  it('adds the rows in one currency, and nothing for another currency or no amount', () => {
+    const rows = [
+      { currency: 'MYR', amountMinor: 1250 },
+      { currency: 'JPY', amountMinor: 50000 },
+      { currency: 'MYR', amountMinor: null },
+      { currency: null, amountMinor: 900 },
+      { currency: 'MYR', amountMinor: 300 },
+    ];
+    expect(sumInCurrency(rows, 'MYR')).toBe(1550);
   });
 });

@@ -180,6 +180,16 @@
     "decimals": 2
   },
   {
+    "code": "XAF",
+    "symbol": "XAF",
+    "decimals": 0
+  },
+  {
+    "code": "XPF",
+    "symbol": "XPF",
+    "decimals": 0
+  },
+  {
     "code": "CLP",
     "symbol": "CLP",
     "decimals": 0
@@ -227,6 +237,11 @@
   {
     "code": "DOP",
     "symbol": "DOP",
+    "decimals": 2
+  },
+  {
+    "code": "XCD",
+    "symbol": "EC$",
     "decimals": 2
   },
   {
@@ -737,6 +752,11 @@
   {
     "code": "VND",
     "symbol": "₫",
+    "decimals": 0
+  },
+  {
+    "code": "XOF",
+    "symbol": "XOF",
     "decimals": 0
   },
   {

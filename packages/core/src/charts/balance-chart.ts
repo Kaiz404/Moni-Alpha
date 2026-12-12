@@ -1,6 +1,6 @@
 import { addDays, type Calendar } from '../calendar';
 import type { ChartRange } from '../chart-range';
-import { chartTicks, dateLabel, formatMoney } from '../glossary';
+import { axisMoney, chartTicks, dateLabel, formatMoney } from '../glossary';
 import { balanceViewport, type BalanceIndex } from '../read-model/balance-history';
 import { niceCeil, type ChartBox, type ChartDay, type ChartLabel, type ChartTickMark, type Point } from './month-charts';
 
@@ -63,7 +63,7 @@ export function balanceChart({
     .map((tick) => ({ x: xOf(tick.day), text: tick.label, today: false }))
     .filter((mark) => Math.abs(mark.x - xOf(to)) >= TODAY_CLEARANCE);
   return {
-    labels: rows.map((value) => ({ y: yOf(value), text: formatMoney(value, currency, { whole: true }), tone: 'meta' })),
+    labels: rows.map((value) => ({ y: yOf(value), text: axisMoney(value, currency), tone: 'meta' })),
     rows: rows.map(yOf),
     grid: { left, right, top, base },
     line,

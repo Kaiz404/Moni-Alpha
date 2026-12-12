@@ -16,7 +16,8 @@ export type Currency = { code: string; name: string; plural: string; symbol: str
  * three-decimal dinars and rials (BHD, JOD, KWD, LYD, OMR, TND) keep two: amounts are stored to the cent.
  */
 const ZERO_DECIMAL: ReadonlySet<string> = new Set([
-  'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV',
+  'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF',
+  'XPF',
 ]);
 
 const ROWS: readonly (readonly [code: string, name: string, plural: string, symbol: string])[] = [
@@ -56,6 +57,8 @@ const ROWS: readonly (readonly [code: string, name: string, plural: string, symb
   ['KHR', 'Cambodian riel', 'Cambodian riels', '៛'],
   ['CVE', 'Cape Verdean escudo', 'Cape Verdean escudos', 'CVE'],
   ['KYD', 'Cayman Islands dollar', 'Cayman Islands dollars', 'KYD'],
+  ['XAF', 'Central African CFA franc', 'Central African CFA francs', 'XAF'],
+  ['XPF', 'CFP franc', 'CFP francs', 'XPF'],
   ['CLP', 'Chilean peso', 'Chilean pesos', 'CLP'],
   ['COP', 'Colombian peso', 'Colombian pesos', 'COP'],
   ['KMF', 'Comorian franc', 'Comorian francs', 'KMF'],
@@ -66,6 +69,7 @@ const ROWS: readonly (readonly [code: string, name: string, plural: string, symb
   ['DKK', 'Danish krone', 'Danish kroner', 'DKK'],
   ['DJF', 'Djiboutian franc', 'Djiboutian francs', 'DJF'],
   ['DOP', 'Dominican peso', 'Dominican pesos', 'DOP'],
+  ['XCD', 'East Caribbean dollar', 'East Caribbean dollars', 'EC$'],
   ['EGP', 'Egyptian pound', 'Egyptian pounds', 'E£'],
   ['ERN', 'Eritrean nakfa', 'Eritrean nakfas', 'ERN'],
   ['ETB', 'Ethiopian birr', 'Ethiopian birrs', 'ETB'],
@@ -168,6 +172,7 @@ const ROWS: readonly (readonly [code: string, name: string, plural: string, symb
   ['VUV', 'Vanuatu vatu', 'Vanuatu vatus', 'VUV'],
   ['VES', 'Venezuelan bolívar', 'Venezuelan bolívars', 'VES'],
   ['VND', 'Vietnamese dong', 'Vietnamese dong', '₫'],
+  ['XOF', 'West African CFA franc', 'West African CFA francs', 'XOF'],
   ['YER', 'Yemeni rial', 'Yemeni rials', 'YER'],
   ['ZMW', 'Zambian kwacha', 'Zambian kwachas', 'ZMW'],
   ['ZWG', 'Zimbabwean gold', 'Zimbabwean gold', 'ZWG'],

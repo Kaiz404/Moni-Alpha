@@ -6,8 +6,9 @@ import {
   planCaptureWallet,
   planReview,
   usualCaptures,
-  type FinanceProposal, walletsMainFirst } from '@repo/core';
-import type { MinorAmount } from '@repo/types';
+  type FinanceProposal, walletChoices,
+  sumInCurrency,
+} from '@repo/core';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Select } from '@/components/controls/select';
@@ -23,8 +24,7 @@ import { RECENTLY_REVIEWED_HREF, reviewHref } from '@/lib/review-view';
 const SHOWN = 3;
 
 function waitingTotal(captures: readonly FinanceProposal[], currency: string): string {
-  const total = captures.filter((each) => each.currency === currency).reduce((sum, each) => sum + Number(each.amountMinor ?? 0), 0);
-  return `${formatMoney(total as MinorAmount, currency)} waiting`;
+  return `${formatMoney(sumInCurrency(captures, currency), currency)} waiting`;
 }
 
 /** W2-Home's lilac card: the newest captures with Approve in place, and "Approve all N usual". A row is the merchant, the amount and when; the alert waits in the drawer (#119). */
@@ -102,7 +102,7 @@ export function ReviewCard({ ledger }: { ledger: Ledger }) {
                   align="end"
                   triggerLabel={`Pick a wallet for ${merchant}`}
                   value={null}
-                  options={walletsMainFirst(wallets, currency)
+                  options={walletChoices(wallets, currency)
                     .map((wallet) => ({ value: wallet.id, label: wallet.name, lead: <Bubble mdi icon={wallet.icon} color={wallet.color} size={28} glyph={15} /> }))}
                   onChange={(walletId) => pickWallet(capture, walletId)}
                 >

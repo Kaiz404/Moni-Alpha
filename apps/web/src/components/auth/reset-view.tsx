@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
-import { MIN_PASSWORD_LENGTH } from '@/lib/auth-form';
+import { MIN_PASSWORD_LENGTH, SHORT_PASSWORD } from '@repo/core';
 import { createClient } from '@/lib/supabase/client';
 import { AuthFrame } from './auth-frame';
 import { FieldError, PasswordField } from './fields';
@@ -17,7 +17,7 @@ export function ResetView() {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (password.length < MIN_PASSWORD_LENGTH) return setError('Use at least 8 characters for your password.');
+    if (password.length < MIN_PASSWORD_LENGTH) return setError(SHORT_PASSWORD);
     setBusy(true);
     const { error: failed } = await createClient().auth.updateUser({ password });
     setBusy(false);

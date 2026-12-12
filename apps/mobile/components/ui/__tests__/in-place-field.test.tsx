@@ -11,7 +11,6 @@ import { Keyboard, TextInput, View } from 'react-native';
 import {
   InPlaceField,
   InPlaceGroup,
-  parseAmountDraft,
 } from '@/components/ui/in-place-field';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
@@ -727,41 +726,5 @@ describe('InPlaceField and Android focus', () => {
     fireEvent.press(screen.getByTestId('txn.merchant.cancel'));
     expect(focusMoves).toEqual([]);
     expect(focused).toBeNull();
-  });
-});
-
-describe('parseAmountDraft', () => {
-  it('reads ringgit and sen into minor units', () => {
-    expect(parseAmountDraft('1,234.5', {})).toBe(123450);
-    expect(parseAmountDraft('12.345', {})).toBeNull();
-    expect(parseAmountDraft('abc', {})).toBeNull();
-    expect(parseAmountDraft('', {})).toBeNull();
-  });
-
-  it('takes a leading or trailing point as the phone keyboard types it', () => {
-    expect(parseAmountDraft('.5', {})).toBe(50);
-    expect(parseAmountDraft('12.', {})).toBe(1200);
-    expect(parseAmountDraft('.', {})).toBeNull();
-  });
-
-  it('takes only whole ringgit when whole', () => {
-    expect(parseAmountDraft('300', { whole: true })).toBe(30000);
-    expect(parseAmountDraft('300.50', { whole: true })).toBeNull();
-  });
-
-  it('takes zero and negatives only when signed', () => {
-    expect(parseAmountDraft('0', {})).toBeNull();
-    expect(parseAmountDraft('−12.40', {})).toBeNull();
-    expect(parseAmountDraft('0', { signed: true })).toBe(0);
-    expect(parseAmountDraft('−12.40', { signed: true })).toBe(-1240);
-  });
-
-  it('stays below max', () => {
-    expect(parseAmountDraft('99999', { max: 10_000_000 })).toBe(
-      9_999_900,
-    );
-    expect(
-      parseAmountDraft('100000', { max: 10_000_000 }),
-    ).toBeNull();
   });
 });

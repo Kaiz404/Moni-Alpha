@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
+import { BAD_EMAIL } from '@repo/core';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -25,7 +26,6 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
-  BAD_EMAIL,
   checkDetails,
   initialLoginState,
   loginReducer,

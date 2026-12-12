@@ -5,7 +5,7 @@
 import type { CurrencyCode, HabitRhythm, MinorAmount, RecurringOverride } from '@repo/types';
 
 import { addDays, type Calendar, type DayKey, dayNumber, monthOf, weekday } from './calendar';
-import { formatMoney } from './glossary';
+import { axisMoney, formatMoney } from './glossary';
 import { countsAsSpending } from './ledger';
 import { detectRecurring, median, type FactsTransaction } from './money-month/recurring';
 import { merchantKey } from './read-model/merchants';
@@ -253,7 +253,7 @@ export function habitGuesses({
 
 /** "RM12" for whole amounts, "RM4.50" otherwise. */
 export function guessAmount(guess: Pick<HabitGuess, 'amountMinor' | 'currency'>): string {
-  return formatMoney(guess.amountMinor, guess.currency, { whole: Number(guess.amountMinor) % 100 === 0 });
+  return Number(guess.amountMinor) % 100 === 0 ? axisMoney(guess.amountMinor, guess.currency) : formatMoney(guess.amountMinor, guess.currency);
 }
 
 export type EveningFacts =

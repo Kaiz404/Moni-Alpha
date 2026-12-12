@@ -26,7 +26,7 @@ export function activityItems(ledger: Ledger): ActivityEntry[] {
       wallet: row.wallet,
       source: sourceOf(transaction.metadata),
       auto: transaction.autoAdded,
-      amountMinor: Number(transaction.amountMinor),
+      amountMinor: Number(row.amountMinor),
       currency: transaction.currency,
       hasPlace: transaction.locationLatitude !== null || transaction.locationName !== null,
       notes: transaction.notes,

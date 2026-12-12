@@ -1,5 +1,5 @@
 /** The words and numbers docs/redesign/glossary.md fixes: money, days, due phrases, months, chart ticks. */
-import { minorToNumber, type MinorAmount } from '@repo/types';
+import { decimalToMinor, minorToNumber, type MinorAmount } from '@repo/types';
 
 import {
   addDays,
@@ -71,6 +71,30 @@ export function typedDecimal(text: string, { partial = false }: { partial?: bool
   return `${sign}${whole}${partial && mark !== -1 ? '.' : ''}`;
 }
 
+/**
+ * Typed amount text in minor units, or null while it is empty, unreadable, has more decimals than
+ * the currency ("12.50" or "1,5" in yen), is zero or negative without `allowZero` or `signed`, or
+ * reaches `max`. Reads a decimal comma, grouping and U+2212 as `typedDecimal` does.
+ */
+export function parseTypedAmount(
+  text: string,
+  currency: string,
+  { signed = false, allowZero = false, max }: { signed?: boolean; allowZero?: boolean; max?: number } = {},
+): MinorAmount | null {
+  const decimal = typedDecimal(text);
+  if (!/\d/.test(decimal) || (decimal.split('.')[1]?.length ?? 0) > currencyDecimals(currency)) return null;
+  let minor: MinorAmount;
+  try {
+    minor = decimalToMinor(decimal);
+  } catch {
+    return null;
+  }
+  if (minor < 0 && !signed) return null;
+  if (minor === 0 && !allowZero) return null;
+  if (max !== undefined && Math.abs(minor) >= max) return null;
+  return minor;
+}
+
 /** A stored amount as an amount field's text: "1234.50", or "1234" in yen, rounded as `formatMoney` shows it. */
 export function amountDraft(amount: MinorAmount | number, currency: string): string {
   const value = minorToNumber(amount);
@@ -82,22 +106,22 @@ export function amountDraft(amount: MinorAmount | number, currency: string): str
 /**
  * Glossary money: symbol with no space, or a code and a space ("CHF 1,234.00"), thousands commas,
  * U+2212 for negatives, and the currency's decimals ("RM96.50", "¥1,234") everywhere money is
- * written (rule C8, #235). `whole` rounds toward zero, only for a chart's axis labels and a map
- * pin, where a figure marks a scale rather than states an amount.
+ * written (rule C8, #235).
  */
-export function formatMoney(
-  amount: MinorAmount | number,
-  currency: string,
-  { whole = false }: { whole?: boolean } = {},
-): string {
-  const value = minorToNumber(amount);
-  const magnitude = Math.abs(value);
-  const digits = whole
-    ? Math.floor(magnitude).toLocaleString('en-US')
-    : magnitude.toLocaleString('en-US', {
-        minimumFractionDigits: currencyDecimals(currency),
-        maximumFractionDigits: currencyDecimals(currency),
-      });
+export function formatMoney(amount: MinorAmount | number, currency: string): string {
+  return money(minorToNumber(amount), currency, currencyDecimals(currency));
+}
+
+/**
+ * Money with no decimals, rounded toward zero: a chart axis label or a map pin, where the figure marks
+ * a scale rather than states an amount, or an amount that is already whole.
+ */
+export function axisMoney(amount: MinorAmount | number, currency: string): string {
+  return money(Math.trunc(minorToNumber(amount)), currency, 0);
+}
+
+function money(value: number, currency: string, decimals: number): string {
+  const digits = Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const sign = value < 0 && /[1-9]/.test(digits) ? MINUS : '';
   const { code, symbol } = currencyInfo(currency);
   return `${sign}${symbol}${symbol && symbol === code ? ' ' : ''}${digits}`;

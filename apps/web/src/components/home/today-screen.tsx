@@ -16,8 +16,9 @@ import {
   planTransaction,
   withOpenedDay,
   type HabitGuess,
+  sumInCurrency,
 } from '@repo/core';
-import { HABIT_DAYS_KEPT, type MinorAmount } from '@repo/types';
+import { HABIT_DAYS_KEPT } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
@@ -176,7 +177,7 @@ function SheetBlocks() {
 function Caught({ ledger, today }: { ledger: Ledger; today: string }) {
   const { transactions, waiting, projection, calendar, currency, walletNames } = ledger;
   const auto = transactions.filter((row) => row.autoAdded && calendar.dayKey(row.createdAt) === today);
-  const waitingMinor = waiting.filter((each) => each.currency === currency).reduce((sum, each) => sum + Number(each.amountMinor ?? 0), 0);
+  const waitingMinor = sumInCurrency(waiting, currency);
   const rows = [
     ...auto.map((row) => ({ id: row.id, name: row.merchant ?? row.description ?? 'Transaction', categoryId: row.categoryId, walletId: row.walletId, amountMinor: row.amountMinor, currency: row.currency, auto: true })),
     ...waiting.map((each) => ({ id: each.id, name: captureName(each), categoryId: each.categoryId, walletId: each.walletId, amountMinor: each.amountMinor ?? 0, currency: each.currency, auto: false })),
@@ -186,7 +187,7 @@ function Caught({ ledger, today }: { ledger: Ledger; today: string }) {
     <section className="card today-sheet" aria-label="Moni caught today">
       <div className="today-sheet-head">
         <h2 className="caps">Moni caught today</h2>
-        {waiting.length > 0 && <span className="meta num">{formatMoney(waitingMinor as MinorAmount, currency)} waiting</span>}
+        {waiting.length > 0 && <span className="meta num">{formatMoney(waitingMinor, currency)} waiting</span>}
       </div>
       {rows.length === 0 ? (
         <p className="meta">Nothing caught yet today.</p>

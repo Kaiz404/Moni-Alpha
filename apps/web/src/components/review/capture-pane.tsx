@@ -19,10 +19,10 @@ import {
   type FinanceTransaction,
   type ReviewEdits,
   clockTime,
-  typedDecimal,
-  walletsMainFirst,
+  parseTypedAmount,
+  walletChoices,
 } from '@repo/core';
-import { decimalToMinor, type MinorAmount, type TransactionType } from '@repo/types';
+import type { TransactionType } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
 import { AmountInput } from '@/components/controls/amount-input';
@@ -153,13 +153,9 @@ export function CapturePane({
   const saveEdit = () => {
     if (editing === 'merchant' && draft.trim()) set({ merchant: draft.trim() });
     if (editing === 'amount' && draft !== amountDraft(next.amountMinor ?? 0, capture.currency)) {
-      try {
-        const minor = decimalToMinor(typedDecimal(draft));
-        if (minor > 0) set({ amountMinor: minor as MinorAmount });
-        else return;
-      } catch {
-        return;
-      }
+      const minor = parseTypedAmount(draft, capture.currency);
+      if (minor === null) return;
+      set({ amountMinor: minor });
     }
     setEditing(null);
   };
@@ -218,9 +214,8 @@ export function CapturePane({
       </Select>
     </div>
   );
-  // Any wallet can take a capture, which then takes its currency; a transfer's other end keeps the first's.
   const walletOptions = (skip?: string | null) =>
-    (skip ? wallets.filter((each) => each.id !== skip && each.currency === wallet?.currency) : walletsMainFirst(wallets, ledger.currency)).map((each) => ({ value: each.id, label: each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={28} glyph={15} /> }));
+    walletChoices(wallets, ledger.currency, skip ? { lockedTo: wallet?.currency, exclude: skip } : {}).map((each) => ({ value: each.id, label: each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={28} glyph={15} /> }));
 
   return (
     <section className="capture-card" aria-label="Capture" data-capture={capture.id}>

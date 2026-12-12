@@ -6,6 +6,7 @@ const filled = { name: 'Kai', email: 'kai@example.com', password: 'password1' };
 describe('checkSignIn', () => {
   it.each([
     [{ email: '', password: 'password1' }, { kind: 'failed', message: 'Add your email and password.' }],
+    [{ email: 'kai@example', password: 'password1' }, { kind: 'badEmail' }],
     [{ email: 'kai@example.com', password: 'short' }, { kind: 'wrongDetails' }],
     [{ email: 'kai@example.com', password: 'password1' }, null],
   ])('%o is %o', (details, expected) => {
@@ -30,6 +31,7 @@ describe('authErrorStatus', () => {
     ['signIn', 'TypeError: Failed to fetch', { kind: 'offline' }],
     ['signIn', 'Email not confirmed', { kind: 'failed', message: 'Confirm your email first. Open the link Moni sent you.' }],
     ['createAccount', 'User already registered', { kind: 'failed', message: 'That email already has an account. Sign in instead.' }],
+    ['createAccount', 'Unable to validate email address: invalid format', { kind: 'badEmail' }],
     ['createAccount', 'Something odd', { kind: 'failed', message: "Moni couldn't create your account. Try again." }],
   ] as const)('%s: %s', (mode, message, expected) => {
     expect(authErrorStatus(mode, message)).toEqual(expected);

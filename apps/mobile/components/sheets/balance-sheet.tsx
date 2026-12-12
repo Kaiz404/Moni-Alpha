@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
-import { parseAmountDraft } from '@/components/ui/in-place-field';
 import { Sheet, type SheetFrameProps } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { SheetRequestOf } from '@/lib/sheet/sheet-store';
 import { tid } from '@/lib/test-ids';
-import { amountDraft, currencySymbol, fitTypedAmount } from '@repo/core';
+import { amountDraft, currencySymbol, fitTypedAmount, parseTypedAmount } from '@repo/core';
 
 type BalanceSheetProps = SheetFrameProps & {
   request: SheetRequestOf<'balance'>;
@@ -20,7 +19,7 @@ export function BalanceSheet({ request, onSave, ...frame }: BalanceSheetProps) {
   const tokens = useThemeTokens();
   const { balanceMinor, currency } = request;
   const [draft, setDraft] = useState('');
-  const typed = parseAmountDraft(draft, { signed: true });
+  const typed = parseTypedAmount(draft, currency, { signed: true, allowZero: true });
   const save = () => {
     if (typed !== null) onSave(typed);
   };

@@ -7,7 +7,7 @@ import {
   currencySymbol,
   dateLabel,
   fitTypedAmount,
-  typedDecimal,
+  parseTypedAmount,
   definitionOf,
   extrasMinor,
   formatMoney,
@@ -30,7 +30,7 @@ import {
   type SplitMethod,
   type SplitPreview,
 } from '@repo/core';
-import { decimalToMinor, ME, type SplitDefinition } from '@repo/types';
+import { ME, type SplitDefinition } from '@repo/types';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, TextInput, View } from 'react-native';
@@ -610,11 +610,8 @@ function AmountField({ testID, name, value, currency, onChange }: { testID: Retu
         onChangeText={(typed) => {
           const next = fitTypedAmount(typed, currency);
           setText(next);
-          try {
-            onChange(next.trim() ? decimalToMinor(typedDecimal(next)) : 0);
-          } catch {
-            // A half-typed amount keeps the last one that parsed.
-          }
+          const minor = next.trim() ? parseTypedAmount(next, currency, { allowZero: true }) : 0;
+          if (minor !== null) onChange(minor);
         }}
         keyboardType={currencyDecimals(currency) === 0 ? 'number-pad' : 'decimal-pad'}
         maxLength={12}

@@ -1,3 +1,5 @@
+import { looksLikeEmail, MIN_PASSWORD_LENGTH, SHORT_PASSWORD } from '@repo/core';
+
 export type LoginMode = 'signIn' | 'createAccount';
 
 export type LoginVia = 'password' | 'google';
@@ -37,13 +39,6 @@ export const initialLoginState: LoginState = {
   status: { kind: 'idle' },
 };
 
-export const MIN_PASSWORD_LENGTH = 8;
-
-export const BAD_EMAIL = 'Check the email address and try again.';
-
-/** Only the shape: one @, something either side, a dot in the domain with letters after it. */
-const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/;
-
 const NETWORK = /network request failed|failed to fetch|fetch failed|network error|timed out|offline/i;
 
 /** Checks the form before it reaches Supabase, so Zod's wording never shows. */
@@ -56,16 +51,14 @@ export function checkDetails(
     if (!details.name.trim() || !email || !details.password) {
       return { kind: 'failed', message: 'Add your name, email and a password.' };
     }
-    if (!EMAIL_SHAPE.test(email)) return { kind: 'badEmail' };
-    if (details.password.length < MIN_PASSWORD_LENGTH) {
-      return { kind: 'failed', message: 'Use at least 8 characters for your password.' };
-    }
+    if (!looksLikeEmail(email)) return { kind: 'badEmail' };
+    if (details.password.length < MIN_PASSWORD_LENGTH) return { kind: 'failed', message: SHORT_PASSWORD };
     return null;
   }
   if (!email || !details.password) {
     return { kind: 'failed', message: 'Add your email and password.' };
   }
-  if (!EMAIL_SHAPE.test(email)) return { kind: 'badEmail' };
+  if (!looksLikeEmail(email)) return { kind: 'badEmail' };
   if (details.password.length < MIN_PASSWORD_LENGTH) return { kind: 'wrongDetails' };
   return null;
 }
@@ -83,11 +76,9 @@ export function classifyAuthError(mode: LoginMode, message: string, email: strin
   if (/already (registered|exists)/i.test(message)) {
     return { kind: 'failed', message: 'That email already has an account. Sign in instead.' };
   }
-  if (/password/i.test(message)) {
-    return { kind: 'failed', message: 'Use at least 8 characters for your password.' };
-  }
+  if (/password/i.test(message)) return { kind: 'failed', message: SHORT_PASSWORD };
   if (/email/i.test(message)) {
-    return { kind: 'failed', message: BAD_EMAIL };
+    return { kind: 'badEmail' };
   }
   return { kind: 'failed', message: "Moni couldn't create your account. Try again." };
 }

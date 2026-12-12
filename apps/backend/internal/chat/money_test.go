@@ -80,6 +80,8 @@ func TestFormatMinorWritesMoneyAsTheApps(t *testing.T) {
 		{123456, "TRY", "₺1,234.56"},
 		{-40, "JPY", "¥0"},
 		{500, "XYZ", "XYZ 5.00"},
+		{500, " myr ", "RM5.00"},
+		{1500000, "XOF", "XOF 15,000"},
 	} {
 		if got := FormatMinor(c.minor, c.currency); got != c.want {
 			t.Errorf("FormatMinor(%d, %s) = %q, want %q", c.minor, c.currency, got, c.want)
@@ -245,6 +247,18 @@ func TestUngroundedAmountsKeepsSymbolsApart(t *testing.T) {
 		"You spent NT$8.00.":  {"NT$8.00"},
 		"You spent A$50.00.":  nil,
 		"Total€9.00 today.":   {"€9.00"},
+	} {
+		if got := UngroundedAmounts(reply, sources...); !slices.Equal(got, want) {
+			t.Errorf("%q: got %q, want %q", reply, got, want)
+		}
+	}
+}
+
+func TestUngroundedAmountsReadsALetterSymbolOnlyAsAWord(t *testing.T) {
+	sources := []string{`{"mga":"Ar15.00","ron":"lei2.00"}`}
+	for reply, want := range map[string][]string{
+		"The Star15 plan costs Ar15.00.": nil,
+		"Bolei9 left, Ar16.00 spent.":    {"Ar16.00"},
 	} {
 		if got := UngroundedAmounts(reply, sources...); !slices.Equal(got, want) {
 			t.Errorf("%q: got %q, want %q", reply, got, want)

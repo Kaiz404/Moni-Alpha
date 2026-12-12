@@ -50,6 +50,7 @@ import {
   type FinanceTransaction,
   type HabitGuess,
   type RowLookups,
+  sumInCurrency,
 } from '@repo/core';
 
 const FIELD_GAP = 22;
@@ -226,7 +227,7 @@ function Caught({
   proposals: readonly FinanceProposal[];
 }) {
   const auto = transactions.filter((t) => t.autoAdded && deviceCalendar.dayKey(t.createdAt) === today);
-  const waitingMinor = proposals.filter((p) => p.currency === currency).reduce((sum, p) => sum + Number(p.amountMinor ?? 0), 0);
+  const waitingMinor = sumInCurrency(proposals, currency);
   return (
     <View className="gap-3">
       <View className="flex-row items-center justify-between px-1">

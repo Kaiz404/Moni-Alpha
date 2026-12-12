@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstWalletCurrency, mainCurrencyOf } from '../main-currency';
+import { firstWalletCurrency, mainCurrencyOf, walletChoices } from '../main-currency';
 import type { FinanceWallet } from '../types';
 
 const wallet = (currency: string, createdAt: string | null, extra: Partial<FinanceWallet> = {}) =>
@@ -36,5 +36,17 @@ describe('mainCurrencyOf', () => {
 
   it('is MYR with no currency and no wallet', () => {
     expect(mainCurrencyOf(null, [])).toBe('MYR');
+  });
+});
+
+describe('walletChoices', () => {
+  const wallets = [{ id: 'yen', currency: 'JPY' }, { id: 'cash', currency: 'MYR' }, { id: 'bank', currency: 'MYR' }];
+
+  it('offers every wallet, the main currency first', () => {
+    expect(walletChoices(wallets, 'MYR').map((each) => each.id)).toEqual(['cash', 'bank', 'yen']);
+  });
+
+  it('keeps one currency when locked, and leaves out the wallet named', () => {
+    expect(walletChoices(wallets, 'JPY', { lockedTo: 'MYR', exclude: 'cash' }).map((each) => each.id)).toEqual(['bank']);
   });
 });

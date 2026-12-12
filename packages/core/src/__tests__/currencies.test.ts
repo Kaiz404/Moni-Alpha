@@ -6,6 +6,7 @@ import { suggestedCurrency } from '../currency-region';
 describe('currencyInfo', () => {
   it('names a currency the old list lacked, and reads an unknown code as itself', () => {
     expect(currencyInfo('rub')).toEqual({ code: 'RUB', name: 'Russian ruble', plural: 'Russian rubles', symbol: '₽', decimals: 2 });
+    expect(currencyInfo('XCD')).toEqual({ code: 'XCD', name: 'East Caribbean dollar', plural: 'East Caribbean dollars', symbol: 'EC$', decimals: 2 });
     expect(currencyInfo('XYZ')).toEqual({ code: 'XYZ', name: 'XYZ', plural: 'XYZ', symbol: 'XYZ', decimals: 2 });
   });
 

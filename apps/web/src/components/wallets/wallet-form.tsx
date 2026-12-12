@@ -1,6 +1,6 @@
 'use client';
 
-import { fitTypedAmount, currencySymbol, formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
+import { fitTypedAmount, parseTypedAmount, currencySymbol, formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 import type { CreateWallet, MinorAmount, WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
@@ -8,7 +8,7 @@ import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { Select } from '@/components/controls/select';
 import { Glyph } from '@/components/ledger/glyph';
-import { currencyChoices, parseBalance } from '@/lib/currencies';
+import { currencyChoices } from '@/lib/currencies';
 import { WalletBadge } from './wallet-badge';
 import { FinishLayer } from './wallet-finish';
 
@@ -31,6 +31,8 @@ export function editWalletDraft(wallet: FinanceWallet): WalletDraft {
   };
 }
 
+const startingBalance = (draft: WalletDraft) => parseTypedAmount(draft.balance || '0', draft.currency, { signed: true, allowZero: true });
+
 /** New wallet's Create wallet: the wallet as typed, with the colour and finish it wears. */
 export function walletToCreate(draft: WalletDraft): CreateWallet {
   const colour = walletColour(draft.colourId);
@@ -38,7 +40,7 @@ export function walletToCreate(draft: WalletDraft): CreateWallet {
     name: draft.name.trim(),
     type: draft.type,
     currency: draft.currency,
-    initialBalanceMinor: parseBalance(draft.balance, draft.currency) ?? (0 as MinorAmount),
+    initialBalanceMinor: startingBalance(draft) ?? (0 as MinorAmount),
     color: colour.hex,
     icon: typeIcon(draft.type),
     cardStyleId: colour.id,
@@ -92,7 +94,7 @@ export function WalletForm({
   const set = (patch: Partial<WalletDraft>) => onDraft({ ...draft, ...patch });
   const choices = useMemo(currencyChoices, []);
   const name = draft.name.trim();
-  const balanceOk = editing || parseBalance(draft.balance, draft.currency) !== null;
+  const balanceOk = editing || startingBalance(draft) !== null;
   const ready = Boolean(name) && balanceOk;
   const tint = `var(--color-${walletTint(draft.colourId, draft.type)})`;
   const typeLabel = WALLET_TYPES.find((option) => option.value === draft.type)?.label ?? 'Wallet';

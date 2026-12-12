@@ -1,12 +1,5 @@
-import {
-  absoluteMinor,
-  decimalToMinor,
-  minorToNumber,
-  subtractMinor,
-  type MinorAmount,
-} from '@repo/types';
+import { absoluteMinor, subtractMinor, type MinorAmount } from '@repo/types';
 
-import { currencyDecimals, typedDecimal } from '../glossary';
 import { planTransaction } from './transactions';
 import { planned, refused, type LedgerView, type PlanContext, type Planned } from './types';
 
@@ -23,12 +16,9 @@ export type BalanceCorrection = {
   metadata: { kind: 'balance_correction' };
 };
 
-/** Balances are decimals in the wallet's currency, as the user reads them. `null` when nothing changes. */
-export function correctBalance(
-  wallet: { balance: number },
-  newBalance: number,
-): BalanceCorrection | null {
-  const difference = subtractMinor(decimalToMinor(newBalance), decimalToMinor(wallet.balance));
+/** The row from the balance Moni has to the one typed, both in minor units. `null` when nothing changes. */
+export function correctBalance(balanceMinor: MinorAmount, typedMinor: MinorAmount): BalanceCorrection | null {
+  const difference = subtractMinor(typedMinor, balanceMinor);
   if (difference === 0) return null;
   return {
     type: difference > 0 ? 'income' : 'expense',
@@ -71,19 +61,4 @@ export function planCheckIn(
   const row = planBalanceCorrection(walletId, correction, view, ctx);
   if (row.kind !== 'writes') return row;
   return planned({ insert: row.writes.insert, patch: [confirm] }, { id: row.result.id });
-}
-
-/**
- * The typed balance as a decimal, or `null` while it is not an amount with at most the currency's
- * decimals ("12.50" is none in yen). Reads a decimal comma and U+2212.
- */
-export function parseBalanceInput(text: string, currency: string): number | null {
-  const cleaned = typedDecimal(text);
-  if (!cleaned) return null;
-  if ((cleaned.split('.')[1]?.length ?? 0) > currencyDecimals(currency)) return null;
-  try {
-    return minorToNumber(decimalToMinor(cleaned));
-  } catch {
-    return null;
-  }
 }

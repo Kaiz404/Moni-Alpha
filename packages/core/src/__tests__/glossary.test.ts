@@ -6,11 +6,13 @@ import type { ChartRange } from '../chart-range';
 import {
   amountDraft,
   amountPlaceholder,
+  axisMoney,
   chartTicks,
   clockTime,
   clockWords,
   currencyDecimals,
   fitTypedAmount,
+  parseTypedAmount,
   typedDecimal,
   dateLabel,
   dayHeading,
@@ -59,6 +61,16 @@ describe('amount fields', () => {
     expect(typedDecimal('1.2.3')).toBe('1.2.3');
   });
 
+  it('reads typed text as minor units, refusing more decimals than the currency has', () => {
+    expect(['60', '1,116.20', '99,5', '.5', '12.', '', 'abc', '12.345', '0', '−15.50'].map((text) => parseTypedAmount(text, 'MYR'))).toEqual([
+      6000, 111620, 9950, 50, 1200, null, null, null, null, null,
+    ]);
+    expect(['1,280', '1234.', '12.50', '1,5'].map((text) => parseTypedAmount(text, 'JPY'))).toEqual([128000, 123400, null, null]);
+    expect(parseTypedAmount('−15.50', 'MYR', { signed: true })).toBe(-1550);
+    expect(parseTypedAmount('0', 'MYR', { allowZero: true })).toBe(0);
+    expect([parseTypedAmount('99999', 'MYR', { max: 10_000_000 }), parseTypedAmount('100000', 'MYR', { max: 10_000_000 })]).toEqual([9999900, null]);
+  });
+
   it('writes a stored amount as the field’s text', () => {
     expect(amountDraft(rm(1234), 'JPY')).toBe('1234');
     expect(amountDraft(rm(-56), 'JPY')).toBe('-56');
@@ -79,7 +91,7 @@ describe('formatMoney', () => {
   });
 
   it('rounds forward-looking amounts down to whole ringgit', () => {
-    expect(formatMoney(rm(100.99), 'MYR', { whole: true })).toBe('RM100');
+    expect(axisMoney(rm(100.99), 'MYR')).toBe('RM100');
   });
 
   it('marks negatives with U+2212', () => {
@@ -89,7 +101,7 @@ describe('formatMoney', () => {
   it('drops the sign when the amount rounds to zero', () => {
     expect(formatMoney(-40, 'JPY')).toBe('¥0');
     expect(formatMoney(-0.4, 'MYR')).toBe('RM0.00');
-    expect(formatMoney(rm(-0.5), 'MYR', { whole: true })).toBe('RM0');
+    expect(axisMoney(rm(-0.5), 'MYR')).toBe('RM0');
   });
 
   it('names the country of a dollar and keeps every other currency in its own symbol', () => {

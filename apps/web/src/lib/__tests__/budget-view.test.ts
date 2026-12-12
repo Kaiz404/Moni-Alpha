@@ -1,7 +1,7 @@
 import type { MoneyMonth, SpendByMonth } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { describe, expect, it } from 'vitest';
-import { budgetTable, chartTop, parseAmountDraft, parseBudgetDraft } from '../budget-view';
+import { budgetTable, chartTop, parseBudgetDraft } from '../budget-view';
 
 const m = (value: number) => value as MinorAmount;
 
@@ -54,7 +54,7 @@ describe('budgetTable', () => {
 
 describe('parseBudgetDraft', () => {
   it('reads whole ringgit and clears on empty or zero', () => {
-    expect(['120', 'RM1,200', ' 99.90 ', '', '0', 'abc', '1.2.3'].map(parseBudgetDraft)).toEqual([
+    expect(['120', 'RM1,200', ' 99.90 ', '', '0', 'abc', '1.2.3'].map((text) => parseBudgetDraft(text, 'MYR'))).toEqual([
       12000,
       120000,
       9900,
@@ -65,14 +65,12 @@ describe('parseBudgetDraft', () => {
     ]);
   });
 
-  it('refuses a budget at or above 100,000', () => {
-    expect(['99,999', '100000', '9999999'].map(parseBudgetDraft)).toEqual([9999900, undefined, undefined]);
+  it('takes no decimals in yen', () => {
+    expect(['¥1,200', '1200.90'].map((text) => parseBudgetDraft(text, 'JPY'))).toEqual([120000, undefined]);
   });
-});
 
-describe('parseAmountDraft', () => {
-  it('keeps cents and refuses nothing or too many decimals', () => {
-    expect(['150', 'RM1,200.5', '40.00', '0', '', '1.234'].map(parseAmountDraft)).toEqual([15000, 120050, 4000, undefined, undefined, undefined]);
+  it('refuses a budget at or above 100,000', () => {
+    expect(['99,999', '100000', '9999999'].map((text) => parseBudgetDraft(text, 'MYR'))).toEqual([9999900, undefined, undefined]);
   });
 });
 

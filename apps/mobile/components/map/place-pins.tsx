@@ -6,7 +6,7 @@ import { Marker } from 'react-native-maps';
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { Text } from '@/components/ui/text';
 import type { CategoryLook } from './use-places';
-import { clusterPins, formatMoney, pinMix, projector, singlePin, type PinCluster, type Place, type Region } from '@repo/core';
+import { axisMoney, clusterPins, formatMoney, pinMix, projector, singlePin, type PinCluster, type Place, type Region } from '@repo/core';
 
 type Size = { width: number; height: number };
 
@@ -24,7 +24,7 @@ export function usePinClusters(
   return useMemo(() => {
     if (!region || !size) return places.map(singlePin);
     return clusterPins(places, projector(region, size), (total: MinorAmount, members, discs) =>
-      pinWidth(formatMoney(total, currency, { whole: true }), members, discs),
+      pinWidth(axisMoney(total, currency), members, discs),
     );
   }, [places, region, size, currency]);
 }
@@ -40,7 +40,7 @@ type PlacePinsProps = {
 export function PlacePins({ clusters, selectedId, currency, look, onPick }: PlacePinsProps) {
   return clusters.map((cluster) => {
     const on = cluster.members.some((member) => member.id === selectedId);
-    const label = formatMoney(cluster.totalMinor, currency, { whole: true });
+    const label = axisMoney(cluster.totalMinor, currency);
     const names = cluster.members.map((member) => member.name).join(' and ');
     return (
       <PinMarker

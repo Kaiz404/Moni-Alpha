@@ -15,6 +15,8 @@ import {
   planTransactionsEdit,
   rowBill,
   type FinanceTransaction,
+  groupActivityDays,
+  sumInCurrency,
 } from '@repo/core';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -512,17 +514,10 @@ export function ActivityScreen() {
   const menuTransaction = menuItem ? ledger.projection.transactionsById[menuItem.id] : undefined;
   const menuBill = menuTransaction && menuTransaction.debtActivityId === null ? billOf(menuTransaction) : null;
   const days = useMemo(() => {
-    const groups: { day: string; rows: Shown[]; out: number; in: number }[] = [];
-    for (const item of page.rows) {
-      let group = groups.at(-1);
-      if (group?.day !== item.day) groups.push((group = { day: item.day, rows: [], out: 0, in: 0 }));
-      group.rows.push(item);
-      if (item.currency !== ledger.currency) continue;
-      if (item.kind === 'expense') group.out += item.row.amountMinor;
-      if (item.kind === 'income') group.in += item.amountMinor;
-    }
-    return groups;
-  }, [page.rows, ledger.currency]);
+    const shown = new Map(page.rows.map((item) => [item.id, item]));
+    const rows = page.rows.map((item) => ledger.projection.transactionsById[item.id]).filter((transaction): transaction is FinanceTransaction => Boolean(transaction));
+    return groupActivityDays(rows, ledger.calendar, ledger.currency).map((day) => ({ ...day, rows: day.transactions.map((transaction) => shown.get(transaction.id)!) }));
+  }, [page.rows, ledger.projection, ledger.calendar, ledger.currency]);
 
   const headRow = (
     <div role="row" className="tr th-row">
@@ -589,7 +584,7 @@ export function ActivityScreen() {
                   <span className="to-review-n">{ledger.waiting.length}</span>
                   <span className="to-review-text">
                     To review
-                    <span className="num">{formatMoney(ledger.waiting.reduce((sum, each) => sum + Number(each.amountMinor ?? 0), 0), ledger.currency)}</span>
+                    <span className="num">{formatMoney(sumInCurrency(ledger.waiting, ledger.currency), ledger.currency)}</span>
                   </span>
                   <Icon name="chevron-right" size={18} />
                 </Link>
@@ -816,11 +811,11 @@ export function ActivityScreen() {
                 </div>
                 <div role="grid" aria-label="Transactions by day" className="activity-days" data-only="rail-one-column phone">
                   {days.map((group) => (
-                    <div role="rowgroup" key={group.day}>
+                    <div role="rowgroup" key={group.key}>
                       <div className="day-head caps">
-                        <span>{ledger.mounted ? dayHeading(group.day, today) : group.day}</span>
+                        <span>{ledger.mounted ? dayHeading(group.key, today) : group.key}</span>
                         <span className="num">
-                          {[group.out ? `−${formatMoney(group.out, ledger.currency)}` : '', group.in ? `+${formatMoney(group.in, ledger.currency)}` : ''].filter(Boolean).join(', ')}
+                          {[group.spentMinor ? `−${formatMoney(group.spentMinor, ledger.currency)}` : '', group.inMinor ? `+${formatMoney(group.inMinor, ledger.currency)}` : ''].filter(Boolean).join(', ')}
                         </span>
                       </div>
                       {group.rows.map((item) => (

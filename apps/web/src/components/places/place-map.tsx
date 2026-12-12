@@ -1,6 +1,6 @@
 'use client';
 
-import { clusterPins, fitFrame, formatMoney, googleZoom, pinMix, type Box, type Insets, type Place, type PlaceCategory, type Point } from '@repo/core';
+import { axisMoney, clusterPins, fitFrame, formatMoney, googleZoom, pinMix, type Box, type Insets, type Place, type PlaceCategory, type Point } from '@repo/core';
 import type { CurrencyCode } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
@@ -158,7 +158,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       }),
     );
   }, [ref, box, layout, google]);
-  const widest = pinWidth(formatMoney(everywhere.reduce((top, place) => Math.max(top, place.totalMinor), 0), currency, { whole: true }), 1);
+  const widest = pinWidth(axisMoney(everywhere.reduce((top, place) => Math.max(top, place.totalMinor), 0), currency), 1);
   const frame = useMemo(
     () => (box ? fitFrame(everywhere, box, clearOfFloats(insetsFor(layout), box, floats, { width: widest, height: PIN_ROW })) : null),
     [box, everywhere, layout, floats, widest],
@@ -170,7 +170,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
   const target = move.view;
   const view = useSlidingView(target, move.glide);
   const at = (place: Place) => (fitted && box ? toView(fitted(place), view, box) : { x: 0, y: 0 });
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const whole = (minor: number) => axisMoney(minor, currency);
   const widthOf = (total: number, members: number, discs: number) => pinWidth(whole(total), members, discs);
   // Pins group by where the camera is going, so they merge or split once per move, not on every frame of it.
   const clusters = fitted && box ? clusterPins(places, (point) => toView(fitted(point), target, box), widthOf, PIN_ROW) : [];

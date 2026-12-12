@@ -70,7 +70,7 @@ import {
   type FinanceWallet,
   dayLabel,
   parseDayKey,
-  walletsMainFirst,
+  walletChoices,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
@@ -157,7 +157,7 @@ export default function TypeItScreen() {
   const budgetData = useBudgetData();
   const budgetMonth = useBudgetMonth(budgetData, deviceCalendar.monthKey(budgetData.now));
 
-  const wallets = useMemo(() => walletsMainFirst(allWallets, mainCurrency), [allWallets, mainCurrency]);
+  const wallets = useMemo(() => walletChoices(allWallets, mainCurrency), [allWallets, mainCurrency]);
   const categories = useMemo(
     () =>
       allCategories.filter(

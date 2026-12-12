@@ -17,7 +17,7 @@ export function BudgetDraftCard({ message, ledger }: { message: BudgetDraftMessa
   const [draft, setDraft] = useState(String(Math.floor(message.amountMinor / 100)));
   const [busy, setBusy] = useState(false);
   const name = suggestTargetName(message.target);
-  const typed = parseBudgetDraft(draft);
+  const typed = parseBudgetDraft(draft, ledger.currency);
 
   if (message.done)
     return (

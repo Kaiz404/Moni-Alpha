@@ -14,10 +14,10 @@ import {
   type FinanceTransaction,
   type PaymentBill,
   clockTime,
-  typedDecimal,
-  walletsMainFirst,
+  parseTypedAmount,
+  walletChoices,
 } from '@repo/core';
-import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
+import { ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
@@ -103,12 +103,8 @@ export function DetailPane({
     if (editing === 'merchant' && draft.trim()) save({ merchant: draft.trim() }, 'Name saved');
     else if (editing === 'amount') {
       if (draft === amountDraft(transaction.amountMinor, transaction.currency)) return setEditing(null);
-      try {
-        const minor = decimalToMinor(typedDecimal(draft));
-        if (minor > 0) save({ amountMinor: minor }, 'Amount saved');
-      } catch {
-        // An unreadable amount keeps the field open.
-      }
+      const minor = parseTypedAmount(draft, transaction.currency);
+      if (minor !== null) save({ amountMinor: minor }, 'Amount saved');
     } else if (editing === 'note') save({ notes: draft.trim() || null }, 'Note saved');
   };
   const escape = (event: React.KeyboardEvent) => {
@@ -234,7 +230,7 @@ export function DetailPane({
                 listClassName="pane-pop"
                 text={row.kind === 'transfer' ? <FromTo from={row.wallet} to={row.toWallet} /> : row.wallet}
                 triggerLabel={row.kind === 'transfer' ? `Wallet: ${row.wallet} to ${row.toWallet}` : undefined}
-                options={(row.kind === 'transfer' || transaction.splitId ? wallets.filter((wallet) => wallet.currency === transaction.currency) : walletsMainFirst(wallets, ledger.currency))
+                options={walletChoices(wallets, ledger.currency, { lockedTo: row.kind === 'transfer' || transaction.splitId ? transaction.currency : null })
                   .map((wallet) => ({
                     value: wallet.id,
                     label: wallet.name,

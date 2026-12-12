@@ -11,6 +11,7 @@ describe('zero-decimal currencies', () => {
     ['ISK', 'ISK 990'],
     ['PYG', '₲45,000'],
     ['JPY', '¥1,280'],
+    ['XOF', 'XOF 15,000'],
   ])('write %s with no decimals', (currency, written) => {
     const minor = Number(written.replace(/\D/g, '')) * 100;
     expect(formatMoney(minor, currency)).toBe(written);

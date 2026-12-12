@@ -38,7 +38,8 @@ import {
   rangeLabel,
   type FinanceTransaction,
   formatMoney,
-  walletsMainFirst,
+  walletChoices,
+  sumInCurrency,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
@@ -101,9 +102,7 @@ export default function ActivityScreen() {
   const [page, setPage] = usePageNumber(
     JSON.stringify([searched, shownWalletIds, kind, range]),
   );
-  const reviewTotal = proposals
-    .filter((proposal) => proposal.currency === currency)
-    .reduce((sum, proposal) => sum + Number(proposal.amountMinor ?? 0), 0);
+  const reviewTotal = sumInCurrency(proposals, currency);
 
   const pickKind = async () => {
     const picked = await openSheet({ kind: 'activityKind', selected: kind });
@@ -114,7 +113,7 @@ export default function ActivityScreen() {
     const picked = await openSheet({
       kind: 'wallets',
       title: 'Show wallets',
-      wallets: walletsMainFirst(wallets, currency).map((wallet) => ({
+      wallets: walletChoices(wallets, currency).map((wallet) => ({
         id: wallet.id,
         name: wallet.name,
         currency: wallet.currency,

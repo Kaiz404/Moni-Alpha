@@ -4,8 +4,9 @@ import {
   type CategorySpend,
   type FinanceCategory,
   type MoneyMonth,
+  currencySymbol,
+  parseTypedAmount,
   type SpendByMonth,
-  typedDecimal,
 } from '@repo/core';
 import { minorToNumber, PLAN_LIMIT_MINOR, type MinorAmount } from '@repo/types';
 
@@ -86,23 +87,15 @@ export function budgetTable(
  * A budget typed into a cell, in whole units as the board edits it: "RM1,200" and "1200.90" read
  * 1200. Empty or zero clears the budget (null); anything else unreadable is undefined.
  */
-export function parseBudgetDraft(text: string): MinorAmount | null | undefined {
-  if (/[^\d\s.,]/.test(text.replace(/^\s*rm/i, ''))) return undefined;
-  const cleaned = typedDecimal(text);
-  if (cleaned === '') return null;
-  if (!/^\d+(\.\d*)?$/.test(cleaned)) return undefined;
-  const whole = Math.floor(Number(cleaned));
-  if (whole * 100 >= PLAN_LIMIT_MINOR) return undefined;
-  return whole === 0 ? null : ((whole * 100) as MinorAmount);
-}
-
-/** An amount of money typed in full, cents allowed: "150", "RM1,200.50". Undefined when unreadable or not above zero. */
-export function parseAmountDraft(text: string): MinorAmount | undefined {
-  const cleaned = typedDecimal(text);
-  if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return undefined;
-  const [whole = '0', cents = ''] = cleaned.split('.');
-  const minor = Number(whole) * 100 + Number(cents.padEnd(2, '0'));
-  return minor > 0 && minor <= 999_999_999 ? (minor as MinorAmount) : undefined;
+export function parseBudgetDraft(text: string, currency: string): MinorAmount | null | undefined {
+  const symbol = currencySymbol(currency).toLowerCase();
+  const bare = text.trim().toLowerCase().startsWith(symbol) ? text.trim().slice(symbol.length) : text;
+  if (/[^\d\s.,]/.test(bare)) return undefined;
+  if (!/\d/.test(bare)) return null;
+  const minor = parseTypedAmount(bare, currency, { allowZero: true, max: PLAN_LIMIT_MINOR });
+  if (minor === null) return undefined;
+  const whole = Math.trunc(minor / 100) * 100;
+  return whole === 0 ? null : (whole as MinorAmount);
 }
 
 /** The pane's chart: a rounded top for the y axis that leaves room above the tallest bar and the budget. */

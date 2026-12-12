@@ -7,7 +7,6 @@ import { Press } from '@/components/ui/press';
 import { Text, useNameLines } from '@/components/ui/text';
 import { WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { minorToNumber } from '@/lib/finance/money';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import {
   createBalanceCorrection,
@@ -34,10 +33,7 @@ async function correctWalletBalance(wallet: FinanceWallet, balanceMinor: MinorAm
   if (typed === null) return;
   const previousCheck = wallet.balanceConfirmedAt;
   confirmWalletBalance(wallet.id);
-  const correction = correctBalance(
-    { balance: minorToNumber(balanceMinor) },
-    minorToNumber(typed),
-  );
+  const correction = correctBalance(balanceMinor, typed);
   if (!correction) {
     showToast({ text: 'Balance checked' });
     return;

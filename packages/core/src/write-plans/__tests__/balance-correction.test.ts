@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { minorToNumber } from '@repo/types';
-import { correctBalance, parseBalanceInput } from '../balance-correction';
+import { minorToNumber, type MinorAmount } from '@repo/types';
+import { correctBalance } from '../balance-correction';
+
+const minor = (value: number) => value as MinorAmount;
 
 describe('correctBalance', () => {
   it('writes an expense of the difference when the real balance is lower', () => {
-    const correction = correctBalance({ balance: 63.6 }, 60);
+    const correction = correctBalance(minor(6360), minor(6000));
     expect(correction).toEqual({
       type: 'expense',
       amountMinor: 360,
@@ -18,7 +20,7 @@ describe('correctBalance', () => {
   });
 
   it('writes an income of the difference when the real balance is higher', () => {
-    const correction = correctBalance({ balance: 63.6 }, 70);
+    const correction = correctBalance(minor(6360), minor(7000));
     expect(correction).toMatchObject({
       type: 'income',
       analysisExcluded: true,
@@ -28,31 +30,13 @@ describe('correctBalance', () => {
   });
 
   it('writes nothing when the balance is already right', () => {
-    expect(correctBalance({ balance: 63.6 }, 63.6)).toBeNull();
+    expect(correctBalance(minor(6360), minor(6360))).toBeNull();
   });
 
   it('corrects across zero for a card that is owed money', () => {
-    expect(correctBalance({ balance: 20 }, -15.5)).toMatchObject({
+    expect(correctBalance(minor(2000), minor(-1550))).toMatchObject({
       type: 'expense',
       amountMinor: 3550,
     });
-  });
-});
-
-describe('parseBalanceInput', () => {
-  it.each([
-    ['60', 60],
-    ['1,116.20', 1116.2],
-    ['−15.50', -15.5],
-    ['99,5', 99.5],
-    ['', null],
-    ['12.345', null],
-    ['abc', null],
-  ])('reads %p as %p', (text, expected) => {
-    expect(parseBalanceInput(text, 'MYR')).toBe(expected);
-  });
-
-  it('takes no decimals in a currency that has none', () => {
-    expect([parseBalanceInput('1,280', 'JPY'), parseBalanceInput('12.50', 'JPY'), parseBalanceInput('12.', 'CLP')]).toEqual([1280, null, 12]);
   });
 });

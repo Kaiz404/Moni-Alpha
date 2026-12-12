@@ -231,6 +231,14 @@ export function totalMinor(transactions: readonly FinanceTransaction[], currency
   ) as MinorAmount;
 }
 
+/** What the rows in `currency` add up to, such as captures waiting; rows in other currencies or with no amount add nothing. */
+export function sumInCurrency(
+  rows: readonly { currency: string | null; amountMinor: MinorAmount | number | null }[],
+  currency: string,
+): MinorAmount {
+  return rows.reduce((total, row) => (row.currency === currency ? total + Number(row.amountMinor ?? 0) : total), 0) as MinorAmount;
+}
+
 /** The month-over-month phrase for a scope. A single day has no month to compare with. */
 export function spendingChange(
   scope: SpendingScope,
