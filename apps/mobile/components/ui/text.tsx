@@ -111,6 +111,9 @@ export function Text({
 /** Larger than this and a name or title gets a second line: one line cut it short at the phone's large text sizes (C7). */
 const LARGE_TEXT = 1.1;
 
+/** The most a header control's text grows, so the tab title beside it keeps its full width (C7). */
+export const HEADER_CONTROL_SCALE = LARGE_TEXT;
+
 /** `lines` at the normal text size, one more at a large one, so a name wraps instead of ending in "…". */
 export function useNameLines(lines = 1): number {
   return useWindowDimensions().fontScale > LARGE_TEXT ? lines + 1 : lines;
