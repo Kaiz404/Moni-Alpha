@@ -72,8 +72,9 @@ var currencyTable = func() map[string]currency {
 	return out
 }()
 
-// currencyOf is the table's row for a code; a code it lacks reads as itself, with two decimals.
+// currencyOf is the table's row for a code, any case; a code it lacks reads as itself, with two decimals.
 func currencyOf(code string) currency {
+	code = strings.ToUpper(strings.TrimSpace(code))
 	if c, ok := currencyTable[code]; ok {
 		return c
 	}
