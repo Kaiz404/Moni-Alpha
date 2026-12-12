@@ -68,7 +68,7 @@ export function CheckInCard({ ledger, only }: { ledger: Ledger; only: string }) 
         </form>
       ) : (
         <div className="check-in-actions">
-          <button type="button" className="btn btn-mint check-in-btn press" onClick={() => answer(null)}>
+          <button type="button" className="btn btn-key check-in-btn press" onClick={() => answer(null)}>
             <Icon name="check" size={18} />
             That&apos;s right
           </button>

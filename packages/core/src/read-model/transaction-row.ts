@@ -1,5 +1,7 @@
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
+import { formatMoney } from '../glossary';
+import { spendOf } from '../ledger';
 import { BALANCE_CORRECTION_TITLE } from '../write-plans/balance-correction';
 import type { FinanceTransaction } from './types';
 
@@ -43,7 +45,10 @@ export type TransactionRow = {
   id: string;
   title: string;
   date: string;
+  /** What the row says the user spent: their share of a split bill, else the whole amount. */
   amountMinor: MinorAmount;
+  /** The whole bill when the row shows a share of it, said beside the share; null otherwise. */
+  billMinor: MinorAmount | null;
   currency: CurrencyCode;
   icon: string;
   /** The bubble's solid colour; null for a transfer's Sand bubble. */
@@ -52,21 +57,26 @@ export type TransactionRow = {
   category: string | null;
   wallet: string;
   autoAdded: boolean;
+  /** Money lent, borrowed or paid back: its title says what it is, so it never reads "No category". */
+  debt: boolean;
 } & ({ kind: 'expense' | 'income'; toWallet: null } | { kind: 'transfer'; toWallet: string });
 
 export function transactionRow(transaction: FinanceTransaction, { categoriesById, walletNames }: RowLookups): TransactionRow {
   const category = transaction.categoryId ? categoriesById[transaction.categoryId] : undefined;
+  const split = transaction.type === 'expense' && transaction.myShareMinor != null;
   const base = {
     id: transaction.id,
     title: transaction.merchant ?? transaction.description ?? category?.name ?? 'Transaction',
     date: transaction.transactionDate,
-    amountMinor: transaction.amountMinor,
+    amountMinor: spendOf(transaction),
+    billMinor: split ? transaction.amountMinor : null,
     currency: transaction.currency,
     icon: transactionIcon(category?.icon, transaction.type),
     color: category?.color ?? null,
     category: category?.name ?? null,
     wallet: walletNames[transaction.walletId] ?? 'Wallet',
     autoAdded: transaction.autoAdded,
+    debt: transaction.debtActivityId != null,
   };
   if (transaction.type === 'transfer')
     return {
@@ -89,4 +99,9 @@ export function transactionRow(transaction: FinanceTransaction, { categoriesById
       autoAdded: false,
     };
   return { ...base, kind: transaction.type, toWallet: null };
+}
+
+/** "of RM12.50", said beside a split bill's share (#199); null for a row that shows the whole amount. */
+export function rowBill(row: Pick<TransactionRow, 'billMinor' | 'currency'>): string | null {
+  return row.billMinor == null ? null : `of ${formatMoney(row.billMinor, row.currency)}`;
 }

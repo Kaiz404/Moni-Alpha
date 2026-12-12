@@ -53,7 +53,7 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | Near you | The place sheet's list before the user types: their own places within about 500 m of the map's centre, with "120 m, 4 visits". |
 | Suggested | A category Moni guesses for a pick, marked by a small sparkle at its tile's or row's end. Up to three lead the one list, best first, each listed once, while nothing is picked and nothing is searched. The word is the mark's accessible name, never a heading. |
 | Google Maps | The small attribution line under Google's places when the list shows them without the map. |
-| Split, Your share | Split is the action: sharing bills the user paid among people, evenly, by amounts or by receipt items. Your share is the result, what the user's own part of a bill is. Budgets, the rings, Spent by category and reports count Your share; the wallet still paid the whole bill. Everyone else gets a debt that owes the user (owner, 6 Dec 2026). |
+| Split, Your share | Split is the action: sharing bills the user paid among people, evenly, by amounts or by receipt items. Your share is the result, what the user's own part of a bill is. Budgets, the rings, Spent by category and reports count Your share, and a split bill's row shows Your share with "of RM12.50" under it (phone and web, #241); the wallet still paid the whole bill. Everyone else gets a debt that owes the user (owner, 6 Dec 2026). |
 
 ## Never use
 

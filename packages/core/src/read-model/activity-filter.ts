@@ -10,6 +10,7 @@ import {
   shiftMonth,
 } from '../calendar';
 import { dateLabel, monthShort, shortDate } from '../glossary';
+import { spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
 export type ActivityKind = 'all' | FinanceTransaction['type'];
@@ -214,7 +215,7 @@ export function groupActivityDays(
     }
     day.transactions.push(transaction);
     if (transaction.type === 'expense')
-      day.spentMinor = addMinor(day.spentMinor, transaction.amountMinor);
+      day.spentMinor = addMinor(day.spentMinor, spendOf(transaction));
     else if (transaction.type === 'income')
       day.inMinor = addMinor(day.inMinor, transaction.amountMinor);
   }

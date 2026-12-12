@@ -37,10 +37,10 @@ export function CaptureAlertCard({ model }: { model: CaptureAlertModel | null })
           testID={tid('home', 'capture-alert', 'fix')}
           onPress={model.fix}
           radius={{ rest: 22, pressed: 16 }}
-          pressedClassName="bg-mint-pressed"
-          className="h-11 justify-center bg-block-mint px-3.5"
+          pressedClassName="bg-mint-key-pressed"
+          className="h-11 justify-center bg-mint-key px-3.5"
         >
-          <Text className="text-[15px] font-display-semibold text-on-pastel">
+          <Text className="text-[15px] font-display-semibold text-on-mint-key">
             {model.actionLabel}
           </Text>
         </Press>
