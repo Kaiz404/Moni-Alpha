@@ -495,6 +495,7 @@ export async function verifyPlaces(t) {
   const home = await pinned({ viewport: { width: 1440, height: 900 }, storageState: storage });
   const h = await home.newPage();
   await open(h, '/home');
+  await h.locator('.home[data-loaded]').waitFor({ timeout: 20_000 });
   const tile = h.locator('section[aria-label="Where you spend"] .mini-map');
   await tile.waitFor({ timeout: 20_000 });
   const tileState = {
