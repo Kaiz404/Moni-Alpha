@@ -22,11 +22,9 @@ export function SyncBanner({
 }) {
   const network = useNetworkState();
   const unsent = useSelector(() => store.unsentWrites$.get());
+  const refused = useSelector(() => store.refusedWrites$.get());
   const failedPull = useSelector(() => !!syncState(transactions$).error.get());
-  const banner = syncBannerState(network, {
-    error: unsent > 0 || failedPull,
-    pending: unsent,
-  });
+  const banner = syncBannerState(network, { failedPull, unsent, refused });
   if (!banner) return null;
   if (banner.kind === 'offline') {
     return (
@@ -38,7 +36,7 @@ export function SyncBanner({
       />
     );
   }
-  const { pending } = banner;
+  const { pending, retry } = banner;
   return (
     <Banner
       tone="syncError"
@@ -48,12 +46,20 @@ export function SyncBanner({
           ? `Couldn't sync ${pending} ${pending === 1 ? 'change' : 'changes'}.`
           : "Couldn't sync."
       }
-      body="It's safe on this phone."
-      action={{
-        testID: tid(screen, 'sync', 'retry'),
-        label: 'Retry',
-        onPress: retrySync,
-      }}
+      body={
+        retry
+          ? "It's safe on this phone."
+          : "It's safe on this phone. Moni tries again next time it opens."
+      }
+      action={
+        retry
+          ? {
+              testID: tid(screen, 'sync', 'retry'),
+              label: 'Retry',
+              onPress: retrySync,
+            }
+          : undefined
+      }
     />
   );
 }

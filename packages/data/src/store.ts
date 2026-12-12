@@ -24,6 +24,8 @@ type FeedParams = {
 };
 
 const RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
+/** How long a write waits for its answer before it counts as lost. React Native's fetch on Android never gives up on its own. */
+const WRITE_TIMEOUT = 30_000;
 
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
@@ -108,18 +110,24 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   /**
    * Tries a write until it reaches Supabase or is refused. Legend-State's own retry can't be cut short,
    * and after a few minutes offline its next attempt is minutes away, so the write retries here, where
-   * `retryWrites` (Retry, the network coming back) can send it at once.
+   * `retryWrites` (Retry, the network coming back) can send it at once. A request still waiting then is
+   * dropped and sent again, since one begun on a network that went away may never get an answer.
    */
-  async function untilSent(table: SyncedTable, row: Row, attempt: () => Promise<RowResult>): Promise<RowResult> {
+  async function untilSent(table: SyncedTable, row: Row, attempt: (signal: AbortSignal) => Promise<RowResult>): Promise<RowResult> {
     const key = `${table}/${String(row.id)}`;
     const account = accountNumber;
     for (let tries = 0; ; tries += 1) {
-      const result = await attempt();
+      const wokenBefore = woken;
+      const request = new AbortController();
+      const timer = setTimeout(() => request.abort(), WRITE_TIMEOUT);
+      void wokenBefore.then(() => request.abort());
+      const result = await attempt(request.signal).finally(() => clearTimeout(timer));
       if (account !== accountNumber) return { ok: false, message: 'Signed out', retryable: false };
       if (result.ok) unsent$[key]!.delete();
       else if (!result.retryable) unsent$[key]!.set('refused');
       if (result.ok || !result.retryable) return result;
       unsent$[key]!.set('trying');
+      if (woken !== wokenBefore) continue;
       const delay = Math.min(RETRY.delay * 2 ** tries, RETRY.maxDelay);
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, delay);
@@ -138,7 +146,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   // The row is copied as it is now: Legend-State hands over the live object, which later edits change.
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'create', () => untilSent(table, row, () => gateway.createOrRevive(table, row)));
+    const result = await rowSync.send(table, row, 'create', () => untilSent(table, row, (signal) => gateway.createOrRevive(table, row, signal)));
     if (!result.ok) return failWrite(params, result, 'create', input);
     noteLanded(table, row);
     const step = ONBOARDING_STEP_OF_CREATE[table];
@@ -148,7 +156,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   const update = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'update', () => untilSent(table, row, () => gateway.update(table, row)));
+    const result = await rowSync.send(table, row, 'update', () => untilSent(table, row, (signal) => gateway.update(table, row, signal)));
     if (!result.ok) return failWrite(params, result, 'update', input);
     noteLanded(table, row);
     return result.row;

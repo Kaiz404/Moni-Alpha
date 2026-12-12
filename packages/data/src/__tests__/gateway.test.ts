@@ -78,8 +78,15 @@ describe('the row gateway', () => {
       'statement timeout': { message: 'canceling statement due to statement timeout', code: '57014', status: 500 },
       'expired session': { message: 'JWT expired', code: 'PGRST303', status: 401 },
       'row it points at not there yet': { message: 'violates foreign key constraint', code: '23503', status: 409 },
+      'request timeout': { message: '<html>408 Request Time-out</html>', status: 408 },
+      'too early': { message: 'Too Early', status: 425 },
+      'rate limited': { message: 'Too Many Requests', status: 429 },
+      'gateway timeout page': { message: '<html><body>504 Gateway Time-out</body></html>', status: 504 },
+      "a proxy's sign-in page": { message: '<html><body>Sign in to the Wi-Fi</body></html>', status: 403 },
+      "a proxy asking for its own login": { message: 'Proxy Authentication Required', status: 407 },
       'row-level security': { message: 'new row violates row-level security policy', code: '42501', status: 403 },
       'check constraint': { message: 'violates check constraint', code: '23514', status: 400 },
+      'a column the server lacks': { message: "Could not find the 'mood' column of 'transactions' in the schema cache", code: 'PGRST204', status: 400 },
     };
     const retryable: Record<string, boolean> = {};
     for (const [name, error] of Object.entries(failures)) {
@@ -98,8 +105,15 @@ describe('the row gateway', () => {
       'statement timeout': true,
       'expired session': true,
       'row it points at not there yet': true,
+      'request timeout': true,
+      'too early': true,
+      'rate limited': true,
+      'gateway timeout page': true,
+      "a proxy's sign-in page": true,
+      "a proxy asking for its own login": true,
       'row-level security': false,
       'check constraint': false,
+      'a column the server lacks': false,
     });
   });
 });

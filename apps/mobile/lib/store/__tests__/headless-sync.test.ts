@@ -22,6 +22,7 @@ function mockQuery(table: string, op: string) {
           code: 'PGRST205',
           message: `Could not find the table 'public.${table}' in the schema cache`,
         },
+        status: 404,
       };
   mockServer.calls.push(`${op} ${table}`);
   let from = 0;
@@ -38,6 +39,7 @@ function mockQuery(table: string, op: string) {
       return mockQuery(table, 'probe');
     },
     select: () => query,
+    abortSignal: () => query,
     then: (resolve: any, reject: any) =>
       Promise.resolve(result.data ? { ...result, data: result.data.slice(from) } : result).then(
         resolve,

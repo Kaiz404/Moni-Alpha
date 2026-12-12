@@ -56,7 +56,13 @@ export function useReconnectToast() {
     void Promise.race([when(() => pendingWrites() === 0), new Promise((resolve) => setTimeout(resolve, 15_000))]).then(() => {
       const left = pendingWrites();
       const changes = (n: number) => (n === 1 ? '1 change' : `${n} changes`);
-      if (left > 0) showToast({ text: `Couldn't sync ${changes(left)}. It's safe in this tab.`, tone: 'error', retry: () => void moniStore().enableStoreSync() });
+      const store = moniStore();
+      // No retry sends a write Supabase refused, so Retry shows only while one is still trying.
+      const retry = () => {
+        store.retryWrites();
+        void store.enableStoreSync();
+      };
+      if (left > 0) showToast({ text: `Couldn't sync ${changes(left)}. It's safe in this tab.`, tone: 'error', retry: left > store.refusedWrites$.peek() ? retry : undefined });
       else showToast({ text: waiting > 0 ? `Back online. ${changes(waiting)} synced.` : 'Back online', tone: 'info' });
     });
   }, [online]);
