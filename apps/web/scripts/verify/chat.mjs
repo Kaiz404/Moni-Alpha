@@ -440,9 +440,12 @@ export async function verifyChat(t) {
             check('Record says Recorded, where your share counts and who is in Debts, and the bill is split over REST', /now counts your RM[\d,.]+\. Ben and Mei are in Debts\.$/.test(line ?? '') && saved.ok, line);
             await settle(s);
             await shot(s, 'chat-split-recorded-1440-light');
+            const splitId = await splitOf();
             await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Undo' }).click();
-            const back = await until(async () => ({ ok: (await splitOf()) === null }));
-            check("the card's Undo takes the split back over REST and reopens the card", back.ok && (await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Record' }).isVisible()));
+            const back = await until(async () => ({
+              ok: (await splitOf()) === null && (await rest(`debts?select=id&split_id=eq.${splitId}&deleted=eq.false`)).length === 0,
+            }));
+            check("the card's Undo takes the split and its debts back over REST and reopens the card", back.ok && (await s.locator('[data-testid="split-card"]').getByRole('button', { name: 'Record' }).isVisible()));
           } else {
             const toast = await s.locator('.toast').last().textContent().catch(() => '');
             check('Record without the splits migration on the dev project says so and keeps the card open', /server update/.test(toast ?? ''), toast);
