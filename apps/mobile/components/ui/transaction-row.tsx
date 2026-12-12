@@ -171,7 +171,7 @@ export function TransactionRowBody({
             <Text
               variant="meta"
               className="min-w-0 flex-shrink text-muted"
-              numberOfLines={1}
+              numberOfLines={titleLines}
             >
               {meta}
             </Text>

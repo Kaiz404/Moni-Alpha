@@ -4,6 +4,7 @@ import {
   render,
   screen,
 } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 import { TransactionRow } from '@/components/ui/transaction-row';
 import { holdCommit } from '@/lib/haptics';
@@ -170,6 +171,28 @@ describe('TransactionRow pills', () => {
     expect(screen.getByText(label).props.numberOfLines).toBe(1);
     expect(screen.getByText('Today, Maybank').props.className).toContain('flex-shrink');
     expect(screen.getByText(label).props.className).not.toContain('flex-shrink');
+  });
+});
+
+describe('TransactionRow at large text sizes', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    [1, 1],
+    [1.3, 2],
+  ])('at font scale %s gives the name and its details %s lines each', (fontScale, lines) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 411, height: 914, scale: 2.625, fontScale });
+    render(
+      <TransactionRow
+        testID={tid('activity', 'row', 'grab')}
+        row={{ ...grab, wallet: 'Maybank Savings' }}
+        metaLead="category"
+        onPress={() => {}}
+        now={now}
+      />,
+    );
+    expect(screen.getByText('GRAB*FOOD').props.numberOfLines).toBe(lines);
+    expect(screen.getByText('Food & Dining, Maybank Savings').props.numberOfLines).toBe(lines);
   });
 });
 

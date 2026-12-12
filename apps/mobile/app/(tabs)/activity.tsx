@@ -11,7 +11,7 @@ import { ReviewStrip } from '@/components/activity/review-strip';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { setTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { HEADER_CONTROL_SCALE, Text } from '@/components/ui/text';
 import { chooseSplit } from '@/lib/split/open-split';
 import { LoadErrorTile, useFirstReadFailed } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
@@ -348,7 +348,12 @@ function HeaderCapsule({ testID, label, onPress }: { testID: ReturnType<typeof t
       pressedClassName="bg-hairline"
       className="h-11 items-center justify-center bg-card px-[18px]"
     >
-      <Text className="text-[15px] leading-[21px] font-display-semibold text-foreground">{label}</Text>
+      <Text
+        maxFontSizeMultiplier={HEADER_CONTROL_SCALE}
+        className="text-[15px] leading-[21px] font-display-semibold text-foreground"
+      >
+        {label}
+      </Text>
     </Press>
   );
 }

@@ -1,7 +1,7 @@
 import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { View, type TextStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -9,7 +9,7 @@ import { ListCard } from '@/components/ui/list-card';
 import { Button } from '@/components/ui/button';
 import { Page, PageActions, PageScroll } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { Text, useNameLines } from '@/components/ui/text';
 import { NetWorthChart, netWorthLayout } from '@/components/wallets/net-worth-chart';
 import { ReorderHandle, ReorderItem, useReorder } from '@/components/wallets/reorder';
 import { WalletRoundBadge } from '@/components/wallets/wallet-icon';
@@ -34,6 +34,8 @@ import {
 import type { MinorAmount } from '@repo/types';
 
 const ROW = 66;
+/** A balance shrinks to fit half the row, so a long name beside it keeps its two lines (#260). */
+const BALANCE: TextStyle = { fontVariant: ['tabular-nums'], maxWidth: '50%' };
 const MODE_SWAP = { enter: FadeIn.duration(180), exit: FadeOut.duration(120) };
 
 /**
@@ -198,6 +200,7 @@ function WalletRow({
   meta: string;
 }) {
   const tokens = useThemeTokens();
+  const nameLines = useNameLines();
   return (
     <Press
       testID={tid('wallet', 'list', 'row', wallet.id)}
@@ -212,21 +215,23 @@ function WalletRow({
         <Text
           variant="rowTitle"
           className="text-foreground"
-          numberOfLines={1}
+          numberOfLines={nameLines}
         >
           {wallet.name}
         </Text>
         <Text
           variant="meta"
           className="text-muted"
-          numberOfLines={1}
+          numberOfLines={nameLines}
         >
           {meta}
         </Text>
       </View>
       <Text
         className="-mr-1.5 text-[15px] leading-5 text-ink-2"
-        style={{ fontVariant: ['tabular-nums'] }}
+        style={BALANCE}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
         {balance}
       </Text>
@@ -302,6 +307,7 @@ function ReorderRow({
   onStep: (by: number) => void;
 }) {
   const tokens = useThemeTokens();
+  const nameLines = useNameLines();
   return (
     <View
       className="flex-row items-center gap-3.5 pl-[18px] pr-2.5"
@@ -311,13 +317,15 @@ function ReorderRow({
       <Text
         variant="rowTitle"
         className="min-w-0 flex-1 text-foreground"
-        numberOfLines={1}
+        numberOfLines={nameLines}
       >
         {wallet.name}
       </Text>
       <Text
         className="text-[15px] leading-5 text-ink-2"
-        style={{ fontVariant: ['tabular-nums'] }}
+        style={BALANCE}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
         {balance}
       </Text>

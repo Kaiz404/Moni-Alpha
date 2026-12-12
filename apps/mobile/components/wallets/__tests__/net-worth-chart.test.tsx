@@ -266,14 +266,14 @@ describe('netWorthTarget', () => {
 
   it('starts the axis near the lowest balance and says so', () => {
     const { axis, low, high, accessibilityLabel } = target('1m');
-    expect([low, high]).toEqual([200000, 350000]);
+    expect([low, high]).toEqual([225000, 325000]);
     expect(axis).toEqual([
-      { value: 350000, text: 'RM3,500', line: 'solid' },
+      { value: 325000, text: 'RM3,250', line: 'solid' },
       { value: 275000, text: 'RM2,750', line: 'dashed' },
-      { value: 200000, text: 'RM2,000', line: 'solid' },
+      { value: 225000, text: 'RM2,250', line: 'solid' },
     ]);
     expect(accessibilityLabel).toBe(
-      'Net worth, 1 Oct to today, from RM3,185.50 to RM2,431.80. The axis starts at RM2,000, not zero.',
+      'Net worth, 1 Oct to today, from RM3,185.50 to RM2,431.80. The axis starts at RM2,250, not zero.',
     );
   });
 
@@ -293,6 +293,32 @@ describe('netWorthTarget', () => {
       currency: 'MYR',
     });
     expect(axis.map((row) => row.text)).toEqual(['RM2,500', 'RM2,450', 'RM2,400']);
+  });
+
+  it('steps a round amount that covers a balance going from below zero to RM3,000', () => {
+    const climb = balanceIndex({
+      now,
+      calendar: deviceCalendar,
+      wallets: [{ id: 'maybank', balanceMinor: 300000, createdAt: old }],
+      transactions: [
+        {
+          type: 'income',
+          walletId: 'maybank',
+          transferToWalletId: null,
+          amountMinor: money(370000),
+          transactionDate: on(10, 10),
+        },
+      ],
+    });
+    const { axis } = netWorthTarget({
+      index: climb,
+      now,
+      range: '1m',
+      view: 'total',
+      names: { maybank: 'Maybank' },
+      currency: 'MYR',
+    });
+    expect(axis.map((row) => row.text)).toEqual(['RM3,000', 'RM1,000', '−RM1,000']);
   });
 
   it('dates a year by quarter and keeps the last day exact', () => {

@@ -81,6 +81,24 @@ export function netWorthScrubPoints(index: BalanceIndex, from: number, to: numbe
 const FLAT_PADDING = 0.02;
 
 /**
+ * The bottom and step of a three-line axis that covers `low` to `high`: the step is a nice number,
+ * and the bottom sits on a multiple of the step, or of its half or fifth when that is nice too, so
+ * every line reads a round amount without the axis doubling past the line.
+ */
+function axisSpan(low: number, high: number): { floor: number; unit: number } {
+  // A flat or near-flat series still gets a step in proportion to its size, so the axis never reads in ringgit apart.
+  let unit = niceCeil(Math.max(100, (high - low) / 2, Math.max(Math.abs(high), Math.abs(low)) * FLAT_PADDING));
+  for (;;) {
+    const grains = [unit, unit / 2, unit / 5].filter((grain) => niceCeil(grain) === grain);
+    for (const grain of grains) {
+      const floor = Math.floor(low / grain) * grain;
+      if (floor + unit * 2 >= high) return { floor, unit };
+    }
+    unit = niceCeil(unit + 1);
+  }
+}
+
+/**
  * One range and view of the net worth chart, or of one wallet's balance. The first day sits on the
  * left edge and the window's last day (today unless `back` steps older) on the right, and the
  * axis snaps to a nice unit around the lowest and highest balance shown.
@@ -121,10 +139,8 @@ export function netWorthTarget({
       high = Math.max(high, value);
     }
   if (low > high) [low, high] = [0, 0];
-  // A flat or near-flat series still gets a step in proportion to its size, so the axis never reads in ringgit apart.
-  const unit = niceCeil(Math.max(100, (high - low) / 2, Math.max(Math.abs(high), Math.abs(low)) * FLAT_PADDING));
-  const floor = Math.floor(low / unit) * unit;
-  const ceiling = Math.max(floor + unit * 2, Math.ceil(high / unit) * unit);
+  const { floor, unit } = axisSpan(low, high);
+  const ceiling = floor + unit * 2;
   const axisMoney = (minor: number) => formatMoney(minor, currency, { whole: true });
 
   const money = (minor: number) => formatMoney(minor, currency);

@@ -278,6 +278,7 @@ function HeaderRow(props: PageProps) {
             className="flex-1 text-foreground"
             accessibilityRole="header"
             numberOfLines={1}
+            adjustsFontSizeToFit
           >
             {props.title}
           </Text>

@@ -68,7 +68,7 @@ export function ReviewBlock({
           </View>
           <Text
             variant="meta"
-            className="text-on-lilac"
+            className="min-w-0 flex-shrink text-on-lilac"
           >
             {waiting}
           </Text>
