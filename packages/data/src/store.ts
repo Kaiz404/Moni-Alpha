@@ -183,10 +183,16 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     }),
   );
 
+  let aiConsentEdits = 0;
   /** The user's choice about Moni's AI (`ai_consents`). Undefined until the first fetch lands. */
-  const aiConsent$ = observable<AiConsent | undefined>(
+  const aiConsent$: Observable<AiConsent | undefined> = observable<AiConsent | undefined>(
     synced({
-      get: () => fetchAiConsent(supabase),
+      // A pull that started before the user's last change answers what the server held then; it keeps the change.
+      get: async () => {
+        const edits = aiConsentEdits;
+        const fetched = await fetchAiConsent(supabase);
+        return edits === aiConsentEdits ? fetched : aiConsent$.peek();
+      },
       persist: { name: 'ai_consent', ...persistOptions },
       waitFor: waitForAuth,
     }),
@@ -347,6 +353,11 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     splits$: tables.splits,
     profilePreferences$,
     aiConsent$,
+    /** Moves the AI choice at once, before the server has it; only a pull started after this reads the server again. */
+    setAiConsent: (consent: AiConsent) => {
+      aiConsentEdits += 1;
+      aiConsent$.set(consent);
+    },
     enableStoreSync,
     whenStoreSynced,
     clearStore,
