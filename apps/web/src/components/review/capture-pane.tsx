@@ -17,7 +17,7 @@ import {
   timesFiled,
   type FinanceProposal,
   type FinanceTransaction,
-  type ReviewEdits, walletsMainFirst } from '@repo/core';
+  type ReviewEdits, typedDecimal, walletsMainFirst } from '@repo/core';
 import { decimalToMinor, type MinorAmount, type TransactionType } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
@@ -150,7 +150,7 @@ export function CapturePane({
     if (editing === 'merchant' && draft.trim()) set({ merchant: draft.trim() });
     if (editing === 'amount' && draft !== amountDraft(next.amountMinor ?? 0, capture.currency)) {
       try {
-        const minor = decimalToMinor(draft.replaceAll(',', ''));
+        const minor = decimalToMinor(typedDecimal(draft));
         if (minor > 0) set({ amountMinor: minor as MinorAmount });
         else return;
       } catch {

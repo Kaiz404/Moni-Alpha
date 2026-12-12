@@ -12,7 +12,7 @@ import {
   splitForTransaction,
   transactionRow,
   type FinanceTransaction,
-  type PaymentBill, walletsMainFirst } from '@repo/core';
+  type PaymentBill, typedDecimal, walletsMainFirst } from '@repo/core';
 import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -100,7 +100,7 @@ export function DetailPane({
     else if (editing === 'amount') {
       if (draft === amountDraft(transaction.amountMinor, transaction.currency)) return setEditing(null);
       try {
-        const minor = decimalToMinor(draft.replaceAll(',', ''));
+        const minor = decimalToMinor(typedDecimal(draft));
         if (minor > 0) save({ amountMinor: minor }, 'Amount saved');
       } catch {
         // An unreadable amount keeps the field open.

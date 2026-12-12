@@ -5,6 +5,7 @@ import {
   type FinanceCategory,
   type MoneyMonth,
   type SpendByMonth,
+  typedDecimal,
 } from '@repo/core';
 import { minorToNumber, PLAN_LIMIT_MINOR, type MinorAmount } from '@repo/types';
 
@@ -86,7 +87,8 @@ export function budgetTable(
  * 1200. Empty or zero clears the budget (null); anything else unreadable is undefined.
  */
 export function parseBudgetDraft(text: string): MinorAmount | null | undefined {
-  const cleaned = text.replace(/[\s,]/g, '').replace(/^rm/i, '');
+  if (/[^\d\s.,]/.test(text.replace(/^\s*rm/i, ''))) return undefined;
+  const cleaned = typedDecimal(text);
   if (cleaned === '') return null;
   if (!/^\d+(\.\d*)?$/.test(cleaned)) return undefined;
   const whole = Math.floor(Number(cleaned));
@@ -96,7 +98,7 @@ export function parseBudgetDraft(text: string): MinorAmount | null | undefined {
 
 /** An amount of money typed in full, cents allowed: "150", "RM1,200.50". Undefined when unreadable or not above zero. */
 export function parseAmountDraft(text: string): MinorAmount | undefined {
-  const cleaned = text.replace(/[\s,]/g, '').replace(/^rm/i, '');
+  const cleaned = typedDecimal(text);
   if (!/^\d+(\.\d{0,2})?$/.test(cleaned)) return undefined;
   const [whole = '0', cents = ''] = cleaned.split('.');
   const minor = Number(whole) * 100 + Number(cents.padEnd(2, '0'));

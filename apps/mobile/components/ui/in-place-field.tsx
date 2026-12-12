@@ -1,4 +1,4 @@
-import { amountDraft, currencyDecimals, fitTypedAmount } from '@repo/core';
+import { amountDraft, currencyDecimals, fitTypedAmount, typedDecimal } from '@repo/core';
 import {
   decimalToMinor,
   minorToDecimal,
@@ -238,12 +238,7 @@ export function parseAmountDraft(
     max,
   }: { whole?: boolean; signed?: boolean; max?: number },
 ): MinorAmount | null {
-  const cleaned = draft
-    .trim()
-    .replaceAll(',', '')
-    .replace('−', '-')
-    .replace(/^(-?)\./, (_, sign: string) => `${sign}0.`)
-    .replace(/\.$/, '');
+  const cleaned = typedDecimal(draft);
   if (!cleaned || (whole && !/^-?\d+$/.test(cleaned))) return null;
   let minor: MinorAmount;
   try {

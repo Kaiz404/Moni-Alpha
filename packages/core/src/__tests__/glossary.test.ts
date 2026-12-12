@@ -9,6 +9,7 @@ import {
   chartTicks,
   currencyDecimals,
   fitTypedAmount,
+  typedDecimal,
   dateLabel,
   dayHeading,
   dayLabel,
@@ -34,10 +35,26 @@ describe('amount fields', () => {
     expect(amountPlaceholder('MYR')).toBe('0.00');
   });
 
-  it('cuts what is typed after the point in yen only', () => {
-    expect(fitTypedAmount('1234.5', 'JPY')).toBe('1234');
-    expect(fitTypedAmount('1,234.', 'KRW')).toBe('1,234');
+  it('keeps the point but drops what is typed after it in yen only, so 1234567.89 never reads 12,345,679', () => {
+    let typed = '';
+    for (const key of '1234567.89') typed = fitTypedAmount(typed + key, 'JPY');
+    expect(typed).toBe('1234567.');
+    expect(fitTypedAmount('1,234.', 'KRW')).toBe('1,234.');
     expect(fitTypedAmount('1234.5', 'MYR')).toBe('1234.5');
+  });
+
+  it('reads a decimal comma, and a comma before three digits as grouping', () => {
+    expect(typedDecimal('99,5')).toBe('99.5');
+    expect(typedDecimal('99,50')).toBe('99.50');
+    expect(typedDecimal('1,234')).toBe('1234');
+    expect(typedDecimal('1,234.50')).toBe('1234.50');
+    expect(typedDecimal('1.234,50')).toBe('1234.50');
+    expect(typedDecimal('−12.')).toBe('-12');
+    expect(typedDecimal('.5')).toBe('0.5');
+    expect(typedDecimal('99,')).toBe('99');
+    expect(typedDecimal('99,', { partial: true })).toBe('99.');
+    expect(typedDecimal('')).toBe('');
+    expect(typedDecimal('1.2.3')).toBe('1.2.3');
   });
 
   it('writes a stored amount as the field’s text', () => {

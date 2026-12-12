@@ -64,11 +64,34 @@ export function amountPlaceholder(currency: string): string {
   return currencyDecimals(currency) === 0 ? '0' : '0.00';
 }
 
-/** Text typed into an amount field, cut at the point for a currency with no decimals: "1234.5" in yen is "1234". */
+/**
+ * Text typed into an amount field, kept up to the point for a currency with no decimals: "1234.5"
+ * in yen is "1234.", so digits typed after a point never join the number.
+ */
 export function fitTypedAmount(text: string, currency: string): string {
   if (currencyDecimals(currency) === 2) return text;
   const point = text.indexOf('.');
-  return point === -1 ? text : text.slice(0, point);
+  return point === -1 ? text : text.slice(0, point + 1);
+}
+
+/**
+ * Typed amount text as a decimal `decimalToMinor` reads: "99,5" is "99.5", "1,234" is "1234",
+ * "1.234,50" is "1234.50", "−12." is "-12". The decimal mark is the last separator when it is a
+ * point, or a comma with at most two digits after it; every other separator groups three digits,
+ * and text grouped any other way comes back as typed, which `decimalToMinor` refuses. `partial`
+ * keeps a mark typed last ("99," is "99."), for a field that rewrites its text as the user types.
+ */
+export function typedDecimal(text: string, { partial = false }: { partial?: boolean } = {}): string {
+  const sign = /^\s*[-−]/.test(text) ? '-' : '';
+  const body = text.replace(/[^\d.,]/g, '');
+  const last = Math.max(body.lastIndexOf('.'), body.lastIndexOf(','));
+  const mark = last !== -1 && (body[last] === '.' || body.length - last - 1 <= 2) ? last : -1;
+  const grouped = mark === -1 ? body : body.slice(0, mark);
+  if (!/^\d{0,3}([.,]\d{3})*$|^\d*$/.test(grouped)) return `${sign}${body}`;
+  const whole = grouped.replace(/[.,]/g, '');
+  const fraction = mark === -1 ? '' : body.slice(mark + 1);
+  if (fraction) return `${sign}${whole || '0'}.${fraction}`;
+  return `${sign}${whole}${partial && mark !== -1 ? '.' : ''}`;
 }
 
 /** A stored amount as an amount field's text: "1234.50", or "1234" in yen, rounded as `formatMoney` shows it. */

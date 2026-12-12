@@ -11,7 +11,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import type { SplitPerson } from '@repo/types';
-import { amountDraft, amountPlaceholder, currencyDecimals, fitTypedAmount, formatMoney } from '@repo/core';
+import { amountDraft, amountPlaceholder, currencyDecimals, fitTypedAmount, formatMoney, typedDecimal } from '@repo/core';
 
 /** A sheet the split page owns: it stays mounted through its exit, and Back closes it. */
 function PageSheet({ open, onDismiss, children }: { open: boolean; onDismiss: () => void; children: (frame: { open: boolean; onDismiss: () => void; onExited: () => void }) => ReactNode }) {
@@ -212,7 +212,7 @@ export function ItemSheet({
   }
   const parsed = (() => {
     try {
-      const minor = decimalToMinor(amount.replace(/,/g, ''));
+      const minor = decimalToMinor(typedDecimal(amount));
       return minor > 0 ? minor : null;
     } catch {
       return null;

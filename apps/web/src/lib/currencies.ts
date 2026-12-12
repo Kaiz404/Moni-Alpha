@@ -1,4 +1,4 @@
-import { currencySymbol, suggestedCurrency } from '@repo/core';
+import { currencySymbol, suggestedCurrency, typedDecimal } from '@repo/core';
 import { decimalToMinor, type MinorAmount } from '@repo/types';
 
 type CurrencyChoice = { code: string; name: string; symbol: string };
@@ -26,7 +26,7 @@ function sentenceCase(name: string): string {
 
 /** The starting balance as typed: "2,281.80" or "RM 86.40"; empty is zero; anything else is null. */
 export function parseBalance(text: string): MinorAmount | null {
-  const plain = text.replace(/[^\d.,-]/g, '').replace(/,/g, '');
+  const plain = typedDecimal(text);
   if (!plain) return 0 as MinorAmount;
   if (!/^-?\d+(\.\d{0,2})?$/.test(plain)) return null;
   return decimalToMinor(plain);

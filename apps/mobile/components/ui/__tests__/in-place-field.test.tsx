@@ -94,7 +94,7 @@ describe('InPlaceField', () => {
     expect(screen.queryByText('−RM30.40')).toBeNull();
   });
 
-  it('edits yen as a whole amount, dropping a typed point', () => {
+  it('edits yen as a whole amount, ignoring a typed point and what follows it', () => {
     render(
       <InPlaceGroup>
         <InPlaceField
@@ -115,7 +115,7 @@ describe('InPlaceField', () => {
     expect(input.props.value).toBe('1234');
     expect(input.props.keyboardType).toBe('number-pad');
     fireEvent.changeText(input, '1234.5');
-    expect(screen.getByTestId('txn.amount.input').props.value).toBe('1234');
+    expect(screen.getByTestId('txn.amount.input').props.value).toBe('1234.');
   });
 
   it('asks the keyboard to open on the same press, with no second tap', () => {
@@ -175,6 +175,15 @@ describe('InPlaceField', () => {
     expect(onAmount).toHaveBeenCalledWith(1250);
     expect(screen.queryByTestId('txn.amount.input')).toBeNull();
     expect(screen.getByText('−RM30.40')).toBeTruthy();
+  });
+
+  it('saves 99,5 as 99.50, reading the comma as the decimal mark', () => {
+    const onAmount = jest.fn();
+    render(<Fields onAmount={onAmount} />);
+    fireEvent.press(screen.getByTestId('txn.amount.edit'));
+    fireEvent.changeText(screen.getByTestId('txn.amount.input'), '99,5');
+    fireEvent.press(screen.getByTestId('txn.amount.save'));
+    expect(onAmount).toHaveBeenCalledWith(9950);
   });
 
   it('saves from the keyboard Done key', () => {
