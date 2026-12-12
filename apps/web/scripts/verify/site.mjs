@@ -145,6 +145,15 @@ export async function verifySite(t) {
     await p.goto(`${base}/login`);
     const legal = await p.evaluate(() => ['/privacy', '/terms'].every((h) => document.querySelector(`a[href="${h}"]`)));
     check('sign in links the privacy policy and the terms', legal);
+    await p.fill('#email', 'kai@example');
+    await p.fill('#password', 'password1');
+    await p.getByRole('button', { name: /^Sign in/ }).click();
+    const emailLine = await p.locator('#email').evaluate((input) => ({
+      invalid: input.getAttribute('aria-invalid'),
+      under: input.closest('.field')?.parentElement?.parentElement?.querySelector('.field-error')?.textContent?.trim() ?? null,
+    }));
+    await shot(p, 'login-bad-email');
+    check('a mistyped email shows its line under Email, as on the phone', emailLine.invalid === 'true' && emailLine.under === 'Check the email address and try again.', emailLine);
 
     await p.goto(`${base}/`);
     const switchRow = p.getByRole('switch');
