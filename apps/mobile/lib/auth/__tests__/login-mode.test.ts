@@ -87,3 +87,17 @@ describe('checkDetails', () => {
     expect(checkDetails('createAccount', kai)).toBeNull();
   });
 });
+
+describe('checkDetails', () => {
+  it('names an email that cannot be valid, instead of calling the details wrong', () => {
+    expect(checkDetails('signIn', { name: '', email: 'name@example.', password: 'longenough' })).toEqual({
+      kind: 'badEmail',
+    });
+    expect(checkDetails('signIn', { name: '', email: 'name@example.com', password: 'longenough' })).toBeNull();
+  });
+
+  it('clears the email line once the user edits', () => {
+    const bad: LoginState = { mode: 'signIn', status: { kind: 'badEmail' } };
+    expect(loginReducer(bad, { type: 'edited' })).toEqual(initialLoginState);
+  });
+});

@@ -5,6 +5,7 @@ import {
   IconSymbol,
   type IconSymbolName,
 } from '@/components/ui/icon-symbol';
+import { LoginError } from '@/components/auth/login-notice';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
@@ -14,6 +15,8 @@ type AuthFieldProps = Omit<TextInputProps, 'testID' | 'className'> & {
   label: string;
   icon?: IconSymbolName;
   hint?: string;
+  /** A problem with this field, in words, under it; it also marks the field invalid. */
+  error?: string;
   /** Wrong details: Over border and icon; the message sits below the last field. */
   invalid?: boolean;
   trailing?: ReactNode;
@@ -26,7 +29,8 @@ export function AuthField({
   label,
   icon,
   hint,
-  invalid = false,
+  error,
+  invalid: markedInvalid = false,
   trailing,
   ref,
   onFocus,
@@ -34,6 +38,7 @@ export function AuthField({
   ...input
 }: AuthFieldProps) {
   const tokens = useThemeTokens();
+  const invalid = markedInvalid || !!error;
   const [focused, setFocused] = useState(false);
   const border = invalid
     ? 'border-over'
@@ -74,7 +79,7 @@ export function AuthField({
         />
         {trailing}
       </View>
-      {hint ? (
+      {error ? <LoginError message={error} /> : hint ? (
         <Text
           variant="meta"
           className="text-muted"

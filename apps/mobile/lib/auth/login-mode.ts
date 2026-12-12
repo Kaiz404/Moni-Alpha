@@ -7,6 +7,8 @@ export type LoginStatus =
   | { kind: 'idle' }
   | { kind: 'busy'; via: LoginVia }
   | { kind: 'wrongDetails' }
+  /** The email can't be an address; the line sits under the Email field. */
+  | { kind: 'badEmail' }
   | { kind: 'confirmEmail'; email: string }
   | { kind: 'googleDidNotFinish' }
   | { kind: 'offline' }
@@ -37,6 +39,11 @@ export const initialLoginState: LoginState = {
 
 export const MIN_PASSWORD_LENGTH = 8;
 
+export const BAD_EMAIL = 'Check the email address and try again.';
+
+/** Only the shape: one @, something either side, a dot in the domain with letters after it. */
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/;
+
 const NETWORK = /network request failed|failed to fetch|fetch failed|network error|timed out|offline/i;
 
 /** Checks the form before it reaches Supabase, so Zod's wording never shows. */
@@ -49,6 +56,7 @@ export function checkDetails(
     if (!details.name.trim() || !email || !details.password) {
       return { kind: 'failed', message: 'Add your name, email and a password.' };
     }
+    if (!EMAIL_SHAPE.test(email)) return { kind: 'badEmail' };
     if (details.password.length < MIN_PASSWORD_LENGTH) {
       return { kind: 'failed', message: 'Use at least 8 characters for your password.' };
     }
@@ -57,6 +65,7 @@ export function checkDetails(
   if (!email || !details.password) {
     return { kind: 'failed', message: 'Add your email and password.' };
   }
+  if (!EMAIL_SHAPE.test(email)) return { kind: 'badEmail' };
   if (details.password.length < MIN_PASSWORD_LENGTH) return { kind: 'wrongDetails' };
   return null;
 }
@@ -78,7 +87,7 @@ export function classifyAuthError(mode: LoginMode, message: string, email: strin
     return { kind: 'failed', message: 'Use at least 8 characters for your password.' };
   }
   if (/email/i.test(message)) {
-    return { kind: 'failed', message: 'Check the email address and try again.' };
+    return { kind: 'failed', message: BAD_EMAIL };
   }
   return { kind: 'failed', message: "Moni couldn't create your account. Try again." };
 }
@@ -88,7 +97,9 @@ export function loginReducer(state: LoginState, event: LoginEvent): LoginState {
     case 'setMode':
       return event.mode === state.mode ? state : { mode: event.mode, status: { kind: 'idle' } };
     case 'edited':
-      return state.status.kind === 'wrongDetails' || state.status.kind === 'failed'
+      return state.status.kind === 'wrongDetails' ||
+        state.status.kind === 'badEmail' ||
+        state.status.kind === 'failed'
         ? { ...state, status: { kind: 'idle' } }
         : state;
     case 'started':
