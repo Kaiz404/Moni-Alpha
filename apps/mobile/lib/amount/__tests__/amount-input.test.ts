@@ -85,12 +85,13 @@ describe('groupTypedAmount', () => {
     expect(typed).toBe('99.5');
   });
 
-  it('keeps the point but drops what follows it in yen, so 1234567.89 reads 1,234,567.', () => {
-    const typed = [...'1234567.89'].reduce(
+  it('does nothing for a point or a decimal comma typed in yen', () => {
+    const typed = [...'1234.56'].reduce(
       (shown, key) => groupTypedAmount(`${shown}${key}`, shown, 'JPY'),
       '',
     );
-    expect(typed).toBe('1,234,567.');
-    expect(groupTypedAmount('1,234.', '1,234', 'JPY')).toBe('1,234.');
+    expect(typed).toBe('123,456');
+    expect(groupTypedAmount('1,234.', '1,234', 'JPY')).toBe('1,234');
+    expect(groupTypedAmount('1,234,', '1,234', 'JPY')).toBe('1,234');
   });
 });
