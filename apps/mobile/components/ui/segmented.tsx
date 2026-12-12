@@ -114,6 +114,9 @@ export function Segmented<T extends string>({
 }: SegmentedProps<T>) {
   const look = sizes[size];
   const tokens = useThemeTokens();
+  // An animated view kept the old theme's colours through a live switch to dark or back, leaving a
+  // dark pill on a dark track (#244, #251), so the pill and the labels remount when the colours change.
+  const paint = [tokens.primary, tokens.primaryForeground, tokens.foreground, tokens.muted, tokens.hairline].join();
   const last = options.length - 1;
   const index = Math.max(
     0,
@@ -280,11 +283,11 @@ export function Segmented<T extends string>({
         }
       >
         <Animated.View
+          key={paint}
           testID={tid(screen, name, 'pill')}
           pointerEvents="none"
           className={`absolute left-1 top-1 ${look.pill} rounded-full`}
           style={[
-            // A token, not a class, so the pill follows a live switch to dark.
             { backgroundColor: disabled ? tokens.hairline : tokens.primary },
             pill,
           ]}
@@ -310,6 +313,7 @@ export function Segmented<T extends string>({
               }}
             >
               <OptionFace
+                key={paint}
                 option={option}
                 index={optionIndex}
                 position={position}

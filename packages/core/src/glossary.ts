@@ -42,13 +42,13 @@ export function amountPlaceholder(currency: string): string {
 }
 
 /**
- * Text typed into an amount field, kept up to the point for a currency with no decimals: "1234.5"
- * in yen is "1234.", so digits typed after a point never join the number.
+ * Text typed into an amount field, cut before the point for a currency with no decimals: a point
+ * typed in yen does nothing ("1234." stays "1234"), and a pasted "1234.5" keeps its whole yen.
  */
 export function fitTypedAmount(text: string, currency: string): string {
   if (currencyDecimals(currency) === 2) return text;
   const point = text.indexOf('.');
-  return point === -1 ? text : text.slice(0, point + 1);
+  return point === -1 ? text : text.slice(0, point);
 }
 
 /**

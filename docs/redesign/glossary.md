@@ -33,7 +33,7 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | Make it a bill | A transaction's action that opens New bill filled from that payment (#136). |
 | bills and RM40 to Mei | The label when a total includes money owed to a person as well as bills. |
 | Net worth | The sum of wallets in the main currency only. |
-| Compact wallet name | Rows, transfer meta, chips and picker fields drop a trailing account word: "Maybank Savings" reads "Maybank". Wallet lists, wallet pages, the choices in a picker, sentences a board writes in full, and check-in keep the full name. So does any wallet whose compact name another of the user's wallets shares. |
+| Compact wallet name | Rows, transfer meta, chips and picker fields drop a trailing account word: "Maybank Savings" reads "Maybank". Wallet lists, wallet pages, Home's wallet cards (on up to two lines), the choices in a picker, sentences a board writes in full, and check-in keep the full name. So does any wallet whose compact name another of the user's wallets shares. |
 | Main currency | The Profile setting (default MYR) that picks the one currency the headline numbers and totals count. Lists show rows in every currency, each in its own; a foreign row never adds to a total. |
 | Moni's tone, Friendly, Straight to the point, Playful | The Profile setting for how Moni sounds in chat, and its three choices. The figures never change with it. |
 | Merchants | The page Budget's merchant count opens: a month's merchants with what each got, each opening its payments. |

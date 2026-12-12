@@ -200,7 +200,7 @@ export function WalletEditCard({
                 ref={balanceInput}
                 testID={tid('wallet', 'form', 'starting-balance')}
                 accessibilityLabel={`Starting balance in ${currency}`}
-                className={`min-w-0 flex-1 p-0 ${BALANCE_CLASS}`}
+                className={`min-w-0 flex-1 p-0 ${BALANCE_TYPE}`}
                 style={{ fontVariant: ['tabular-nums'] }}
                 value={balance.value}
                 onChangeText={(text) => balance.onChange(groupTypedAmount(text, balance.value, currency))}
@@ -217,7 +217,12 @@ export function WalletEditCard({
   );
 }
 
-const BALANCE_CLASS = 'text-[38px] leading-[44px] font-display-bold tracking-[-1.5px] text-on-category';
+/**
+ * The input sets no line height: Android draws its "0.00" hint without the line-height span a typed
+ * value gets, so the hint rose out of its line and lost its top (#260). Unset, both sit alike.
+ */
+const BALANCE_TYPE = 'text-[38px] font-display-bold tracking-[-1.5px] text-on-category';
+const BALANCE_CLASS = `${BALANCE_TYPE} leading-[44px]`;
 
 /** The card's finish from the shared spec; a moving one runs while the form has focus. */
 function CardFinish({ finish, color, width }: { finish: WalletFinish; color: string; width: number }) {

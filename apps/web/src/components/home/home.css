@@ -1527,9 +1527,10 @@ html[data-layout='phone'] .wallet-strip {
   font-size: 14px;
   line-height: 18px;
   font-weight: 600;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .wallet-card-balance {

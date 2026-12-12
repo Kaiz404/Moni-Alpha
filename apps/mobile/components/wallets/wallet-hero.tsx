@@ -159,7 +159,7 @@ export function WalletHero({
           </Text>
           <Text
             variant="meta"
-            className="text-on-category opacity-70"
+            className="text-on-category"
             numberOfLines={1}
           >
             {walletMeta(wallet.type, currency, saysApp ? link : NO_APP)}

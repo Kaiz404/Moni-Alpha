@@ -213,7 +213,6 @@ html[data-layout='phone'] .wallet-line-balance {
 
 .wallet-hero .meta {
   color: var(--color-on-category);
-  opacity: 0.72;
 }
 
 .wallet-hero-badge {

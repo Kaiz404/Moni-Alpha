@@ -4,7 +4,7 @@ import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { WalletFinish } from '@repo/design';
 
 import { Press, type PressProps } from '@/components/ui/press';
-import { Text, useNameLines } from '@/components/ui/text';
+import { Text } from '@/components/ui/text';
 import { FinishArt } from '@/components/wallets/finish-art';
 import { WALLET_TINT_CLASS, WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -16,14 +16,13 @@ export const WALLET_CARD_HEIGHT = 96;
 
 /**
  * XW-WalletCardStyle-Final: the wallet's colour with its finish (Soft's two blobs unless the wallet
- * has another, CU-Wallets), a type badge, the name and the balance in its own currency. The card
- * keeps one size. A moving finish runs on the strip's shared `clock`. The badge is the linked app's
+ * has another, CU-Wallets), a type badge, the full name on up to two lines and the balance in its own
+ * currency. The card keeps one size. A moving finish runs on the strip's shared `clock`. The badge is the linked app's
  * icon when the wallet reads alerts from one.
  */
 export function WalletCard({
   testID,
   wallet,
-  name,
   balance,
   onPress,
   clock,
@@ -31,14 +30,11 @@ export function WalletCard({
 }: {
   testID: TestId;
   wallet: FinanceWallet;
-  /** The short name rows use: "Maybank" for "Maybank Savings". */
-  name: string;
   balance: string;
   onPress: () => void;
   clock?: SharedValue<number>;
 } & Pick<PressProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const tokens = useThemeTokens();
-  const nameLines = useNameLines();
   const tint = walletTint(wallet.cardStyleId, wallet.type);
   const { finish } = wallet;
   const color = tokens[tint];
@@ -68,10 +64,10 @@ export function WalletCard({
           glyphColor={tokens.primary}
         />
         <Text
-          numberOfLines={nameLines}
+          numberOfLines={2}
           className="min-w-0 flex-1 text-[14px] leading-[18px] font-display-semibold text-on-category"
         >
-          {name}
+          {wallet.name}
         </Text>
       </View>
       <Text

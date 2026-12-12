@@ -13,7 +13,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
 import { useMotionClock } from '@/lib/theme/motion-clock';
-import { compactWalletNames, formatMoney, moveWallet, type WalletGroup } from '@repo/core';
+import { formatMoney, moveWallet, type WalletGroup } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 
 const GAP = 10;
@@ -67,7 +67,6 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
   const offset = useScrollOffset(ref);
   const { spans, contentWidth, snaps } = stripLayout(groups);
   const wallets = groups.flatMap((group) => group.wallets);
-  const names = compactWalletNames(wallets);
   const clock = useMotionClock(moving && wallets.some((wallet) => walletFinishes[wallet.finish].moving));
   return (
     <Animated.ScrollView
@@ -92,7 +91,6 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
           <StripGroup
             group={group}
             lead={i === 0}
-            names={names}
             balances={balances}
             onOpen={onOpen}
             clock={clock}
@@ -115,7 +113,6 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
 function StripGroup({
   group,
   lead,
-  names,
   balances,
   onOpen,
   clock,
@@ -126,7 +123,6 @@ function StripGroup({
   /** The strip's first group, whose first card the guide points at. */
   lead: boolean;
   clock: SharedValue<number>;
-  names: Record<string, string>;
   balances: Props['balances'];
   onOpen: (walletId: string) => void;
   onMove: (ids: string[]) => void;
@@ -157,7 +153,6 @@ function StripGroup({
             <WalletCard
               testID={tid('home', 'wallets', 'card', wallet.id)}
               wallet={wallet}
-              name={names[wallet.id] ?? wallet.name}
               balance={formatMoney(balances[wallet.id] ?? 0, wallet.currency)}
               onPress={() => onOpen(wallet.id)}
               clock={clock}
