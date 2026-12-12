@@ -11,7 +11,6 @@ function ringgit(text) {
   return match[1] ? -value : value;
 }
 
-const whole = (value) => `RM${Math.floor(Math.abs(value)).toLocaleString('en-US')}`;
 const cents = (value) => `RM${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const near = (a, b) => Math.abs(a - b) < 0.005;
 
@@ -188,9 +187,9 @@ export async function verifyBudgetDebts(t) {
     );
     const leftOk = budgeted.every((row) => {
       const gap = Math.round(ringgit(row.budget) * 100) - Math.round(ringgit(row.spent) * 100);
-      return row.left === (gap < 0 ? `${whole(Math.floor(-gap / 100))} over` : `${whole(Math.floor(gap / 100))} left`);
+      return row.left === (gap < 0 ? `${cents(-gap / 100)} over` : `${cents(gap / 100)} left`);
     });
-    check(`Budget ${month}: each row's left is its budget less its spending, in whole ringgit`, leftOk, budgeted.map((row) => [row.name, row.spent, row.budget, row.left]));
+    check(`Budget ${month}: each row's left is its budget less its spending, to the sen`, leftOk, budgeted.map((row) => [row.name, row.spent, row.budget, row.left]));
     const total = await p.locator('[data-testid="budget-total"]').evaluate((el) => ({
       spent: el.querySelector('[data-col="spent"]')?.textContent,
       budget: el.querySelector('[data-col="budget"]')?.textContent,
@@ -202,14 +201,14 @@ export async function verifyBudgetDebts(t) {
     const ring = await p.locator('.ring-total').textContent();
     const ringOf = await p.locator('.ring-of').textContent();
     const over = (Math.round(ringgit(total.spent) * 100) - Math.round(ringgit(total.budget) * 100)) / 100;
-    const ringLine = Number.isNaN(over) ? 'spent' : over > 0 ? `${whole(over)} over` : `of ${total.budget}`;
+    const ringLine = Number.isNaN(over) ? 'spent' : over > 0 ? `${cents(over)} over` : `of ${total.budget}`;
     check(
       `Budget ${month}: the total adds up the rows (plus spending with no category), the ring shows the same total and budget`,
       ringgit(total.spent) + 0.005 >= rowSpent &&
         ringgit(total.last) + 0.005 >= rowLast &&
         near(ringgit(ring), ringgit(total.spent)) &&
         ringOf === ringLine &&
-        total.inCats === `${whole(Object.values(shownBudgets).reduce((a, b) => a + b, 0))} of it in categories`,
+        total.inCats === `${cents(Object.values(shownBudgets).reduce((a, b) => a + b, 0))} of it in categories`,
       { total, rowSpent, rowLast, ring, ringOf },
     );
   }
@@ -286,13 +285,13 @@ export async function verifyBudgetDebts(t) {
   const saved = p.getByRole('status').filter({ hasText: `${firstName} budget saved: RM${(old + 7).toLocaleString('en-US')}` });
   await saved.waitFor({ timeout: 5000 }).catch(() => {});
   check('Enter saves it with a toast that offers Undo', await saved.getByRole('button', { name: 'Undo' }).isVisible().catch(() => false));
-  check('the cell shows the new budget', (await first.locator('[data-col="budget"]').textContent()) === whole(old + 7));
+  check('the cell shows the new budget', (await first.locator('[data-col="budget"]').textContent()) === cents(old + 7));
   await saved.hover().catch(() => {});
   const wrote = await until('budgets', (rows) => budgetMap(rows)[firstName] === old + 7);
   check(`the dev project holds ${firstName}'s new budget`, wrote.ok, budgetMap(wrote.rows));
   await p.keyboard.press('Control+z');
   const undone = await until('budgets', (rows) => budgetMap(rows)[firstName] === originalBudgets[firstName]);
-  check('Ctrl Z puts the budget back, on screen and in the dev project', undone.ok && (await first.locator('[data-col="budget"]').textContent()) === whole(old), budgetMap(undone.rows));
+  check('Ctrl Z puts the budget back, on screen and in the dev project', undone.ok && (await first.locator('[data-col="budget"]').textContent()) === cents(old), budgetMap(undone.rows));
 
   await p.keyboard.press('e');
   await cell.waitFor({ timeout: 5000 }).catch(() => {});
@@ -309,7 +308,7 @@ export async function verifyBudgetDebts(t) {
   await cell.waitFor({ timeout: 5000 }).catch(() => {});
   await cell.fill('99');
   await p.keyboard.press('Escape');
-  check('Esc in the cell cancels the edit, with no side panel opened', (await cell.count()) === 0 && !p.url().includes('category=') && (await first.locator('[data-col="budget"]').textContent()) === whole(old));
+  check('Esc in the cell cancels the edit, with no side panel opened', (await cell.count()) === 0 && !p.url().includes('category=') && (await first.locator('[data-col="budget"]').textContent()) === cents(old));
 
   const copy = p.getByRole('button', { name: /^Copy last month's spending$/ });
   if (await copy.isVisible()) {
@@ -358,9 +357,9 @@ export async function verifyBudgetDebts(t) {
     "the totals add up the rows, the bar's ends and the net position follow them",
     totals[0] === cents(owed) &&
       totals[1] === cents(owe) &&
-      (await d.locator('[data-testid="net-owed_to_me"]').textContent()) === whole(owed) &&
-      (await d.locator('[data-testid="net-i_owe"]').textContent()) === whole(owe) &&
-      net === whole(owed - owe) &&
+      (await d.locator('[data-testid="net-owed_to_me"]').textContent()) === cents(owed) &&
+      (await d.locator('[data-testid="net-i_owe"]').textContent()) === cents(owe) &&
+      net === cents(owed - owe) &&
       label === (owed > owe ? 'Overall, you are owed' : owed < owe ? 'Overall, you owe' : 'Everyone is square'),
     { totals, owed, owe, net, label },
   );
@@ -588,7 +587,7 @@ export async function verifyBudgetDebts(t) {
   await r.keyboard.press('Escape');
   await r.waitForURL((url) => !url.search.includes('category='));
   const totalCell = r.getByTestId('budget-monthly-total');
-  const shown = (await totalCell.innerText()).replace(/[^\d]/g, '');
+  const shown = (await totalCell.innerText()).replace(/\.\d+$/, '').replace(/[^\d]/g, '');
   await totalCell.click();
   const totalInput = r.getByLabel('Monthly total in ringgit, editing');
   check('the Total row opens the monthly total in place, starting from the amount it shows', (await totalInput.inputValue()) === shown, {

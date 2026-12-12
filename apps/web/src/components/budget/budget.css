@@ -253,7 +253,7 @@ html[data-layout='phone'] .phone-controls .round-btn {
 }
 
 .budget-row {
-  grid-template-columns: minmax(0, 1fr) 100px 108px 104px minmax(84px, 160px) 112px 32px;
+  grid-template-columns: minmax(0, 1fr) 100px 108px 120px minmax(84px, 160px) 112px 32px;
 }
 
 .grid-row.budget-row {
@@ -285,7 +285,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
 /* Narrower cards drop the bar first, then Last month, keeping category, spent, budget and left. */
 @container budgets (max-width: 760px) {
   .budget-row {
-    grid-template-columns: minmax(110px, 1fr) 88px 96px 88px 104px 28px;
+    grid-template-columns: minmax(110px, 1fr) 88px 96px 120px 104px 28px;
     column-gap: 8px;
   }
 
@@ -296,7 +296,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
 
 @container budgets (max-width: 660px) {
   .budget-row {
-    grid-template-columns: minmax(0, 1fr) 84px 92px 84px 28px;
+    grid-template-columns: minmax(0, 1fr) 84px 92px 120px 28px;
   }
 
   .budget-row [data-col='last'] {
@@ -366,6 +366,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
 .left-cell {
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .bar-cell {

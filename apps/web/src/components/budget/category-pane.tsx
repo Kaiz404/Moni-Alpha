@@ -78,16 +78,16 @@ function HistoryChart({ line, months, currency }: { line: BudgetLine; months: re
           })}
         </svg>
         <span className="num history-axis" style={{ top: -8 }}>
-          {formatMoney(top, currency)}
+          {formatMoney(top, currency, { whole: true })}
         </span>
         <span className="num history-axis" style={{ top: PLOT_H - 8 }}>
-          {formatMoney(0, currency)}
+          {formatMoney(0, currency, { whole: true })}
         </span>
         {lineY !== null && (
           <>
             <span className="history-budget" style={{ left: x0, top: lineY }} />
             <span className="num history-budget-label" style={{ left: x0, top: lineY - 18 }}>
-              {formatMoney(line.budgetMinor!, currency)} budget
+              {formatMoney(line.budgetMinor!, currency, { whole: true })} budget
             </span>
           </>
         )}
