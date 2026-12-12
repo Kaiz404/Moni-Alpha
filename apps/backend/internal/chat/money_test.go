@@ -53,28 +53,33 @@ func TestModelSnapshotFormatsAmounts(t *testing.T) {
 			"facts":{"forecast":{"status":"ready","daysLeft":11,"endBalance":{"low":-250.6,"likely":1200.99,"high":12345.5}}}},
 		"SGD":{"facts":{"balances":{"liquid":421.6,"changeLast30Days":-78.4,"walletCount":1}}}}}`
 	want := `{"currencies":{` +
-		`"MYR":{"budgetCoach":{"categories":[{"budgetAmount":"RM600","categoryName":"Food & Dining","pctOfBudget":68.7,"remaining":"RM187"}]},` +
-		`"facts":{"forecast":{"daysLeft":11,"endBalance":{"high":"RM12,345","likely":"RM1,200","low":"−RM250"},"status":"ready"}},` +
+		`"MYR":{"budgetCoach":{"categories":[{"budgetAmount":"RM600.00","categoryName":"Food & Dining","pctOfBudget":68.7,"remaining":"RM187.70"}]},` +
+		`"facts":{"forecast":{"daysLeft":11,"endBalance":{"high":"RM12,345.50","likely":"RM1,200.99","low":"−RM250.60"},"status":"ready"}},` +
 		`"rolling30":{"current":{"expenseTotal":"RM1,116.20","net":"−RM45.90","transactionCount":41},"deltas":{"expensePctVsPrior":13.8}}},` +
-		`"SGD":{"facts":{"balances":{"changeLast30Days":"−SGD 78.40","liquid":"SGD 421.60","walletCount":1}}}},` +
+		`"SGD":{"facts":{"balances":{"changeLast30Days":"−S$78.40","liquid":"S$421.60","walletCount":1}}}},` +
 		`"schema":"finance_assistant_tool_v4"}`
 	if got := string(modelSnapshot(json.RawMessage(in))); got != want {
 		t.Fatalf("modelSnapshot\n got %s\nwant %s", got, want)
 	}
 }
 
-func TestFormatMinorDropsDecimalsForYen(t *testing.T) {
+// The literals are packages/core glossary.ts formatMoney(minor, code).
+func TestFormatMinorWritesMoneyAsTheApps(t *testing.T) {
 	for _, c := range []struct {
 		minor    int64
 		currency string
 		want     string
 	}{
-		{123400, "JPY", "JPY 1,234"},
-		{-5000000, "KRW", "−KRW 50,000"},
+		{123400, "JPY", "¥1,234"},
+		{-5000000, "KRW", "−₩50,000"},
+		{1250000, "CLP", "CLP 12,500"},
 		{123450, "MYR", "RM1,234.50"},
-		{7840, "SGD", "SGD 78.40"},
-		{8000, "IDR", "IDR 80.00"},
-		{-40, "JPY", "JPY 0"},
+		{7840, "SGD", "S$78.40"},
+		{7840, "CHF", "CHF 78.40"},
+		{8000, "IDR", "Rp80.00"},
+		{123456, "TRY", "₺1,234.56"},
+		{-40, "JPY", "¥0"},
+		{500, "XYZ", "XYZ 5.00"},
 	} {
 		if got := FormatMinor(c.minor, c.currency); got != c.want {
 			t.Errorf("FormatMinor(%d, %s) = %q, want %q", c.minor, c.currency, got, c.want)
@@ -215,6 +220,20 @@ func TestAmountsReadEveryCoreSymbol(t *testing.T) {
 		got := amountsIn("Paid " + c.text + ".")
 		if want := []moneyKey{{c.currency, 123456}}; !slices.Equal(got, want) {
 			t.Errorf("amountsIn(%q) = %v, want %v", c.text, got, want)
+		}
+	}
+}
+
+func TestAmountsReadEveryCurrencyAsWritten(t *testing.T) {
+	for code, c := range currencyTable {
+		minor := int64(123456)
+		if c.Decimals == 0 {
+			minor = 123400
+		}
+		text := FormatMinor(minor, code)
+		got := amountsIn("Paid " + text + ".")
+		if want := []moneyKey{{code, minor}}; !slices.Equal(got, want) {
+			t.Errorf("amountsIn(%q) = %v, want %v", text, got, want)
 		}
 	}
 }
