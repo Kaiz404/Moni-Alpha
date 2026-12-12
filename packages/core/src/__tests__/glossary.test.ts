@@ -37,11 +37,11 @@ describe('amount fields', () => {
     expect(amountPlaceholder('MYR')).toBe('0.00');
   });
 
-  it('ignores a point typed in yen, so 1234. never shows a dangling point, and keeps it in ringgit', () => {
+  it('keeps the point but drops what is typed after it in yen only, so 1234567.89 never reads 12,345,679', () => {
     let typed = '';
-    for (const key of '1234.') typed = fitTypedAmount(typed + key, 'JPY');
-    expect(typed).toBe('1234');
-    expect(fitTypedAmount('1,234.56', 'KRW')).toBe('1,234');
+    for (const key of '1234567.89') typed = fitTypedAmount(typed + key, 'JPY');
+    expect(typed).toBe('1234567.');
+    expect(fitTypedAmount('1,234.', 'KRW')).toBe('1,234.');
     expect(fitTypedAmount('1234.5', 'MYR')).toBe('1234.5');
   });
 

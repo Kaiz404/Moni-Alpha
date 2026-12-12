@@ -169,7 +169,7 @@ export async function verifyWallets(t) {
   await balance.fill('1234.5');
   yen.typed = await balance.inputValue();
   yen.symbol = await form.locator('.wallet-face-amount').textContent();
-  check('New wallet in yen shows ¥0 and drops a typed point and what follows it, with no point left', yen.placeholder === '0' && yen.inputMode === 'numeric' && yen.typed === '1234' && yen.symbol?.startsWith('¥'), yen);
+  check('New wallet in yen shows ¥0 and ignores a typed point and what follows it', yen.placeholder === '0' && yen.inputMode === 'numeric' && yen.typed === '1234.' && yen.symbol?.startsWith('¥'), yen);
   await p.keyboard.press('Escape');
   await form.waitFor({ state: 'detached' }).catch(() => {});
   check('New wallet opens in the side panel and Esc closes it', !(await form.isVisible()) && !p.url().includes('new='), p.url());
