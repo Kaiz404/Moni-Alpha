@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { DayGroup } from '@/components/activity/day-group';
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { ListItemMotion, listSettle } from '@/components/ui/list-motion';
 import type { HoldAnchor } from '@/components/ui/hold-menu';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
@@ -173,7 +173,6 @@ export function PagedTransactions({
     return byDay;
   }, [transactions, currency]);
   const days = useMemo(() => groupActivityDays(current.rows, deviceCalendar, currency), [current.rows, currency]);
-  const pagerLayout = useLayoutMotion(listSettle);
   return (
     <View className="gap-3.5">
       {/* Turning the page swaps every row at once, so the old rows leave without animating. */}
@@ -206,13 +205,13 @@ export function PagedTransactions({
             </DayGroup>
           </ListItemMotion>
         ))}
-        <Animated.View layout={pagerLayout}>
+        <LayoutView layout={listSettle}>
           <Pager
             screen={screen}
             page={current}
             onPage={onPage}
           />
-        </Animated.View>
+        </LayoutView>
       </LayoutAnimationConfig>
     </View>
   );

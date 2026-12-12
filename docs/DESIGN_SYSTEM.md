@@ -545,7 +545,7 @@ When Reduce Motion is enabled:
 - Freeze or simplify animated gradients/waveforms.
 - Never auto-advance a proposal because an animation finishes.
 - Keep all status changes textually explicit.
-- Give an Animated view its `layout` transition through `useLayoutMotion` (`components/ui/layout-motion.ts`), which hands over none here (Android: Remove animations, or the three animation scales at 0). Reanimated 4.5 holds a view's new frame back for the transition to deliver and never mounts the transition's last frame, which under Reduce Motion is its only one: a list that grew or shrank drew its rows on top of each other.
+- Give a view a `layout` transition only on `LayoutView` (`components/ui/layout-view.tsx`, `lint:taste` fails a `layout=` on any `Animated` view outside it), which drops it here (Android: Remove animations, or the three animation scales at 0). Reanimated 4.5 holds a view's new frame back for the transition to deliver and never mounts the transition's last frame, which under Reduce Motion is its only one: a list that grew or shrank drew its rows on top of each other.
 
 ---
 

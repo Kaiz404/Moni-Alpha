@@ -17,7 +17,7 @@ import {
 } from '@/components/auth/login-notice';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Page } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
 import { Segmented } from '@/components/ui/segmented';
@@ -48,7 +48,6 @@ const WRONG_DETAILS =
  * already offered Google, named the step and showed the terms.
  */
 export default function LoginScreen() {
-  const layout = useLayoutMotion(LinearTransition);
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const tokens = useThemeTokens();
   const params = useLocalSearchParams<{ mode?: string }>();
@@ -273,7 +272,7 @@ export default function LoginScreen() {
               />
             </Animated.View>
           ) : null}
-          <Animated.View layout={layout}>
+          <LayoutView layout={LinearTransition}>
             <Button
               testID={tid(
                 'auth',
@@ -288,7 +287,7 @@ export default function LoginScreen() {
               disabled={busy && status.via === 'google'}
               onPress={() => void submit()}
             />
-          </Animated.View>
+          </LayoutView>
           {creating && !emailOnly ? (
             <TermsLine
               screen="auth"

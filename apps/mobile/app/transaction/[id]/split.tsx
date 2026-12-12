@@ -42,7 +42,7 @@ import { ItemSheet, WhoSheet, type Candidate, type ItemPick } from '@/components
 import { Button } from '@/components/ui/button';
 import { NotFound } from '@/components/ui/empty-tile';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { useLayoutMotion } from '@/components/ui/layout-motion';
+import { LayoutView } from '@/components/ui/layout-view';
 import { ListCard } from '@/components/ui/list-card';
 import { listSettle } from '@/components/ui/list-motion';
 import { Page, PageActions, PageScroll } from '@/components/ui/page';
@@ -979,11 +979,10 @@ function BillRow({ transaction, line, userId, onPress }: { transaction: FinanceT
 
 /** C4: what each person owes across every bill. */
 function Totals({ draft, preview }: { draft: SplitDraft; preview: SplitPreview }) {
-  const layout = useLayoutMotion(listSettle);
   const others = draft.people.filter((person) => person.key !== ME);
   if (others.length === 0) return null;
   return (
-    <Animated.View layout={layout}>
+    <LayoutView layout={listSettle}>
       <ListCard settles>
         {others.map((person) => (
           <ShareRow
@@ -995,6 +994,6 @@ function Totals({ draft, preview }: { draft: SplitDraft; preview: SplitPreview }
           />
         ))}
       </ListCard>
-    </Animated.View>
+    </LayoutView>
   );
 }
