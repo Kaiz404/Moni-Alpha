@@ -251,9 +251,9 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       state$.assign({ isSyncEnabled: true, isPersistEnabled: true, error: undefined });
       await when(state$.isPersistLoaded);
       const needsFullPull = (options.fullReset ?? false) || !state$.isLoaded.peek();
+      // An empty pull leaves lastSync unset, so the next one reads the whole table again. The device's
+      // clock must not stand in: a fast one would skip rows the server stamps before it.
       await state$.get().sync?.({ resetLastSync: needsFullPull });
-      // Legend-State leaves lastSync unset after an empty pull; still mark success for the UI.
-      if (!state$.lastSync.peek() && !state$.error.peek()) state$.lastSync.set(Date.now());
     }
     await markStepsOnServer();
     keepFirstWalletCurrency();
