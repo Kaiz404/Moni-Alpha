@@ -48,7 +48,7 @@ describe('split lines', () => {
   });
 
   it('splits only your own unsplit expenses in one currency', () => {
-    const row = { userId: 'u1', type: 'expense', currency: 'MYR', debtActivityId: null, analysisExcluded: false, splitId: null };
+    const row = { userId: 'u1', type: 'expense' as const, currency: 'MYR', debtActivityId: null, analysisExcluded: false, balanceCorrection: false, splitId: null };
     expect(
       splittable(
         [
@@ -59,6 +59,7 @@ describe('split lines', () => {
           { ...row, id: 'e', currency: 'SGD' },
           { ...row, id: 'f', analysisExcluded: true },
           { ...row, id: 'g', userId: 'u2' },
+          { ...row, id: 'i', balanceCorrection: true },
           { ...row, id: 'h' },
         ],
         'u1',

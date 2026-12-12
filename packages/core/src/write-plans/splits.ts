@@ -18,9 +18,14 @@ export type SplitResult = { splitId: string };
 
 type Refusal = Extract<Planned, { kind: 'error' }>;
 
+type SplitCandidate = Pick<
+  FinanceTransaction,
+  'userId' | 'type' | 'debtActivityId' | 'analysisExcluded' | 'balanceCorrection' | 'currency' | 'splitId'
+>;
+
 /** Why a bill can't be in this split, or null. A bill may already be in `ownSplitId`, the split being edited. */
 function sourceRefusal(
-  transaction: FinanceTransaction | undefined,
+  transaction: SplitCandidate | undefined,
   currency: string,
   ownSplitId: string | null,
   ctx: Pick<PlanContext, 'userId'>,
@@ -31,9 +36,15 @@ function sourceRefusal(
   if (transaction.type !== 'expense') return 'Only money you paid can be split';
   if (transaction.debtActivityId) return "Money lent or paid back can't be split";
   if (transaction.analysisExcluded) return "A payment kept out of spending can't be split";
+  if (transaction.balanceCorrection) return "A balance correction can't be split";
   if (transaction.currency !== currency) return 'Every bill in a split needs the same currency';
   if (transaction.splitId && transaction.splitId !== ownSplitId) return 'This bill is already split';
   return null;
+}
+
+/** Money the user paid that a split could take, its own split included: the bills `planSplitRecord` and `planSplitEdit` accept. */
+export function canSplitBill(transaction: SplitCandidate, userId: string | null): boolean {
+  return userId !== null && sourceRefusal(transaction, transaction.currency, transaction.splitId, { userId }) === null;
 }
 
 /** The amounts per person, once every bill passes. */

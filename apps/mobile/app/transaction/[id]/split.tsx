@@ -1,5 +1,6 @@
 import { useValue } from '@legendapp/state/react';
 import {
+  canSplitBill,
   amountDraft,
   amountPlaceholder,
   currencyDecimals,
@@ -57,7 +58,7 @@ import { categoriesForUser$ } from '@/lib/finance/selectors';
 import { saveImageLocally } from '@/lib/receipts/images';
 import { pickReceiptImage, readReceiptFor, useReceiptReading, type ReceiptWay } from '@/lib/receipts/read-receipt';
 import { keepScannedReceipt } from '@/lib/receipts/upload-queue';
-import { liveSplitOf, splittable } from '@/lib/split/splittable';
+import { liveSplitOf } from '@/lib/split/live-split';
 import { editSplit, recordSplit } from '@/lib/supabase/splits';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
@@ -93,7 +94,7 @@ export default function SplitScreen() {
   const userId = user?.id ?? null;
   const { ids, draft } = useBillIds();
   const bills = useValue(() => ids.map((id) => financeProjection$.transactionsById[id].get() ?? null));
-  const ready = bills.every((bill): bill is FinanceTransaction => bill !== null && splittable(bill, userId));
+  const ready = bills.every((bill): bill is FinanceTransaction => bill !== null && canSplitBill(bill, userId));
   const sameCurrency = ready && bills.every((bill) => bill.currency === bills[0]!.currency);
   if (!ready || !sameCurrency || bills.length === 0)
     return (
