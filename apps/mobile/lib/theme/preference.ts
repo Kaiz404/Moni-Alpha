@@ -5,10 +5,10 @@ import { markThemeRequested } from '@/lib/theme/theme-commit';
 
 export const THEME_PREFERENCE_KEY = 'theme-preference';
 
-/** User-selectable appearance modes. Default is light (not device-adaptive). */
+/** Appearance modes. Until the user picks light or dark, the theme follows the phone's setting. */
 export type ThemePreference = 'light' | 'dark' | 'system';
 
-const DEFAULT_PREFERENCE: ThemePreference = 'light';
+const DEFAULT_PREFERENCE: ThemePreference = 'system';
 
 function isThemePreference(value: string | undefined): value is ThemePreference {
   return value === 'light' || value === 'dark' || value === 'system';

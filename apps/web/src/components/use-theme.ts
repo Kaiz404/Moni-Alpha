@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useSyncExternalStore } from 'react';
-import { parseThemePref, THEME_KEY, themeAttribute, type ThemePref } from '@/lib/theme';
+import { parseThemePref, resolveTheme, THEME_KEY, themeAttribute, type ThemePref } from '@/lib/theme';
 import { prefersReducedMotion } from '@/lib/dom';
 
 const DARK_QUERY = '(prefers-color-scheme: dark)';
@@ -11,7 +11,7 @@ function readPref(): ThemePref {
   try {
     return parseThemePref(localStorage.getItem(THEME_KEY));
   } catch {
-    return 'light';
+    return 'system';
   }
 }
 
@@ -46,9 +46,9 @@ function apply(pref: ThemePref) {
  * `origin` (W2-Motion 14) where the browser has view transitions, and fades it in under Reduce motion.
  */
 export function useTheme() {
-  const value = useSyncExternalStore(subscribe, snapshot, () => 'light:light');
+  const value = useSyncExternalStore(subscribe, snapshot, () => 'system:light');
   const [pref, system] = value.split(':') as [ThemePref, 'light' | 'dark'];
-  const resolved: 'light' | 'dark' = pref === 'system' ? system : pref;
+  const resolved = resolveTheme(pref, system);
 
   const setTheme = useCallback((next: ThemePref, origin?: { x: number; y: number }) => {
     const reduce = prefersReducedMotion();

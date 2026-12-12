@@ -61,7 +61,7 @@ Tailwind via Uniwind `className` — **not** NativeWind. Design tokens live in `
 - Motion and haptics: springs from `@repo/design`; haptics only through the moment functions in `lib/haptics` (ESLint rejects `expo-haptics` in `app/` and `components/`)
 - Screens use semantic utilities (`bg-canvas`, `bg-card`, `text-foreground`, `text-muted`, `bg-primary`) — never hardcode brand hex
 - JS color props (charts, tab bar, icons): `useThemeTokens()` from `@/hooks/use-theme-tokens`
-- Theme preference: `lib/theme/preference.ts` → `Uniwind.setTheme('light' | 'dark' | 'system')`; default **light**
+- Theme preference: `lib/theme/preference.ts` → `Uniwind.setTheme('light' | 'dark' | 'system')`; default **system** (follows the device until the user picks)
 - Shared chrome: `components/ui/page` (every full-screen page), `press` (the only press primitive for new controls), `button`, `header-icon-button`, `form-field`, `chip`
 - Every `Pressable`, `TextInput`, `Switch`, and v2 control gets `testID={tid('<screen>', ...parts)}` from `lib/test-ids.ts`; `pnpm --filter moni lint:test-ids` enforces it in CI.
 - UI copy follows `docs/redesign/glossary.md`; `pnpm --filter moni lint:copy` fails on a banned word or format, and fixed v1 hits come off `scripts/lint/copy-allow.txt` (`--write` regenerates it).
