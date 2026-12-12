@@ -13,7 +13,7 @@ const mockServer = {
 function mockQuery(table: string, op: string) {
   const rows = mockServer.tables.get(table);
   const result = mockServer.offline
-    ? { data: null, error: { message: 'TypeError: Network request failed' } }
+    ? { data: null, status: 0, error: { message: 'Error: fetch failed: java.net.UnknownHostException: Unable to resolve host' } }
     : rows
     ? { data: op === 'probe' ? rows.slice(0, 1) : rows, error: null }
     : {
