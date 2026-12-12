@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { memoryPersist } from '../persist';
 import { createMoniStore } from '../store';
 import { fakeSupabase } from './fake-supabase';
+import { killablePersist } from './killable-persist';
 
 const { server, supabase } = fakeSupabase();
 const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => 'generated-id', platform: 'android' });
@@ -80,5 +81,40 @@ describe('an expense added offline', () => {
 
     expect(saved()).toEqual([]);
     expect(store.unsentWrites$.peek()).toBe(1);
+  });
+});
+
+describe('an expense still unsent when the app is killed and opened again', () => {
+  it('stays on the phone through the launch pull, which lands before the expense does', async () => {
+    vi.useRealTimers();
+    const soon = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    const { server: cloud, supabase: client } = fakeSupabase();
+    cloud.tables.set('transactions', [{ ...expense('landed'), created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }]);
+    const device = killablePersist();
+    const launch = (persist: typeof device.disk) => {
+      const launched = createMoniStore({ supabase: client, persist, uuid: () => 'generated-id', platform: 'android' });
+      launched.all.forEach((obs$) => observe(() => obs$.get()));
+      launched.authReady$.set(true);
+      return launched;
+    };
+    const first = launch(device.persist);
+    await first.enableStoreSync({ fullReset: true });
+    await soon(50);
+    cloud.offline = true;
+    first.transactions$['unsent']!.set(expense('unsent'));
+    await soon(50);
+    device.kill();
+    await first.clearStore();
+
+    cloud.offline = false;
+    cloud.latency = (call) => (call.startsWith('insert ') ? 100 : 0);
+    const reopened = launch(device.disk);
+    const shown = new Set<string>();
+    observe(() => shown.add(Object.keys(reopened.transactions$.get() ?? {}).sort().join(' ')));
+    await reopened.enableStoreSync({ fullReset: true });
+    await soon(300);
+
+    expect(cloud.tables.get('transactions')?.map((row) => row.id)).toEqual(['landed', 'unsent']);
+    expect([...shown]).toEqual(['landed unsent']);
   });
 });
