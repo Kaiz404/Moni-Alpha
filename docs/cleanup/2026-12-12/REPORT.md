@@ -39,7 +39,7 @@ Removing the client-side migration gates (all 54 migrations are applied) made we
 ## Look at first
 
 1. **#231.** The recategorised row has no known cause. The revert fixed it in one web verify run. Treat that as the evidence it is.
-2. **Smoke sign in on the phone.** It failed 4 of 4 on the Device Farm Pixel and was not run on main. Run it on the Redmi or on main before you merge.
+2. **Smoke sign in on the phone: settled.** It failed 4 of 4 on the first Device Farm Pixel, then passed on both the main APK and the cleanup APK (`1b5f58a2`) on a second Pixel with the speech dialog's app disabled first (14.9 device minutes). Not a regression.
 3. **The web verify launch path changed.** `pnpm --filter web verify` no longer wraps `drive.mjs` in `with-slot.sh`, because `drive.mjs` takes its own slot.
 
 ## Your calls
