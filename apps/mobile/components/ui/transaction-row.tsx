@@ -35,12 +35,13 @@ export function rowMeta(
   now?: Date,
 ): string {
   if (row.kind === 'transfer') return `${row.wallet} to ${row.toWallet}`;
+  const wallet = row.wallet ?? 'no wallet yet';
+  if (metaLead === 'category' && row.kind !== 'pending' && row.debt && !row.category) return wallet;
   const lead =
     metaLead === 'category'
       ? (row.category ??
         (row.kind === 'income' ? 'Income' : 'No category'))
       : dayLabel(deviceCalendar.dayKey(row.date), deviceCalendar.dayKey(now ?? new Date()));
-  const wallet = row.wallet ?? 'no wallet yet';
   // A row with no shop is titled by its category, so the category doesn't lead its meta too.
   return lead === row.title ? wallet : `${lead}, ${wallet}`;
 }

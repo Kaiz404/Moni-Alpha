@@ -60,6 +60,7 @@ describe('transactionRow', () => {
       wallet: 'Maybank',
       toWallet: "Touch 'n Go",
       autoAdded: false,
+      debt: false,
     });
   });
 
@@ -70,6 +71,11 @@ describe('transactionRow', () => {
     const whole = transactionRow(row({ myShareMinor: null }), lookups);
     expect(whole).toMatchObject({ amountMinor: 1320, billMinor: null });
     expect(rowBill(whole)).toBeNull();
+  });
+
+  it('marks a repayment as debt money (#239)', () => {
+    expect(transactionRow(row({ categoryId: null, debtActivityId: 'a' }), lookups)).toMatchObject({ category: null, debt: true });
+    expect(transactionRow(row({ debtActivityId: null }), lookups)).toMatchObject({ debt: false });
   });
 
   it('reads a balance correction as one, never Auto', () => {

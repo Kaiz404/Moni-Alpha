@@ -837,7 +837,7 @@ export function ActivityScreen() {
                               ) : drafted.has(item.id) ? (
                                 <FromTo from={item.category ?? 'No category'} to={ledger.projection.categoriesById[drafted.get(item.id)!]?.name ?? ''} />
                               ) : (
-                                <span className="row-meta-text">{`${item.category ?? 'No category'}, ${item.wallet}`}</span>
+                                <span className="row-meta-text">{item.row.debt && !item.category ? item.wallet : `${item.category ?? 'No category'}, ${item.wallet}`}</span>
                               )}
                             </span>
                           </span>

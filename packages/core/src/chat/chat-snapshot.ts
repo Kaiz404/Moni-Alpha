@@ -48,22 +48,17 @@ export function buildChatSnapshot({
       amountMinor: budget.amountMinor,
     }));
 
-  // A proposal's currency is its wallet's; text and receipt proposals without one carry a placeholder.
-  const proposals: ProposalForMetrics[] = Object.values(projection.proposalsById).flatMap((p) =>
-    p.userId === userId && p.type
-      ? [
-          {
-            amountMinor: p.amountMinor,
-            currency: p.walletId
-              ? (projection.walletsById[p.walletId]?.currency ?? null)
-              : p.sourceType === 'notification'
-                ? p.currency
-                : null,
-            type: p.type,
-          },
-        ]
-      : [],
-  );
+  // A proposal's currency is its wallet's, or a bank alert's own. Text and receipt proposals without a
+  // wallet carry only a placeholder, so they wait out of the totals until a wallet is picked (#239).
+  const proposals: ProposalForMetrics[] = Object.values(projection.proposalsById).flatMap((p) => {
+    if (p.userId !== userId || !p.type) return [];
+    const currency = p.walletId
+      ? (projection.walletsById[p.walletId]?.currency ?? null)
+      : p.sourceType === 'notification'
+        ? p.currency
+        : null;
+    return currency ? [{ amountMinor: p.amountMinor, currency, type: p.type }] : [];
+  });
 
   const facts = buildFinanceFactsByCurrency(
     {

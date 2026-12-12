@@ -57,6 +57,8 @@ export type TransactionRow = {
   category: string | null;
   wallet: string;
   autoAdded: boolean;
+  /** Money lent, borrowed or paid back: its title says what it is, so it never reads "No category". */
+  debt: boolean;
 } & ({ kind: 'expense' | 'income'; toWallet: null } | { kind: 'transfer'; toWallet: string });
 
 export function transactionRow(transaction: FinanceTransaction, { categoriesById, walletNames }: RowLookups): TransactionRow {
@@ -74,6 +76,7 @@ export function transactionRow(transaction: FinanceTransaction, { categoriesById
     category: category?.name ?? null,
     wallet: walletNames[transaction.walletId] ?? 'Wallet',
     autoAdded: transaction.autoAdded,
+    debt: transaction.debtActivityId != null,
   };
   if (transaction.type === 'transfer')
     return {
