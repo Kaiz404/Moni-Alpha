@@ -12,8 +12,7 @@ import {
   splitForTransaction,
   transactionRow,
   type FinanceTransaction,
-  type PaymentBill,
-} from '@repo/core';
+  type PaymentBill, walletsMainFirst } from '@repo/core';
 import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -231,8 +230,7 @@ export function DetailPane({
                 listClassName="pane-pop"
                 text={row.kind === 'transfer' ? <FromTo from={row.wallet} to={row.toWallet} /> : row.wallet}
                 triggerLabel={row.kind === 'transfer' ? `Wallet: ${row.wallet} to ${row.toWallet}` : undefined}
-                options={wallets
-                  .filter((wallet) => wallet.currency === transaction.currency)
+                options={(row.kind === 'transfer' || transaction.splitId ? wallets.filter((wallet) => wallet.currency === transaction.currency) : walletsMainFirst(wallets, ledger.currency))
                   .map((wallet) => ({
                     value: wallet.id,
                     label: wallet.name,

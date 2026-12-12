@@ -105,7 +105,11 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
           return setPane(pane === 'chat' && overlay !== 'palette' ? null : 'chat');
         case 'add': {
           const mode = 'mode' in action && action.mode ? action.mode : pane === 'add' ? getShell().addMode : 'choose';
-          setShell({ overlay: 'none', addMode: mode });
+          setShell({
+            overlay: 'none',
+            addMode: mode,
+            ...('walletId' in action && action.walletId ? { addForm: { ...getShell().addForm, walletId: action.walletId } } : {}),
+          });
           return setPane('add');
         }
         case 'go': {

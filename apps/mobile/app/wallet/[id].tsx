@@ -7,7 +7,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { useNow } from '@/components/budget/use-budget';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
-import { NotFound } from '@/components/ui/empty-tile';
+import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { useFieldBand } from '@/components/home/home-field';
@@ -30,6 +30,7 @@ import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
 import { useWalletAlertLink } from '@/lib/wallets/wallet-link';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 import { withMerchantNames, rowLookups } from '@/lib/finance/named-rows';
+import { tid } from '@/lib/test-ids';
 
 /** The band's flat edge under the hero, and the month card under the edge. */
 const EDGE_UNDER_HERO = 22;
@@ -220,12 +221,18 @@ export default function WalletScreen() {
                 Transactions
               </Text>
               {named.length === 0 ? (
-                <Text
-                  variant="body"
-                  className="px-1 text-ink-2"
-                >
-                  Nothing in this wallet yet. Add spending with + or tell Moni.
-                </Text>
+                <EmptyTile
+                  tone="quiet"
+                  icon="receipt-text-outline"
+                  title="Nothing in this wallet yet"
+                  action={{
+                    testID: tid('wallet', 'empty', 'add'),
+                    label: 'Add spending',
+                    icon: 'plus',
+                    onPress: () =>
+                      router.push({ pathname: '/transaction/new', params: { walletId: wallet.id } }),
+                  }}
+                />
               ) : (
                 <>
                   <PagedTransactions

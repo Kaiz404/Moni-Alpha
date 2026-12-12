@@ -146,18 +146,22 @@ function isInScope(transaction: FinanceTransaction, scope: SpendingScope, calend
   }
 }
 
-/** A month's payments in a scope, newest first, under the names the user gave their merchants. */
+/**
+ * A month's payments in a scope, in every currency, newest first, under the names the user gave
+ * their merchants.
+ */
 export function spendingRows(
   scope: SpendingScope,
   month: MonthKey,
   transactions: readonly FinanceTransaction[],
-  currency: CurrencyCode,
   aliases: Aliases,
   calendar: Calendar,
 ): FinanceTransaction[] {
-  return namedMonthSpend(transactions, month, currency, aliases, calendar).filter((transaction) =>
-    isInScope(transaction, scope, calendar),
-  );
+  return transactions
+    .filter((transaction) => countsAsSpending(transaction) && calendar.monthKey(transaction.transactionDate) === month)
+    .map((transaction) => withName(transaction, aliases))
+    .filter((transaction) => isInScope(transaction, scope, calendar))
+    .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate));
 }
 
 /** A month's spending in one currency, newest first; `categoryId` narrows it to one category. */
@@ -178,7 +182,13 @@ export function monthSpend(
     .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate));
 }
 
-/** A month's spending, newest first, under the names the user gave their merchants. */
+function withName(transaction: FinanceTransaction, aliases: Aliases): FinanceTransaction {
+  return transaction.merchant
+    ? { ...transaction, merchant: merchantName(transaction.merchant, aliases) }
+    : transaction;
+}
+
+/** A month's spending in one currency, newest first, under the names the user gave their merchants. */
 function namedMonthSpend(
   transactions: readonly FinanceTransaction[],
   month: MonthKey,
@@ -186,11 +196,7 @@ function namedMonthSpend(
   aliases: Aliases,
   calendar: Calendar,
 ): FinanceTransaction[] {
-  return monthSpend(transactions, month, currency, calendar).map((transaction) =>
-    transaction.merchant
-      ? { ...transaction, merchant: merchantName(transaction.merchant, aliases) }
-      : transaction,
-  );
+  return monthSpend(transactions, month, currency, calendar).map((transaction) => withName(transaction, aliases));
 }
 
 /** Every merchant a month's spending went to, biggest first, with the category of its newest payment. */
@@ -217,9 +223,10 @@ export function monthMerchants(
   });
 }
 
-export function totalMinor(transactions: readonly FinanceTransaction[]): MinorAmount {
+/** What the rows in `currency` spent; rows in other currencies never add to it. */
+export function totalMinor(transactions: readonly FinanceTransaction[], currency: string): MinorAmount {
   return transactions.reduce(
-    (total, transaction) => total + Number(spendOf(transaction)),
+    (total, transaction) => (transaction.currency === currency ? total + Number(spendOf(transaction)) : total),
     0,
   ) as MinorAmount;
 }
@@ -236,17 +243,12 @@ export function spendingChange(
 ): string | null {
   if (scope.kind === 'day') return null;
   const comparison = comparisonFor(month, now, calendar);
-  const previous = spendingRows(
-    scope,
-    shiftMonth(month, -1),
-    transactions,
-    currency,
-    aliases,
-    calendar,
-  ).filter((transaction) => within(transaction, comparison.range, calendar));
+  const previous = spendingRows(scope, shiftMonth(month, -1), transactions, aliases, calendar).filter(
+    (transaction) => within(transaction, comparison.range, calendar),
+  );
   return changePhrase(
-    totalMinor(spendingRows(scope, month, transactions, currency, aliases, calendar)),
-    totalMinor(previous),
+    totalMinor(spendingRows(scope, month, transactions, aliases, calendar), currency),
+    totalMinor(previous, currency),
     comparison,
     currency,
   );

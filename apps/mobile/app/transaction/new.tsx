@@ -36,7 +36,7 @@ import {
   duplicateCopy,
   findTypedDuplicate,
 } from '@/lib/capture/type-duplicate';
-import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
+import { useMainCurrency } from '@/lib/finance/main-currency';
 import {
   budgetProgress$,
   categoriesForUser$,
@@ -70,6 +70,7 @@ import {
   type FinanceWallet,
   dayLabel,
   parseDayKey,
+  walletsMainFirst,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
@@ -156,7 +157,7 @@ export default function TypeItScreen() {
   const budgetData = useBudgetData();
   const budgetMonth = useBudgetMonth(budgetData, deviceCalendar.monthKey(budgetData.now));
 
-  const wallets = useMemo(() => entryWallets(allWallets, mainCurrency), [allWallets, mainCurrency]);
+  const wallets = useMemo(() => walletsMainFirst(allWallets, mainCurrency), [allWallets, mainCurrency]);
   const categories = useMemo(
     () =>
       allCategories.filter(
@@ -239,7 +240,7 @@ export default function TypeItScreen() {
         incomeThisMonthMinor,
       });
     }
-    if (amount.minor === 0 && budgetMonth.left && budgetMonth.words.leftLine) {
+    if (amount.minor === 0 && currency === mainCurrency && budgetMonth.left && budgetMonth.words.leftLine) {
       return {
         text: budgetMonth.words.leftLine,
         tone: budgetMonth.left.leftMinor < 0 ? 'over' : 'plain',
@@ -269,6 +270,7 @@ export default function TypeItScreen() {
     date,
     kind,
     currency,
+    mainCurrency,
     transactions,
   ]);
 

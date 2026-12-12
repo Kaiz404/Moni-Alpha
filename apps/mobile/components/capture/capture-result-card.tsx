@@ -37,7 +37,7 @@ import {
   savedLocation,
 } from '@/lib/capture/entry-place';
 import { spokenAmount } from '@/lib/capture/spoken-amount';
-import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
+import { useMainCurrency } from '@/lib/finance/main-currency';
 import {
   budgetProgress$,
   categoriesForUser$,
@@ -59,6 +59,7 @@ import {
   formatSignedMoney,
   moneySign,
   parseDayKey,
+  walletsMainFirst,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
@@ -103,7 +104,7 @@ export function CaptureResult({
   const [editing, setEditing] = useState<TestId | null>(null);
   const read = useRef(draft).current;
   const allWallets = useValue(walletsForUser$(userId));
-  const wallets = entryWallets(allWallets, mainCurrency);
+  const wallets = walletsMainFirst(allWallets, mainCurrency);
   const categories = useValue(categoriesForUser$(userId)).filter(
     (category) => category.isActive && category.type === draft.kind,
   );

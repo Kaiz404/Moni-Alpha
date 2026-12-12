@@ -1,6 +1,6 @@
 'use client';
 
-import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, notNow, turnOnFor, type FinanceWallet } from '@repo/core';
+import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, notNow, turnOnFor, walletsMainFirst, type FinanceWallet } from '@repo/core';
 import { useValue } from '@legendapp/state/react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
@@ -116,10 +116,12 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
   const { run } = useShellApi();
   const { addForm: form } = useShell();
   const [creating, setCreating] = useState(false);
-  const wallets = mainWallets(ledger);
+  const wallets = walletsMainFirst(ledger.wallets, ledger.currency);
   const walletId = form.walletId ?? (wallets.find((wallet) => wallet.id === ledger.defaultWalletId) ?? wallets[0])?.id ?? null;
   const wallet = wallets.find((each) => each.id === walletId) ?? null;
-  const toWallet = wallets.find((each) => each.id === form.toWalletId && each.id !== walletId) ?? null;
+  const currency = wallet?.currency ?? ledger.currency;
+  const toWallets = wallets.filter((each) => each.id !== walletId && each.currency === currency);
+  const toWallet = toWallets.find((each) => each.id === form.toWalletId) ?? null;
   const categoryType = form.kind === 'income' ? 'income' : 'expense';
   const categories = categoryChoices(ledger, categoryType);
   const category = categories.find((each) => each.id === form.categoryId) ?? null;
@@ -181,8 +183,8 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
         ))}
       </div>
       <label className="add-amount">
-        <span className="add-currency">{ledger.currency}</span>
-        <AmountInput currency={ledger.currency} aria-label="Amount" className="num" autoFocus value={form.amount} onValue={(amount) => setForm({ amount })} />
+        <span className="add-currency">{currency}</span>
+        <AmountInput currency={currency} aria-label="Amount" className="num" autoFocus value={form.amount} onValue={(amount) => setForm({ amount })} />
       </label>
       {form.evidence && (
         <p className="add-evidence">
@@ -239,7 +241,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
                 <Bubble mdi icon={toWallet?.icon} color={toWallet?.color} size={26} glyph={15} />,
                 toWallet ? (ledger.walletNames[toWallet.id] ?? toWallet.name) : 'Pick a wallet',
                 toWallet?.id ?? null,
-                walletOptions(wallets.filter((each) => each.id !== walletId)),
+                walletOptions(toWallets),
                 (id) => setForm({ toWalletId: id }),
               )}
             </dd>

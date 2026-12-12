@@ -38,6 +38,7 @@ import {
   rangeLabel,
   type FinanceTransaction,
   formatMoney,
+  walletsMainFirst,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
@@ -60,7 +61,9 @@ export default function ActivityScreen() {
     () => syncState(transactionTable$).get().isPersistLoaded,
   );
   const [selected, setSelected] = useState<string[] | null>(null);
-  const pickable = (transaction: FinanceTransaction) => splittable(transaction, userId) && !transaction.splitId;
+  // A split keeps one currency and its total reads in the main one.
+  const pickable = (transaction: FinanceTransaction) =>
+    splittable(transaction, userId) && !transaction.splitId && transaction.currency === currency;
   const hold = useTransactionHold('activity', (transaction) =>
     setSelected(pickable(transaction) ? [transaction.id] : []),
   );
@@ -74,17 +77,9 @@ export default function ActivityScreen() {
 
   const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
   const named = useMemo(() => withMerchantNames(all, aliases), [all, aliases]);
-  const inCurrency = useMemo(
-    () => named.filter((transaction) => transaction.currency === currency),
-    [named, currency],
-  );
-  const mainWallets = wallets.filter((wallet) => wallet.currency === currency);
   const shownWalletIds = useMemo(
-    () =>
-      walletIds.filter((id) =>
-        wallets.some((wallet) => wallet.id === id && wallet.currency === currency),
-      ),
-    [walletIds, wallets, currency],
+    () => walletIds.filter((id) => wallets.some((wallet) => wallet.id === id)),
+    [walletIds, wallets],
   );
   const walletLabel =
     shownWalletIds.length === 0
@@ -97,17 +92,16 @@ export default function ActivityScreen() {
       filterActivity(named, {
         query: searched,
         walletIds: shownWalletIds,
-        mainCurrency: currency,
         kind,
         categoryNames: Object.fromEntries(
           categories.map((category) => [category.id, category.name]),
         ),
       }),
-    [named, searched, shownWalletIds, currency, kind, categories],
+    [named, searched, shownWalletIds, kind, categories],
   );
   const listed = useMemo(() => withinRange(matching, range, deviceCalendar), [matching, range]);
   const [page, setPage] = usePageNumber(
-    JSON.stringify([searched, shownWalletIds, kind, range, currency]),
+    JSON.stringify([searched, shownWalletIds, kind, range]),
   );
   const reviewTotal = proposals
     .filter((proposal) => proposal.currency === currency)
@@ -122,7 +116,7 @@ export default function ActivityScreen() {
     const picked = await openSheet({
       kind: 'wallets',
       title: 'Show wallets',
-      wallets: mainWallets.map((wallet) => ({
+      wallets: walletsMainFirst(wallets, currency).map((wallet) => ({
         id: wallet.id,
         name: wallet.name,
         currency: wallet.currency,
@@ -156,7 +150,7 @@ export default function ActivityScreen() {
         });
 
   const pickRange = async () => {
-    const picked = await pickActivityRange(range, allTimeRange(inCurrency, new Date(), deviceCalendar));
+    const picked = await pickActivityRange(range, allTimeRange(named, new Date(), deviceCalendar));
     if (picked) setRange(picked.range);
   };
 
@@ -168,7 +162,7 @@ export default function ActivityScreen() {
       ),
     [selected, all],
   );
-  const canSelect = loaded && inCurrency.some(pickable);
+  const canSelect = loaded && named.some(pickable);
 
   useFocusEffect(
     useCallback(() => {
@@ -245,7 +239,7 @@ export default function ActivityScreen() {
         contentContainerClassName="gap-3 px-screen"
         contentContainerStyle={{ paddingBottom: clearance }}
       >
-        {loaded && inCurrency.length > 0 ? (
+        {loaded && named.length > 0 ? (
           <SearchField
             compact
             testID={tid('activity', 'search')}
@@ -258,7 +252,7 @@ export default function ActivityScreen() {
         <SyncBanner screen="activity" />
         {!loaded ? (
           <Skeleton rows={4} />
-        ) : inCurrency.length === 0 ? (
+        ) : named.length === 0 ? (
           <EmptyTile
             mood="neutral"
             title="No spending yet"

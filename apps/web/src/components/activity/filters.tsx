@@ -1,6 +1,6 @@
 'use client';
 
-import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, allTimeRange, byCategoryRank, rangePresets, sameRange, spanLabel, type ActivityKind, type RangePreset } from '@repo/core';
+import { ACTIVITY_KIND_LABELS, ACTIVITY_KINDS, allTimeRange, byCategoryRank, rangePresets, sameRange, spanLabel, walletsMainFirst, type ActivityKind, type RangePreset } from '@repo/core';
 import { useRef, useState, type ReactNode } from 'react';
 import { RangePicker } from '@/components/controls/date-picker';
 import { Floating } from '@/components/controls/floating';
@@ -58,7 +58,7 @@ export function DatesChip({
     >
       <RangePicker
         presets={presets.map((preset) => ({ key: preset.key, label: preset.label, selected: filters.from === null && filters.to === null ? preset.key === 'this-month' : sameRange(presetSpan(preset), span) }))}
-        value={allTime ? allTimeRange(ledger.transactions.filter((row) => row.currency === ledger.currency), ledger.now, ledger.calendar) : span}
+        value={allTime ? allTimeRange(ledger.transactions, ledger.now, ledger.calendar) : span}
         today={ledger.calendar.dayKey(ledger.now)}
         onPreset={(key) => {
           onChange(key === 'this-month' ? { from: null, to: null } : presetSpan(presets.find((preset) => preset.key === key)!));
@@ -143,7 +143,7 @@ export function FilterBar({
   const categories = Object.values(ledger.projection.categoriesById)
     .filter((category) => category.isActive && !category.hidden && (category.userId === null || category.userId === ledger.userId))
     .sort(byCategoryRank);
-  const wallets = ledger.wallets.filter((wallet) => wallet.currency === ledger.currency);
+  const wallets = walletsMainFirst(ledger.wallets, ledger.currency);
   const amount =
     filters.min === null && filters.max === null ? 'Any' : filters.max === null ? `${filters.min}+` : `${filters.min ?? 0}–${filters.max}`;
 

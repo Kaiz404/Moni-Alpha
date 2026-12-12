@@ -187,7 +187,7 @@ describe('Activity type', () => {
 });
 
 describe('Activity wallets', () => {
-  it('offers the main-currency wallets, starting from all of them', () => {
+  it('offers every wallet, the main currency first, starting from all of them', () => {
     render(<ActivityScreen />);
     expect(screen.getByTestId('activity.filter.wallet')).toHaveTextContent('All wallets');
     fireEvent.press(screen.getByTestId('activity.filter.wallet'));
@@ -195,7 +195,7 @@ describe('Activity wallets', () => {
     expect(sheet?.kind).toBe('wallets');
     const request = sheet?.request as { selectedIds: string[]; wallets: { id: string }[] };
     expect(request.selectedIds).toEqual([]);
-    expect(request.wallets.map((wallet) => wallet.id)).toEqual(['maybank', 'tng']);
+    expect(request.wallets.map((wallet) => wallet.id)).toEqual(['maybank', 'tng', 'wise']);
   });
 
   it('shows what one wallet or several cover, and names how many', async () => {

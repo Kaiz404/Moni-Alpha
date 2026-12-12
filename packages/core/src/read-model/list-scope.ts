@@ -93,8 +93,8 @@ export function inCategory(
 }
 
 /**
- * The scope's rows, newest first, and the one currency they are in. A bill keeps its payments'
- * currency; a merchant names its own; a place or a category keeps to the main currency.
+ * The scope's rows, newest first, and the currency its day totals count. A merchant or a category
+ * lists rows in every currency; a bill keeps its payments' currency, a place the main currency.
  */
 export function scopedRows(
   scope: ListScope,
@@ -117,7 +117,6 @@ export function scopedRows(
           transactions.filter(
             (row) =>
               row.merchant?.toLowerCase() === key &&
-              row.currency === scope.currency &&
               row.type === scope.type &&
               calendar.monthKey(row.transactionDate) === scope.month,
           ),
@@ -139,9 +138,7 @@ export function scopedRows(
     case 'category':
       return {
         rows: newestFirst(
-          transactions.filter(
-            (row) => row.currency === mainCurrency && inCategory(row, scope, calendar),
-          ),
+          transactions.filter((row) => inCategory(row, scope, calendar)),
         ),
         currency: mainCurrency,
       };

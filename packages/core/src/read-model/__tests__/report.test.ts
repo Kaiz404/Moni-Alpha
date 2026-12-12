@@ -120,7 +120,7 @@ function report(month: string) {
 }
 
 const rows = (scope: Parameters<typeof spendingRows>[0], month = '2026-10') =>
-  spendingRows(scope, month, TRANSACTIONS, MYR, ALIASES, KL);
+  spendingRows(scope, month, TRANSACTIONS, ALIASES, KL);
 
 /** Date and amount, newest first, which is all a list of payments has to get right. */
 const shown = (transactions: FinanceTransaction[]) =>
@@ -164,11 +164,13 @@ describe('buildReport for a month', () => {
 });
 
 describe('spendingRows', () => {
-  it('lists a category newest first, leaving out debt cash, excluded rows and other currencies', () => {
+  it('lists a category newest first in every currency, leaving out debt cash and excluded rows', () => {
     expect(shown(rows({ kind: 'category', categoryId: 'food' }))).toEqual([
+      [10, 99900],
       [3, 5050],
       [2, 10000],
     ]);
+    expect(totalMinor(rows({ kind: 'category', categoryId: 'food' }), MYR)).toBe(15050);
   });
 
   it('lists spending with no category, without its debt cash, corrections or transfers', () => {
@@ -199,12 +201,11 @@ describe('spendingRows', () => {
         { kind: 'merchant', name: 'Kedai ABC', categoryId },
         '2026-10',
         lunches,
-        MYR,
         [],
         KL,
       );
-    expect(totalMinor(scoped('food'))).toBe(1000);
-    expect(totalMinor(scoped())).toBe(4000);
+    expect(totalMinor(scoped('food'), MYR)).toBe(1000);
+    expect(totalMinor(scoped(), MYR)).toBe(4000);
   });
 
   it('lists one day of spending', () => {
@@ -224,12 +225,12 @@ describe('spendingRows', () => {
     for (const month of ['2026-10', '2026-09']) {
       const { categories, merchants } = report(month);
       for (const row of categories) {
-        expect(totalMinor(rows({ kind: 'category', categoryId: row.categoryId }, month))).toBe(
+        expect(totalMinor(rows({ kind: 'category', categoryId: row.categoryId }, month), MYR)).toBe(
           row.spentMinor,
         );
       }
       for (const row of merchants) {
-        expect(totalMinor(rows({ kind: 'merchant', name: row.name }, month))).toBe(row.spentMinor);
+        expect(totalMinor(rows({ kind: 'merchant', name: row.name }, month), MYR)).toBe(row.spentMinor);
       }
     }
   });

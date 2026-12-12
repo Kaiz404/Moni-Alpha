@@ -46,6 +46,7 @@ import { liveSplitOf, splittable } from '@/lib/split/splittable';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useUserId } from '@/lib/auth/use-user-id';
+import { useMainCurrency } from '@/lib/finance/main-currency';
 import {
   budgetProgress$,
   categoriesForUser$,
@@ -91,6 +92,7 @@ import {
   BALANCE_CORRECTION_TITLE,
   guessCategory,
   compactWalletNames,
+  walletsMainFirst,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -169,6 +171,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
   const userId = useUserId();
   const tokens = useThemeTokens();
   const wallets = useValue(walletsForUser$(userId));
+  const mainCurrency = useMainCurrency();
   const categories = useValue(categoriesForUser$(userId));
   const all = useValue(transactions$({ userId }));
   const aliases = useMerchantAliases(userId);
@@ -285,9 +288,10 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
   const openSplit = () =>
     router.push({ pathname: '/transaction/[id]/split', params: { id: tx.id } });
 
-  const sameCurrencyWallets = (exclude?: string | null) =>
-    wallets
-      .filter((w) => w.currency === tx.currency && w.id !== exclude)
+  // A transfer's two ends and a split bill keep one currency; any other entry takes its new wallet's.
+  const walletChoices = (exclude?: string | null) =>
+    walletsMainFirst(wallets, mainCurrency)
+      .filter((w) => (transfer || tx.splitId ? w.currency === tx.currency : true) && w.id !== exclude)
       .map((w) => ({
         id: w.id,
         name: w.name,
@@ -343,7 +347,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
     const picked = await openSheet({
       kind: 'wallet',
       title: end === 'from' ? 'Change wallet' : 'Change where it went',
-      wallets: sameCurrencyWallets(
+      wallets: walletChoices(
         transfer ? (end === 'from' ? tx.transferToWalletId : tx.walletId) : null,
       ),
       selectedId: current,

@@ -22,3 +22,11 @@ export function firstWalletCurrency(wallets: readonly FinanceWallet[]): Currency
 export function mainCurrencyOf(stored: string | null | undefined, wallets: readonly FinanceWallet[]): CurrencyCode {
   return ((stored || null)?.toUpperCase() ?? firstWalletCurrency(wallets) ?? FALLBACK_MAIN_CURRENCY) as CurrencyCode;
 }
+
+/** Every wallet, those in the main currency first: what an entry can be paid with, as it takes its wallet's currency. */
+export function walletsMainFirst<W extends { currency: string }>(wallets: readonly W[], mainCurrency: string): W[] {
+  return [
+    ...wallets.filter((wallet) => wallet.currency === mainCurrency),
+    ...wallets.filter((wallet) => wallet.currency !== mainCurrency),
+  ];
+}

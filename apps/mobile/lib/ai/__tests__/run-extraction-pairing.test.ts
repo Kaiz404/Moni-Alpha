@@ -378,6 +378,7 @@ describe('spending totals', () => {
     const today = groupActivityDays(
       [...rows].sort((a, b) => b.transactionDate.localeCompare(a.transactionDate)),
       deviceCalendar,
+      'MYR',
     )[0]!;
     expect(today.spentMinor).toBe(1590);
     expect(today.transactions).toHaveLength(1);

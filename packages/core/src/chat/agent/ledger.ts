@@ -258,7 +258,7 @@ export function selectRows(
   return filterActivity(ledger.transactions, {
     query: filter.text ?? '',
     walletIds: filter.walletIds ?? [],
-    mainCurrency: currency,
+    currency,
     kind: type,
     categoryNames: ledger.categoryNames,
   }).filter((tx) => {

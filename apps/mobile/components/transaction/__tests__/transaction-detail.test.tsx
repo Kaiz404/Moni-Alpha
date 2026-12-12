@@ -57,6 +57,7 @@ jest.mock('@legendapp/state/react', () => ({
 jest.mock('@/lib/store', () => ({
   transactions$: { t1: { get: () => mockRaw } },
   wallets$: { get: () => ({}) },
+  profilePreferences$: { get: () => ({ currency: 'MYR' }) },
 }));
 jest.mock('@/lib/finance/selectors', () => ({
   transactionById$: () => () => mockRow,
