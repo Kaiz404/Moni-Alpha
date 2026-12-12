@@ -12,6 +12,7 @@ import Animated, {
   cancelAnimation,
   Easing,
   FadeIn,
+  makeMutable,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -91,10 +92,39 @@ export function SkeletonHandoff({
 const BAND_SHARE = 0.45;
 const SWEEP = Easing.bezier(0.45, 0, 0.55, 1);
 
+/** One sweep that every block on screen reads, running while any block is shown. */
+const progress = makeMutable(0);
+let sweepers = 0;
+
+function useSweep(on: boolean) {
+  useEffect(() => {
+    if (!on) return;
+    sweepers += 1;
+    if (sweepers === 1) {
+      progress.set(
+        withRepeat(
+          withTiming(1, {
+            duration: shimmer.durationMs,
+            easing: SWEEP,
+          }),
+          -1,
+          false,
+        ),
+      );
+    }
+    return () => {
+      sweepers -= 1;
+      if (sweepers > 0) return;
+      cancelAnimation(progress);
+      progress.set(0);
+    };
+  }, [on]);
+}
+
 /**
  * One loading block: a Sand shape (`tone="field"` on the Mint field) with the shared shimmer, a soft band
- * that crosses the screen on the UI thread. Each block offsets the band by where it sits, so blocks that
- * mount together show one band; under Reduce motion the block is still.
+ * that crosses the screen on the UI thread. Each block offsets the one sweep by where it sits, so every
+ * block on screen shows the same band; under Reduce motion the block is still.
  */
 export function Bone({
   className = '',
@@ -111,21 +141,7 @@ export function Bone({
   const { width } = useWindowDimensions();
   const ref = useRef<View>(null);
   const left = useSharedValue(0);
-  const progress = useSharedValue(0);
-  useEffect(() => {
-    if (reduceMotion) return;
-    progress.set(
-      withRepeat(
-        withTiming(1, {
-          duration: shimmer.durationMs,
-          easing: SWEEP,
-        }),
-        -1,
-        false,
-      ),
-    );
-    return () => cancelAnimation(progress);
-  }, [reduceMotion, progress]);
+  useSweep(!reduceMotion);
   const band = width * BAND_SHARE;
   const sweep = useAnimatedStyle(() => ({
     transform: [
