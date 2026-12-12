@@ -956,9 +956,19 @@ html[data-layout='phone'] :is(.kind-chip, .pencil, .field-chip)::before {
   justify-content: flex-end;
 }
 
-.row-text-loading,
-.pane-titles-loading {
+.row-text-loading {
   gap: 8px;
+}
+
+/* The loaded name line (with its pencil) and date line stand 52 tall, the amount line 46. */
+.pane-titles-loading {
+  min-height: 52px;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pane-amount-loading {
+  height: 46px;
 }
 
 /* ---------- Make it a bill (#153) ---------- */

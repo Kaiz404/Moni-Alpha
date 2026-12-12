@@ -432,7 +432,7 @@ export function DetailPaneLoading({ onClose }: { onClose: () => void }) {
             <Block w={180} h={10} />
           </div>
         </div>
-        <div className="pane-amount-row">
+        <div className="pane-amount-row pane-amount-loading">
           <Block w={190} h={36} />
         </div>
         <dl className="pane-fields">
