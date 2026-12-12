@@ -89,8 +89,12 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   const rowSync = createRowSync();
 
-  /** Rows whose last write never reached Supabase, by `table/id`. A row leaves once a write to it lands. */
-  const unsent$ = observable<Record<string, true>>({});
+  /**
+   * Rows whose last write has not reached Supabase, by `table/id`: still trying, or refused. Legend-State
+   * keeps a refused write pending on this device and sends it again on the next start, so the row stays
+   * counted until a write to it lands, or it would vanish from the server without a word.
+   */
+  const unsent$ = observable<Record<string, 'trying' | 'refused'>>({});
   let wake = () => {};
   let woken = new Promise<void>((resolve) => (wake = resolve));
 
@@ -112,11 +116,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     for (let tries = 0; ; tries += 1) {
       const result = await attempt();
       if (account !== accountNumber) return { ok: false, message: 'Signed out', retryable: false };
-      if (result.ok || !result.retryable) {
-        unsent$[key]!.delete();
-        return result;
-      }
-      unsent$[key]!.set(true);
+      if (result.ok) unsent$[key]!.delete();
+      else if (!result.retryable) unsent$[key]!.set('refused');
+      if (result.ok || !result.retryable) return result;
+      unsent$[key]!.set('trying');
       const delay = Math.min(RETRY.delay * 2 ** tries, RETRY.maxDelay);
       await new Promise<void>((resolve) => {
         const timer = setTimeout(resolve, delay);
@@ -394,8 +397,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     splits$: tables.splits,
     profilePreferences$,
     aiConsent$,
-    /** How many rows hold a write that has not reached Supabase after trying. */
+    /** How many rows hold a write that has not reached Supabase after trying, refused ones included. */
     unsentWrites$: observable(() => Object.keys(unsent$.get()).length),
+    /** How many rows hold a write Supabase refused, which no retry in this session sends. */
+    refusedWrites$: observable(() => Object.values(unsent$.get()).filter((state) => state === 'refused').length),
     retryWrites,
     /** Moves the AI choice at once, before the server has it; only a pull started after this reads the server again. */
     setAiConsent: (consent: AiConsent) => {
