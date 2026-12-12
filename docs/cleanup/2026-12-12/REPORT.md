@@ -32,13 +32,13 @@ Branch `cleanup/2026-12-12`, 59 commits on top of main `37b681b4`. Nothing is on
 | Web verify | Main: 2 of 1681 fail (#230). Branch with the gates commit: 4, then 3 (the drift below). Branch with it reverted: 2 of 1681, the same 2 as main, one run, on a tree that differs from the final head only by one unused import in a mobile file. |
 | Device Farm, Pixel 8, stock Android 14 | Run on `1b5f58a2`, before the gates revert. Clean-prebuild APK built. Smoke 5 of 6 on the clean run. Smoke sign in failed on every attempt (4 of 4) at the same step: its scroll stops before Sign out, which is on screen when scrolled by hand (one screenshot). Not run on main within the minute cap, so a regression is not ruled out. 37.5 device minutes, session stopped. |
 
-## Reverted during the night
+## Reverted, then fixed and re-landed
 
-Removing the client-side migration gates (all 54 migrations are applied) made web verify end with a seeded transaction recategorised, twice. Without that commit, web verify matches main. The commit is reverted on the branch and the investigation is #231.
+Removing the client-side migration gates (all 54 migrations are applied) first made web verify end with a seeded transaction recategorised, so it was reverted. #231 traced that to a race in the verify harness that main has too: the primitives part pressed Ctrl Z, waited 500 ms and closed the browser while the undo was still queued behind a slow write. The harness now waits for Undo to reach the server (primitives and the chat split), and the gates removal is back. Two full web verify runs on the re-landed branch: 2 of 1685 fail each, the same 2 as main (#230), and the end-state row check passes.
 
 ## Look at first
 
-1. **#231.** The recategorised row has no known cause. The revert fixed it in one web verify run. Treat that as the evidence it is.
+1. **Web tab close can lose a write.** The web store keeps unsent writes in memory, so a tab closed within about one server round trip of a change or Undo loses it (found in #231, filed as #232). A product call: warn before unload, or move to IndexedDB.
 2. **Smoke sign in on the phone: settled.** It failed 4 of 4 on the first Device Farm Pixel, then passed on both the main APK and the cleanup APK (`1b5f58a2`) on a second Pixel with the speech dialog's app disabled first (14.9 device minutes). Not a regression.
 3. **The web verify launch path changed.** `pnpm --filter web verify` no longer wraps `drive.mjs` in `with-slot.sh`, because `drive.mjs` takes its own slot.
 
