@@ -129,13 +129,13 @@ describe('Home on a slow first read of the guide (#259)', () => {
     );
     await mount('/', { profile: 'full', theme: 'light' });
     expect(screen.queryByLabelText('Loading')).not.toBeNull();
-    expect(screen.queryByText('Recent')).toBeNull();
+    expect(screen.queryByText(/^recent$/i)).toBeNull();
 
     await act(async () => answer({ signed_up: { at: '2026-01-02T00:00:00.000Z', platform: 'android' }, finished: { at: '2026-01-02T00:00:00.000Z', platform: 'android' } }));
     await settle();
     expect(screen.queryByLabelText('Loading')).toBeNull();
-    expect(screen.queryByText('Recent')).not.toBeNull();
-    expect(screen.queryByText('Spent by category')).not.toBeNull();
+    expect(screen.queryByText(/^recent$/i)).not.toBeNull();
+    expect(screen.queryByText(/^spent by category$/i)).not.toBeNull();
   });
 });
 
