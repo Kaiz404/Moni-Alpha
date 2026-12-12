@@ -131,11 +131,16 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     }
   }
 
+  /** One set per full pull still out, of the `table/id` of each write that landed since that pull began. */
+  const landedDuringPull = new Set<Set<string>>();
+  const noteLanded = (table: SyncedTable, row: Row) => landedDuringPull.forEach((landed) => landed.add(`${table}/${String(row.id)}`));
+
   // The row is copied as it is now: Legend-State hands over the live object, which later edits change.
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
     const result = await rowSync.send(table, row, 'create', () => untilSent(table, row, () => gateway.createOrRevive(table, row)));
     if (!result.ok) return failWrite(params, result, 'create', input);
+    noteLanded(table, row);
     const step = ONBOARDING_STEP_OF_CREATE[table];
     if (step) markOnboarding(step);
     return result.row;
@@ -144,12 +149,39 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   const update = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
     const result = await rowSync.send(table, row, 'update', () => untilSent(table, row, () => gateway.update(table, row)));
-    return result.ok ? result.row : failWrite(params, result, 'update', input);
+    if (!result.ok) return failWrite(params, result, 'update', input);
+    noteLanded(table, row);
+    return result.row;
   };
 
+  /** Tables whose next pull reads every row and leaves the device holding what the server holds. */
+  const fullPulls = new Set<SyncedTable>();
+
+  /**
+   * What a full pull hands Legend-State: the server's rows, and a deleted mark for each row the device
+   * held when the pull began that the server no longer holds. Legend-State's own reset empties the
+   * table first, which also drops a row this device made that has not landed yet, and with it the
+   * write. So a row is never marked while a write to it is pending, nor when one landed during the
+   * pull (the pull may have read the table before it), nor when the row came in during the pull.
+   */
+  function leavingOnlyServerRows(table: SyncedTable, heldBefore: string[], landed: Set<string>, rows: Row[]): Row[] {
+    const pending = Object.keys(syncState(tables[table]).peek().getPendingChanges?.() ?? {}).map((path) => path.split('/')[0]);
+    const kept = new Set([...rows.map((row) => String(row.id)), ...pending]);
+    const gone = heldBefore.filter((id) => !kept.has(id) && !landed.has(`${table}/${id}`));
+    return [...rows, ...gone.map((id) => ({ id, deleted: true }))];
+  }
+
   const list = (table: SyncedTable) => async (params: ListParams) => {
-    const result = await gateway.list(table, params.lastSync);
-    if (result.ok) return result.rows;
+    const full = fullPulls.has(table);
+    const heldBefore = Object.keys((tables[table].peek() as Record<string, unknown> | undefined) ?? {});
+    const landed = new Set<string>();
+    if (full) landedDuringPull.add(landed);
+    const result = await gateway.list(table, full ? undefined : params.lastSync).finally(() => landedDuringPull.delete(landed));
+    if (result.ok) {
+      if (!full) return result.rows;
+      fullPulls.delete(table);
+      return leavingOnlyServerRows(table, heldBefore, landed, result.rows);
+    }
     // Thrown, so Legend-State's retry runs it again.
     if (result.retryable) throw new Error(result.message);
     params.cancelRetry = true;
@@ -246,8 +278,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   let syncing: Promise<void> | null = null;
 
   /**
-   * Resolves once the pull in flight, if any, has finished. A full pull replaces each table, so a
-   * row written while it runs can vanish before it uploads.
+   * Resolves once the pull in flight, if any, has finished, for work that needs the server's rows
+   * first.
    */
   function whenStoreSynced(): Promise<void> {
     return syncing ?? Promise.resolve();
@@ -255,17 +287,18 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   async function pullAll(options: { fullReset?: boolean }): Promise<void> {
     if (!authReady$.get()) return;
+    const tableOf = new Map<unknown, SyncedTable>((Object.keys(tables) as SyncedTable[]).map((table) => [tables[table], table]));
     for (const obs$ of all) {
       const state$ = syncState(obs$);
       state$.assign({ isSyncEnabled: true, isPersistEnabled: true, error: undefined });
       await when(state$.isPersistLoaded);
       const needsFullPull = (options.fullReset ?? false) || !state$.isLoaded.peek();
-      // A full pull empties the table before it fills it, and a row made on this device that the server
-      // has not got yet would go with it. With a write unsent, the pull only adds what changed.
-      const unsent = Object.keys(state$.peek().getPendingChanges?.() ?? {}).length > 0;
-      // An empty pull leaves lastSync unset, so the next one reads the whole table again. The device's
-      // clock must not stand in: a fast one would skip rows the server stamps before it.
-      await state$.get().sync?.({ resetLastSync: needsFullPull && !unsent });
+      const table = tableOf.get(obs$);
+      if (table && needsFullPull) fullPulls.add(table);
+      // A table's full pull is `list`'s work. Legend-State's reset is for the two single values, which
+      // hold no rows to lose. Neither stamps lastSync from the device's clock: a fast one would skip rows
+      // the server stamps before it.
+      await state$.get().sync?.({ resetLastSync: needsFullPull && !table });
     }
     await markStepsOnServer();
     keepFirstWalletCurrency();
