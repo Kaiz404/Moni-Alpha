@@ -55,6 +55,21 @@ describe('the privacy line', () => {
     expect(scrubEvent(event).breadcrumbs).toEqual([{ category: 'navigation', data: { to: '/budget' } }]);
   });
 
+  it("drops amounts and quoted names from the error's words and its breadcrumbs", () => {
+    const event: ErrorEvent = {
+      type: undefined,
+      message: 'Could not save RM 42.50 at "Grab Food"',
+      exception: { values: [{ type: 'Error', value: "Invalid enum value. Expected 'expense', received 'Maybank Savings'" }] },
+      breadcrumbs: [{ category: 'navigation', message: 'moved 1.234,56 to Tesco', data: { to: '/home' } }],
+    };
+    expect(scrubEvent(event)).toEqual({
+      type: undefined,
+      message: 'Could not save [n] at [text]',
+      exception: { values: [{ type: 'Error', value: 'Invalid enum value. Expected [text], received [text]' }] },
+      breadcrumbs: [{ category: 'navigation', message: 'moved [n] to Tesco', data: { to: '/home' } }],
+    });
+  });
+
   it('drops network failures and anything sent while offline', () => {
     const fetchFailed: ErrorEvent = { type: undefined, exception: { values: [{ type: 'TypeError', value: 'Failed to fetch' }] } };
     const safariFailed: ErrorEvent = { type: undefined, exception: { values: [{ type: 'TypeError', value: 'Load failed' }] } };
