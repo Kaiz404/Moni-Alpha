@@ -122,6 +122,15 @@ const webButtonLabels = (node) => {
   );
 };
 
+/** A `layout=` value that came from useLayoutMotion, directly or through a `const`, so Reduce Motion drops it. */
+const motionSafe = (node, depth = 0) => {
+  if (!node || depth > 3) return false;
+  if (ts.isCallExpression(node)) return node.expression.getText() === 'useLayoutMotion';
+  if (ts.isIdentifier(node)) return node.text === 'undefined' || motionSafe(declared(node, node.text), depth + 1);
+  if (ts.isConditionalExpression(node)) return motionSafe(node.whenTrue, depth) && motionSafe(node.whenFalse, depth);
+  return false;
+};
+
 export const RULES = [
   {
     rule: 'value in button',
@@ -171,6 +180,18 @@ export const RULES = [
       const tag = jsxTag(node);
       if (tag === 'select') return true;
       return tag === 'input' && NATIVE_INPUT_TYPES.has(jsxAttr(node, 'type'));
+    },
+  },
+  {
+    rule: 'raw layout transition',
+    apps: ['mobile'],
+    reason:
+      "a layout= transition goes through useLayoutMotion: with Android's animations off Reanimated 4.5 never mounts its last frame, and rows draw on top of each other (#240)",
+    test: (node) => {
+      if (!/^Animated[.A-Z]/.test(jsxTag(node) ?? '')) return false;
+      const attr = node.attributes.properties.find((p) => ts.isJsxAttribute(p) && p.name.getText() === 'layout');
+      if (!attr) return false;
+      return !motionSafe(attrExpression(node, 'layout'));
     },
   },
 ];

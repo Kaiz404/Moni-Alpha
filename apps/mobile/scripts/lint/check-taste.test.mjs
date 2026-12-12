@@ -75,3 +75,12 @@ const C = () => <button type="button" className="btn btn-sand press">{open ? 'Re
 test('an allow entry names the file and rule, not the line', () => {
   assert.equal(allowKey({ file: 'a.tsx', line: 9, rule: 'text arrow' }), 'a.tsx: text arrow');
 });
+
+test('a layout transition on an Animated view goes through useLayoutMotion (#240)', () => {
+  assert.deepEqual(rules(`const A = () => <Animated.View layout={LinearTransition} />;`), ['1 raw layout transition']);
+  assert.deepEqual(
+    rules(`const A = () => {\n  const layout = useLayoutMotion(LinearTransition);\n  return <Animated.View layout={layout} />;\n};`),
+    [],
+  );
+  assert.deepEqual(rules(`const A = () => <PageGridPicker layout={dayGrid(a, b)} />;`), []);
+});
