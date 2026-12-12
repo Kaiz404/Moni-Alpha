@@ -9,7 +9,7 @@
 export const SKELETON_ROUTES = [
   { path: '/home', name: 'home', cards: [] },
   { path: '/activity', name: 'activity', cards: [] },
-  { path: '/budget', name: 'budget', cards: [] },
+  { path: '/budget', name: 'budget', cards: ['.ring-card', '.bills-card', '.budgets-card, .rings'], grows: ['.budgets-card, .rings'] },
   { path: '/debts', name: 'debts', cards: [] },
   { path: '/home/wallets', name: 'wallets', cards: [] },
   { path: '/home/places', name: 'places', cards: [] },
