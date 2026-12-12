@@ -106,12 +106,13 @@ describe('waiting for Supabase to accept a capture', () => {
     expect(mockServer.tables.get('transactions')?.map((r) => r.id)).toEqual(['accepted-row']);
   });
 
-  it('is false for a row a full pull dropped before it uploaded', async () => {
+  it('is true for a row written just before a full pull, which keeps it', async () => {
     mockServer.tables.set('transactions', []);
-    transactions$['dropped-row'].set(row('dropped-row'));
+    transactions$['kept-row'].set(row('kept-row'));
     await enableStoreSync({ fullReset: true });
 
-    expect(await saved('dropped-row')).toBe(false);
+    expect(await saved('kept-row', 1000)).toBe(true);
+    expect(mockServer.tables.get('transactions')?.map((r) => r.id)).toEqual(['kept-row']);
   });
 
   it('holds a headless write until the pull the app runs as it opens has finished', async () => {

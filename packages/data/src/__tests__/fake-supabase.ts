@@ -33,6 +33,8 @@ export function fakeSupabase() {
      * request lands at once, in the order it was sent.
      */
     latency: null as ((call: string) => number) | null,
+    /** How long a request's answer takes to come back once it has landed, by its call. */
+    answerLag: null as ((call: string) => number) | null,
     /** Set, the server stamps `created_at` and `updated_at` as Postgres's defaults and trigger do. */
     clock: null as (() => string) | null,
     /** The error a request gets instead of landing, by its call (`insert transactions`) and how many of that call went before it. */
@@ -99,7 +101,9 @@ export function fakeSupabase() {
           refused ? { data: null, error: { message: refused.message, code: refused.code }, status: refused.status } : failed ? offline : arrive(sent);
         const delay = server.latency?.(call) ?? 0;
         const landed = delay > 0 ? new Promise<Result>((done) => setTimeout(() => done(land()), delay)) : Promise.resolve(land());
-        return landed.then(resolve, reject);
+        const lag = server.answerLag?.(call) ?? 0;
+        const answered = lag > 0 ? landed.then((result) => new Promise<Result>((done) => setTimeout(() => done(result), lag))) : landed;
+        return answered.then(resolve, reject);
       },
     };
     function arrive(sent: Row[] | undefined): Result {
