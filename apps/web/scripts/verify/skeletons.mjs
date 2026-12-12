@@ -49,7 +49,7 @@ function readLoading(emptyWords) {
     return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden' && box.bottom > 0 && box.top < innerHeight;
   };
   const texts = [];
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(document.body, globalThis.NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.textContent.replace(/\s+/g, ' ').trim();
     if (text && node.parentElement && seen(node.parentElement)) texts.push(text);
@@ -69,7 +69,7 @@ function boxes(selectors) {
       const el = [...document.querySelectorAll(s)].find((e) => e.getBoundingClientRect().width > 0);
       if (!el) return [s, null];
       const b = el.getBoundingClientRect();
-      return [s, { x: Math.round(b.x), y: Math.round(b.y + scrollY), w: Math.round(b.width), h: Math.round(b.height) }];
+      return [s, { x: Math.round(b.x), y: Math.round(b.y + globalThis.scrollY), w: Math.round(b.width), h: Math.round(b.height) }];
     }),
   );
 }
