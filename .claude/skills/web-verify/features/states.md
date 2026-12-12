@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-W2-States: first-load blocks (Home's cards keep their titles, Activity's block rows; still, never pulsing, and only after 300 ms of a session's first load, never on navigation), a card that couldn't load (Home's card says so with Try again; Moni retries on window focus), the 404, 500 and maintenance pages (a 120 cat, a way home, Privacy policy and Terms; Moni status once the owner names the page in `site-facts.ts`), offline (the Sand banner under the header with when the numbers last updated, Ask Moni dimmed, Review's card waiting; edits save in the tab's store and sync on reconnect), back online (an info toast with what synced, or an error toast with Try again if something didn't), the toast catalogue (done with Undo 4 s, Undone 2 s with no button, error until Try again or ×, info 4 s; Ctrl Z undoes the latest change after its toast has gone), and Sign in again (a dialog over the page when the session ends without Sign out; Esc doesn't close it).
+W2-States: first-load blocks (every main screen draws its header, controls, titles and labels at once and a still `Block` (`components/states/skeleton.tsx`) the size of each value or row; still, never pulsing, and only after 300 ms of a session's first load, never on navigation), a card that couldn't load (Home's card says so with Try again; Moni retries on window focus), the 404, 500 and maintenance pages (a 120 cat, a way home, Privacy policy and Terms; Moni status once the owner names the page in `site-facts.ts`), offline (the Sand banner under the header with when the numbers last updated, Ask Moni dimmed, Review's card waiting; edits save in the tab's store and sync on reconnect), back online (an info toast with what synced, or an error toast with Try again if something didn't), the toast catalogue (done with Undo 4 s, Undone 2 s with no button, error until Try again or ×, info 4 s; Ctrl Z undoes the latest change after its toast has gone), and Sign in again (a dialog over the page when the session ends without Sign out; Esc doesn't close it).
 
 ## How to get to it (user POV)
 
@@ -11,6 +11,7 @@ Any signed-in page on a slow first load; a URL that doesn't exist; `/maintenance
 ## Driving it with Playwright
 
 - `scripts/verify/states.mjs`'s `verifyStates` (part `states`).
+- Skeletons (part `skeletons`, `scripts/verify/skeletons.mjs`): every Supabase REST GET held until released; per main route at 1440 and 390 in both themes it asserts visible `.sk` blocks, no W2-Empty words and no number from data, then releases and compares each route's `cards` boxes before and after. `MONI_SKELETON_ROUTES=home,today` narrows it. Screenshots `skeleton-<route>-<width>-<theme>` and `loaded-…`.
 - Slow first load: `context.route('**/rest/v1/transactions*')` delayed 2.5 s; a block's computed opacity is `0` at first and `1` after its delay.
 - Couldn't load: `context.route('**/rest/v1/wallets*')` answers 500 until Try again.
 - Offline: `context.setOffline(true)`, one category edited in its Activity cell, the row read over REST before and after `setOffline(false)`, then Ctrl Z after the toast has gone.
