@@ -1,10 +1,10 @@
-import { internal, observable, observe, syncState, when, type Observable } from '@legendapp/state';
+import { internal, observable, observe, syncState, when, type Observable, type ObservableParam } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
 import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
-import { createRowGateway, type Failure, type Row, type RowResult } from './gateway';
+import { createRowGateway, type Failure, type Row } from './gateway';
 import type { MoniPersist } from './persist';
 import { adoptMainCurrency, fetchAiConsent, fetchProfilePreferences, recordOnboardingStep } from './profile';
 import { createRowSync } from './row-sync';
@@ -23,9 +23,10 @@ type FeedParams = {
   update: (params: { value: Row[]; mode?: 'merge' }) => void;
 };
 
-const RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
-/** How long a write waits for its answer before it counts as lost. React Native's fetch on Android never gives up on its own. */
-const WRITE_TIMEOUT = 30_000;
+/** Legend-State's retry of a pull that got no answer. A write's retry is `row-sync.ts`'s. */
+const PULL_RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
+/** Whose rows the device holds, kept beside them. */
+const HELD_ACCOUNT = 'held-account';
 
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
@@ -82,73 +83,21 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   const authReady$ = observable(false);
   const waitForAuth = () => authReady$.get();
 
-  /** Stops Legend-State retrying a write Supabase refused rather than one that never arrived. */
+  /** `row-sync.ts` has tried the write until it landed or was refused, so Legend-State's own retry is called off. */
   function failWrite(params: WriteParams, failed: Failure, source: string, input: unknown): never {
-    if (!failed.retryable) params.cancelRetry = true;
+    params.cancelRetry = true;
     params.onError(new Error(failed.message), { setParams: params, source, type: 'set', retry: params, input });
     throw new Error(failed.message);
   }
 
-  const rowSync = createRowSync();
-
-  /**
-   * Rows whose last write has not reached Supabase, by `table/id`: still trying, or refused. Legend-State
-   * keeps a refused write pending on this device and sends it again on the next start, so the row stays
-   * counted until a write to it lands, or it would vanish from the server without a word.
-   */
-  const unsent$ = observable<Record<string, 'trying' | 'refused'>>({});
-  let wake = () => {};
-  let woken = new Promise<void>((resolve) => (wake = resolve));
-
-  /** Sends every write waiting on the network now, rather than at its next attempt. */
-  function retryWrites(): void {
-    const wakeAll = wake;
-    woken = new Promise<void>((resolve) => (wake = resolve));
-    wakeAll();
-  }
-
-  /**
-   * Tries a write until it reaches Supabase or is refused. Legend-State's own retry can't be cut short,
-   * and after a few minutes offline its next attempt is minutes away, so the write retries here, where
-   * `retryWrites` (Retry, the network coming back) can send it at once. A request still waiting then is
-   * dropped and sent again, since one begun on a network that went away may never get an answer.
-   */
-  async function untilSent(table: SyncedTable, row: Row, attempt: (signal: AbortSignal) => Promise<RowResult>): Promise<RowResult> {
-    const key = `${table}/${String(row.id)}`;
-    const account = accountNumber;
-    for (let tries = 0; ; tries += 1) {
-      const wokenBefore = woken;
-      const request = new AbortController();
-      const timer = setTimeout(() => request.abort(), WRITE_TIMEOUT);
-      void wokenBefore.then(() => request.abort());
-      const result = await attempt(request.signal).finally(() => clearTimeout(timer));
-      if (account !== accountNumber) return { ok: false, message: 'Signed out', retryable: false };
-      if (result.ok) unsent$[key]!.delete();
-      else if (!result.retryable) unsent$[key]!.set('refused');
-      if (result.ok || !result.retryable) return result;
-      unsent$[key]!.set('trying');
-      if (woken !== wokenBefore) continue;
-      const delay = Math.min(RETRY.delay * 2 ** tries, RETRY.maxDelay);
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(resolve, delay);
-        void woken.then(() => {
-          clearTimeout(timer);
-          resolve();
-        });
-      });
-    }
-  }
-
-  /** One set per full pull still out, of the `table/id` of each write that landed since that pull began. */
-  const landedDuringPull = new Set<Set<string>>();
-  const noteLanded = (table: SyncedTable, row: Row) => landedDuringPull.forEach((landed) => landed.add(`${table}/${String(row.id)}`));
+  const reauth = () => void supabase.auth.refreshSession().catch(() => {});
+  const rowSync = createRowSync({ account: () => accountNumber, reauth });
 
   // The row is copied as it is now: Legend-State hands over the live object, which later edits change.
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'create', () => untilSent(table, row, (signal) => gateway.createOrRevive(table, row, signal)));
+    const result = await rowSync.send(table, row, 'create', (signal) => gateway.createOrRevive(table, row, signal));
     if (!result.ok) return failWrite(params, result, 'create', input);
-    noteLanded(table, row);
     const step = ONBOARDING_STEP_OF_CREATE[table];
     if (step) markOnboarding(step);
     return result.row;
@@ -156,9 +105,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   const update = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'update', () => untilSent(table, row, (signal) => gateway.update(table, row, signal)));
+    const result = await rowSync.send(table, row, 'update', (signal) => gateway.update(table, row, signal));
     if (!result.ok) return failWrite(params, result, 'update', input);
-    noteLanded(table, row);
     return result.row;
   };
 
@@ -174,25 +122,25 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    */
   function leavingOnlyServerRows(table: SyncedTable, heldBefore: string[], landed: Set<string>, rows: Row[]): Row[] {
     const pending = Object.keys(syncState(tables[table]).peek().getPendingChanges?.() ?? {}).map((path) => path.split('/')[0]);
-    const kept = new Set([...rows.map((row) => String(row.id)), ...pending]);
-    const gone = heldBefore.filter((id) => !kept.has(id) && !landed.has(`${table}/${id}`));
+    const kept = new Set([...rows.map((row) => String(row.id)), ...pending, ...landed]);
+    const gone = heldBefore.filter((id) => !kept.has(id));
     return [...rows, ...gone.map((id) => ({ id, deleted: true }))];
   }
 
-  const list = (table: SyncedTable) => async (params: ListParams) => {
-    const full = fullPulls.has(table);
+  const fullList = async (table: SyncedTable) => {
     const heldBefore = Object.keys((tables[table].peek() as Record<string, unknown> | undefined) ?? {});
-    const landed = new Set<string>();
-    if (full) landedDuringPull.add(landed);
-    // Retry, the network or the app coming back drops a pull still waiting, as it does a write.
-    const cut = new AbortController();
-    void woken.then(() => cut.abort());
-    const result = await gateway.list(table, full ? undefined : params.lastSync, cut.signal).finally(() => landedDuringPull.delete(landed));
-    if (result.ok) {
-      if (!full) return result.rows;
-      fullPulls.delete(table);
-      return leavingOnlyServerRows(table, heldBefore, landed, result.rows);
-    }
+    const seq = rowSync.seq();
+    const result = await gateway.list(table, undefined, rowSync.woken());
+    if (!result.ok) return result;
+    fullPulls.delete(table);
+    return { ok: true as const, rows: leavingOnlyServerRows(table, heldBefore, rowSync.landedSince(table, seq), result.rows) };
+  };
+
+  // `wake` (Retry, the network or the app coming back) drops a pull still waiting, as it does a write.
+  const list = (table: SyncedTable) => async (params: ListParams) => {
+    const result = await (fullPulls.has(table) ? fullList(table) : gateway.list(table, params.lastSync, rowSync.woken()));
+    if (result.ok) return result.rows;
+    if (result.reauth) reauth();
     // Thrown, so Legend-State's retry runs it again.
     if (result.retryable) throw new Error(result.message);
     params.cancelRetry = true;
@@ -213,7 +161,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
         }
         const version = payload.new;
         const id = String(version.id);
-        if (rowSync.isNewer(`${table}/${id}`, version, params.value$.peek()?.[id])) {
+        if (rowSync.isNewer(table, version, params.value$.peek()?.[id])) {
           params.update({ value: [version], mode: 'merge' });
         }
       })
@@ -236,7 +184,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       fieldDeleted: 'deleted',
       updatePartial: false,
       generateId: uuid,
-      retry: RETRY,
+      retry: PULL_RETRY,
       persist: { name: table, ...persistOptions },
       waitFor: waitForAuth,
       waitForSet: waitForAuth,
@@ -296,23 +244,50 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     return syncing ?? Promise.resolve();
   }
 
+  /**
+   * A session that ends without Sign out (a revoked token) leaves its rows on the device, unsent ones
+   * included. They go before another account's pull, or they would show in its ledger and be sent as its own.
+   */
+  async function forgetAnotherAccount(): Promise<void> {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) return;
+    const held = persist.flags.getString(HELD_ACCOUNT);
+    if (held && held !== userId) {
+      await clearStore();
+      authReady$.set(true);
+    }
+    persist.flags.set(HELD_ACCOUNT, userId);
+  }
+
   async function pullAll(options: { fullReset?: boolean }): Promise<void> {
     if (!authReady$.get()) return;
-    const tableOf = new Map<unknown, SyncedTable>((Object.keys(tables) as SyncedTable[]).map((table) => [tables[table], table]));
-    for (const obs$ of all) {
+    await forgetAnotherAccount();
+    /** Turns one observable's sync on and says whether its next pull reads everything. */
+    const opened = async (obs$: ObservableParam): Promise<boolean> => {
       const state$ = syncState(obs$);
       state$.assign({ isSyncEnabled: true, isPersistEnabled: true, error: undefined });
       await when(state$.isPersistLoaded);
-      const needsFullPull = (options.fullReset ?? false) || !state$.isLoaded.peek();
-      const table = tableOf.get(obs$);
-      if (table && needsFullPull) fullPulls.add(table);
-      // A table's full pull is `list`'s work. Legend-State's reset is for the two single values, which
-      // hold no rows to lose. Neither stamps lastSync from the device's clock: a fast one would skip rows
-      // the server stamps before it.
-      await state$.get().sync?.({ resetLastSync: needsFullPull && !table });
+      return (options.fullReset ?? false) || !state$.isLoaded.peek();
+    };
+    // A table's full pull is `list`'s work. Legend-State's reset is for the two single values, which
+    // hold no rows to lose. Neither stamps lastSync from the device's clock: a fast one would skip rows
+    // the server stamps before it.
+    for (const table of Object.keys(tables) as SyncedTable[]) {
+      if (await opened(tables[table])) fullPulls.add(table);
+      await syncState(tables[table]).get().sync?.();
+    }
+    for (const single$ of [profilePreferences$, aiConsent$]) {
+      await syncState(single$).get().sync?.({ resetLastSync: await opened(single$) });
     }
     await markStepsOnServer();
     keepFirstWalletCurrency();
+  }
+
+  /** The user's Retry: drops what is stuck, sends every waiting write now, and pulls again. */
+  function retryNow(): Promise<void> {
+    rowSync.wake();
+    return enableStoreSync();
   }
 
   let stopKeepingCurrency: (() => void) | null = null;
@@ -394,8 +369,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     stopKeepingCurrency = null;
     accountNumber += 1;
     onboardingSent.clear();
-    unsent$.set({});
-    retryWrites();
+    rowSync.reset();
   }
 
   /**
@@ -444,11 +418,15 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     splits$: tables.splits,
     profilePreferences$,
     aiConsent$,
-    /** How many rows hold a write that has not reached Supabase after trying, refused ones included. */
-    unsentWrites$: observable(() => Object.keys(unsent$.get()).length),
-    /** How many rows hold a write Supabase refused, which no retry in this session sends. */
-    refusedWrites$: observable(() => Object.values(unsent$.get()).filter((state) => state === 'refused').length),
-    retryWrites,
+    /**
+     * Rows whose write has failed and not landed since: `waiting` ones are still being tried, `refused`
+     * ones Supabase turned down, which no retry in this session sends. A successful pull resets neither.
+     */
+    writes$: rowSync.writes$,
+    onWriteRefused: rowSync.onRefused,
+    /** The network or the app is back: drops every request still out and sends each waiting write now. */
+    wake: rowSync.wake,
+    retryNow,
     /** Moves the AI choice at once, before the server has it; only a pull started after this reads the server again. */
     setAiConsent: (consent: AiConsent) => {
       aiConsentEdits += 1;

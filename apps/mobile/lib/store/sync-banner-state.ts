@@ -15,15 +15,12 @@ export type SyncBannerState =
  */
 export function syncBannerState(
   network: Pick<NetworkState, 'isConnected' | 'isInternetReachable'>,
-  sync: { failedPull: boolean; unsent: number; refused: number },
+  sync: { failedPull: boolean; waiting: number; refused: number },
 ): SyncBannerState {
   if (network.isConnected === false || network.isInternetReachable === false) {
     return { kind: 'offline' };
   }
-  if (!sync.failedPull && sync.unsent === 0) return null;
-  return {
-    kind: 'syncError',
-    pending: sync.unsent,
-    retry: sync.failedPull || sync.unsent > sync.refused,
-  };
+  const pending = sync.waiting + sync.refused;
+  if (!sync.failedPull && pending === 0) return null;
+  return { kind: 'syncError', pending, retry: sync.failedPull || sync.waiting > 0 };
 }

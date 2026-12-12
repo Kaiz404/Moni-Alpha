@@ -1,9 +1,8 @@
 import { syncState } from '@legendapp/state';
 import { useSelector } from '@legendapp/state/react';
 
-import { retrySync } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
-import { transactions$ } from '@/lib/store';
+import { store, transactions$ } from '@/lib/store';
 import { tid, type Screen } from '@/lib/test-ids';
 
 /**
@@ -36,7 +35,7 @@ export function LoadErrorTile({
         testID: tid(screen, 'load', 'retry'),
         label: 'Try again',
         icon: 'refresh',
-        onPress: retrySync,
+        onPress: () => void store.retryNow(),
       }}
       className={`bg-card ${className ?? ''}`}
     />

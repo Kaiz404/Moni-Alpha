@@ -81,8 +81,10 @@ jest.mock('@legendapp/state/react', () => ({
   useValue: (read: () => unknown) => read(),
   useSelector: () => true,
 }));
+const mockRetry = jest.fn();
 jest.mock('@/lib/store', () => ({
   transactions$: {},
+  store: { retryNow: () => mockRetry() },
 }));
 let mockShown = mockRows;
 jest.mock('@/lib/finance/selectors', () => ({
@@ -99,8 +101,7 @@ jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'kai
 jest.mock('@/lib/finance/main-currency', () => ({ useMainCurrency: () => 'MYR' }));
 jest.mock('@/lib/supabase/merchant-aliases', () => ({ listMerchantAliases: () => [] }));
 jest.mock('@/components/nav/tab-bar', () => ({ useTabBarClearance: () => 100 }));
-const mockRetry = jest.fn();
-jest.mock('@/components/providers/sync-banner', () => ({ SyncBanner: () => null, retrySync: () => mockRetry() }));
+jest.mock('@/components/providers/sync-banner', () => ({ SyncBanner: () => null }));
 jest.mock('@/components/ui/hold-menu', () => ({
   ...jest.requireActual('@/components/ui/hold-menu'),
 }));

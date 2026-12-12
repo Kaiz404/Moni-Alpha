@@ -7,12 +7,6 @@ import { store, transactions$ } from '@/lib/store';
 import { syncBannerState } from '@/lib/store/sync-banner-state';
 import { tid, type Screen } from '@/lib/test-ids';
 
-/** Sends what is waiting, then pulls the transactions again. */
-export function retrySync() {
-  store.retryWrites();
-  void syncState(transactions$).sync();
-}
-
 export function SyncBanner({
   screen,
   className,
@@ -21,10 +15,9 @@ export function SyncBanner({
   className?: string;
 }) {
   const network = useNetworkState();
-  const unsent = useSelector(() => store.unsentWrites$.get());
-  const refused = useSelector(() => store.refusedWrites$.get());
+  const writes = useSelector(() => store.writes$.get());
   const failedPull = useSelector(() => !!syncState(transactions$).error.get());
-  const banner = syncBannerState(network, { failedPull, unsent, refused });
+  const banner = syncBannerState(network, { failedPull, ...writes });
   if (!banner) return null;
   if (banner.kind === 'offline') {
     return (
@@ -56,7 +49,7 @@ export function SyncBanner({
           ? {
               testID: tid(screen, 'sync', 'retry'),
               label: 'Retry',
-              onPress: retrySync,
+              onPress: () => void store.retryNow(),
             }
           : undefined
       }

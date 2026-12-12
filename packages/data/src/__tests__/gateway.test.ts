@@ -84,6 +84,7 @@ describe('the row gateway', () => {
       'gateway timeout page': { message: '<html><body>504 Gateway Time-out</body></html>', status: 504 },
       "a proxy's sign-in page": { message: '<html><body>Sign in to the Wi-Fi</body></html>', status: 403 },
       "a proxy asking for its own login": { message: 'Proxy Authentication Required', status: 407 },
+      'a request sent without a session': { message: 'new row violates row-level security policy', code: '42501', status: 401 },
       'row-level security': { message: 'new row violates row-level security policy', code: '42501', status: 403 },
       'check constraint': { message: 'violates check constraint', code: '23514', status: 400 },
       'a column the server lacks': { message: "Could not find the 'mood' column of 'transactions' in the schema cache", code: 'PGRST204', status: 400 },
@@ -98,9 +99,13 @@ describe('the row gateway', () => {
     server.fail = () => failures['server error'];
     const pull = await gateway.list('wallets');
     retryable['a pull the server failed'] = !pull.ok && pull.retryable;
+    server.fail = () => failures['expired session'];
+    const expired = await gateway.list('wallets');
+    retryable['a pull with an expired session'] = !expired.ok && expired.retryable;
     server.fail = null;
     expect(retryable).toEqual({
       'a pull the server failed': false,
+      'a pull with an expired session': true,
       'server error': true,
       'statement timeout': true,
       'expired session': true,
@@ -111,6 +116,7 @@ describe('the row gateway', () => {
       'gateway timeout page': true,
       "a proxy's sign-in page": true,
       "a proxy asking for its own login": true,
+      'a request sent without a session': true,
       'row-level security': false,
       'check constraint': false,
       'a column the server lacks': false,

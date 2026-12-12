@@ -21,7 +21,14 @@ export function killablePersist() {
     return live.plugin.setMetadata(table, metadata, config);
   };
   return {
-    persist: { plugin, flags: disk.flags } satisfies MoniPersist,
+    persist: {
+      plugin,
+      flags: {
+        getString: disk.flags.getString,
+        set: (key, value) => void (killed || disk.flags.set(key, value)),
+        clearAll: () => void (killed || disk.flags.clearAll()),
+      },
+    } satisfies MoniPersist,
     disk,
     kill: () => {
       killed = true;

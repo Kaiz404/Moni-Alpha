@@ -37,7 +37,7 @@ beforeEach(async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   // The write's own backoff waits real seconds, up to minutes; this clock runs it without the wait.
   vi.useFakeTimers();
-  store.retryWrites();
+  store.wake();
   await vi.advanceTimersByTimeAsync(100);
   server.tables.set('transactions', []);
 });
@@ -51,36 +51,35 @@ afterEach(() => {
 describe('an expense added offline', () => {
   it('stays counted as unsent, through a successful pull, until it reaches the server', async () => {
     await addOffline('offline-expense', 5 * 60_000);
-    expect(store.unsentWrites$.peek()).toBe(1);
-    expect(store.refusedWrites$.peek()).toBe(0);
+    expect(store.writes$.peek()).toEqual({ waiting: 1, refused: 0 });
 
     await syncState(store.transactions$).sync();
     await vi.advanceTimersByTimeAsync(100);
     expect(syncState(store.transactions$).error.peek()).toBeUndefined();
     expect(saved()).toEqual([]);
-    expect(store.unsentWrites$.peek()).toBe(1);
+    expect(store.writes$.peek()).toEqual({ waiting: 1, refused: 0 });
   });
 
-  it('goes out at once on retryWrites, not at its next attempt minutes later', async () => {
+  it('goes out at once when the network is back, not at its next attempt minutes later', async () => {
     await addOffline('retried-expense', 5 * 60_000);
     server.offline = false;
 
-    store.retryWrites();
+    store.wake();
     await vi.advanceTimersByTimeAsync(100);
 
     expect(saved()).toEqual(['retried-expense']);
-    expect(store.unsentWrites$.peek()).toBe(0);
+    expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
     expect(syncState(store.transactions$).numPendingSets.peek()).toBe(0);
   });
 
-  it('stays unsent when retryWrites finds the network still down', async () => {
+  it('stays unsent when a wake finds the network still down', async () => {
     await addOffline('still-offline', 60_000);
 
-    store.retryWrites();
+    store.wake();
     await vi.advanceTimersByTimeAsync(100);
 
     expect(saved()).toEqual([]);
-    expect(store.unsentWrites$.peek()).toBe(1);
+    expect(store.writes$.peek()).toEqual({ waiting: 1, refused: 0 });
   });
 });
 
@@ -187,7 +186,7 @@ describe('the launch pull, which leaves the phone holding what the server holds'
     await soon(50);
     first.transactions$['refused']!.set(expense('refused'));
     await soon(50);
-    expect(first.refusedWrites$.peek()).toBe(1);
+    expect(first.writes$.refused.peek()).toBe(1);
 
     cloud.tables.set('transactions', [stamped('kept')]);
     const { launched } = launch(client, disk);

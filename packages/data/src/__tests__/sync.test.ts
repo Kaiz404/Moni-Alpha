@@ -130,7 +130,7 @@ describe('signing out', () => {
       return { error: null };
     });
     transaction$('kept-until-sign-out').set(row('kept-until-sign-out'));
-    persist.flags.set('table-found:auto_add_rules', true);
+    persist.flags.set('held-account', 'user-1');
 
     await store.signOutEverywhere({
       beforeClear: () => void order.push(`before ${store.authReady$.peek()}`),
@@ -138,6 +138,6 @@ describe('signing out', () => {
     });
 
     expect(order).toEqual(['before false', 'after 0', 'signOut']);
-    expect(persist.flags.getBoolean('table-found:auto_add_rules')).toBeUndefined();
+    expect(persist.flags.getString('held-account')).toBeUndefined();
   });
 });

@@ -35,11 +35,11 @@ afterEach(() => {
 });
 
 describe('a pull whose request never gets an answer', () => {
-  it('is dropped on Retry or the network coming back, and the pull runs again', async () => {
+  it.each(['wake', 'retryNow'] as const)('is dropped on %s (the network coming back, Retry), and the pull runs again', async (how) => {
     const store = await storeWithStuckPull();
     expect(held(store)).toEqual([]);
 
-    store.retryWrites();
+    void store[how]();
     await vi.advanceTimersByTimeAsync(5_000);
 
     expect(held(store)).toEqual(['on-server']);
