@@ -1,7 +1,6 @@
 'use client';
 
-import { amountDraft, correctBalance, formatMoney, parseBalanceInput, planCheckIn, walletToCheckIn } from '@repo/core';
-import { minorToNumber } from '@repo/types';
+import { amountDraft, correctBalance, formatMoney, parseTypedAmount, planCheckIn, walletToCheckIn } from '@repo/core';
 import { useMemo, useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { Icon } from '@/components/icon';
@@ -38,9 +37,9 @@ function CheckIn({ ledger }: { ledger: Ledger }) {
   const fixing = draft !== null;
 
   const answer = (typed: string | null) => {
-    const value = typed === null ? null : parseBalanceInput(typed, currency);
+    const value = typed === null ? null : parseTypedAmount(typed, currency, { signed: true, allowZero: true });
     if (typed !== null && value === null) return;
-    const correction = value === null ? null : correctBalance({ balance: minorToNumber(ask.balanceMinor) }, value);
+    const correction = value === null ? null : correctBalance(ask.balanceMinor, value);
     setDraft(null);
     commit(planCheckIn(ask.wallet.id, correction, projection, planContext(userId)), correction ? `${ask.wallet.name} fixed` : `${ask.wallet.name} checked`);
   };
@@ -71,7 +70,7 @@ function CheckIn({ ledger }: { ledger: Ledger }) {
           <button type="button" className="icon-round press" aria-label="Cancel" onClick={() => setDraft(null)}>
             <Icon name="close" size={18} />
           </button>
-          <button type="submit" className="icon-round icon-round-ink press" aria-label="Save" disabled={parseBalanceInput(draft, currency) === null}>
+          <button type="submit" className="icon-round icon-round-ink press" aria-label="Save" disabled={parseTypedAmount(draft, currency, { signed: true, allowZero: true }) === null}>
             <Icon name="check" size={18} />
           </button>
         </form>

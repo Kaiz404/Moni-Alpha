@@ -11,6 +11,7 @@ import {
   clockWords,
   currencyDecimals,
   fitTypedAmount,
+  parseTypedAmount,
   typedDecimal,
   dateLabel,
   dayHeading,
@@ -57,6 +58,16 @@ describe('amount fields', () => {
     expect(typedDecimal('99,', { partial: true })).toBe('99.');
     expect(typedDecimal('')).toBe('');
     expect(typedDecimal('1.2.3')).toBe('1.2.3');
+  });
+
+  it('reads typed text as minor units, refusing more decimals than the currency has', () => {
+    expect(['60', '1,116.20', '99,5', '.5', '12.', '', 'abc', '12.345', '0', '−15.50'].map((text) => parseTypedAmount(text, 'MYR'))).toEqual([
+      6000, 111620, 9950, 50, 1200, null, null, null, null, null,
+    ]);
+    expect(['1,280', '1234.', '12.50', '1,5'].map((text) => parseTypedAmount(text, 'JPY'))).toEqual([128000, 123400, null, null]);
+    expect(parseTypedAmount('−15.50', 'MYR', { signed: true })).toBe(-1550);
+    expect(parseTypedAmount('0', 'MYR', { allowZero: true })).toBe(0);
+    expect([parseTypedAmount('99999', 'MYR', { max: 10_000_000 }), parseTypedAmount('100000', 'MYR', { max: 10_000_000 })]).toEqual([9999900, null]);
   });
 
   it('writes a stored amount as the field’s text', () => {

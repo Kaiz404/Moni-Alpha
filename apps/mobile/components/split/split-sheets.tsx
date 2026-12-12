@@ -1,4 +1,3 @@
-import { decimalToMinor } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, StyleSheet, TextInput, View } from 'react-native';
 
@@ -11,7 +10,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import type { SplitPerson } from '@repo/types';
-import { amountDraft, amountPlaceholder, currencyDecimals, fitTypedAmount, formatMoney, typedDecimal } from '@repo/core';
+import { amountDraft, amountPlaceholder, currencyDecimals, fitTypedAmount, formatMoney, parseTypedAmount } from '@repo/core';
 
 /** A sheet the split page owns: it stays mounted through its exit, and Back closes it. */
 function PageSheet({ open, onDismiss, children }: { open: boolean; onDismiss: () => void; children: (frame: { open: boolean; onDismiss: () => void; onExited: () => void }) => ReactNode }) {
@@ -210,14 +209,7 @@ export function ItemSheet({
       setAmount(item ? amountDraft(item.amountMinor, currency) : '');
     }
   }
-  const parsed = (() => {
-    try {
-      const minor = decimalToMinor(typedDecimal(amount));
-      return minor > 0 ? minor : null;
-    } catch {
-      return null;
-    }
-  })();
+  const parsed = parseTypedAmount(amount, currency);
   const ready = (!editable || (label.trim() && parsed !== null)) && picked.length > 0;
   const toggle = (key: string) => setPicked((now) => (now.includes(key) ? now.filter((each) => each !== key) : [...now, key]));
   return (

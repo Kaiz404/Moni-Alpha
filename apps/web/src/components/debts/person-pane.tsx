@@ -1,10 +1,9 @@
 'use client';
 
-import { amountDraft, addDays, currencyName, currencySymbol, dateLabel, formatMoney, repaymentMinor, SIDE_WORDS, type DebtLine } from '@repo/core';
+import { amountDraft, addDays, currencyName, currencySymbol, dateLabel, formatMoney, parseTypedAmount, repaymentMinor, SIDE_WORDS, type DebtLine } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import { useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
-import { parseAmountDraft } from '@/lib/budget-view';
 import { NO_WALLET, repaidWords, timeline, walletField } from '@/lib/debts-view';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { DateField } from '@/components/controls/date-picker';
@@ -80,7 +79,7 @@ export function PersonPane({
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
   const editable = !activities.some((activity) => activity.kind === 'write_off');
   const saveAmount = () => {
-    const minor = editing ? parseAmountDraft(editing.draft) : undefined;
+    const minor = editing ? parseTypedAmount(editing.draft, debt.currency) : null;
     if (!editing || !minor) return;
     setEditing(null);
     const before = activities.find((activity) => activity.id === editing.id);
@@ -91,8 +90,8 @@ export function PersonPane({
   const caps = open ? (mine ? 'Owes you' : 'You owe') : line.state === 'settled' ? 'Paid in full' : 'Written off';
   const wallets = data.wallets.filter((wallet) => wallet.currency === debt.currency);
 
-  const typedMinor = repay ? parseAmountDraft(repay.amount) : undefined;
-  const amountMinor = typedMinor === undefined ? undefined : repaymentMinor(typedMinor, line.balanceMinor, debt.currency);
+  const typedMinor = repay ? parseTypedAmount(repay.amount, debt.currency) : null;
+  const amountMinor = typedMinor === null ? undefined : repaymentMinor(typedMinor, line.balanceMinor, debt.currency);
   const capped = amountMinor !== undefined && amountMinor <= line.balanceMinor ? amountMinor : undefined;
   const save = () => {
     if (!repay || capped === undefined || !repay.walletId) return;

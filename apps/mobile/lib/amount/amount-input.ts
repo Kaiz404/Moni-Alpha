@@ -1,5 +1,5 @@
-import { currencyDecimals, fitTypedAmount, typedDecimal } from '@repo/core';
-import { decimalToMinor, type MinorAmount } from '@repo/types';
+import { currencyDecimals, fitTypedAmount, parseTypedAmount, typedDecimal } from '@repo/core';
+import { minorToNumber, type MinorAmount } from '@repo/types';
 
 export type AmountKey =
   | '0'
@@ -67,14 +67,13 @@ export type AmountReading = {
 /** A trailing point counts as nothing after it: `20.` is 20. Yen reads no decimals: `20.5` is 20. */
 export function readAmount(typed: string, currency: string): AmountReading {
   typed = fitTypedAmount(typed, currency);
-  if (currencyDecimals(currency) === 0) typed = typed.replace(/\.$/, '');
   const [whole, decimals] = typed.split('.');
   const grouped = Number(whole || '0').toLocaleString('en-US');
-  const number = typed.replace(/\.$/, '') || '0';
+  const minor = parseTypedAmount(typed, currency, { allowZero: true }) ?? (0 as MinorAmount);
   return {
-    display: decimals === undefined ? grouped : `${grouped}.${decimals}`,
-    value: Number(number),
-    minor: decimalToMinor(number),
+    display: decimals === undefined || currencyDecimals(currency) === 0 ? grouped : `${grouped}.${decimals}`,
+    value: minorToNumber(minor),
+    minor,
   };
 }
 

@@ -7,7 +7,7 @@ import {
   formatMoney,
   formatSignedMoney,
   merchantName,
-  parseBalanceInput,
+  parseTypedAmount,
   planCheckIn,
   planWalletDelete,
   planWalletEdit,
@@ -19,8 +19,8 @@ import {
   WALLET_TYPES,
   type FinanceWallet,
 } from '@repo/core';
+import type { MinorAmount } from '@repo/types';
 import { moveDefaultWallet } from '@repo/data';
-import { minorToNumber } from '@repo/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -183,7 +183,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const [amount, setAmount] = useState<string | null>(params.get('edit') === 'balance' ? '' : null);
   const [confirming, setConfirming] = useState(false);
   const [page, setPage] = useState(1);
-  const balanceMinor = balances[wallet.id] ?? 0;
+  const balanceMinor = balances[wallet.id] ?? (0 as MinorAmount);
   const own = useMemo(() => transactions.filter((transaction) => transaction.walletId === wallet.id || transaction.transferToWalletId === wallet.id), [transactions, wallet.id]);
   const index = useMemo(
     () => balanceIndex({ now, calendar, wallets: [{ id: wallet.id, balanceMinor: Number(balanceMinor), createdAt: wallet.createdAt }], transactions: own }),
@@ -207,9 +207,9 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   }, [amount]);
 
   const saveAmount = () => {
-    const typed = parseBalanceInput(amount ?? '', wallet.currency);
+    const typed = parseTypedAmount(amount ?? '', wallet.currency, { signed: true, allowZero: true });
     if (typed === null) return;
-    const correction = correctBalance({ balance: minorToNumber(balanceMinor) }, typed);
+    const correction = correctBalance(balanceMinor, typed);
     const saved = commit(
       planCheckIn(wallet.id, correction, projection, planContext(userId)),
       correction ? `Correction ${formatSignedMoney(correction.type, correction.amountMinor, wallet.currency)} added` : 'Balance checked',
@@ -318,7 +318,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
                 <button type="button" className="btn btn-sand press" onClick={() => setAmount(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-ink press" disabled={parseBalanceInput(amount, wallet.currency) === null}>
+                <button type="submit" className="btn btn-ink press" disabled={parseTypedAmount(amount, wallet.currency, { signed: true, allowZero: true }) === null}>
                   Save
                 </button>
                 <p className="meta wallet-note">

@@ -8,11 +8,7 @@ import {
   ScrollView,
   View,
 } from 'react-native';
-import {
-  createWalletSchema,
-  decimalToMinor,
-  updateWalletSchema,
-} from '@repo/types';
+import { createWalletSchema, updateWalletSchema } from '@repo/types';
 
 import { Button } from '@/components/ui/button';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
@@ -31,13 +27,12 @@ import { walletBalanceMinor$ } from '@/lib/finance/selectors';
 import { adoptFirstWalletCurrency, useHasWallet } from '@/lib/finance/main-currency';
 import { createWallet, editWallet } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
-import { parseBalanceInput } from '@repo/core';
 import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
 import {
   useWalletNamesLinkedTo,
   type WalletAlertLink,
 } from '@/lib/wallets/wallet-link';
-import { type FinanceWallet, fitTypedAmount, formatMoney, walletTint } from '@repo/core';
+import { type FinanceWallet, fitTypedAmount, formatMoney, parseTypedAmount, walletTint } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, type WalletFinish } from '@repo/design';
 
 export type WalletFormValues = {
@@ -150,8 +145,8 @@ export function WalletForm({
 
   const save = async () => {
     if (mode.kind === 'new') {
-      const balance = parseBalanceInput(startingBalance || '0', values.currency);
-      if (balance === null || balance < 0) {
+      const balance = parseTypedAmount(startingBalance || '0', values.currency, { allowZero: true });
+      if (balance === null) {
         Alert.alert(
           'Check the starting balance',
           'Type an amount of zero or more, such as 120.50.',
@@ -163,7 +158,7 @@ export function WalletForm({
         finish: values.finish,
         ...values.link,
         currency: values.currency,
-        initialBalanceMinor: decimalToMinor(balance),
+        initialBalanceMinor: balance,
       });
       if (!parsed.success) {
         Alert.alert(

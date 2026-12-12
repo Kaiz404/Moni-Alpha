@@ -124,7 +124,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
 
   const save = () => {
     if (!edit) return;
-    const amountMinor = parseBudgetDraft(edit.draft);
+    const amountMinor = parseBudgetDraft(edit.draft, currency);
     const line = lines.find((item) => item.categoryId === edit.categoryId);
     if (amountMinor === undefined || !line) {
       showToast({ text: 'Type a whole amount, like 120', tone: 'error' });
@@ -149,7 +149,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
   };
   const saveTotal = () => {
     if (totalDraft === null) return;
-    const totalMinor = parseBudgetDraft(totalDraft);
+    const totalMinor = parseBudgetDraft(totalDraft, currency);
     if (totalMinor === undefined) {
       showToast({ text: 'Type a whole amount, like 1800', tone: 'error' });
       return;

@@ -1,6 +1,6 @@
 'use client';
 
-import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, notNow, turnOnFor, walletsMainFirst, type FinanceWallet } from '@repo/core';
+import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, fitTypedAmount, notNow, parseTypedAmount, turnOnFor, walletsMainFirst, type FinanceWallet } from '@repo/core';
 import { useValue } from '@legendapp/state/react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
@@ -11,7 +11,7 @@ import { Select, type SelectOption } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { useOnline } from '@/components/states/connection';
-import { ADD_COPY, editForm, formFromDraft, planAdd, readAmount, type AddForm, type AddKind, type AddMode } from '@/lib/add-entry';
+import { ADD_COPY, editForm, formFromDraft, planAdd, type AddForm, type AddKind, type AddMode } from '@/lib/add-entry';
 import { changeAiConsent, currentAiConsent, webAiClient } from '@/lib/ai';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
@@ -132,7 +132,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
     return guide.kind === 'step' && guide.step === 'first_entry';
   });
   const askCategory = guidedFirst && form.kind !== 'transfer' && !category;
-  const ready = readAmount(form.amount) !== null && wallet !== null && (form.kind !== 'transfer' || toWallet !== null) && !askCategory;
+  const ready = parseTypedAmount(form.amount, currency) !== null && wallet !== null && (form.kind !== 'transfer' || toWallet !== null) && !askCategory;
 
   const save = () => {
     if (!ready) return;
@@ -224,7 +224,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
               wallet ? (ledger.walletNames[wallet.id] ?? wallet.name) : 'Pick a wallet',
               walletId,
               walletOptions(wallets),
-              (id) => setForm({ walletId: id }),
+              (id) => setForm({ walletId: id, amount: fitTypedAmount(form.amount, wallets.find((each) => each.id === id)?.currency ?? currency) }),
             )}
           </dd>
         </div>

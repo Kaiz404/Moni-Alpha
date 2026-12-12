@@ -423,7 +423,7 @@ describe('planCheckIn', () => {
   });
 
   it('adds a balance correction for Fix it', () => {
-    const plan = planCheckIn('w-1', correctBalance({ balance: 2281.8 }, 2270), view, ctx());
+    const plan = planCheckIn('w-1', correctBalance(228180 as MinorAmount, 227000 as MinorAmount), view, ctx());
     expect(plan.kind === 'writes' && plan.writes.insert[0]).toMatchObject({
       table: 'transactions',
       row: { type: 'expense', amount: '11.80', analysis_excluded: true, description: 'Balance correction' },

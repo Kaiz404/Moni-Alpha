@@ -1,12 +1,11 @@
 'use client';
 
-import { billDueFrom, billSeriesKey, currencySymbol, merchantName, planAddBill, seriesKey, type FinanceTransaction, type NewBill, type RecurringOverrideRow } from '@repo/core';
+import { billDueFrom, billSeriesKey, currencySymbol, merchantName, parseTypedAmount, planAddBill, seriesKey, type FinanceTransaction, type NewBill, type RecurringOverrideRow } from '@repo/core';
 import { minorToDecimal } from '@repo/types';
 import { useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { DateField } from '@/components/controls/date-picker';
 import { Icon } from '@/components/icon';
-import { parseAmountDraft } from '@/lib/budget-view';
 import { commit, planContext } from '@/lib/ledger/commit';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
@@ -31,7 +30,7 @@ export function BillForm({ ledger, transaction, onClose }: { ledger: Ledger; tra
   const [often, setOften] = useState<'monthly' | 'once'>('monthly');
   const [due, setDue] = useState(() => billDueFrom(calendar.dayKey(transaction.transactionDate), today));
 
-  const amountMinor = parseAmountDraft(amount);
+  const amountMinor = parseTypedAmount(amount, currency);
   const named = billSeriesKey(name, currency) !== null;
   const ready = Boolean(amountMinor) && named;
   const label = !amountMinor ? 'Add an amount' : !named ? 'Name the bill' : 'Add bill';

@@ -1,5 +1,5 @@
 /** The words and numbers docs/redesign/glossary.md fixes: money, days, due phrases, months, chart ticks. */
-import { minorToNumber, type MinorAmount } from '@repo/types';
+import { decimalToMinor, minorToNumber, type MinorAmount } from '@repo/types';
 
 import {
   addDays,
@@ -69,6 +69,30 @@ export function typedDecimal(text: string, { partial = false }: { partial?: bool
   const fraction = mark === -1 ? '' : body.slice(mark + 1);
   if (fraction) return `${sign}${whole || '0'}.${fraction}`;
   return `${sign}${whole}${partial && mark !== -1 ? '.' : ''}`;
+}
+
+/**
+ * Typed amount text in minor units, or null while it is empty, unreadable, has more decimals than
+ * the currency ("12.50" or "1,5" in yen), is zero or negative without `allowZero` or `signed`, or
+ * reaches `max`. Reads a decimal comma, grouping and U+2212 as `typedDecimal` does.
+ */
+export function parseTypedAmount(
+  text: string,
+  currency: string,
+  { signed = false, allowZero = false, max }: { signed?: boolean; allowZero?: boolean; max?: number } = {},
+): MinorAmount | null {
+  const decimal = typedDecimal(text);
+  if (!/\d/.test(decimal) || (decimal.split('.')[1]?.length ?? 0) > currencyDecimals(currency)) return null;
+  let minor: MinorAmount;
+  try {
+    minor = decimalToMinor(decimal);
+  } catch {
+    return null;
+  }
+  if (minor < 0 && !signed) return null;
+  if (minor === 0 && !allowZero) return null;
+  if (max !== undefined && Math.abs(minor) >= max) return null;
+  return minor;
 }
 
 /** A stored amount as an amount field's text: "1234.50", or "1234" in yen, rounded as `formatMoney` shows it. */

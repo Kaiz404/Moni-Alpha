@@ -1,9 +1,5 @@
-import { amountDraft, currencyDecimals, fitTypedAmount, typedDecimal } from '@repo/core';
-import {
-  decimalToMinor,
-  minorToDecimal,
-  type MinorAmount,
-} from '@repo/types';
+import { amountDraft, currencyDecimals, fitTypedAmount, parseTypedAmount } from '@repo/core';
+import { minorToDecimal, type MinorAmount } from '@repo/types';
 import {
   createContext,
   useCallback,
@@ -230,25 +226,12 @@ export type TextFieldProps = Common & {
 
 export type InPlaceFieldProps = AmountFieldProps | TextFieldProps;
 
-export function parseAmountDraft(
+function typedAmount(
   draft: string,
-  {
-    whole = false,
-    signed = false,
-    max,
-  }: { whole?: boolean; signed?: boolean; max?: number },
+  { currency, whole, signed, max }: AmountFieldProps,
 ): MinorAmount | null {
-  const cleaned = typedDecimal(draft);
-  if (!cleaned || (whole && !/^-?\d+$/.test(cleaned))) return null;
-  let minor: MinorAmount;
-  try {
-    minor = decimalToMinor(cleaned);
-  } catch {
-    return null;
-  }
-  if (!signed && minor <= 0) return null;
-  if (max !== undefined && Math.abs(minor) >= max) return null;
-  return minor;
+  const minor = parseTypedAmount(draft, currency, { signed, allowZero: signed, max });
+  return minor !== null && whole && minor % 100 !== 0 ? null : minor;
 }
 
 function initialDraft(props: InPlaceFieldProps): string {
@@ -270,7 +253,7 @@ type Bound = {
 
 function bind(props: InPlaceFieldProps, draft: string): Bound {
   if (props.kind === 'amount') {
-    const typed = parseAmountDraft(draft, props);
+    const typed = typedAmount(draft, props);
     // An untouched draft keeps the stored amount: yen with stray cents shows rounded but must not be rewritten.
     const value =
       typed !== null && props.value !== null && draft === initialDraft(props)
