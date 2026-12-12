@@ -22,6 +22,7 @@ import { AmountInput } from '@/components/controls/amount-input';
 import { DateField } from '@/components/controls/date-picker';
 import { Select } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
+import { Block } from '@/components/states/skeleton';
 import { FromTo } from '@/components/ledger/from-to';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { ReceiptRow } from '@/components/receipt/receipt-row';
@@ -401,6 +402,49 @@ export function DetailPane({
             )}
           </div>
         ) : null}
+      </div>
+    </>
+  );
+}
+
+const PANE_FIELDS = ['Category', 'Wallet', 'Type', 'Date', 'Place', 'Source'] as const;
+
+/** W2-States' pane_sk: a transaction opened by its link before the first pull lands, its labels real and its values blocks. */
+export function DetailPaneLoading({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <div className="pane-top" data-only="phone">
+        <button type="button" className="icon-round icon-round-line press" aria-label="Back" data-only="phone" onClick={onClose}>
+          <Icon name="chevron-left" size={22} />
+        </button>
+        <span className="pane-top-title" data-only="phone">
+          Transaction
+        </span>
+        <button type="button" className="icon-round icon-round-line" aria-label="Delete transaction" data-only="phone" disabled>
+          <Icon name="delete-outline" size={22} />
+        </button>
+      </div>
+      <div className="pane-content" aria-busy="true">
+        <div className="pane-title-row">
+          <Block shape="circle" h={48} />
+          <div className="pane-titles pane-titles-loading">
+            <Block w={110} h={18} />
+            <Block w={180} h={10} />
+          </div>
+        </div>
+        <div className="pane-amount-row">
+          <Block w={190} h={36} />
+        </div>
+        <dl className="pane-fields">
+          {PANE_FIELDS.map((label) => (
+            <div key={label} className="pane-field">
+              <dt>{label}</dt>
+              <dd>
+                <Block h={38} />
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </>
   );
