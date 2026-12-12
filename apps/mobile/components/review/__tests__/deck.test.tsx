@@ -1248,7 +1248,7 @@ describe('Recently reviewed', () => {
     await decide('notMine');
 
     expect(screen.getByText('Recently reviewed')).toBeTruthy();
-    expect(screen.getByText(/^Today, /)).toBeTruthy();
+    expect(screen.getByText(/^TODAY, /)).toBeTruthy();
     expect(screen.getByText('Not mine')).toBeTruthy();
     expect(screen.getByText('−RM86.40')).toBeTruthy();
     expect(screen.queryByTestId('review.history.p1.move-back')).toBeNull();
@@ -1300,7 +1300,7 @@ describe('Recently reviewed', () => {
     await show(<ReviewScreen />);
 
     expect(screen.getByText('Nothing to review')).toBeTruthy();
-    expect(screen.getByText(/^Yesterday, /)).toBeTruthy();
+    expect(screen.getByText(/^YESTERDAY, /)).toBeTruthy();
     expect(screen.getByText('−RM12.50')).toBeTruthy();
     expect(screen.getByText('Yesterday at 10:00 am from a notification')).toBeTruthy();
     expect(screen.getByText('Yesterday at 10:00 am from Moni')).toBeTruthy();
@@ -1344,7 +1344,7 @@ describe('Recently reviewed', () => {
     });
     await show(<ReviewScreen />);
 
-    expect(screen.getByText('Added for you')).toBeTruthy();
+    expect(screen.getByText('ADDED FOR YOU')).toBeTruthy();
     expect(screen.getByText('SHOP a1')).toBeTruthy();
     expect(screen.queryByText('SHOP a2')).toBeNull();
     expect(screen.queryByText('SHOP m1')).toBeNull();

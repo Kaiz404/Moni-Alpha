@@ -197,8 +197,8 @@ describe('a Budget row opens its payments under Budget', () => {
     );
     await open('budget.merchants.see-all');
     expect(screen.getPathname()).toBe('/budget/merchants');
-    expect(text('merchants.month.label')).toEqual(['22 merchants in October']);
-    expect(screen.queryByText('1 code to name')).toBeNull();
+    expect(text('merchants.month.label')).toEqual(['22 MERCHANTS IN OCTOBER']);
+    expect(screen.queryByText('1 CODE TO NAME')).toBeNull();
     expect(text('merchants.pager.page')).toEqual(['Page 1 of 2']);
     expect(screen.queryByTestId('merchants.merchant.parking-klcc')).toBeNull();
     await open('merchants.pager.next');
@@ -209,12 +209,12 @@ describe('a Budget row opens its payments under Budget', () => {
 
     act(() => fireEvent.changeText(screen.getByTestId('merchants.search'), 'PARKING'));
     await settle();
-    expect(text('merchants.month.label')).toEqual(['1 merchant in October']);
+    expect(text('merchants.month.label')).toEqual(['1 MERCHANT IN OCTOBER']);
     expect(screen.queryByTestId('merchants.pager.page')).toBeNull();
     expect(screen.queryByTestId('merchants.merchant.parking-klcc')).not.toBeNull();
     act(() => fireEvent.changeText(screen.getByTestId('merchants.search'), 'grab'));
     await settle();
-    expect(text('merchants.month.label')).toEqual(['2 merchants in October']);
+    expect(text('merchants.month.label')).toEqual(['2 MERCHANTS IN OCTOBER']);
     expect(screen.queryByTestId('merchants.pager.page')).toBeNull();
     expect(screen.getByTestId('merchants.merchant.grab').props.accessibilityLabel).toBe(
       "Grab, 2 payments, Touch 'n Go, RM41.60",
@@ -232,8 +232,8 @@ describe('a Budget row opens its payments under Budget', () => {
   it("Profile's Merchant names keeps the codes to name beside the names given, with no spending list", async () => {
     await mount('/merchants', { profile: 'full', theme: 'light' });
     expect(screen.getByText('Merchant names')).toBeTruthy();
-    expect(screen.getByText('1 code to name')).toBeTruthy();
-    expect(screen.getByText(/^\d+ codes? named$/)).toBeTruthy();
+    expect(screen.getByText('1 CODE TO NAME')).toBeTruthy();
+    expect(screen.getByText(/^\d+ CODES? NAMED$/)).toBeTruthy();
     expect(screen.queryByTestId('merchants.month.label')).toBeNull();
   });
 

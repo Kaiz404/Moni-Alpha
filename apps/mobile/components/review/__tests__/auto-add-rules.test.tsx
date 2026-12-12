@@ -33,7 +33,7 @@ jest.mock('@/lib/toast/toast-store', () => ({ showToast: jest.fn() }));
 describe('AutoAddRules', () => {
   it('says what each rule does and Ask again deletes it', () => {
     render(<AutoAddRules />);
-    expect(screen.getByText("Don't ask about similar")).toBeTruthy();
+    expect(screen.getByText("DON'T ASK ABOUT SIMILAR")).toBeTruthy();
     expect(screen.getByText('Spotify')).toBeTruthy();
     expect(screen.getByText('Adds to Subscriptions without asking')).toBeTruthy();
 
