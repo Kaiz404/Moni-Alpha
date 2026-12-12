@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/kaiz404/moni/backend/internal/chat"
 	"github.com/kaiz404/moni/backend/internal/llm"
@@ -131,8 +132,8 @@ func TestSuggestionClampsTheNote(t *testing.T) {
 	}
 	svc, _ := fakeModel(t, http.StatusOK, `{"amount":300,"note":"`+string(long)+`"}`)
 	got := svc.Suggest(context.Background(), Request{Category: food(), Currency: "MYR", Answers: answers})
-	if got.AmountMinor != 30000 || utf16Len(got.Note) != 300 || got.Note[len(got.Note)-3:] != "…" {
-		t.Fatalf("got amount %d, note length %d", got.AmountMinor, utf16Len(got.Note))
+	if got.AmountMinor != 30000 || len(utf16.Encode([]rune(got.Note))) != 300 || got.Note[len(got.Note)-3:] != "…" {
+		t.Fatalf("got amount %d, note length %d", got.AmountMinor, len(utf16.Encode([]rune(got.Note))))
 	}
 }
 

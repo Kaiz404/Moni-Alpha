@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"unicode/utf16"
 
 	"github.com/gin-gonic/gin"
 	"github.com/kaiz404/moni/backend/internal/llm"
@@ -134,5 +135,17 @@ func TestAnalyzeSendsTheHistoryThenTheSnapshotAndQuestion(t *testing.T) {
 		`{"content":"FINANCE_SNAPSHOT:\n{\"currencies\":{\"myr\":{\"spent\":12.5}}}\n\nUSER_QUESTION:\nhow much on food?","role":"user"}]`
 	if string(got) != want {
 		t.Fatalf("messages after the system prompt:\n got %s\nwant %s", got, want)
+	}
+}
+
+func TestAnalyzeCutsALongReplyToTheLengthTheAppAccepts(t *testing.T) {
+	client, _ := fakeModel(t, strings.Repeat("🙂", 1500))
+	res := NewService(client).Analyze(context.Background(), AnalyzeRequest{Message: "hi", Snapshot: json.RawMessage(`{}`)})
+
+	if n := len(utf16.Encode([]rune(res.Reply))); n > 2000 {
+		t.Fatalf("reply is %d UTF-16 units, want at most 2000", n)
+	}
+	if !strings.HasSuffix(res.Reply, "…") {
+		t.Fatalf("reply does not end in an ellipsis: %q", res.Reply[len(res.Reply)-8:])
 	}
 }

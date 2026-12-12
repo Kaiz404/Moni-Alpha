@@ -5,7 +5,6 @@ import (
 	"math"
 	"strings"
 	"time"
-	"unicode/utf16"
 
 	"github.com/kaiz404/moni/backend/internal/chat"
 	"github.com/kaiz404/moni/backend/internal/llm"
@@ -56,10 +55,10 @@ func (s *Service) questions(ctx context.Context, req Request) Result {
 		choices := []string{}
 		for _, c := range q.Choices {
 			if c = strings.TrimSpace(c); c != "" && len(choices) < maxChoices {
-				choices = append(choices, clamp(chat.GlossaryReply(c), maxChoice))
+				choices = append(choices, chat.Clamp(chat.GlossaryReply(c), maxChoice))
 			}
 		}
-		questions = append(questions, Question{Text: clamp(text, maxQuestion), Choices: choices})
+		questions = append(questions, Question{Text: chat.Clamp(text, maxQuestion), Choices: choices})
 		if len(questions) == maxQuestions {
 			break
 		}
@@ -90,7 +89,7 @@ func (s *Service) suggestion(ctx context.Context, req Request) Result {
 		Status:      "ok",
 		Step:        "suggestion",
 		AmountMinor: int64(units) * 100,
-		Note:        clamp(chat.GlossaryReply(note), maxNote),
+		Note:        chat.Clamp(chat.GlossaryReply(note), maxNote),
 		ModelID:     llm.Model,
 	}
 }
@@ -137,30 +136,4 @@ func monthName(month string) string {
 		return month
 	}
 	return t.Format("January 2006")
-}
-
-// clamp keeps s within max UTF-16 code units, the length Zod checks on the client.
-func clamp(s string, max int) string {
-	if utf16Len(s) <= max {
-		return s
-	}
-	var b strings.Builder
-	n := 0
-	for _, r := range s {
-		w := utf16.RuneLen(r)
-		if n+w > max-1 {
-			break
-		}
-		b.WriteRune(r)
-		n += w
-	}
-	return b.String() + "…"
-}
-
-func utf16Len(s string) int {
-	n := 0
-	for _, r := range s {
-		n += utf16.RuneLen(r)
-	}
-	return n
 }
