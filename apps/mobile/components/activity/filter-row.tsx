@@ -2,6 +2,7 @@ import { ScrollView } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useLayoutMotion } from '@/components/ui/layout-motion';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -32,8 +33,9 @@ export function FilterTrigger({
 }) {
   const tokens = useThemeTokens();
   const ink = active ? tokens.primaryForeground : tokens.foreground;
+  const layout = useLayoutMotion(RESIZE);
   return (
-    <Animated.View layout={RESIZE}>
+    <Animated.View layout={layout}>
       <Press
         testID={testID}
         accessibilityLabel={`${name}, ${label}`}
@@ -91,6 +93,7 @@ export function FilterRow({
   onWallet: () => void;
 }) {
   const tokens = useThemeTokens();
+  const layout = useLayoutMotion(RESIZE);
   return (
     <ScrollView
       horizontal
@@ -111,7 +114,7 @@ export function FilterRow({
         <Animated.View
           entering={LABEL_IN}
           exiting={CLEAR_OUT}
-          layout={RESIZE}
+          layout={layout}
         >
           <Press
             testID={tid('activity', 'range', 'clear')}

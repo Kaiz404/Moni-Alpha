@@ -336,6 +336,36 @@ describe('a Budget row opens its payments under Budget', () => {
   });
 });
 
+describe("with the phone's animations off (Reduce Motion)", () => {
+  const reanimated = jest.requireMock('react-native-reanimated');
+  const layoutTransitions = (): number =>
+    screen.UNSAFE_root.findAll((node) => typeof node.type === 'string' && node.props.layout != null).length;
+  afterEach(() => {
+    reanimated.useReducedMotion = () => false;
+  });
+
+  // Reanimated 4.5 never mounts the new frame of a view whose layout transition ends on its first
+  // frame, which is every one under Reduce Motion: the rows of a list that grew drew over each other.
+  describe.each([
+    ['Home', '/'],
+    ['Activity', '/activity'],
+    ['Wallets', '/wallets'],
+    ["a wallet's page", `/wallet/${WALLET}`],
+    ["a category's payments", `/budget/spending?month=2026-10&categoryId=${FOOD}`],
+    ['merchants', '/budget/merchants?month=2026-10'],
+  ])('%s', (_name, href) => {
+    it('hands Reanimated no layout transition', async () => {
+      reanimated.useReducedMotion = () => true;
+      await mount(href, { profile: 'full', theme: 'light' });
+      expect(layoutTransitions()).toBe(0);
+    });
+    it('still settles its rows with animations on', async () => {
+      await mount(href, { profile: 'full', theme: 'light' });
+      expect(layoutTransitions()).toBeGreaterThan(0);
+    });
+  });
+});
+
 describe('a toast on a page with pinned actions', () => {
   const restsAt = (text: string) => {
     let node: ReactTestInstance | null = screen.getByText(text);
