@@ -557,7 +557,7 @@ Light and dark mode are first-class siblings, not inverted afterthoughts.
 - Lift muted text and dividers enough for readability; do not simply lower every opacity.
 - Colour accents often need a deeper or brighter companion in dark mode to retain contrast.
 - Ensure receipt thumbnails, imported notification evidence, and charts remain interpretable in either theme.
-- Light is the default; the theme button in Profile's header flips light and dark.
+- The theme follows the device's light or dark setting until the user picks one; the theme button flips light and dark, and that pick sticks.
 - A theme switch never changes the whole screen in one frame: on Android the new theme opens as a circle from the tap on Profile's theme button, over a screenshot of the old one (values in [`redesign/tokens.md`](redesign/tokens.md) Motion).
 
 ---
