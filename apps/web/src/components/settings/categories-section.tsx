@@ -4,11 +4,14 @@ import { byCategoryRank, moveCategory, planCategoryArrangement, reorderSlot, typ
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { NewCategoryDialog } from '@/components/categories/new-category';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { categoriesSeen } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { useLedger } from '@/lib/ledger/use-ledger';
 
 const ROW = 56;
+/** Name widths for the first load's block rows (W2-States). */
+const BLOCK_NAMES = [96, 128, 84, 112, 72, 140, 104, 90];
 const KINDS = [
   { key: 'expense', label: 'Expenses' },
   { key: 'income', label: 'Income' },
@@ -112,56 +115,69 @@ export function CategoriesSection() {
         </button>
       </div>
 
-      <ol className="set-group cat-list" aria-label={`${kind === 'expense' ? 'Expense' : 'Income'} categories`} data-reordering={reordering || undefined} style={{ height: shown.length * ROW }}>
-        {shown.map((category, index) => {
-          const lifted = drag?.id === category.id;
-          const slot = drag ? drag.order.indexOf(category.id) : index;
-          const y = lifted ? drag.from * ROW + drag.offset : slot * ROW;
-          return (
-            <li
-              key={category.id}
-              className="cat-row"
-              data-lifted={lifted || undefined}
-              data-hidden={category.hidden || undefined}
-              data-first={slot === 0 || undefined}
-              style={{ transform: `translateY(${y}px)` }}
-            >
-              {reordering && (
-                <button
-                  ref={(element) => {
-                    if (element) handles.current.set(category.id, element);
-                    else handles.current.delete(category.id);
-                  }}
-                  type="button"
-                  className="cat-handle"
-                  aria-label={`Move ${category.name}`}
-                  aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
-                  title="Drag, or Alt and an arrow, to move"
-                  {...handle(category, index)}
-                >
-                  <Glyph name="drag" size={22} />
-                </button>
-              )}
+      {!ledger.loaded ? (
+        <ol className="set-group cat-list" aria-busy="true" aria-label={`${kind === 'expense' ? 'Expense' : 'Income'} categories`} style={{ height: BLOCK_NAMES.length * ROW }}>
+          {BLOCK_NAMES.map((width, index) => (
+            <li key={index} className="cat-row" aria-hidden="true" data-first={index === 0 || undefined} style={{ transform: `translateY(${index * ROW}px)` }}>
               <span className="cat-look">
-                <Bubble icon={category.icon} color={category.color} size={34} glyph={17} />
-                <span className="cat-name">{category.name}</span>
+                <Block shape="circle" h={34} />
+                <Block w={width} h={13} />
               </span>
-              {reordering && (
-                <button
-                  type="button"
-                  role="switch"
-                  className="icon-btn cat-eye press"
-                  aria-checked={!category.hidden}
-                  aria-label={`Show ${category.name} in picks`}
-                  onClick={() => save(ids, category.id)}
-                >
-                  <Glyph name={category.hidden ? 'eye-off-outline' : 'eye-outline'} size={20} />
-                </button>
-              )}
             </li>
-          );
-        })}
-      </ol>
+          ))}
+        </ol>
+      ) : (
+        <ol className="set-group cat-list" aria-label={`${kind === 'expense' ? 'Expense' : 'Income'} categories`} data-reordering={reordering || undefined} style={{ height: shown.length * ROW }}>
+          {shown.map((category, index) => {
+            const lifted = drag?.id === category.id;
+            const slot = drag ? drag.order.indexOf(category.id) : index;
+            const y = lifted ? drag.from * ROW + drag.offset : slot * ROW;
+            return (
+              <li
+                key={category.id}
+                className="cat-row"
+                data-lifted={lifted || undefined}
+                data-hidden={category.hidden || undefined}
+                data-first={slot === 0 || undefined}
+                style={{ transform: `translateY(${y}px)` }}
+              >
+                {reordering && (
+                  <button
+                    ref={(element) => {
+                      if (element) handles.current.set(category.id, element);
+                      else handles.current.delete(category.id);
+                    }}
+                    type="button"
+                    className="cat-handle"
+                    aria-label={`Move ${category.name}`}
+                    aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                    title="Drag, or Alt and an arrow, to move"
+                    {...handle(category, index)}
+                  >
+                    <Glyph name="drag" size={22} />
+                  </button>
+                )}
+                <span className="cat-look">
+                  <Bubble icon={category.icon} color={category.color} size={34} glyph={17} />
+                  <span className="cat-name">{category.name}</span>
+                </span>
+                {reordering && (
+                  <button
+                    type="button"
+                    role="switch"
+                    className="icon-btn cat-eye press"
+                    aria-checked={!category.hidden}
+                    aria-label={`Show ${category.name} in picks`}
+                    onClick={() => save(ids, category.id)}
+                  >
+                    <Glyph name={category.hidden ? 'eye-off-outline' : 'eye-outline'} size={20} />
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
 
       {making && <NewCategoryDialog ledger={ledger} type={kind} onClose={() => setMaking(false)} />}
     </section>
