@@ -62,7 +62,7 @@ export default function WelcomeScreen() {
         <Press
           testID={tid('welcome', 'sign-in')}
           accessibilityLabel="I have an account"
-          className="h-11 items-center justify-center"
+          className="h-12 items-center justify-center"
           pressedClassName="bg-transparent opacity-70"
           onPress={() => router.push('/(auth)/welcome-back')}
         >

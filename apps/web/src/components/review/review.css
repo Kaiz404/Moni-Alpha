@@ -122,6 +122,10 @@ html[data-layout='phone'] .drawer-head .icon-round {
   text-overflow: ellipsis;
 }
 
+.source-head .inbox-text > span {
+  white-space: normal;
+}
+
 .capture-ago {
   font-weight: 600;
   color: var(--color-ink-2);

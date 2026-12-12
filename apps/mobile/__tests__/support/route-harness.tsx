@@ -462,7 +462,9 @@ export async function visit({ href, text }: Visit, options: Mount): Promise<void
   expect(noise).toEqual([]);
   expect(rawTextOutsideText(screen.toJSON())).toEqual([]);
   expect(brokenValues(screen.toJSON())).toEqual([]);
-  if (screen.queryAllByText(text).length === 0) {
+  // A caps label is written in capitals in the text itself, so the marker matches whatever the case.
+  const marker = new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+  if (screen.queryAllByText(marker).length === 0) {
     throw new Error(`${href} shows no "${text}". It shows: ${textsOf(screen.toJSON()).join(' | ')}`);
   }
   cleanup();

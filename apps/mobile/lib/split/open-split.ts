@@ -16,7 +16,7 @@ export async function chooseSplit(billIds: readonly string[], totalMinor: number
     ? await openSheet({
         kind: 'ways',
         title: `Split ${formatMoney(totalMinor, currency)}`,
-        message: 'Moni keeps your share and records who owes you.',
+        message: 'Moni records who owes you.',
         ways: [
           { id: 'moni', label: 'Tell Moni who had what', icon: 'moni' },
           { id: 'self', label: 'Split it yourself', icon: 'account-group-outline' },

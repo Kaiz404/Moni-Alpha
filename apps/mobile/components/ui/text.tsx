@@ -7,9 +7,10 @@ import {
   type TypeStyle,
   type TypeVariant,
 } from '@repo/design';
-import { createContext, useContext } from 'react';
+import { Children, createContext, useContext, type ReactNode } from 'react';
 import {
   Text as RNText,
+  useWindowDimensions,
   type TextProps as RNTextProps,
   type TextStyle,
 } from 'react-native';
@@ -35,7 +36,6 @@ function variantStyle({
     fontSize: size,
     lineHeight: line,
     ...(tracking ? { letterSpacing: size * tracking } : {}),
-    ...(uppercase ? { textTransform: 'uppercase' } : {}),
   };
 }
 
@@ -47,6 +47,20 @@ const variantStyles = Object.fromEntries(
 ) as Record<TypeVariant, TextStyle>;
 
 export type TextVariant = TypeVariant;
+
+const capsVariants = new Set(
+  (Object.entries(typeScale) as [string, TypeStyle][])
+    .filter(([, style]) => style.uppercase)
+    .map(([variant]) => variant),
+);
+
+/** Android's `textTransform` follows the phone's language, so Turkish turns "Aiman" into "AİMAN"; `toUpperCase` does not. */
+function capitalised(children: ReactNode): ReactNode {
+  if (typeof children === 'string') return children.toUpperCase();
+  return Children.map(children, (child) =>
+    typeof child === 'string' ? child.toUpperCase() : child,
+  );
+}
 
 export type TextProps = RNTextProps & { variant?: TextVariant };
 
@@ -69,6 +83,7 @@ export function Text({
   ...props
 }: TextProps) {
   const nested = useContext(InsideText);
+  const caps = variant !== undefined && capsVariants.has(variant);
   const needsDefaultFamily =
     !variant && !nested && !familyClass.test(className ?? '');
   return (
@@ -83,12 +98,22 @@ export function Text({
     >
       {typeof children === 'string' ||
       typeof children === 'number' ? (
-        children
+        caps ? capitalised(children) : children
       ) : (
-        <InsideText.Provider value>{children}</InsideText.Provider>
+        <InsideText.Provider value>
+          {caps ? capitalised(children) : children}
+        </InsideText.Provider>
       )}
     </RNText>
   );
+}
+
+/** Larger than this and a name or title gets a second line: one line cut it short at the phone's large text sizes (C7). */
+const LARGE_TEXT = 1.1;
+
+/** `lines` at the normal text size, one more at a large one, so a name wraps instead of ending in "…". */
+export function useNameLines(lines = 1): number {
+  return useWindowDimensions().fontScale > LARGE_TEXT ? lines + 1 : lines;
 }
 
 /** A field's value type, 15/20 600, shared by `FieldValue` in a picker and a text tile's input. */

@@ -113,6 +113,7 @@ export function Segmented<T extends string>({
   segmentWidth,
 }: SegmentedProps<T>) {
   const look = sizes[size];
+  const tokens = useThemeTokens();
   const last = options.length - 1;
   const index = Math.max(
     0,
@@ -281,8 +282,12 @@ export function Segmented<T extends string>({
         <Animated.View
           testID={tid(screen, name, 'pill')}
           pointerEvents="none"
-          className={`absolute left-1 top-1 ${look.pill} rounded-full ${disabled ? 'bg-hairline' : 'bg-primary'}`}
-          style={pill}
+          className={`absolute left-1 top-1 ${look.pill} rounded-full`}
+          style={[
+            // A token, not a class, so the pill follows a live switch to dark.
+            { backgroundColor: disabled ? tokens.hairline : tokens.primary },
+            pill,
+          ]}
         />
         {options.map((option, optionIndex) => {
           const selected = option.value === value;
@@ -294,7 +299,7 @@ export function Segmented<T extends string>({
               accessibilityLabel={option.label}
               accessibilityState={{ selected, disabled }}
               disabled={disabled}
-              hitSlop={size === 'compact' ? { top: 8, bottom: 8 } : undefined}
+              hitSlop={size === 'compact' ? { top: 8, bottom: 8 } : size === 'default' ? { top: 2, bottom: 2 } : undefined}
               pressedClassName="bg-transparent"
               className="flex-1 flex-row items-center justify-center gap-1.5 rounded-full"
               onPress={() => {

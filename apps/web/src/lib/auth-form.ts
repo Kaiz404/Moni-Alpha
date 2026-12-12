@@ -20,8 +20,12 @@ type CreateDetails = {
   password: string;
 };
 
+/** Only the shape: one @, something either side, a dot in the domain with letters after it. */
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/;
+
 export function checkSignIn(details: SignInDetails): FormStatus | null {
   if (!details.email.trim() || !details.password) return { kind: 'failed', message: 'Add your email and password.' };
+  if (!EMAIL_SHAPE.test(details.email.trim())) return { kind: 'failed', message: 'Check the email address and try again.' };
   if (details.password.length < MIN_PASSWORD_LENGTH) return { kind: 'wrongDetails' };
   return null;
 }

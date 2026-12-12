@@ -20,6 +20,20 @@ describe('Text', () => {
     });
   });
 
+  it('writes caps in the text itself, so a Turkish phone cannot dot the I', () => {
+    render(
+      <Text variant="caps">
+        Spent in {'Aiman'} owes
+      </Text>,
+    );
+
+    expect(screen.getByText('SPENT IN AIMAN OWES')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByText('SPENT IN AIMAN OWES').props.style)
+        .textTransform,
+    ).toBeUndefined();
+  });
+
   it('keeps body text untracked', () => {
     render(<Text variant="rowTitle">GRAB*FOOD</Text>);
 

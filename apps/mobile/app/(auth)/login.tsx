@@ -1,6 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  LinearTransition,
+} from 'react-native-reanimated';
 
 import { AuthField } from '@/components/auth/auth-field';
 import { Lockup } from '@/components/brand/lockup';
@@ -19,6 +24,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useAuth } from '@/lib/auth/auth-context';
 import {
+  BAD_EMAIL,
   checkDetails,
   initialLoginState,
   loginReducer,
@@ -198,6 +204,7 @@ export default function LoginScreen() {
             ref={emailRef}
             testID={tid('auth', 'email')}
             label="Email"
+            error={status.kind === 'badEmail' ? BAD_EMAIL : undefined}
             icon="email-outline"
             placeholder="you@example.com"
             value={email}
@@ -236,6 +243,7 @@ export default function LoginScreen() {
                 accessibilityLabel={
                   showPassword ? 'Hide password' : 'Show password'
                 }
+                hitSlop={2}
                 className="h-11 w-11 items-center justify-center rounded-full"
               >
                 <IconSymbol
@@ -249,7 +257,11 @@ export default function LoginScreen() {
             }
           />
           {wrong || status.kind === 'failed' ? (
-            <View className="-mt-2">
+            <Animated.View
+              entering={FadeIn}
+              exiting={FadeOut.duration(120)}
+              className="-mt-2"
+            >
               <LoginError
                 message={
                   status.kind === 'failed'
@@ -257,22 +269,24 @@ export default function LoginScreen() {
                     : WRONG_DETAILS
                 }
               />
-            </View>
+            </Animated.View>
           ) : null}
-          <Button
-            testID={tid(
-              'auth',
-              creating ? 'create-account' : 'sign-in',
-            )}
-            className="mt-2"
-            label={creating ? 'Create account' : 'Sign in'}
-            loading={busy && status.via === 'password'}
-            loadingLabel={
-              creating ? 'Creating account…' : 'Signing in…'
-            }
-            disabled={busy && status.via === 'google'}
-            onPress={() => void submit()}
-          />
+          <Animated.View layout={LinearTransition}>
+            <Button
+              testID={tid(
+                'auth',
+                creating ? 'create-account' : 'sign-in',
+              )}
+              className="mt-2"
+              label={creating ? 'Create account' : 'Sign in'}
+              loading={busy && status.via === 'password'}
+              loadingLabel={
+                creating ? 'Creating account…' : 'Signing in…'
+              }
+              disabled={busy && status.via === 'google'}
+              onPress={() => void submit()}
+            />
+          </Animated.View>
           {creating && !emailOnly ? (
             <TermsLine
               screen="auth"

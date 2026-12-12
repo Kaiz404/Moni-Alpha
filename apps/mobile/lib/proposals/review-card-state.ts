@@ -156,6 +156,8 @@ export type CardParts = {
   evidence: boolean;
   pair: boolean;
   similar: boolean;
+  /** The time line carries "3 days ago" and may wrap to a second line. */
+  ago?: boolean;
 };
 
 /** How much of those parts the card shows. The pair control always shows. */
@@ -181,7 +183,7 @@ function heightNeeded(parts: CardParts, fit: CardFit, fontScale: number): number
   const gap = 12;
   const footerGap = 6;
   const padding = 36;
-  const source = (parts.place ? 56 : 38) * fontScale;
+  const source = ((parts.place ? 56 : 38) + (parts.ago ? 16 : 0)) * fontScale;
   const middle = 52 + 50 * fontScale;
   const rows = 3 * 48 + 2;
   const quote =

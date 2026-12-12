@@ -162,6 +162,7 @@ export const ReviewCard = memo(function ReviewCard({
       evidence: !!model.evidence,
       pair: !!model.pair,
       similar: model.similar !== null,
+      ago: !!model.ago,
     },
     height,
     fontScale,
@@ -211,7 +212,7 @@ export const ReviewCard = memo(function ReviewCard({
           <Text
             variant="meta"
             className="text-muted"
-            numberOfLines={1}
+            numberOfLines={model.ago ? 2 : 1}
           >
             {model.time}
             {model.ago ? (

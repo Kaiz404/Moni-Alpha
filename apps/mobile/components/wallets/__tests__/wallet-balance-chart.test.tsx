@@ -47,7 +47,7 @@ const shown = () => ({
 describe('WalletBalanceChart', () => {
   it('opens on this month: how far the balance moved since the 1st, and what went in, out, and between wallets', () => {
     chart();
-    expect(shown()).toEqual({ window: 'October', earlier: true, later: false });
+    expect(shown()).toEqual({ window: 'OCTOBER', earlier: true, later: false });
     expect(screen.getByText('Up RM4,401.10 since 1 Oct')).toBeTruthy();
     expect(figures()).toEqual(['In RM4,550.00', 'Out RM45.90', 'Moved RM100.00']);
     expect(screen.getByTestId('wallet.chart.plot').props.accessibilityValue.text).toBe(
@@ -58,7 +58,7 @@ describe('WalletBalanceChart', () => {
   it('steps back a month at a time to the month the wallet began, and forward again', () => {
     chart();
     fireEvent.press(screen.getByTestId('wallet.chart.earlier'));
-    expect(shown()).toEqual({ window: 'September', earlier: true, later: true });
+    expect(shown()).toEqual({ window: 'SEPTEMBER', earlier: true, later: true });
     expect(screen.getByText('Down RM100.00')).toBeTruthy();
     expect(figures()).toEqual(['In RM0.00', 'Out RM100.00', 'Moved RM0.00']);
     expect(screen.getByTestId('wallet.chart.plot').props.accessibilityLabel).toBe(
@@ -66,12 +66,12 @@ describe('WalletBalanceChart', () => {
     );
 
     fireEvent.press(screen.getByTestId('wallet.chart.earlier'));
-    expect(shown()).toEqual({ window: 'August', earlier: false, later: true });
+    expect(shown()).toEqual({ window: 'AUGUST', earlier: false, later: true });
     expect(screen.getByText('No change')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('wallet.chart.later'));
     fireEvent.press(screen.getByTestId('wallet.chart.later'));
-    expect(shown()).toEqual({ window: 'October', earlier: true, later: false });
+    expect(shown()).toEqual({ window: 'OCTOBER', earlier: true, later: false });
   });
 
   it('counts spending on the day a new wallet began, rather than saying nothing changed', () => {
@@ -91,17 +91,17 @@ describe('WalletBalanceChart', () => {
   it('steps any range by its own length, starts a new range at today, and has no steps on All', () => {
     chart();
     fireEvent.press(screen.getByTestId('wallet.chart.30d'));
-    expect(shown()).toEqual({ window: 'Last 30 days', earlier: true, later: false });
+    expect(shown()).toEqual({ window: 'LAST 30 DAYS', earlier: true, later: false });
     expect(screen.getByText('Up RM4,301.10 since 15 Sep')).toBeTruthy();
 
     fireEvent.press(screen.getByTestId('wallet.chart.earlier'));
-    expect(shown().window).toBe('16 Aug to 14 Sep');
+    expect(shown().window).toBe('16 AUG TO 14 SEP');
 
     fireEvent.press(screen.getByTestId('wallet.chart.7d'));
-    expect(shown()).toEqual({ window: 'Last 7 days', earlier: true, later: false });
+    expect(shown()).toEqual({ window: 'LAST 7 DAYS', earlier: true, later: false });
 
     fireEvent.press(screen.getByTestId('wallet.chart.all'));
-    expect(screen.getByTestId('wallet.chart.window').props.children).toBe('All time');
+    expect(screen.getByTestId('wallet.chart.window').props.children).toBe('ALL TIME');
     expect(screen.queryByTestId('wallet.chart.earlier')).toBeNull();
   });
 });

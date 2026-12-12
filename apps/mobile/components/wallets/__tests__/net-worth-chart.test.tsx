@@ -277,6 +277,24 @@ describe('netWorthTarget', () => {
     );
   });
 
+  it('pads a flat balance so the axis never steps a ringgit at a time', () => {
+    const flat = balanceIndex({
+      now,
+      calendar: deviceCalendar,
+      wallets: [{ id: 'maybank', balanceMinor: 243300, createdAt: old }],
+      transactions: [],
+    });
+    const { axis } = netWorthTarget({
+      index: flat,
+      now,
+      range: '1m',
+      view: 'total',
+      names: { maybank: 'Maybank' },
+      currency: 'MYR',
+    });
+    expect(axis.map((row) => row.text)).toEqual(['RM2,500', 'RM2,450', 'RM2,400']);
+  });
+
   it('dates a year by quarter and keeps the last day exact', () => {
     const { ticks, from, to } = target('1y');
     expect(ticks.map((tick) => tick.label)).toEqual([

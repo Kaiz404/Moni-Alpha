@@ -77,6 +77,9 @@ export function netWorthScrubPoints(index: BalanceIndex, from: number, to: numbe
   return scrubPoints(points);
 }
 
+/** The smallest axis step as a share of the largest balance shown. */
+const FLAT_PADDING = 0.02;
+
 /**
  * One range and view of the net worth chart, or of one wallet's balance. The first day sits on the
  * left edge and the window's last day (today unless `back` steps older) on the right, and the
@@ -118,7 +121,8 @@ export function netWorthTarget({
       high = Math.max(high, value);
     }
   if (low > high) [low, high] = [0, 0];
-  const unit = niceCeil(Math.max(100, (high - low) / 2));
+  // A flat or near-flat series still gets a step in proportion to its size, so the axis never reads in ringgit apart.
+  const unit = niceCeil(Math.max(100, (high - low) / 2, Math.max(Math.abs(high), Math.abs(low)) * FLAT_PADDING));
   const floor = Math.floor(low / unit) * unit;
   const ceiling = Math.max(floor + unit * 2, Math.ceil(high / unit) * unit);
   const axisMoney = (minor: number) => formatMoney(minor, currency, { whole: true });

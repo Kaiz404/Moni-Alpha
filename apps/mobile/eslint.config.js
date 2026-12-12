@@ -31,11 +31,6 @@ module.exports = defineConfig([
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
-    // Follow-up: these effect/memo dependency lists need a logic change, not a lint edit.
-    files: ['app/transaction/new.tsx', 'components/budget/use-budget.ts'],
-    rules: { 'react-hooks/exhaustive-deps': 'off' },
-  },
-  {
     files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}'],
     ignores: ['components/ui/text.tsx', '**/__tests__/**'],
     rules: {

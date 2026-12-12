@@ -216,7 +216,7 @@ describe('Split page', () => {
     mockParams = { id: DINNER, bills: `${DINNER},${PETROL}` };
     seed(bill(DINNER, 'Airbnb Georgetown', 48000), bill(PETROL, 'Petron', 9640));
     render(<SplitScreen />);
-    expect(screen.getByText('2 bills')).toBeTruthy();
+    expect(screen.getByText('2 BILLS')).toBeTruthy();
     await addPeople('Ben');
     expect(screen.getAllByText('Evenly, Me and Ben')).toHaveLength(2);
     expect(screen.getByTestId('txn.split.total.ben')).toHaveTextContent(/RM288\.20/);
@@ -245,9 +245,9 @@ describe('Split page', () => {
     seed(bill(DINNER, 'Airbnb Georgetown', 48000), bill(PETROL, 'Petron', 9640));
     render(<SplitScreen />);
     press(`txn.split.bill.${PETROL}`);
-    expect(screen.queryByText('2 bills')).toBeNull();
+    expect(screen.queryByText('2 BILLS')).toBeNull();
     expect(androidBack()).toBe(true);
-    expect(screen.getByText('2 bills')).toBeTruthy();
+    expect(screen.getByText('2 BILLS')).toBeTruthy();
     expect(androidBack()).toBe(false);
   });
 
