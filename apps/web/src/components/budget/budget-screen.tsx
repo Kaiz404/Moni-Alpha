@@ -28,7 +28,6 @@ import { legacyColor, type MinorAmount } from '@repo/types';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
-import { MonthField } from '@/components/controls/date-picker';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { Page } from '@/components/shell/page';
 import { useShellApi } from '@/components/shell/shell-context';
@@ -43,8 +42,10 @@ import { applyPlan, budgetRowsNow, commit, planContext } from '@/lib/ledger/comm
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { saveMonthlyTotal } from '@/lib/budget-save';
 import { startBudgetAsk } from '@/components/chat/budget-ask';
+import { BudgetBlocks, BudgetGridHead } from './budget-blocks';
 import { BudgetEditor, type BudgetEdit } from './budget-editor';
 import { CategoryPane } from './category-pane';
+import { MonthNav, ViewSwitch } from './month-nav';
 import { SpendRing } from './spend-ring';
 import { useBudget, type BudgetData } from './use-budget';
 import '@/components/ledger/ledger.css';
@@ -53,18 +54,7 @@ import './budget.css';
 
 export function BudgetScreen() {
   const ledger = useLedger();
-  if (!ledger.loaded) {
-    return (
-      <Page title="Budget" phone="tab">
-        <div className="ledger" aria-busy="true">
-          <div className="ledger-main">
-            <div className="card skeleton" style={{ height: 236 }} />
-            <div className="card skeleton" style={{ height: 420 }} />
-          </div>
-        </div>
-      </Page>
-    );
-  }
+  if (!ledger.loaded) return <BudgetBlocks ledger={ledger} />;
   return <BudgetLoaded ledger={ledger} />;
 }
 
@@ -215,39 +205,8 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
     setEdit(null);
     setParams({ month: next === current ? null : next });
   };
-  const monthNav = (
-    <div className="month-nav">
-      <button type="button" className="round-btn" aria-label={monthName(shiftMonth(month, -1))} onClick={() => setMonth(shiftMonth(month, -1))}>
-        <Glyph name="chevron-left" />
-      </button>
-      <MonthField
-        label="Month"
-        className="chip press"
-        value={month}
-        first={data.firstMonth < month ? data.firstMonth : month}
-        last={current}
-        onChange={setMonth}
-      />
-      <button
-        type="button"
-        className="round-btn"
-        aria-label={monthName(shiftMonth(month, 1))}
-        disabled={month >= current}
-        onClick={() => setMonth(shiftMonth(month, 1))}
-      >
-        <Glyph name="chevron-right" />
-      </button>
-    </div>
-  );
-  const viewSwitch = (
-    <div className="seg-tabs" role="radiogroup" aria-label="Budget view">
-      {(['month', 'calendar'] as const).map((value) => (
-        <button key={value} type="button" role="radio" aria-checked={view === value} onClick={() => setParams({ view: value === 'month' ? null : value })}>
-          {value === 'month' ? 'Month' : 'Calendar'}
-        </button>
-      ))}
-    </div>
-  );
+  const monthNav = <MonthNav month={month} first={data.firstMonth} current={current} onChange={setMonth} />;
+  const viewSwitch = <ViewSwitch view={view} onChange={(value) => setParams({ view: value === 'month' ? null : value })} />;
 
   const paneEditing = Boolean(edit && selected && edit.categoryId === selected.categoryId && edit.at === 'pane');
   const payments = selected ? data.monthSpend(selected.categoryId) : [];
@@ -458,8 +417,6 @@ function BillsCard({ data, ledger }: { data: BudgetData; ledger: Ledger }) {
   );
 }
 
-const GRID_LABEL = ['Category', 'Spent', 'Budget', 'Left', '', 'Last month', ''];
-
 function BudgetGrid({
   data,
   currency,
@@ -568,13 +525,7 @@ function BudgetGrid({
   };
   return (
     <div className="budget-grid" role="grid" aria-label={`Budgets by category, ${monthName(data.month)}`}>
-      <div className="grid-head budget-row" role="row">
-        {GRID_LABEL.map((label, index) => (
-          <span key={index} role="columnheader" className="caps" data-col={['name', 'spent', 'budget', 'left', 'bar', 'last', 'more'][index]}>
-            {label}
-          </span>
-        ))}
-      </div>
+      <BudgetGridHead />
       {table.budgeted.map(row)}
       {table.unbudgeted.length > 0 && (
         <div role="row" className="grid-section">

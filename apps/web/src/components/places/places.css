@@ -36,13 +36,6 @@ html[data-layout='phone'] .places {
   gap: 12px;
 }
 
-.places .skeleton {
-  animation: fade-in 180ms ease 300ms both;
-  border-radius: var(--radius-card);
-  background: var(--color-sand-light);
-  min-height: var(--map-h);
-}
-
 /* ---------- the map ---------- */
 
 .places-stage {
@@ -1604,4 +1597,25 @@ html[data-layout='phone'] :is(.pseg button, .map-pin-big)::before {
 .places > .map-filters {
   grid-area: filters;
   position: static;
+}
+
+/* The map waits as one block the map's size; the phone's map runs edge to edge, so its block does too. */
+.places-map[data-wait] {
+  background: none;
+  cursor: default;
+}
+
+html[data-layout='phone'] .places-map[data-wait] > .sk {
+  border-radius: 0;
+}
+
+/* A block standing in for a line of text sits in that line, so the row keeps the text's line height. */
+:is(.side-hero-line, .side-summary, .place-row .row-text, .card-head, .without-row, .without-row .row-text) > * > .sk {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* Before the rows land the axis shows its weekends and months; a column of bare dates would read as counts. */
+.day-grid-card[data-waiting] .day-num {
+  visibility: hidden;
 }

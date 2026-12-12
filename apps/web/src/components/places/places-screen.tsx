@@ -14,6 +14,7 @@ import { DayGrid } from './day-grid';
 import { Icon } from '@/components/icon';
 import { PlaceMap, type MapMove } from './place-map';
 import { PlaceSide } from './place-side';
+import { PlacesBlocks } from './places-blocks';
 import { usePlaces, type FilterOption } from './use-places';
 import { WithoutPlace } from './without-place';
 import '@/components/ledger/ledger.css';
@@ -33,10 +34,7 @@ export function PlacesScreen() {
   if (!ledger.loaded) {
     return (
       <Frame>
-        <div className="places" aria-busy="true">
-          <div className="places-stage skeleton" />
-          <div className="card places-side skeleton" />
-        </div>
+        <PlacesBlocks ledger={ledger} />
       </Frame>
     );
   }
