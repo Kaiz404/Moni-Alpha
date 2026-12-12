@@ -27,6 +27,9 @@ const SHADOW = {
   shadowOffset: { width: 0, height: 16 },
 };
 
+/** Android's 48 dp touch target, reached by hitSlop above and below the capsule (#245). */
+const TOUCH = 48;
+
 type Look = {
   height: number;
   padding: { left: number; right: number };
@@ -88,6 +91,7 @@ export function PeriodMenu<P extends string>({
           accessibilityLabel={`${label}, change period`}
           accessibilityState={{ expanded: anchor !== null }}
           onPress={open}
+          hitSlop={{ top: (TOUCH - look.height) / 2, bottom: (TOUCH - look.height) / 2 }}
           radius={{ rest: look.height / 2, pressed: look.height / 2 }}
           pressedClassName={onField ? 'bg-transparent' : undefined}
           className="flex-row items-center"
@@ -136,7 +140,6 @@ export function PeriodMenu<P extends string>({
                   <Press
                     key={option.value}
                     testID={tid('home', name, option.value)}
-                    accessibilityRole="menuitem"
                     accessibilityState={{ selected: chosen }}
                     className="h-11 flex-row items-center justify-between pl-4 pr-3.5"
                     onPress={() => pick(option.value)}

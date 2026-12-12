@@ -344,6 +344,7 @@ function HeaderCapsule({ testID, label, onPress }: { testID: ReturnType<typeof t
       accessibilityLabel={label}
       onPress={onPress}
       radius={{ rest: 22, pressed: 16 }}
+      hitSlop={2}
       pressedClassName="bg-hairline"
       className="h-11 items-center justify-center bg-card px-[18px]"
     >

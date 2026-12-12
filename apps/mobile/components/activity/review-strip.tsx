@@ -23,6 +23,7 @@ export function ReviewStrip({
       accessibilityLabel={`${count} to review${amount ? `, ${amount}` : ''}`}
       onPress={onPress}
       radius={{ rest: 22, pressed: 16 }}
+      hitSlop={2}
       pressedClassName="bg-foreground/10"
       className="h-11 flex-row items-center gap-1.5 bg-block-lilac pl-1.5 pr-2"
     >

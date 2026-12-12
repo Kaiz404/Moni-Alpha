@@ -47,7 +47,7 @@ export function NetWorth({
       accessibilityLabel={`Net worth ${amount}, open wallets`}
       onPress={onPress}
       pressedClassName="bg-transparent"
-      hitSlop={{ top: 11, bottom: 11 }}
+      hitSlop={{ top: 13, bottom: 13 }}
       className="h-[22px] flex-row items-center justify-between"
     >
       <Text className="font-display-semibold text-[15px] leading-[20px] text-on-field-2">Net worth</Text>

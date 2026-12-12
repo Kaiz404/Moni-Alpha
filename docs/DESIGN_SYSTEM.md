@@ -150,7 +150,7 @@ Use Tailwind's 4-point scale (`p-1` = 4) plus the v2 named spacing in `global.cs
 - Prefer a single clean content plane over nested cards.
 - Use one strong focal block per viewport, especially on Home and review screens.
 - Financial dense areas may use compact list rows, but never compensate by shrinking body text below legibility.
-- Keep touch targets at least 44 × 44pt on iOS and 48 × 48 dp on Android; use visual size smaller than touch size when needed (`HeaderIconButton` and the Home avatar are 44 circles with a 2 `hitSlop`).
+- Keep touch targets at least 44 × 44pt on iOS and 48 × 48 dp on Android; use visual size smaller than touch size when needed (`HeaderIconButton`, the Home avatar, Activity's Select and its to-review strip are 44 tall with a 2 `hitSlop`; the period capsules and Home's 22-tall Net worth row slop up and down to 48).
 
 ### 5.2 Shape
 
