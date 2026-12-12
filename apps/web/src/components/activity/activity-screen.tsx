@@ -27,6 +27,7 @@ import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
 import { Block } from '@/components/states/skeleton';
+import { Grow } from '@/components/states/grow';
 import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { useDraftMarks } from '@/components/chat/draft-marks';
@@ -571,12 +572,8 @@ export function ActivityScreen() {
     >
       <div className="activity" data-show={query.show} data-loaded={ledger.loaded || undefined}>
         <div className="phone-tools" data-only="phone">
-          {!ledger.loaded ? (
-            <div className="to-review-row">
-              <Block w={150} h={44} />
-            </div>
-          ) : (
-            ledger.waiting.length > 0 && (
+          <Grow>
+            {ledger.loaded && ledger.waiting.length > 0 && (
               <div className="to-review-row">
                 <Link href={reviewHref()} className="to-review press">
                   <span className="to-review-n">{ledger.waiting.length}</span>
@@ -587,8 +584,8 @@ export function ActivityScreen() {
                   <Icon name="chevron-right" size={18} />
                 </Link>
               </div>
-            )
-          )}
+            )}
+          </Grow>
           <label className="phone-search">
             <Glyph name="magnify" size={20} />
             <span className="sr-only">Search merchant, note or amount</span>

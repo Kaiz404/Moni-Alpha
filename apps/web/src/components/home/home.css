@@ -218,7 +218,7 @@ html[data-layout='phone'] .slot-3 {
   order: 9;
 }
 
-html[data-layout='phone'] .home > .check-in {
+html[data-layout='phone'] .home > .check-in-slot {
   order: 10;
 }
 

@@ -607,6 +607,15 @@ textarea::placeholder {
   background-color: color-mix(in srgb, currentColor 22%, transparent);
 }
 
+/* A slot something only sometimes fills (Grow): empty, it takes no room and no gap. */
+.grow-slot {
+  flex: none;
+}
+
+.grow-slot:has(> :empty) {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sk {
     background-image: none;

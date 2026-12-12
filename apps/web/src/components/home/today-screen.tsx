@@ -24,6 +24,7 @@ import { AskMoniMark, Cat } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { Grow } from '@/components/states/grow';
 import { Block } from '@/components/states/skeleton';
 import { useShellApi } from '@/components/shell/shell-context';
 import { commit, planContext } from '@/lib/ledger/commit';
@@ -126,13 +127,15 @@ export function TodayScreen() {
             )}
           </div>
         </section>
-        {!ledger.loaded ? (
-          <SheetBlocks />
-        ) : linked ? (
-          <Caught ledger={ledger} today={today} />
-        ) : (
-          <Guesses ledger={ledger} today={today} onType={() => run({ kind: 'ask' })} />
-        )}
+        <Grow>
+          {!ledger.loaded ? (
+            <SheetBlocks />
+          ) : linked ? (
+            <Caught ledger={ledger} today={today} />
+          ) : (
+            <Guesses ledger={ledger} today={today} onType={() => run({ kind: 'ask' })} />
+          )}
+        </Grow>
       </div>
     </Page>
   );
