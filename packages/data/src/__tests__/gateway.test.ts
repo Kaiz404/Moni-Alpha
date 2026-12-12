@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createRowGateway } from '../gateway';
-import { fakeSupabase } from './fake-supabase';
+import { fakeSupabase, OFFLINE_MESSAGE } from './fake-supabase';
 
 const { server, supabase } = fakeSupabase();
 const gateway = createRowGateway(supabase);
@@ -56,10 +56,19 @@ describe('the row gateway', () => {
     server.offline = true;
     expect(await gateway.list('wallets')).toEqual({
       ok: false,
-      message: 'TypeError: Network request failed',
+      message: OFFLINE_MESSAGE,
       retryable: true,
     });
     server.offline = false;
+  });
+
+  it('retries a request that got no answer, whatever the platform calls it', async () => {
+    server.tables.set('transactions', [{ id: 't1' }]);
+    for (const message of ['TypeError: Failed to fetch', 'TypeError: Load failed', 'TypeError: Network request failed']) {
+      server.fail = () => ({ message, status: 0 });
+      expect(await gateway.update('transactions', { id: 't1' })).toEqual({ ok: false, message, retryable: true });
+    }
+    server.fail = null;
   });
 
   it('tries a write again after a passing failure, and gives up on a refusal or a pull the server failed', async () => {

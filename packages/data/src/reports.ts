@@ -1,7 +1,7 @@
 import { newReportSchema, type NewReport } from '@repo/types';
 
 import { signedInUserId } from './profile';
-import { isNetworkError, type MoniSupabase } from './supabase';
+import { gotNoAnswer, type MoniSupabase } from './supabase';
 
 /** `offline`: it never reached the server, so the sheet keeps the words for another try. */
 export type SendReportResult = { kind: 'sent' } | { kind: 'offline' } | { kind: 'failed'; message: string };
@@ -11,7 +11,7 @@ export async function sendReport(supabase: MoniSupabase, input: NewReport): Prom
   const report = newReportSchema.parse(input);
   const userId = await signedInUserId(supabase);
   if (!userId) return { kind: 'failed', message: 'Sign in again, then try once more.' };
-  const { error } = await supabase.from('reports').insert(
+  const { error, status } = await supabase.from('reports').insert(
     report.kind === 'problem'
       ? { user_id: userId, kind: report.kind, message: report.message, context: report.context }
       : {
@@ -25,5 +25,5 @@ export async function sendReport(supabase: MoniSupabase, input: NewReport): Prom
         },
   );
   if (!error) return { kind: 'sent' };
-  return isNetworkError(error.message) ? { kind: 'offline' } : { kind: 'failed', message: error.message };
+  return gotNoAnswer(status) ? { kind: 'offline' } : { kind: 'failed', message: error.message };
 }

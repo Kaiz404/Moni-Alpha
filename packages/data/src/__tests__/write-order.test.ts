@@ -153,7 +153,7 @@ describe('a write that points at a row made in the same change', () => {
 
   it('keeps waiting while that row is retried: an insert lost once to the network still leaves the capture approved', async () => {
     const { server, store } = await mount({ proposed_transactions: [PROPOSAL] }, () => 20);
-    server.fail = (call, nth) => (call === 'insert transactions' && nth === 0 ? { message: 'TypeError: Failed to fetch' } : null);
+    server.fail = (call, nth) => (call === 'insert transactions' && nth === 0 ? { message: 'TypeError: Failed to fetch', status: 0 } : null);
     const at = now();
 
     write(store, {

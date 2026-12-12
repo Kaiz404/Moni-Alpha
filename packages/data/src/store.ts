@@ -260,9 +260,12 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       state$.assign({ isSyncEnabled: true, isPersistEnabled: true, error: undefined });
       await when(state$.isPersistLoaded);
       const needsFullPull = (options.fullReset ?? false) || !state$.isLoaded.peek();
+      // A full pull empties the table before it fills it, and a row made on this device that the server
+      // has not got yet would go with it. With a write unsent, the pull only adds what changed.
+      const unsent = Object.keys(state$.peek().getPendingChanges?.() ?? {}).length > 0;
       // An empty pull leaves lastSync unset, so the next one reads the whole table again. The device's
       // clock must not stand in: a fast one would skip rows the server stamps before it.
-      await state$.get().sync?.({ resetLastSync: needsFullPull });
+      await state$.get().sync?.({ resetLastSync: needsFullPull && !unsent });
     }
     await markStepsOnServer();
     keepFirstWalletCurrency();

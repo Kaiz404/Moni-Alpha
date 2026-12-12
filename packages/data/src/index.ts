@@ -17,7 +17,7 @@ export {
   type SignOutEffects,
 } from './store';
 export { applyWrites } from './apply';
-export { isNetworkError, type MoniSupabase } from './supabase';
+export { gotNoAnswer, type MoniSupabase } from './supabase';
 export {
   applyPlan,
   readStoreSnapshot,
