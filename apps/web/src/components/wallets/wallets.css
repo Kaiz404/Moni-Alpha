@@ -626,3 +626,29 @@ input.wallet-face-balance[aria-invalid] {
   padding: 16px 22px 16px 18px;
   border-radius: var(--radius-card);
 }
+
+/* A block standing in for a line of text sits in that line, so the row keeps the text's line height. */
+:is(.balance-titles, .balance-side, .wallet-group-head, .wallet-line, .wallet-line .row-text) > * > .sk {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* The wallet's colour comes with its row, so the loading hero sits on the card ground. */
+.wallet-hero[data-wait] {
+  background: var(--color-card);
+  color: var(--color-foreground);
+}
+
+html[data-layout='phone'] .wallet-hero[data-wait] {
+  background: none;
+}
+
+:is(.wallet-hero-top .row-text, .wallet-hero-balance, .txn-row, .txn-row .row-text) > * > .sk {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+/* A phone-wide balance takes its own line above Edit amount, as most balances do once they land. */
+html[data-layout='phone'] .wallet-hero[data-wait] .balance-total {
+  flex-basis: 100%;
+}

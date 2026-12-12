@@ -11,7 +11,7 @@ export const SKELETON_ROUTES = [
   { path: '/activity', name: 'activity', cards: [] },
   { path: '/budget', name: 'budget', cards: ['.ring-card', '.bills-card', '.budgets-card, .rings'], grows: ['.budgets-card, .rings'] },
   { path: '/debts', name: 'debts', cards: ['.net-strip', '.people-card'], grows: ['.people-card'] },
-  { path: '/home/wallets', name: 'wallets', cards: [] },
+  { path: '/home/wallets', name: 'wallets', cards: ['.balance-card', '.page-head .btn-ink, .wallet-group'], grows: ['.page-head .btn-ink, .wallet-group'] },
   { path: '/home/places', name: 'places', cards: [] },
   { path: '/home/today', name: 'today', cards: [] },
   { path: '/settings/categories', name: 'categories', cards: [] },
