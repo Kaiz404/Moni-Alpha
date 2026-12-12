@@ -30,6 +30,7 @@ export function activityItems(ledger: Ledger): ActivityEntry[] {
       currency: transaction.currency,
       hasPlace: transaction.locationLatitude !== null || transaction.locationName !== null,
       notes: transaction.notes,
+      debt: row.debt,
       row,
     };
   });

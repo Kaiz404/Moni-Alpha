@@ -33,6 +33,7 @@ const item = (id: string, over: Partial<ActivityItem>): ActivityItem => ({
   amountMinor: 1000,
   hasPlace: true,
   notes: null,
+  debt: false,
   ...over,
 });
 
@@ -85,7 +86,8 @@ describe('selectActivity', () => {
   it('takes To check and Auto-added as their own rules', () => {
     expect(titles(selectActivity(rows, { ...DEFAULT_QUERY, saved: 'check' }, october))).toEqual(['Shell']);
     expect(titles(selectActivity(rows, { ...DEFAULT_QUERY, saved: 'auto' }, october))).toEqual(["Touch 'n Go reload"]);
-    expect(checkReason({ kind: 'expense', categoryId: null, hasPlace: true })).toBe('No category');
+    expect(checkReason({ kind: 'expense', categoryId: null, hasPlace: true, debt: false })).toBe('No category');
+    expect(checkReason({ kind: 'expense', categoryId: null, hasPlace: false, debt: true })).toBeNull();
   });
 
   it('sorts by amount as money moved, spending most first, and flips on a second click', () => {
