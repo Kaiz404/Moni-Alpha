@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletTint, type WalletGroup } from '@repo/core';
+import { formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletInk, walletTint, type WalletGroup } from '@repo/core';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
@@ -162,7 +162,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                     aria-label={`${wallet.name}, ${balance}`}
                     aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                     title="Drag, or Alt and an arrow, to move"
-                    style={{ transform: `translateX(${x}px)`, background: `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`, '--finish-colour': `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})` } as CSSProperties}
+                    style={{ transform: `translateX(${x}px)`, background: `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`, color: `var(--color-${walletInk(walletTint(wallet.cardStyleId, wallet.type))})`, '--finish-colour': `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})` } as CSSProperties}
                     {...handlers(group, wallet.id)}
                   >
                     <FinishLayer finish={wallet.finish} />
