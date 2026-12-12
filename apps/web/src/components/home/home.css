@@ -1367,23 +1367,6 @@ html[data-layout='phone'] .home :is(.toggle, .seg-tabs) button::before {
   display: none;
 }
 
-/* W2-States, Couldn't load: one card fails in its own place. */
-.card-error-body {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  padding: 0 20px 12px;
-}
-
-.card-error-body b {
-  font-size: 16px;
-  line-height: 21px;
-}
-
 /* W2-Responsive, Get the app: an Android phone's first visits, under the greeting. */
 .get-app {
   display: flex;

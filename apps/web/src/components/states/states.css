@@ -276,3 +276,21 @@ html[data-layout='phone'] .offline-time {
   align-self: center;
   font-size: 14px;
 }
+
+/* W2-States, Couldn't load: what failed says so in its own place. */
+.card-error-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 0 20px 12px;
+  color: var(--color-foreground);
+}
+
+.card-error-body b {
+  font-size: 16px;
+  line-height: 21px;
+}

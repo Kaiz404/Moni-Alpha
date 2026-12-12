@@ -26,6 +26,7 @@ import { Floating } from '@/components/controls/floating';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { LoadError } from '@/components/states/load-error';
 import { Block } from '@/components/states/skeleton';
 import { Grow } from '@/components/states/grow';
 import { useShellApi } from '@/components/shell/shell-context';
@@ -55,6 +56,7 @@ import {
 import { splitByChat } from '@/lib/chat-agent';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
+import { loadState } from '@/lib/ledger/load-state';
 import { SOURCE_ICONS, SOURCE_LABELS, rowAmount } from '@/lib/ledger/format';
 import { useLedger } from '@/lib/ledger/use-ledger';
 import { splittable } from '@/lib/split';
@@ -349,7 +351,7 @@ export function ActivityScreen() {
     const left = spend.budgetMinor - spend.spentMinor;
     return left >= 0 ? `${formatMoney(left, ledger.currency, { whole: true })} left` : `${formatMoney(-left, ledger.currency, { whole: true })} over`;
   };
-  const empty = ledger.loaded && items.length === 0;
+  const listState = loadState(ledger, ['transactions'], items.length === 0);
 
   const rowMenu = (event: MouseEvent, item: Shown) => {
     event.preventDefault();
@@ -606,14 +608,14 @@ export function ActivityScreen() {
           {BUILT_IN_VIEWS.map((view) => (
             <button type="button" role="tab" key={view} aria-selected={query.saved === view} className="view-tab press" onClick={() => pickView(view)}>
               {view === 'all' ? 'All' : view === 'check' ? 'To check' : 'Auto-added'}
-              {ledger.loaded ? <span className="view-count num">{viewCount(view)}</span> : <Block w={24} h={24} />}
+              {listState === 'loading' ? <Block w={24} h={24} /> : listState !== 'failed' && <span className="view-count num">{viewCount(view)}</span>}
             </button>
           ))}
           {views.map((view) => (
             <button type="button" role="tab" key={view.id} aria-selected={query.saved === view.id} className="view-tab press" onClick={() => pickView(view.id)}>
               <Glyph name="bookmark" size={16} />
               {view.name}
-              {ledger.loaded ? <span className="view-count num">{viewCount(view.id)}</span> : <Block w={24} h={24} />}
+              {listState === 'loading' ? <Block w={24} h={24} /> : listState !== 'failed' && <span className="view-count num">{viewCount(view.id)}</span>}
             </button>
           ))}
           <span className="grow-space" />
@@ -646,7 +648,9 @@ export function ActivityScreen() {
             <FilterBar ledger={ledger} filters={filtersOf(query)} base={base} range={range} onChange={setFilters} />
           </div>
           <section ref={listCard} aria-label="Transactions" className="card activity-list-card">
-            {!ledger.loaded ? (
+            {listState === 'failed' ? (
+              <LoadError what="your transactions" />
+            ) : listState === 'loading' ? (
               <>
                 <div role="grid" aria-label="Transactions" aria-busy="true" className="activity-table" data-only="sidebar rail" style={columnStyle(columns)}>
                   {headRow}
@@ -719,7 +723,7 @@ export function ActivityScreen() {
                   </nav>
                 </div>
               </>
-            ) : empty ? (
+            ) : listState === 'empty' ? (
               <div className="activity-empty">
                 <Cat mood="neutral" size={72} id="activity-empty" />
                 <h2 className="card-title">No spending yet</h2>

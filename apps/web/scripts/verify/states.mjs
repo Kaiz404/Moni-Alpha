@@ -247,6 +247,52 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await broken.close();
   });
 
+  await block(check, "a transactions read that fails says so on Home and Activity, never 0 or empty", async () => {
+    const broken = await pinned({ viewport: { width: 1440, height: 900 } });
+    let failing = true;
+    await broken.route('**/rest/v1/transactions*', (route) =>
+      failing && route.request().method() === 'GET' ? route.fulfill({ status: 500, json: { message: 'down' } }) : route.continue(),
+    );
+    const b = await broken.newPage();
+    await b.goto(`${base}/home`);
+    const hero = b.locator('section.home-hero');
+    const heroAlert = hero.getByRole('alert').filter({ hasText: "Couldn't load your spending" });
+    await heroAlert.waitFor({ timeout: 30_000 }).catch(() => {});
+    const heroText = (await hero.textContent()) ?? '';
+    const title = (await b.locator('h1:visible').first().textContent()) ?? '';
+    check(
+      "Home with transactions failing: the hero says Couldn't load with Try again, no amount, no net worth, no welcome",
+      (await heroAlert.isVisible()) &&
+        (await heroAlert.getByRole('button', { name: 'Try again' }).isVisible()) &&
+        !/\d\.\d\d/.test(heroText) &&
+        (await b.locator('[data-net-worth]').count()) === 0 &&
+        !title.startsWith('Welcome'),
+      { heroText: heroText.slice(0, 120), title },
+    );
+    await shot(b, 'states-transactions-error-home-1440');
+
+    await b.goto(`${base}/activity`);
+    const listAlert = b.locator('.activity-list-card').getByRole('alert').filter({ hasText: "Couldn't load your transactions" });
+    await listAlert.waitFor({ timeout: 30_000 }).catch(() => {});
+    check(
+      "Activity with transactions failing: Couldn't load with Try again, not No spending yet, and no view counts",
+      (await listAlert.isVisible()) &&
+        (await listAlert.getByRole('button', { name: 'Try again' }).isVisible()) &&
+        !(await b.getByText('No spending yet').isVisible()) &&
+        (await b.locator('.view-count').count()) === 0,
+    );
+    await shot(b, 'states-transactions-error-activity-1440');
+
+    failing = false;
+    await listAlert.getByRole('button', { name: 'Try again' }).click();
+    await b.locator('.activity-table [data-row-id]').first().waitFor({ timeout: 20_000 }).catch(() => {});
+    check('Try again loads the transactions into Activity', (await b.locator('.activity-table [data-row-id]').count()) > 0 && (await listAlert.count()) === 0);
+    await b.goto(`${base}/home`);
+    await b.locator('[data-net-worth]').waitFor({ timeout: 20_000 }).catch(() => {});
+    check('Home after Try again: the hero and net worth are back, no error', (await b.locator('.card-error-body').count()) === 0 && (await b.locator('[data-net-worth]').count()) === 1);
+    await broken.close();
+  });
+
   // ---------- full pages ----------
   await block(check, 'full pages', async () => {
     for (const theme of ['light', 'dark']) {
