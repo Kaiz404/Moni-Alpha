@@ -4,7 +4,7 @@ import { when } from '@legendapp/state';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { showToast } from '@/components/shell/shell-store';
 import { Glyph } from '@/components/ledger/glyph';
-import { clockTime } from '@/lib/ledger/format';
+import { clockTime } from '@repo/core';
 import { moniStore } from '@/lib/moni-store';
 import { pendingWrites as pendingIn, warnWhilePending } from '@/lib/pending-writes';
 import './states.css';
@@ -75,7 +75,7 @@ export function OfflineBanner() {
         <b>You&apos;re offline.</b>
         <span>New spends and edits save in this tab and sync when you&apos;re back. Moni chat, Review and Import wait for a connection. Keep this tab open.</span>
       </span>
-      {offlineSince && <span className="num offline-time">Updated {clockTime(offlineSince, Intl.DateTimeFormat().resolvedOptions().timeZone)}</span>}
+      {offlineSince && <span className="num offline-time">Updated {clockTime(offlineSince, { zone: Intl.DateTimeFormat().resolvedOptions().timeZone })}</span>}
     </div>
   );
 }

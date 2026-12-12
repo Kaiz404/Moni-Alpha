@@ -1,8 +1,7 @@
 import type { MinorAmount } from '@repo/types';
 
 import { findDuplicate, type LedgerEntry } from '@/lib/ai/duplicates';
-import { clockTime } from '@/lib/capture/clock-time';
-import { dayLabel, formatMoney } from '@repo/core';
+import { clockTime, dayLabel, formatMoney } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 /** A typed expense this long after a saved or waiting one with the same amount reads as the same purchase. */
@@ -50,8 +49,8 @@ export function duplicateCopy(
   const day = dayLabel(deviceCalendar.dayKey(at), deviceCalendar.dayKey(now));
   const when =
     day === 'Today'
-      ? `at ${clockTime(at)}`
-      : `${day === 'Yesterday' ? 'yesterday' : `on ${day}`} at ${clockTime(at)}`;
+      ? `at ${clockTime(at, deviceCalendar)}`
+      : `${day === 'Yesterday' ? 'yesterday' : `on ${day}`} at ${clockTime(at, deviceCalendar)}`;
   const twice = 'Adding this too would count it twice.';
   if (target.kind === 'proposal') {
     const from =

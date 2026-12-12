@@ -7,6 +7,8 @@ import {
   amountDraft,
   amountPlaceholder,
   chartTicks,
+  clockTime,
+  clockWords,
   currencyDecimals,
   fitTypedAmount,
   dateLabel,
@@ -263,5 +265,20 @@ describe('headerDate', () => {
     const at = new Date('2026-10-13T20:00:00Z');
     expect(headerDate(at, { zone: 'Asia/Kuala_Lumpur' })).toBe('Wednesday, 14 Oct');
     expect(headerDate(at, { zone: 'UTC' })).toBe('Tuesday, 13 Oct');
+  });
+});
+
+describe('clock times', () => {
+  const at = '2026-12-12T00:05:00Z';
+  it('reads one instant on each calendar', () => {
+    expect(clockTime(at, createCalendar('UTC'))).toBe('12:05 am');
+    expect(clockTime(at, createCalendar('Asia/Kuala_Lumpur'))).toBe('8:05 am');
+    expect(clockTime('2026-12-12T04:00:00Z', createCalendar('Asia/Kuala_Lumpur'))).toBe('12:00 pm');
+    expect(clockTime(new Date('2026-12-12T14:30:00Z'), createCalendar('UTC'))).toBe('2:30 pm');
+  });
+  it('words a stored hour and minute', () => {
+    expect(clockWords(21, 0)).toBe('9:00 pm');
+    expect(clockWords(0, 0)).toBe('12:00 am');
+    expect(clockWords(12, 41)).toBe('12:41 pm');
   });
 });

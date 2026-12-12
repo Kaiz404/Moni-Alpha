@@ -10,6 +10,7 @@ import {
   weekday,
   type Calendar,
   type DayKey,
+  type Instant,
   type MonthKey,
 } from './calendar';
 import type { ChartRange } from './chart-range';
@@ -193,6 +194,30 @@ export function headerDate(at: Date, calendar: Pick<Calendar, 'zone'>): string {
   const part = (options: Intl.DateTimeFormatOptions) =>
     new Intl.DateTimeFormat('en-GB', { timeZone: calendar.zone, ...options }).format(at);
   return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
+}
+
+/** "9:00 pm" from a 24-hour hour and minute: the one 12-hour clock every screen reads, lowercase with a space. */
+export function clockWords(hours: number, minutes: number): string {
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'am' : 'pm'}`;
+}
+
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** "2:05 pm": the time of an instant on the calendar's clock. */
+export function clockTime(at: Instant, calendar: Pick<Calendar, 'zone'>): string {
+  let format = clockFormats.get(calendar.zone);
+  if (!format) {
+    format = new Intl.DateTimeFormat('en-US', {
+      timeZone: calendar.zone,
+      hour: 'numeric',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+    clockFormats.set(calendar.zone, format);
+  }
+  const parts = format.formatToParts(new Date(at));
+  const part = (type: string) => Number(parts.find((each) => each.type === type)?.value);
+  return clockWords(part('hour'), part('minute'));
 }
 
 /** A day group's heading: "Today, Wed 14 Oct", or the date alone. */

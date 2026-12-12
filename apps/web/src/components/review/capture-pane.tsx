@@ -18,6 +18,7 @@ import {
   type FinanceProposal,
   type FinanceTransaction,
   type ReviewEdits,
+  clockTime,
 } from '@repo/core';
 import { decimalToMinor, type MinorAmount, type TransactionType } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -28,7 +29,7 @@ import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { ReceiptPhotoButton } from '@/components/receipt/receipt-row';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
-import { captureSource, clockTime } from '@/lib/ledger/format';
+import { captureSource } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { useReceiptPhoto } from '@/lib/receipt-photo';
 import { captureName } from '@/lib/review-view';
@@ -106,7 +107,7 @@ export function CapturePane({
   const suggested = next.categoryId || type === 'transfer' ? [] : suggestedCategories(ledger, captureClues({ ...next, type }));
   const at = capture.transactionDate ?? capture.createdAt;
   const ago = daysAgo(calendar.dayKey(capture.notificationReceivedAt ?? at), calendar.dayKey(now));
-  const whenAt = (time: string) => `${dayLabel(calendar.dayKey(time), calendar.dayKey(now))} at ${clockTime(time, calendar.zone)}`;
+  const whenAt = (time: string) => `${dayLabel(calendar.dayKey(time), calendar.dayKey(now))} at ${clockTime(time, calendar)}`;
   const pill = reviewStatus({
     hasWallet: Boolean(next.walletId),
     paired: Boolean(capture.pairing),

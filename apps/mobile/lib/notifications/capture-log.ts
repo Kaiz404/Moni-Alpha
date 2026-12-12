@@ -1,7 +1,7 @@
 import type { CapturedNotificationStatus } from '@repo/types';
 import { isOneTimeCode } from '@/lib/notifications/notification-filter';
 import { curatedPackagesEquivalent } from '@/lib/notifications/notification-package-aliases';
-import { dayHeading } from '@repo/core';
+import { clockTime, dayHeading } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 /** The glossary words, in the order the filter chips and the legend list them. */
@@ -85,12 +85,6 @@ export type CaptureLogDay = {
   items: CaptureLogItem[];
 };
 
-function clockTime(date: Date): string {
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
-}
-
 /** The listener's `app` is the package id, which is no name to show. */
 function appName(
   entry: StoredCaptureEntry,
@@ -113,7 +107,7 @@ function toItem(
     id: entry.id,
     app: appName(entry, appLabel),
     packageName: entry.packageName ?? null,
-    time: clockTime(received),
+    time: clockTime(received, deviceCalendar),
     receivedAt: entry.receivedAt,
     text: oneTimeCode
       ? ONE_TIME_CODE_NOTE

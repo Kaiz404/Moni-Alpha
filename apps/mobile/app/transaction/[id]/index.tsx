@@ -92,6 +92,7 @@ import {
   BALANCE_CORRECTION_TITLE,
   guessCategory,
   compactWalletNames,
+  clockTime,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -105,13 +106,6 @@ type RawRow = {
   metadata?: unknown;
   receipt_image_url?: string | null;
 };
-
-function clockTime(value: string): string {
-  const date = new Date(value);
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
-}
 
 function notSaved(error: unknown) {
   Alert.alert(
@@ -569,7 +563,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
           className="text-muted"
           style={{ fontVariant: ['tabular-nums'] }}
         >
-          {`${dateLabel(deviceCalendar.dayKey(tx.transactionDate), deviceCalendar.dayKey(new Date()))} at ${clockTime(tx.transactionDate)}`}
+          {`${dateLabel(deviceCalendar.dayKey(tx.transactionDate), deviceCalendar.dayKey(new Date()))} at ${clockTime(tx.transactionDate, deviceCalendar)}`}
         </Text>
       </View>
     </View>
