@@ -108,15 +108,15 @@ export function CheckInCard({ currency }: { currency: string }) {
             });
           }}
           radius={{ rest: 22, pressed: 16 }}
-          pressedClassName="bg-mint-pressed"
-          className="h-11 flex-row items-center gap-1.5 bg-block-mint px-3.5"
+          pressedClassName="bg-mint-key-pressed"
+          className="h-11 flex-row items-center gap-1.5 bg-mint-key px-3.5"
         >
           <IconSymbol
             name="check"
             size={18}
-            color={tokens.onPastel}
+            color={tokens.onMintKey}
           />
-          <Text className="text-[15px] font-display-semibold text-on-pastel">{"That's right"}</Text>
+          <Text className="text-[15px] font-display-semibold text-on-mint-key">{"That's right"}</Text>
         </Press>
         <Press
           testID={tid('home', 'check-in', 'fix')}
