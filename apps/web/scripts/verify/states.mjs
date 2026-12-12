@@ -149,17 +149,28 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     // Playwright's fixed clock formats new Date(0), the screens' clock before hydration, as the pinned day, so
     // the server's HTML never matches and React renders the page again on the client; sample the blocks it keeps.
     await sl.waitForFunction(() => document.documentElement.dataset.shellReady === 'true', null, { timeout: 10_000 }).catch(() => {});
-    await sl.locator('.card-loading').first().waitFor({ timeout: 10_000 }).catch(() => {});
-    const block = sl.locator('.card-loading .block').first();
-    const early = await block.evaluate((el) => ({ opacity: getComputedStyle(el).opacity, iterations: getComputedStyle(el).animationIterationCount })).catch(() => null);
+    await sl.locator('.recent-card[aria-busy] .sk').first().waitFor({ timeout: 10_000 }).catch(() => {});
+    const block = sl.locator('.recent-card[aria-busy] .sk').first();
+    // Read from the block's animation rather than sampled, so a slow first paint can't race the 300 ms.
+    const early = await block
+      .evaluate((el) => {
+        const fade = el.getAnimations()[0];
+        const timing = fade?.effect?.getComputedTiming();
+        return { from: fade?.effect?.getKeyframes()[0]?.opacity, delay: timing?.delay, fill: timing?.fill, iterations: getComputedStyle(el).animationIterationCount };
+      })
+      .catch(() => null);
     await sl.waitForTimeout(700);
     const later = await block.evaluate((el) => getComputedStyle(el).opacity).catch(() => null);
-    check('first load: each Home card keeps its title, and its blocks wait 300 ms, then stay still', early?.opacity === '0' && later === '1' && early?.iterations === '1', { early, later });
-    const worth = await sl.locator('.net-worth').first().evaluate((el) => ({ text: el.textContent, wait: Boolean(el.querySelector('.net-worth-wait')) })).catch(() => null);
+    check(
+      'first load: each Home card keeps its title, and its blocks wait 300 ms, then stay still',
+      early?.from === '0' && early.delay === 300 && ['both', 'backwards'].includes(early.fill) && later === '1' && early.iterations === '1',
+      { early, later },
+    );
+    const worth = await sl.locator('.net-worth').first().evaluate((el) => ({ text: el.textContent, wait: Boolean(el.querySelector('.sk')) })).catch(() => null);
     check('first load: Net worth waits on a block, never a false 0 (#182)', worth?.wait === true && !/\d/.test(worth.text ?? ''), worth);
     await shot(sl, 'states-first-load-1440');
     await sl.locator('.home[data-loaded]').waitFor({ timeout: 30_000 });
-    check('the blocks give way to the cards once the pull lands', (await sl.locator('.card-loading').count()) === 0);
+    check('the blocks give way to the cards once the pull lands', (await sl.locator('.home .sk').count()) === 0);
     await sl.keyboard.press('g');
     await sl.keyboard.press('a');
     await sl.waitForURL(`${base}/activity`).catch(() => {});

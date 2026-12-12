@@ -23,6 +23,7 @@ import { flushSync } from 'react-dom';
 import { Icon } from '@/components/icon';
 import { useSize } from '@/components/ledger/chart-parts';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { categoryLook } from '@/lib/home-charts';
 import { PeriodPicker } from './period-picker';
 import { prefersReducedMotion } from '@/lib/dom';
@@ -52,17 +53,20 @@ function outline(bar: CategoryBar, base: number): string {
  * Spent by category (#172, SX7-31 and SX7-40 to SX7-56): stacked bars over the card's own period, nothing
  * picked at first. The mouse over a bar lists its breakdown until it leaves; a click, Enter, the arrow keys
  * or a drag pick one that stays. The x, a second click, Esc, a scroll, a press elsewhere, the mouse leaving
- * the card and focus leaving it go back to the whole period. A new period drops the pick.
+ * the card and focus leaving it go back to the whole period. A new period drops the pick. While `loading`,
+ * the title and period picker are live and blocks hold the plot and a full list, so the card keeps its size.
  */
 export function CategoryBarsCard({
   spend,
   categoriesById,
   currency,
+  loading = false,
   ref,
 }: {
   spend: CategoryLedger;
   categoriesById: Readonly<Record<string, FinanceCategory>>;
   currency: string;
+  loading?: boolean;
   ref?: Ref<CategoryBarsHandle>;
 }) {
   const [period, setPeriod] = useState<SpendPeriod>('7d');
@@ -190,7 +194,7 @@ export function CategoryBarsCard({
   const tabStop = focus ?? pick ?? buckets.findIndex((bucket) => bucket.current);
 
   // A picked bar never lists more rows than its period, so the card keeps its size.
-  const rowsMost = opened && whole.length > LIST_MOST ? whole.length + 1 : Math.min(whole.length, LIST_MOST);
+  const rowsMost = loading ? LIST_MOST : opened && whole.length > LIST_MOST ? whole.length + 1 : Math.min(whole.length, LIST_MOST);
   const folds = amounts.length > LIST_MOST;
   const rows: CategorySlice[] = opened ? amounts.map((amount) => ({ kind: 'category', ...amount })) : foldSlices(amounts, LIST_MOST);
 
@@ -201,6 +205,7 @@ export function CategoryBarsCard({
       className="card bars-card"
       data-card="bars"
       data-period={period}
+      aria-busy={loading || undefined}
       onPointerLeave={(event) => {
         if (event.pointerType === 'mouse' && !press.current) clear();
       }}
@@ -214,7 +219,8 @@ export function CategoryBarsCard({
       </div>
       <div className="bars-body">
         <div ref={plotRef} className="bars-plot">
-          {chart && (
+          {loading && <Block h={wide ? 196 : 150} shape="card" />}
+          {!loading && chart && (
             <>
               <svg key={period} width={chart.width} height={chart.height} className="bars-svg" data-picked={pick !== null || undefined} aria-hidden="true">
                 {chart.gridlines.map((line) => (
@@ -326,52 +332,78 @@ export function CategoryBarsCard({
           )}
         </div>
         <div className="bars-list" style={{ minHeight: 40 + Math.max(rowsMost * ROW_HEIGHT, 40) }}>
-          <div className="bars-head">
-            <b className="bars-head-name">{head}</b>
-            <b className="num">{money(total)}</b>
-            {chosen?.held && (
-              <button type="button" className="bars-clear press" aria-label={`Back to ${periodHead(spend, period)}`} onClick={clear}>
-                <Icon name="close" size={14} />
-              </button>
-            )}
-          </div>
-          {rows.length === 0 ? (
-            <p className="bars-empty">Nothing spent</p>
+          {loading ? (
+            <BarsListBlocks />
           ) : (
-            <ul className="bars-rows">
-              {rows.map((slice) => {
-                const look = categoryLook(slice, categoriesById);
-                const cells = (
-                  <>
-                    <Bubble icon={look.icon} color={look.color} size={24} glyph={13} />
-                    <span className="bars-row-name">{slice.kind === 'other' ? `Other, ${slice.count} more` : look.name}</span>
-                    <span className="bars-row-share num">{shareLabel(slice.amountMinor, total)}</span>
-                    <span className="bars-row-amount num">{money(slice.amountMinor)}</span>
-                  </>
-                );
-                return (
-                  <li key={slice.kind === 'other' ? 'other' : (slice.categoryId ?? 'none')}>
-                    {slice.kind === 'other' ? (
-                      <button type="button" className="bars-row bars-row-other press" aria-expanded={false} onClick={() => setOpened(true)}>
-                        {cells}
-                        <Glyph name="menu-down" size={18} />
-                      </button>
-                    ) : (
-                      <div className="bars-row">{cells}</div>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {opened && folds && (
-            <button type="button" className="bars-less press" aria-expanded={true} onClick={() => setOpened(false)}>
-              Show less
-              <Glyph name="menu-up" size={18} />
-            </button>
+            <>
+              <div className="bars-head">
+                <b className="bars-head-name">{head}</b>
+                <b className="num">{money(total)}</b>
+                {chosen?.held && (
+                  <button type="button" className="bars-clear press" aria-label={`Back to ${periodHead(spend, period)}`} onClick={clear}>
+                    <Icon name="close" size={14} />
+                  </button>
+                )}
+              </div>
+              {rows.length === 0 ? (
+                <p className="bars-empty">Nothing spent</p>
+              ) : (
+                <ul className="bars-rows">
+                  {rows.map((slice) => {
+                    const look = categoryLook(slice, categoriesById);
+                    const cells = (
+                      <>
+                        <Bubble icon={look.icon} color={look.color} size={24} glyph={13} />
+                        <span className="bars-row-name">{slice.kind === 'other' ? `Other, ${slice.count} more` : look.name}</span>
+                        <span className="bars-row-share num">{shareLabel(slice.amountMinor, total)}</span>
+                        <span className="bars-row-amount num">{money(slice.amountMinor)}</span>
+                      </>
+                    );
+                    return (
+                      <li key={slice.kind === 'other' ? 'other' : (slice.categoryId ?? 'none')}>
+                        {slice.kind === 'other' ? (
+                          <button type="button" className="bars-row bars-row-other press" aria-expanded={false} onClick={() => setOpened(true)}>
+                            {cells}
+                            <Glyph name="menu-down" size={18} />
+                          </button>
+                        ) : (
+                          <div className="bars-row">{cells}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {opened && folds && (
+                <button type="button" className="bars-less press" aria-expanded={true} onClick={() => setOpened(false)}>
+                  Show less
+                  <Glyph name="menu-up" size={18} />
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
     </section>
+  );
+}
+
+function BarsListBlocks() {
+  return (
+    <>
+      <div className="bars-head">
+        <Block w={96} h={13} />
+        <Block w={72} h={13} style={{ marginLeft: 'auto' }} />
+      </div>
+      <ul className="bars-rows" aria-hidden="true">
+        {[104, 88, 120, 76, 96, 70].map((width) => (
+          <li key={width} className="bars-row">
+            <Block h={24} shape="circle" />
+            <Block w={width} h={12} />
+            <Block w={56} h={13} style={{ marginLeft: 'auto' }} />
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

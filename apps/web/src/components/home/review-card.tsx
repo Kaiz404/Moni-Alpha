@@ -18,6 +18,7 @@ import { commit, planContext, reviewView } from '@/lib/ledger/commit';
 import { rowWhen } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { useOnline } from '@/components/states/connection';
+import { Block } from '@/components/states/skeleton';
 import { RECENTLY_REVIEWED_HREF, reviewHref } from '@/lib/review-view';
 
 const SHOWN = 3;
@@ -145,6 +146,47 @@ function CaughtUp() {
         Recently reviewed
         <Icon name="chevron-right" size={18} />
       </Link>
+    </section>
+  );
+}
+
+/** Review's card before the first pull: its own shape, with blocks for the count, the total and three captures. */
+export function ReviewCardBlocks() {
+  return (
+    <section aria-label="Captures to review" aria-busy="true" className="card review-card" data-card="review">
+      <div className="review-head">
+        <div className="review-titles review-titles-sk">
+          <Block w={200} h={18} />
+          <Block w={110} h={12} />
+        </div>
+        <Link href={reviewHref()} scroll={false} className="review-link press" data-only="sidebar rail rail-one-column">
+          Review
+          <Icon name="chevron-right" size={18} />
+        </Link>
+        <Link href={reviewHref()} scroll={false} className="btn btn-ink review-pill press" data-only="phone">
+          Review
+          <Icon name="chevron-right" size={18} />
+        </Link>
+      </div>
+      <div className="review-list" data-only="sidebar rail rail-one-column">
+        {[130, 104, 150].map((width) => (
+          <div key={width} className="review-row review-row-skeleton">
+            <span className="review-row-link">
+              <Block h={34} shape="circle" />
+              <span className="row-text review-row-sk">
+                <Block w={width} h={13} />
+                <Block w={64} h={10} />
+              </span>
+              <Block w={64} h={13} />
+            </span>
+            <Block w={40} h={40} shape="circle" />
+          </div>
+        ))}
+      </div>
+      <span className="grow-space" />
+      <span data-only="sidebar rail rail-one-column">
+        <Block h={48} />
+      </span>
     </section>
   );
 }

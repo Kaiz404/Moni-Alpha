@@ -7,7 +7,11 @@
  * A card listed in `grows` keeps its place and width but may get taller (a list longer than its blocks).
  */
 export const SKELETON_ROUTES = [
-  { path: '/home', name: 'home', cards: [] },
+  {
+    path: '/home',
+    name: 'home',
+    cards: ['.home-hero', '.home-strip', '.review-card', '.bars-card', '.recent-card', '.next-card', '.places-card'],
+  },
   { path: '/activity', name: 'activity', cards: [] },
   { path: '/budget', name: 'budget', cards: [] },
   { path: '/debts', name: 'debts', cards: [] },
