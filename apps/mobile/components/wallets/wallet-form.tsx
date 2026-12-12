@@ -150,7 +150,7 @@ export function WalletForm({
 
   const save = async () => {
     if (mode.kind === 'new') {
-      const balance = parseBalanceInput(startingBalance || '0');
+      const balance = parseBalanceInput(startingBalance || '0', values.currency);
       if (balance === null || balance < 0) {
         Alert.alert(
           'Check the starting balance',

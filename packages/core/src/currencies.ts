@@ -7,7 +7,17 @@
  * ICU, then the plurals the app says shortly ("ringgit", "dollars") set by hand; the ten most used
  * lead, then the rest by name.
  */
-export type Currency = { code: string; name: string; plural: string; symbol: string };
+export type Currency = { code: string; name: string; plural: string; symbol: string; decimals: 0 | 2 };
+
+/**
+ * The currencies written and typed with no decimals: ISO 4217's minor unit is 0, and Node's ICU
+ * formats them with none too. Fixed here, since Hermes and browsers disagree. ICU also drops the
+ * decimals of some whose ISO unit is 2 (the rupiah, the forint); those keep two, as ISO says. The
+ * three-decimal dinars and rials (BHD, JOD, KWD, LYD, OMR, TND) keep two: amounts are stored to the cent.
+ */
+const ZERO_DECIMAL: ReadonlySet<string> = new Set([
+  'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF', 'UGX', 'VND', 'VUV',
+]);
 
 const ROWS: readonly (readonly [code: string, name: string, plural: string, symbol: string])[] = [
   ['USD', 'US dollar', 'dollars', 'US$'],
@@ -163,12 +173,32 @@ const ROWS: readonly (readonly [code: string, name: string, plural: string, symb
   ['ZWG', 'Zimbabwean gold', 'Zimbabwean gold', 'ZWG'],
 ];
 
-export const CURRENCIES: readonly Currency[] = ROWS.map(([code, name, plural, symbol]) => ({ code, name, plural, symbol }));
+export const CURRENCIES: readonly Currency[] = ROWS.map(([code, name, plural, symbol]) => ({
+  code,
+  name,
+  plural,
+  symbol,
+  decimals: ZERO_DECIMAL.has(code) ? 0 : 2,
+}));
 
 const BY_CODE = new Map(CURRENCIES.map((currency) => [currency.code, currency]));
 
-/** The table's row for a code, any case; a code it lacks reads as itself. */
+/** The table's row for a code, any case; a code it lacks reads as itself, with two decimals. */
 export function currencyInfo(code: string): Currency {
   const upper = code.trim().toUpperCase();
-  return BY_CODE.get(upper) ?? { code: upper, name: upper, plural: upper, symbol: upper };
+  return BY_CODE.get(upper) ?? { code: upper, name: upper, plural: upper, symbol: upper, decimals: 2 };
+}
+
+/** A code the table holds, from text such as an AI's reading ("myr", "MYR"); "US$", "RM" or an unknown code is none. */
+export function knownCurrencyCode(text: string | null | undefined): string | null {
+  const upper = text?.trim().toUpperCase() ?? '';
+  return BY_CODE.has(upper) ? upper : null;
+}
+
+/**
+ * `apps/backend/internal/chat/currencies.json`, byte for byte: each code's symbol and decimals, so the
+ * gateway writes money as `formatMoney` does. Rewrite it with `pnpm --filter @repo/core gen:currencies`.
+ */
+export function currenciesJson(): string {
+  return `${JSON.stringify(CURRENCIES.map(({ code, symbol, decimals }) => ({ code, symbol, decimals })), null, 2)}\n`;
 }

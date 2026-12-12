@@ -26,16 +26,9 @@ export function currencySymbol(currency: string): string {
   return currencyInfo(currency).symbol;
 }
 
-/**
- * The currencies typed and written with no decimals. A fixed list, not the runtime's ICU: Hermes, browsers,
- * Node and Go each disagree on the rest. The Go gateway keeps the same list (`zeroDecimal` in
- * apps/backend/internal/chat/money.go), and a test holds the two together.
- */
-export const ZERO_DECIMAL_CURRENCIES: readonly string[] = ['JPY', 'KRW', 'VND'];
-
-/** How many decimals an amount in `currency` is typed with: 0 for yen, won and dong, else 2. */
+/** How many decimals an amount in `currency` is typed and written with: 0 for yen, won or pesos, else 2. */
 export function currencyDecimals(currency: string): 0 | 2 {
-  return ZERO_DECIMAL_CURRENCIES.includes(currency.toUpperCase()) ? 0 : 2;
+  return currencyInfo(currency).decimals;
 }
 
 /** Minor units in the smallest amount a field types: 100 in yen, 1 in ringgit. */

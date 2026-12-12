@@ -380,7 +380,7 @@ New money uses one full page, `components/amount/amount-page.tsx` (`V2P-AmountPa
 - Picker fields and the note sit under the amount. On Type it and the capture check page they are `PickerField`s two to a row (Paid with and Category, then Date and Location, `components/capture/location-field.tsx`), with Shop or note full width under them.
 - `components/amount/text-tile.tsx` (`TextTile`) is the standard inline text field for new entries: the shop or note on Type it and on the Scan a receipt and Say it check page. It has the capture field's shape (at least 60 tall, 32 bubble, label 12/16 over a 15/20 600 input, growing for a multiline note) and takes a `trailing` control. It is also the transaction page's Note, the debt page's Note, and every typed field on the wallet form, New bill and the debt amount page. Other existing values on detail pages still edit in place. The Paper keypad (56 tall keys, radius 20, digits 26/600, Sand while pressed, `Keyboard_Tap` on each; a key that cannot change the amount, such as a third decimal, reads Inactive and does nothing) and one 56 primary button stay at the bottom.
 - `lib/amount/amount-input.ts` is the keypad's pure reducer: nine digits before the point, two after. A suggested amount (`prefilled`) is replaced by the first key.
-- No arithmetic and no currency switch on the page. The wallet sets the currency; Type it lists main-currency wallets only.
+- No arithmetic and no currency switch on the page. The wallet sets the currency; Type it lists every wallet, main-currency ones first.
 
 ### 7.10 Modal pickers and sheets
 

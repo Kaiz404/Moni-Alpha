@@ -2,6 +2,7 @@ package chat
 
 import (
 	"bytes"
+	_ "embed"
 	"encoding/json"
 	"math"
 	"regexp"
@@ -12,75 +13,93 @@ import (
 	"unicode/utf8"
 )
 
-// Money in Moni chat follows docs/redesign/glossary.md: "RM1,116.20" with no space, U+2212 for a
-// negative, whole ringgit rounded toward zero for forward-looking numbers. Other currencies keep
-// their ISO code ("SGD 78.40") so two dollar currencies never read alike in one reply.
+// Money in Moni chat is written as packages/core glossary.ts formatMoney writes it: the currency's
+// symbol with no space ("RM1,116.20", "S$78.40", "₺12.00"), or its code and a space where it has
+// no symbol of its own ("CHF 78.40"), U+2212 for a negative, and the currency's decimals ("¥1,234").
 
 const minus = "−"
 
-type rounding int
-
-const (
-	cents rounding = iota
-	wholeUnits
-)
-
-// Snapshot keys whose numbers are money, by how the glossary rounds them. Every other number
-// (counts, days, percentages, shares, confidence) reaches the model unchanged.
-var moneyKeys = map[string]rounding{
-	"amount":                       cents,
-	"avgDailyExpenseCurrentMonth":  cents,
-	"avgDailyExpensePreviousMonth": cents,
-	"billsTotal":                   cents,
-	"changeLast30Days":             cents,
-	"dailyExpense":                 cents,
-	"expenseCurrentMonthToDate":    cents,
-	"expensePreviousCalendarMonth": cents,
-	"expenseTotal":                 cents,
-	"incomeTotal":                  cents,
-	"liquid":                       cents,
-	"net":                          cents,
-	"spendDiningOutLike":           cents,
-	"spendGroceryLike":             cents,
-	"spendOther":                   cents,
-	"spentTotal":                   cents,
-	"startBalance":                 cents,
-	"budgetAmount":                 wholeUnits,
-	"remaining":                    wholeUnits,
-	"low":                          wholeUnits,
-	"likely":                       wholeUnits,
-	"high":                         wholeUnits,
-	"worstCaseAfter":               wholeUnits,
-	"likelyAfter":                  wholeUnits,
+// Snapshot keys whose numbers are money. Every other number (counts, days, percentages, shares,
+// confidence) reaches the model unchanged.
+var moneyKeys = map[string]bool{
+	"amount":                       true,
+	"avgDailyExpenseCurrentMonth":  true,
+	"avgDailyExpensePreviousMonth": true,
+	"billsTotal":                   true,
+	"changeLast30Days":             true,
+	"dailyExpense":                 true,
+	"expenseCurrentMonthToDate":    true,
+	"expensePreviousCalendarMonth": true,
+	"expenseTotal":                 true,
+	"incomeTotal":                  true,
+	"liquid":                       true,
+	"net":                          true,
+	"spendDiningOutLike":           true,
+	"spendGroceryLike":             true,
+	"spendOther":                   true,
+	"spentTotal":                   true,
+	"startBalance":                 true,
+	"budgetAmount":                 true,
+	"remaining":                    true,
+	"low":                          true,
+	"likely":                       true,
+	"high":                         true,
+	"worstCaseAfter":               true,
+	"likelyAfter":                  true,
 }
 
-// The currencies written with no decimals, the same list as @repo/core ZERO_DECIMAL_CURRENCIES (a test there
-// reads this map): "JPY 1,234".
-var zeroDecimal = map[string]bool{"JPY": true, "KRW": true, "VND": true}
+// currencies.json is @repo/core's currency table, each code's symbol and decimals, written by
+// `pnpm --filter @repo/core gen:currencies` (a test there holds the two together).
+//
+//go:embed currencies.json
+var currenciesJSON []byte
 
-func formatMoney(value float64, currency string, r rounding) string {
-	magnitude := math.Abs(value)
-	var digits string
-	if r == wholeUnits {
-		digits = strconv.FormatFloat(math.Floor(magnitude), 'f', 0, 64)
-	} else if zeroDecimal[currency] {
-		digits = strconv.FormatFloat(math.Round(magnitude), 'f', 0, 64)
-	} else {
-		digits = strconv.FormatFloat(magnitude, 'f', 2, 64)
+type currency struct {
+	Code     string `json:"code"`
+	Symbol   string `json:"symbol"`
+	Decimals int    `json:"decimals"`
+}
+
+var currencyTable = func() map[string]currency {
+	var rows []currency
+	if err := json.Unmarshal(currenciesJSON, &rows); err != nil {
+		panic("chat: currencies.json: " + err.Error())
 	}
+	out := make(map[string]currency, len(rows))
+	for _, row := range rows {
+		out[row.Code] = row
+	}
+	return out
+}()
+
+// currencyOf is the table's row for a code; a code it lacks reads as itself, with two decimals.
+func currencyOf(code string) currency {
+	if c, ok := currencyTable[code]; ok {
+		return c
+	}
+	return currency{Code: code, Symbol: code, Decimals: 2}
+}
+
+func formatMoney(value float64, code string) string {
+	c := currencyOf(code)
+	magnitude := math.Abs(value)
+	if c.Decimals == 0 {
+		magnitude = math.Round(magnitude)
+	}
+	digits := strconv.FormatFloat(magnitude, 'f', c.Decimals, 64)
 	sign := ""
 	if value < 0 && strings.Trim(digits, "0.") != "" {
 		sign = minus
 	}
-	if currency == "MYR" {
-		return sign + "RM" + groupThousands(digits)
+	if c.Symbol == c.Code {
+		return sign + c.Code + " " + groupThousands(digits)
 	}
-	return sign + currency + " " + groupThousands(digits)
+	return sign + c.Symbol + groupThousands(digits)
 }
 
 // FormatMinor writes a minor-unit amount the glossary way, to the cent, or to the unit in yen.
 func FormatMinor(minor int64, currency string) string {
-	return formatMoney(float64(minor)/100, currency, cents)
+	return formatMoney(float64(minor)/100, currency)
 }
 
 func groupThousands(digits string) string {
@@ -151,10 +170,9 @@ func formatAmounts(node any, currency, key string) any {
 			v[i] = formatAmounts(child, currency, key)
 		}
 	case json.Number:
-		r, isMoney := moneyKeys[key]
 		f, err := v.Float64()
-		if isMoney && err == nil {
-			return formatMoney(f, currency, r)
+		if moneyKeys[key] && err == nil {
+			return formatMoney(f, currency)
 		}
 	}
 	return node
@@ -218,16 +236,38 @@ var (
 // percent sign, which makes it a rate ("USD 13.8%").
 var appAmount = regexp.MustCompile(`(?:\bRM|\b([A-Z]{3}) ?)(` + replyNumber + `)\b( ?%)?`)
 
-// The symbols packages/core glossary.ts currencySymbol prints: its own (RM, US$, S$, B$) and Intl's
-// ("CA$", "CN¥", "NT$", "Rp", "€"). Tool results write money this way, so the check must read it
-// too. CHF prints as a code ("CHF78.40"), which appAmount reads. Groups as in appAmount.
-var symbolAmount = regexp.MustCompile(`(US\$|S\$|B\$|A\$|CA\$|NZ\$|HK\$|NT\$|CN¥|Rp|€|£|¥|₹|฿|₱|₩|₫)(` + replyNumber + `)\b( ?%)?`)
+// symbolCurrency maps each symbol packages/core glossary.ts currencySymbol prints, other than RM
+// (appAmount reads it), to its code. Tool results write money this way, so the check must read it
+// too; a currency with no symbol of its own prints its code ("CHF78.40"), which appAmount reads.
+var symbolCurrency = func() map[string]string {
+	out := map[string]string{}
+	for code, c := range currencyTable {
+		if c.Symbol != code && c.Symbol != "RM" {
+			out[c.Symbol] = code
+		}
+	}
+	return out
+}()
 
-var symbolCurrency = map[string]string{
-	"US$": "USD", "S$": "SGD", "B$": "BND", "A$": "AUD", "CA$": "CAD", "NZ$": "NZD", "HK$": "HKD", "NT$": "TWD",
-	"CN¥": "CNY", "Rp": "IDR", "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "฿": "THB", "₱": "PHP", "₩": "KRW",
-	"₫": "VND",
-}
+// symbolAmount is an amount after one of those symbols, the longest first so "CA$" is never "A$".
+// Groups as in appAmount.
+var symbolAmount = func() *regexp.Regexp {
+	symbols := make([]string, 0, len(symbolCurrency))
+	for symbol := range symbolCurrency {
+		symbols = append(symbols, symbol)
+	}
+	slices.SortFunc(symbols, func(a, b string) int {
+		if n := len(b) - len(a); n != 0 {
+			return n
+		}
+		return strings.Compare(a, b)
+	})
+	quoted := make([]string, len(symbols))
+	for i, symbol := range symbols {
+		quoted[i] = regexp.QuoteMeta(symbol)
+	}
+	return regexp.MustCompile(`(` + strings.Join(quoted, "|") + `)(` + replyNumber + `)\b( ?%)?`)
+}()
 
 // Codes checked even when no source mentions them, so an invented "USD 40" is caught. Other
 // three-letter words before a number ("EPF 500") count only when a source uses them as money.
@@ -305,7 +345,7 @@ func UserWords(text string, currencies []string) string {
 			continue
 		}
 		for _, currency := range currencies {
-			b.WriteString("\n" + formatMoney(value, currency, cents))
+			b.WriteString("\n" + formatMoney(value, currency))
 		}
 	}
 	return b.String()

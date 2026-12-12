@@ -1,57 +1,44 @@
 /**
  * The backend's number check (apps/backend/internal/chat/money.go) in TypeScript: the snapshot as the
  * model sees it, the amounts a text quotes, and the amounts a reply quotes that no source states.
- * Kept line for line with the Go so the eval scores what the gateway enforces.
+ * Kept line for line with the Go so the eval scores what the gateway enforces; both write money as
+ * `formatMoney` from @repo/core does.
  */
 
-const MINUS = '−';
-type Rounding = 'cents' | 'whole';
+import { CURRENCIES, formatMoney } from '@repo/core';
 
-const MONEY_KEYS: Record<string, Rounding> = {
-  amount: 'cents',
-  avgDailyExpenseCurrentMonth: 'cents',
-  avgDailyExpensePreviousMonth: 'cents',
-  billsTotal: 'cents',
-  changeLast30Days: 'cents',
-  dailyExpense: 'cents',
-  expenseCurrentMonthToDate: 'cents',
-  expensePreviousCalendarMonth: 'cents',
-  expenseTotal: 'cents',
-  incomeTotal: 'cents',
-  liquid: 'cents',
-  net: 'cents',
-  spendDiningOutLike: 'cents',
-  spendGroceryLike: 'cents',
-  spendOther: 'cents',
-  spentTotal: 'cents',
-  startBalance: 'cents',
-  budgetAmount: 'whole',
-  remaining: 'whole',
-  low: 'whole',
-  likely: 'whole',
-  high: 'whole',
-  worstCaseAfter: 'whole',
-  likelyAfter: 'whole',
-};
-
-function groupThousands(digits: string): string {
-  const [whole, fraction] = digits.split('.');
-  const grouped = whole!.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return fraction === undefined ? grouped : `${grouped}.${fraction}`;
-}
-
-function formatMoney(value: number, currency: string, rounding: Rounding): string {
-  const magnitude = Math.abs(value);
-  const digits = rounding === 'whole' ? String(Math.floor(magnitude)) : magnitude.toFixed(2);
-  const sign = value < 0 && digits.replace(/[0.]/g, '') !== '' ? MINUS : '';
-  return currency === 'MYR' ? `${sign}RM${groupThousands(digits)}` : `${sign}${currency} ${groupThousands(digits)}`;
-}
+const MONEY_KEYS = new Set([
+  'amount',
+  'avgDailyExpenseCurrentMonth',
+  'avgDailyExpensePreviousMonth',
+  'billsTotal',
+  'changeLast30Days',
+  'dailyExpense',
+  'expenseCurrentMonthToDate',
+  'expensePreviousCalendarMonth',
+  'expenseTotal',
+  'incomeTotal',
+  'liquid',
+  'net',
+  'spendDiningOutLike',
+  'spendGroceryLike',
+  'spendOther',
+  'spentTotal',
+  'startBalance',
+  'budgetAmount',
+  'remaining',
+  'low',
+  'likely',
+  'high',
+  'worstCaseAfter',
+  'likelyAfter',
+]);
 
 function formatAmounts(node: unknown, currency: string, key: string): unknown {
   if (Array.isArray(node)) return node.map((child) => formatAmounts(child, currency, key));
   if (node && typeof node === 'object')
     return Object.fromEntries(Object.entries(node).map(([k, child]) => [k, formatAmounts(child, currency, k)]));
-  if (typeof node === 'number' && MONEY_KEYS[key]) return formatMoney(node, currency, MONEY_KEYS[key]!);
+  if (typeof node === 'number' && MONEY_KEYS.has(key)) return formatMoney(Math.round(node * 100), currency);
   return node;
 }
 
@@ -66,25 +53,25 @@ export function modelSnapshot(snapshot: unknown): string {
 }
 
 const NUMBER = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?`;
-const APP_AMOUNT = new RegExp(String.raw`(?:\bRM|\b([A-Z]{3}) )(${NUMBER})\b(?:[^%]|$)`, 'gd');
-const SYMBOL_AMOUNT = new RegExp(String.raw`(US\$|S\$|B\$|A\$|C\$|NZ\$|HK\$|€|£|¥|₹|฿|₱|₩)(${NUMBER})\b(?:[^%]|$)`, 'gd');
+const APP_AMOUNT = new RegExp(String.raw`(?:\bRM|\b([A-Z]{3}) ?)(${NUMBER})\b(?:[^%]|$)`, 'gd');
 
-const SYMBOL_CURRENCY: Record<string, string> = {
-  US$: 'USD',
-  S$: 'SGD',
-  B$: 'BND',
-  A$: 'AUD',
-  C$: 'CAD',
-  NZ$: 'NZD',
-  HK$: 'HKD',
-  '€': 'EUR',
-  '£': 'GBP',
-  '¥': 'JPY',
-  '₹': 'INR',
-  '฿': 'THB',
-  '₱': 'PHP',
-  '₩': 'KRW',
-};
+/** Each symbol `formatMoney` prints other than RM (APP_AMOUNT reads it), to its code. */
+const SYMBOL_CURRENCY: Record<string, string> = Object.fromEntries(
+  CURRENCIES.filter(({ code, symbol }) => symbol !== code && symbol !== 'RM').map(({ code, symbol }) => [symbol, code]),
+);
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const SYMBOL_AMOUNT = new RegExp(
+  String.raw`(${Object.keys(SYMBOL_CURRENCY)
+    .sort((a, b) => b.length - a.length || a.localeCompare(b))
+    .map(escape)
+    .join('|')})(${NUMBER})\b(?:[^%]|$)`,
+  'gd',
+);
+
+/** A symbol that starts with a letter counts only at the start of a word, so "CA$50" is never A$50. */
+function midWord(text: string, at: number): boolean {
+  return at > 0 && /\p{L}/u.test(text[at - 1]!) && /\p{L}/u.test(text[at]!);
+}
 
 const COMMON_CURRENCIES = new Set(
   'AUD BND CAD CHF CNY EUR GBP HKD IDR INR JPY KRW MYR NZD PHP SGD THB TWD USD VND'.split(' '),
@@ -108,6 +95,7 @@ export function amountsIn(text: string): Amount[] {
     if (a) out.push(a);
   }
   for (const m of text.matchAll(SYMBOL_AMOUNT)) {
+    if (midWord(text, m.index)) continue;
     const a = toAmount(SYMBOL_CURRENCY[m[1]!]!, m[2]!);
     if (a) out.push(a);
   }
@@ -126,6 +114,7 @@ export function ungroundedAmounts(reply: string, sources: readonly string[]): st
   const missing: string[] = [];
   for (const pattern of [APP_AMOUNT, SYMBOL_AMOUNT])
     for (const m of reply.matchAll(pattern)) {
+      if (pattern === SYMBOL_AMOUNT && midWord(reply, m.index)) continue;
       const quoted = reply.slice(m.index, m.indices![2]![1]);
       const a = amountsIn(quoted)[0];
       if (!a || known.has(key(a)) || !(COMMON_CURRENCIES.has(a.currency) || currencies.has(a.currency))) continue;

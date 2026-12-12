@@ -49,6 +49,10 @@ describe('parseBalanceInput', () => {
     ['12.345', null],
     ['abc', null],
   ])('reads %p as %p', (text, expected) => {
-    expect(parseBalanceInput(text)).toBe(expected);
+    expect(parseBalanceInput(text, 'MYR')).toBe(expected);
+  });
+
+  it('takes no decimals in a currency that has none', () => {
+    expect([parseBalanceInput('1,280', 'JPY'), parseBalanceInput('12.50', 'JPY'), parseBalanceInput('12.', 'CLP')]).toEqual([1280, null, 12]);
   });
 });

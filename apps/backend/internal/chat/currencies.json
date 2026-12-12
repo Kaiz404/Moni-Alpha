@@ -1,0 +1,757 @@
+[
+  {
+    "code": "USD",
+    "symbol": "US$",
+    "decimals": 2
+  },
+  {
+    "code": "EUR",
+    "symbol": "€",
+    "decimals": 2
+  },
+  {
+    "code": "GBP",
+    "symbol": "£",
+    "decimals": 2
+  },
+  {
+    "code": "MYR",
+    "symbol": "RM",
+    "decimals": 2
+  },
+  {
+    "code": "SGD",
+    "symbol": "S$",
+    "decimals": 2
+  },
+  {
+    "code": "AUD",
+    "symbol": "A$",
+    "decimals": 2
+  },
+  {
+    "code": "CAD",
+    "symbol": "CA$",
+    "decimals": 2
+  },
+  {
+    "code": "JPY",
+    "symbol": "¥",
+    "decimals": 0
+  },
+  {
+    "code": "CNY",
+    "symbol": "CN¥",
+    "decimals": 2
+  },
+  {
+    "code": "INR",
+    "symbol": "₹",
+    "decimals": 2
+  },
+  {
+    "code": "AFN",
+    "symbol": "؋",
+    "decimals": 2
+  },
+  {
+    "code": "ALL",
+    "symbol": "ALL",
+    "decimals": 2
+  },
+  {
+    "code": "DZD",
+    "symbol": "DZD",
+    "decimals": 2
+  },
+  {
+    "code": "AOA",
+    "symbol": "Kz",
+    "decimals": 2
+  },
+  {
+    "code": "ARS",
+    "symbol": "ARS",
+    "decimals": 2
+  },
+  {
+    "code": "AMD",
+    "symbol": "֏",
+    "decimals": 2
+  },
+  {
+    "code": "AWG",
+    "symbol": "AWG",
+    "decimals": 2
+  },
+  {
+    "code": "AZN",
+    "symbol": "₼",
+    "decimals": 2
+  },
+  {
+    "code": "BSD",
+    "symbol": "BSD",
+    "decimals": 2
+  },
+  {
+    "code": "BHD",
+    "symbol": "BHD",
+    "decimals": 2
+  },
+  {
+    "code": "BDT",
+    "symbol": "৳",
+    "decimals": 2
+  },
+  {
+    "code": "BBD",
+    "symbol": "BBD",
+    "decimals": 2
+  },
+  {
+    "code": "BYN",
+    "symbol": "BYN",
+    "decimals": 2
+  },
+  {
+    "code": "BZD",
+    "symbol": "BZD",
+    "decimals": 2
+  },
+  {
+    "code": "BMD",
+    "symbol": "BMD",
+    "decimals": 2
+  },
+  {
+    "code": "BTN",
+    "symbol": "BTN",
+    "decimals": 2
+  },
+  {
+    "code": "BOB",
+    "symbol": "Bs",
+    "decimals": 2
+  },
+  {
+    "code": "BAM",
+    "symbol": "BAM",
+    "decimals": 2
+  },
+  {
+    "code": "BWP",
+    "symbol": "BWP",
+    "decimals": 2
+  },
+  {
+    "code": "BRL",
+    "symbol": "R$",
+    "decimals": 2
+  },
+  {
+    "code": "BND",
+    "symbol": "B$",
+    "decimals": 2
+  },
+  {
+    "code": "BGN",
+    "symbol": "BGN",
+    "decimals": 2
+  },
+  {
+    "code": "BIF",
+    "symbol": "BIF",
+    "decimals": 0
+  },
+  {
+    "code": "KHR",
+    "symbol": "៛",
+    "decimals": 2
+  },
+  {
+    "code": "CVE",
+    "symbol": "CVE",
+    "decimals": 2
+  },
+  {
+    "code": "KYD",
+    "symbol": "KYD",
+    "decimals": 2
+  },
+  {
+    "code": "CLP",
+    "symbol": "CLP",
+    "decimals": 0
+  },
+  {
+    "code": "COP",
+    "symbol": "COP",
+    "decimals": 2
+  },
+  {
+    "code": "KMF",
+    "symbol": "KMF",
+    "decimals": 0
+  },
+  {
+    "code": "CDF",
+    "symbol": "CDF",
+    "decimals": 2
+  },
+  {
+    "code": "CRC",
+    "symbol": "₡",
+    "decimals": 2
+  },
+  {
+    "code": "CUP",
+    "symbol": "CUP",
+    "decimals": 2
+  },
+  {
+    "code": "CZK",
+    "symbol": "Kč",
+    "decimals": 2
+  },
+  {
+    "code": "DKK",
+    "symbol": "DKK",
+    "decimals": 2
+  },
+  {
+    "code": "DJF",
+    "symbol": "DJF",
+    "decimals": 0
+  },
+  {
+    "code": "DOP",
+    "symbol": "DOP",
+    "decimals": 2
+  },
+  {
+    "code": "EGP",
+    "symbol": "E£",
+    "decimals": 2
+  },
+  {
+    "code": "ERN",
+    "symbol": "ERN",
+    "decimals": 2
+  },
+  {
+    "code": "ETB",
+    "symbol": "ETB",
+    "decimals": 2
+  },
+  {
+    "code": "FKP",
+    "symbol": "FKP",
+    "decimals": 2
+  },
+  {
+    "code": "FJD",
+    "symbol": "FJD",
+    "decimals": 2
+  },
+  {
+    "code": "GMD",
+    "symbol": "GMD",
+    "decimals": 2
+  },
+  {
+    "code": "GEL",
+    "symbol": "₾",
+    "decimals": 2
+  },
+  {
+    "code": "GHS",
+    "symbol": "GH₵",
+    "decimals": 2
+  },
+  {
+    "code": "GIP",
+    "symbol": "GIP",
+    "decimals": 2
+  },
+  {
+    "code": "GTQ",
+    "symbol": "GTQ",
+    "decimals": 2
+  },
+  {
+    "code": "GNF",
+    "symbol": "GNF",
+    "decimals": 0
+  },
+  {
+    "code": "GYD",
+    "symbol": "GYD",
+    "decimals": 2
+  },
+  {
+    "code": "HTG",
+    "symbol": "HTG",
+    "decimals": 2
+  },
+  {
+    "code": "HNL",
+    "symbol": "HNL",
+    "decimals": 2
+  },
+  {
+    "code": "HKD",
+    "symbol": "HK$",
+    "decimals": 2
+  },
+  {
+    "code": "HUF",
+    "symbol": "Ft",
+    "decimals": 2
+  },
+  {
+    "code": "ISK",
+    "symbol": "ISK",
+    "decimals": 0
+  },
+  {
+    "code": "IDR",
+    "symbol": "Rp",
+    "decimals": 2
+  },
+  {
+    "code": "IRR",
+    "symbol": "IRR",
+    "decimals": 2
+  },
+  {
+    "code": "IQD",
+    "symbol": "IQD",
+    "decimals": 2
+  },
+  {
+    "code": "ILS",
+    "symbol": "₪",
+    "decimals": 2
+  },
+  {
+    "code": "JMD",
+    "symbol": "JMD",
+    "decimals": 2
+  },
+  {
+    "code": "JOD",
+    "symbol": "JOD",
+    "decimals": 2
+  },
+  {
+    "code": "KZT",
+    "symbol": "₸",
+    "decimals": 2
+  },
+  {
+    "code": "KES",
+    "symbol": "KES",
+    "decimals": 2
+  },
+  {
+    "code": "KWD",
+    "symbol": "KWD",
+    "decimals": 2
+  },
+  {
+    "code": "KGS",
+    "symbol": "KGS",
+    "decimals": 2
+  },
+  {
+    "code": "LAK",
+    "symbol": "₭",
+    "decimals": 2
+  },
+  {
+    "code": "LBP",
+    "symbol": "L£",
+    "decimals": 2
+  },
+  {
+    "code": "LSL",
+    "symbol": "LSL",
+    "decimals": 2
+  },
+  {
+    "code": "LRD",
+    "symbol": "LRD",
+    "decimals": 2
+  },
+  {
+    "code": "LYD",
+    "symbol": "LYD",
+    "decimals": 2
+  },
+  {
+    "code": "MOP",
+    "symbol": "MOP",
+    "decimals": 2
+  },
+  {
+    "code": "MKD",
+    "symbol": "MKD",
+    "decimals": 2
+  },
+  {
+    "code": "MGA",
+    "symbol": "Ar",
+    "decimals": 2
+  },
+  {
+    "code": "MWK",
+    "symbol": "MWK",
+    "decimals": 2
+  },
+  {
+    "code": "MVR",
+    "symbol": "MVR",
+    "decimals": 2
+  },
+  {
+    "code": "MRU",
+    "symbol": "MRU",
+    "decimals": 2
+  },
+  {
+    "code": "MUR",
+    "symbol": "MUR",
+    "decimals": 2
+  },
+  {
+    "code": "MXN",
+    "symbol": "MX$",
+    "decimals": 2
+  },
+  {
+    "code": "MDL",
+    "symbol": "MDL",
+    "decimals": 2
+  },
+  {
+    "code": "MNT",
+    "symbol": "₮",
+    "decimals": 2
+  },
+  {
+    "code": "MAD",
+    "symbol": "MAD",
+    "decimals": 2
+  },
+  {
+    "code": "MZN",
+    "symbol": "MZN",
+    "decimals": 2
+  },
+  {
+    "code": "MMK",
+    "symbol": "MMK",
+    "decimals": 2
+  },
+  {
+    "code": "NAD",
+    "symbol": "NAD",
+    "decimals": 2
+  },
+  {
+    "code": "NPR",
+    "symbol": "NPR",
+    "decimals": 2
+  },
+  {
+    "code": "ANG",
+    "symbol": "ANG",
+    "decimals": 2
+  },
+  {
+    "code": "TWD",
+    "symbol": "NT$",
+    "decimals": 2
+  },
+  {
+    "code": "NZD",
+    "symbol": "NZ$",
+    "decimals": 2
+  },
+  {
+    "code": "NIO",
+    "symbol": "C$",
+    "decimals": 2
+  },
+  {
+    "code": "NGN",
+    "symbol": "₦",
+    "decimals": 2
+  },
+  {
+    "code": "KPW",
+    "symbol": "KPW",
+    "decimals": 2
+  },
+  {
+    "code": "NOK",
+    "symbol": "NOK",
+    "decimals": 2
+  },
+  {
+    "code": "OMR",
+    "symbol": "OMR",
+    "decimals": 2
+  },
+  {
+    "code": "PKR",
+    "symbol": "PKR",
+    "decimals": 2
+  },
+  {
+    "code": "PAB",
+    "symbol": "PAB",
+    "decimals": 2
+  },
+  {
+    "code": "PGK",
+    "symbol": "PGK",
+    "decimals": 2
+  },
+  {
+    "code": "PYG",
+    "symbol": "₲",
+    "decimals": 0
+  },
+  {
+    "code": "PEN",
+    "symbol": "PEN",
+    "decimals": 2
+  },
+  {
+    "code": "PHP",
+    "symbol": "₱",
+    "decimals": 2
+  },
+  {
+    "code": "PLN",
+    "symbol": "zł",
+    "decimals": 2
+  },
+  {
+    "code": "QAR",
+    "symbol": "QAR",
+    "decimals": 2
+  },
+  {
+    "code": "RON",
+    "symbol": "lei",
+    "decimals": 2
+  },
+  {
+    "code": "RUB",
+    "symbol": "₽",
+    "decimals": 2
+  },
+  {
+    "code": "RWF",
+    "symbol": "RWF",
+    "decimals": 0
+  },
+  {
+    "code": "SVC",
+    "symbol": "SVC",
+    "decimals": 2
+  },
+  {
+    "code": "WST",
+    "symbol": "WST",
+    "decimals": 2
+  },
+  {
+    "code": "STN",
+    "symbol": "Db",
+    "decimals": 2
+  },
+  {
+    "code": "SAR",
+    "symbol": "SAR",
+    "decimals": 2
+  },
+  {
+    "code": "RSD",
+    "symbol": "RSD",
+    "decimals": 2
+  },
+  {
+    "code": "SCR",
+    "symbol": "SCR",
+    "decimals": 2
+  },
+  {
+    "code": "SLE",
+    "symbol": "SLE",
+    "decimals": 2
+  },
+  {
+    "code": "SBD",
+    "symbol": "SBD",
+    "decimals": 2
+  },
+  {
+    "code": "SOS",
+    "symbol": "SOS",
+    "decimals": 2
+  },
+  {
+    "code": "ZAR",
+    "symbol": "ZAR",
+    "decimals": 2
+  },
+  {
+    "code": "KRW",
+    "symbol": "₩",
+    "decimals": 0
+  },
+  {
+    "code": "SSP",
+    "symbol": "SSP",
+    "decimals": 2
+  },
+  {
+    "code": "LKR",
+    "symbol": "LKR",
+    "decimals": 2
+  },
+  {
+    "code": "SHP",
+    "symbol": "SHP",
+    "decimals": 2
+  },
+  {
+    "code": "SDG",
+    "symbol": "SDG",
+    "decimals": 2
+  },
+  {
+    "code": "SRD",
+    "symbol": "SRD",
+    "decimals": 2
+  },
+  {
+    "code": "SZL",
+    "symbol": "SZL",
+    "decimals": 2
+  },
+  {
+    "code": "SEK",
+    "symbol": "SEK",
+    "decimals": 2
+  },
+  {
+    "code": "CHF",
+    "symbol": "CHF",
+    "decimals": 2
+  },
+  {
+    "code": "SYP",
+    "symbol": "SYP",
+    "decimals": 2
+  },
+  {
+    "code": "TJS",
+    "symbol": "TJS",
+    "decimals": 2
+  },
+  {
+    "code": "TZS",
+    "symbol": "TZS",
+    "decimals": 2
+  },
+  {
+    "code": "THB",
+    "symbol": "฿",
+    "decimals": 2
+  },
+  {
+    "code": "TOP",
+    "symbol": "T$",
+    "decimals": 2
+  },
+  {
+    "code": "TTD",
+    "symbol": "TTD",
+    "decimals": 2
+  },
+  {
+    "code": "TND",
+    "symbol": "TND",
+    "decimals": 2
+  },
+  {
+    "code": "TRY",
+    "symbol": "₺",
+    "decimals": 2
+  },
+  {
+    "code": "TMT",
+    "symbol": "TMT",
+    "decimals": 2
+  },
+  {
+    "code": "AED",
+    "symbol": "AED",
+    "decimals": 2
+  },
+  {
+    "code": "UGX",
+    "symbol": "UGX",
+    "decimals": 0
+  },
+  {
+    "code": "UAH",
+    "symbol": "₴",
+    "decimals": 2
+  },
+  {
+    "code": "UYU",
+    "symbol": "UYU",
+    "decimals": 2
+  },
+  {
+    "code": "UZS",
+    "symbol": "UZS",
+    "decimals": 2
+  },
+  {
+    "code": "VUV",
+    "symbol": "VUV",
+    "decimals": 0
+  },
+  {
+    "code": "VES",
+    "symbol": "VES",
+    "decimals": 2
+  },
+  {
+    "code": "VND",
+    "symbol": "₫",
+    "decimals": 0
+  },
+  {
+    "code": "YER",
+    "symbol": "YER",
+    "decimals": 2
+  },
+  {
+    "code": "ZMW",
+    "symbol": "ZMW",
+    "decimals": 2
+  },
+  {
+    "code": "ZWG",
+    "symbol": "ZWG",
+    "decimals": 2
+  }
+]

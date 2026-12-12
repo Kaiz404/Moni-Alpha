@@ -6,7 +6,7 @@ import {
   type MinorAmount,
 } from '@repo/types';
 
-import { typedDecimal } from '../glossary';
+import { currencyDecimals, typedDecimal } from '../glossary';
 import { planTransaction } from './transactions';
 import { planned, refused, type LedgerView, type PlanContext, type Planned } from './types';
 
@@ -73,10 +73,14 @@ export function planCheckIn(
   return planned({ insert: row.writes.insert, patch: [confirm] }, { id: row.result.id });
 }
 
-/** The typed balance as a decimal, or `null` while it is not a 2-decimal amount. Reads a decimal comma and U+2212. */
-export function parseBalanceInput(text: string): number | null {
+/**
+ * The typed balance as a decimal, or `null` while it is not an amount with at most the currency's
+ * decimals ("12.50" is none in yen). Reads a decimal comma and U+2212.
+ */
+export function parseBalanceInput(text: string, currency: string): number | null {
   const cleaned = typedDecimal(text);
   if (!cleaned) return null;
+  if ((cleaned.split('.')[1]?.length ?? 0) > currencyDecimals(currency)) return null;
   try {
     return minorToNumber(decimalToMinor(cleaned));
   } catch {

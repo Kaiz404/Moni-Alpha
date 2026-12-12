@@ -40,6 +40,7 @@ import {
   alertKey,
   captureAlert,
   receiptFromExtraction,
+  knownCurrencyCode,
 } from '@repo/core';
 import { saveProposalLocationSnapshot } from '@/lib/ai/proposal-location-cache';
 import type { LocationSnapshot } from '@/lib/location/location-snapshot';
@@ -200,9 +201,8 @@ function proposalFromExtraction(
     transferToWalletHint: extraction.transferToWalletHint,
     amountMinor: extraction.amount == null ? null : decimalToMinor(extraction.amount),
     currency:
-      source.sourceType === 'notification'
-        ? extraction.currency || FALLBACK_CURRENCY
-        : FALLBACK_CURRENCY,
+      (source.sourceType === 'notification' ? knownCurrencyCode(extraction.currency) : null) ??
+      FALLBACK_CURRENCY,
     type: extraction.type,
     description:
       extraction.description ??
@@ -596,7 +596,8 @@ export async function runExtraction(
               ),
               candidates,
               defaultWalletId,
-              { currencyFromWallet: false },
+              // A bank alert's own currency stands only when it is a real code; "US$" leaves the wallet's.
+              { currencyFromWallet: knownCurrencyCode(mapped.extraction.currency) === null },
             ),
             item.id,
             item.locationSnapshot,

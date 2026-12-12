@@ -2,6 +2,7 @@ import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Alert } from 'react-native';
+import { walletsMainFirst } from '@repo/core';
 
 import { processQueue } from '@/lib/ai/queue-processor';
 import { releaseHeld } from '@/lib/ai/processing-queue';
@@ -85,11 +86,7 @@ export function useCaptureFlow(source: CaptureSource) {
       quote.source === 'voice' && !quote.text.trim()
         ? ({ status: 'unreadable', reason: 'Nothing was heard' } as const)
         : await readCapture(quote, {
-            // The reader still sees only main-currency wallets (all of them when none is in it);
-            // offering it foreign wallets changes its answers and waits on an eval run.
-            wallets: wallets.some((wallet) => wallet.currency === currency)
-              ? wallets.filter((wallet) => wallet.currency === currency)
-              : wallets,
+            wallets: walletsMainFirst(wallets, currency),
             categories,
             history,
             defaultWalletId: getDefaultWalletId(),
