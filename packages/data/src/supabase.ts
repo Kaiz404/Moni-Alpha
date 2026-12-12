@@ -12,3 +12,16 @@ export type MoniSupabase = SupabaseClient<Database>;
 export function gotNoAnswer(status: number | undefined): boolean {
   return status === 0;
 }
+
+/** Client errors a server or proxy sends for a failure that passes: a timeout, too early, too many requests. */
+const PASSING_STATUSES: ReadonlySet<number> = new Set([408, 425, 429]);
+
+/**
+ * Supabase itself turned the request down: PostgREST answered a client error carrying its own or
+ * Postgres's code (row-level security, a check, a column it lacks). Anything else passes: no answer,
+ * a server error, a timeout or rate limit, and an answer PostgREST didn't write, such as a proxy's or
+ * a Wi-Fi sign-in page, which its client reports with no code.
+ */
+export function wasRefused(status: number | undefined, code: string | undefined): boolean {
+  return !!code && status !== undefined && status >= 400 && status < 500 && !PASSING_STATUSES.has(status);
+}
