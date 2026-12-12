@@ -186,6 +186,9 @@ export function Ring({
           className={`text-[12px] leading-4 font-display-bold ${amountClass[state.tone]}`}
           style={{ fontVariant: ['tabular-nums'] }}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          maxFontSizeMultiplier={1.2}
         >
           {state.amount}
         </Text>
