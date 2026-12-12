@@ -19,7 +19,7 @@ import { showToast } from '@/lib/toast/toast-store';
 import { correctBalance } from '@repo/core';
 import type { WalletAlertLink } from '@/lib/wallets/wallet-link';
 import { walletMeta } from '@/lib/wallets/wallet-meta';
-import { currencySymbol, type FinanceWallet, formatMoney, formatSignedMoney } from '@repo/core';
+import { currencySymbol, type FinanceWallet, formatMoney, formatSignedMoney, walletInk, walletTint } from '@repo/core';
 
 /**
  * Asks for the real balance in the balance sheet. A different balance writes one balance
@@ -60,7 +60,7 @@ async function correctWalletBalance(wallet: FinanceWallet, balanceMinor: MinorAm
 }
 
 /** "RM2,281.80" as SX8-11 splits it: the symbol and the cents at 40% of the digits, raised by a tenth. */
-function SplitBalance({ balanceMinor, currency }: { balanceMinor: MinorAmount; currency: string }) {
+function SplitBalance({ balanceMinor, currency, ink }: { balanceMinor: MinorAmount; currency: string; ink: string }) {
   const big = 40;
   const small = Math.round(big * 0.4);
   const raised = Math.round(big * 0.1);
@@ -77,13 +77,13 @@ function SplitBalance({ balanceMinor, currency }: { balanceMinor: MinorAmount; c
       accessibilityLabel={text}
     >
       <Text
-        className="font-display-bold text-on-category"
+        className={`font-display-bold ${ink}`}
         style={[side, { marginRight: 2 }]}
       >
         {text.slice(0, at + symbol.length)}
       </Text>
       <Text
-        className="font-display-bold text-on-category"
+        className={`font-display-bold ${ink}`}
         style={{ fontSize: big, lineHeight: big, letterSpacing: -0.035 * big, fontVariant: ['tabular-nums'] }}
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -92,7 +92,7 @@ function SplitBalance({ balanceMinor, currency }: { balanceMinor: MinorAmount; c
       </Text>
       {cents ? (
         <Text
-          className="font-display-bold text-on-category"
+          className={`font-display-bold ${ink}`}
           style={side}
         >
           .{cents}
@@ -101,6 +101,8 @@ function SplitBalance({ balanceMinor, currency }: { balanceMinor: MinorAmount; c
     </View>
   );
 }
+
+const INK_CLASS = { 'on-category': 'text-on-category', foreground: 'text-foreground' } as const;
 
 const NO_APP: WalletAlertLink = { notificationPackage: null, notificationAppLabel: null, notificationAccountHint: null };
 
@@ -126,6 +128,7 @@ export function WalletHero({
   const tokens = useThemeTokens();
   const nameLines = useNameLines();
   const currency = wallet.currency;
+  const ink = INK_CLASS[walletInk(walletTint(wallet.cardStyleId, wallet.type))];
   const correct = () => void correctWalletBalance(wallet, balanceMinor);
 
   const asked = useRef(false);
@@ -152,14 +155,14 @@ export function WalletHero({
           <Text
             testID={tid('wallet', 'name')}
             variant="cardTitle"
-            className="text-on-category"
+            className={ink}
             numberOfLines={nameLines}
           >
             {wallet.name}
           </Text>
           <Text
             variant="meta"
-            className="text-on-category"
+            className={ink}
             numberOfLines={1}
           >
             {walletMeta(wallet.type, currency, saysApp ? link : NO_APP)}
@@ -177,6 +180,7 @@ export function WalletHero({
         <SplitBalance
           balanceMinor={balanceMinor}
           currency={currency}
+          ink={ink}
         />
         <View
           pointerEvents="none"

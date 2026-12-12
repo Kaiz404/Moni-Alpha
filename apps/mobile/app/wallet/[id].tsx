@@ -23,7 +23,7 @@ import { HeaderMenu } from '@/components/ui/header-menu';
 import { ReviewStrip } from '@/components/wallets/wallet-sections';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { walletTint } from '@repo/core';
+import { walletInk, walletTint } from '@repo/core';
 import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, pendingProposals$, transactions$, walletBalanceMinor$, walletById$, walletsForUser$ } from '@/lib/finance/selectors';
 import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
@@ -79,7 +79,8 @@ export default function WalletScreen() {
   const contentTop = usePageContentTop();
   const hold = useTransactionHold('wallet');
   const tokens = useThemeTokens();
-  const color = tokens[walletTint(wallet?.cardStyleId ?? null, wallet?.type ?? 'other')];
+  const tint = walletTint(wallet?.cardStyleId ?? null, wallet?.type ?? 'other');
+  const color = tokens[tint];
   const band = useFieldBand(
     EDGE_UNDER_HERO,
     (edge, focused) => (
@@ -143,7 +144,7 @@ export default function WalletScreen() {
       screen="wallet"
       kind="pushed"
       title="Wallet"
-      onBand
+      onBand={walletInk(tint)}
       backdrop={band.backdrop}
       trailing={
         guided ? undefined : (
