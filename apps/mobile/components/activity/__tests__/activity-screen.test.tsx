@@ -87,6 +87,8 @@ jest.mock('@/lib/store', () => ({
   store: { retryNow: () => mockRetry() },
 }));
 let mockShown = mockRows;
+// The first read failed when nothing is saved; otherwise the rows are there.
+jest.mock('@/lib/store/load-state', () => ({ useLoadState: () => (mockShown.length ? 'ready' : 'failed') }));
 jest.mock('@/lib/finance/selectors', () => ({
   transactions$: () => () => mockShown,
   walletsForUser$: () => () => [
@@ -136,7 +138,6 @@ describe('Activity on a failed first read', () => {
     mockShown = mockRows;
   });
 
-  // The store mock reports every sync flag true, so here the read has errored before any pull landed.
   it("says Couldn't load with Try again, not No spending yet, when nothing is saved", () => {
     mockShown = [];
     render(<ActivityScreen />);
