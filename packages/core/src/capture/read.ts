@@ -8,6 +8,7 @@ import {
   type ReceiptDetails,
 } from '@repo/types';
 
+import { knownCurrencyCode } from '../currencies';
 import { formatMoney } from '../glossary';
 import { merchantKey } from '../read-model/merchants';
 import { compactWalletNames } from '../read-model/transaction-row';
@@ -16,7 +17,7 @@ import { guessCategory } from './category-guess';
 import { resolveOccurredAt } from './occurred-at';
 
 export type ReadContext = {
-  /** Main-currency wallets only: a live capture never lands in another currency. */
+  /** Every wallet, main-currency ones first: the first stands in when nothing else picks one. */
   wallets: FinanceWallet[];
   categories: Pick<FinanceCategory, 'id' | 'name' | 'type' | 'isActive'>[];
   /** Newest first. */
@@ -97,6 +98,12 @@ function categoryFor(extraction: ExtractedTransaction, kind: ReadDraft['kind'], 
   ).prefill;
 }
 
+/** The picked wallet's currency, else the receipt's own when it is a real code, else the first wallet's. */
+function readCurrency(walletId: string | null, extraction: ExtractedTransaction, context: ReadContext): string {
+  const picked = context.wallets.find((wallet) => wallet.id === walletId)?.currency;
+  return picked ?? knownCurrencyCode(extraction.currency) ?? context.wallets[0]?.currency ?? 'USD';
+}
+
 /** The wallet the words named, else the one that paid this shop last, else the default. */
 function walletFor(extraction: ExtractedTransaction, context: ReadContext): { walletId: string | null; evidence: string | null } {
   const ids = new Set(context.wallets.map((wallet) => wallet.id));
@@ -142,7 +149,7 @@ export function draftFromExtraction(result: ExtractResult, context: ReadContext,
   const read =
     itemCount === null
       ? null
-      : `Moni read ${itemsLabel(itemCount)} and a total of ${formatMoney(amountMinor, context.wallets[0]?.currency ?? extraction.currency)}.`;
+      : `Moni read ${itemsLabel(itemCount)} and a total of ${formatMoney(amountMinor, readCurrency(wallet.walletId, extraction, context))}.`;
   return {
     status: 'ok',
     draft: {

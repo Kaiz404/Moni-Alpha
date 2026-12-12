@@ -107,10 +107,6 @@ export function AddPane() {
   );
 }
 
-function mainWallets(ledger: Ledger): FinanceWallet[] {
-  return ledger.wallets.filter((wallet) => wallet.currency === ledger.currency);
-}
-
 /** The phone's Type it (V2A-CaptureType): Expense, Income or Transfer, the amount, then the details. */
 function TypeIt({ ledger }: { ledger: Ledger }) {
   const { run } = useShellApi();
@@ -303,7 +299,7 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
     setReading(true);
     const asked = getShell();
     const at = new Date();
-    const wallets = mainWallets(ledger);
+    const wallets = walletsMainFirst(ledger.wallets, ledger.currency);
     const result = await webAiClient('add').extractFromText({
       text: sentence,
       wallets: wallets.map((wallet) => ({ id: wallet.id, name: wallet.name, type: wallet.type, currency: wallet.currency })),
@@ -318,7 +314,10 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
       { wallets, categories: Object.values(ledger.projection.categoriesById), history: ledger.transactions, defaultWalletId: ledger.defaultWalletId },
       at,
     );
-    if (draft.status === 'ok') return setShell({ addForm: formFromDraft(draft.draft, ledger.currency, ledger.calendar), addMode: 'type' });
+    if (draft.status === 'ok') {
+      const currency = wallets.find((wallet) => wallet.id === draft.draft.walletId)?.currency ?? ledger.currency;
+      return setShell({ addForm: formFromDraft(draft.draft, currency, ledger.calendar), addMode: 'type' });
+    }
     showToast({
       text: draft.status === 'unreadable' ? "Moni couldn't find an amount. Add one, or type it." : "Moni couldn't read it. Try again.",
       tone: 'error',
