@@ -128,7 +128,7 @@ export type ActivityItem = {
   wallet: string;
   source: Exclude<SourceFilter, 'auto'>;
   auto: boolean;
-  /** Minor units, positive, in `currency`. */
+  /** Minor units, positive, in `currency`: the user's share of a split bill, as the row shows it and spending counts it. */
   amountMinor: number;
   currency: string;
   hasPlace: boolean;
