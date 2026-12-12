@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { StatusPill } from '@/components/ui/status-pill';
-import { Text } from '@/components/ui/text';
+import { Text, useNameLines } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 import type { TransactionRowData } from '@/lib/transactions/row';
@@ -131,6 +131,7 @@ export function TransactionRowBody({
   amount: string;
   selected?: boolean | null;
 }) {
+  const titleLines = useNameLines();
   return (
     <View className={selected === null ? 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3 opacity-40' : 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3'}>
       {selected === undefined ? null : <Tick on={selected === true} />}
@@ -139,7 +140,7 @@ export function TransactionRowBody({
         <Text
           variant="rowTitle"
           className="text-foreground"
-          numberOfLines={1}
+          numberOfLines={titleLines}
         >
           {row.title}
         </Text>

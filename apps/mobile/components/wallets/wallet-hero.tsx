@@ -4,7 +4,7 @@ import type { MinorAmount } from '@repo/types';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { Text, useNameLines } from '@/components/ui/text';
 import { WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { minorToNumber } from '@/lib/finance/money';
@@ -124,6 +124,7 @@ export function WalletHero({
   saysApp?: boolean;
 }) {
   const tokens = useThemeTokens();
+  const nameLines = useNameLines();
   const currency = wallet.currency;
   const correct = () => void correctWalletBalance(wallet, balanceMinor);
 
@@ -152,7 +153,7 @@ export function WalletHero({
             testID={tid('wallet', 'name')}
             variant="cardTitle"
             className="text-on-category"
-            numberOfLines={1}
+            numberOfLines={nameLines}
           >
             {wallet.name}
           </Text>

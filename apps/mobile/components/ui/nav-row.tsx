@@ -5,7 +5,7 @@ import {
   type IconSymbolName,
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { Text, useNameLines } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 
@@ -53,6 +53,7 @@ export function NavRow({
   action,
 }: NavRowProps) {
   const tokens = useThemeTokens();
+  const titleLines = useNameLines();
   return (
     <Press
       testID={testID}
@@ -79,7 +80,7 @@ export function NavRow({
       <Text
         variant="rowTitle"
         className="min-w-0 flex-1 text-foreground"
-        numberOfLines={1}
+        numberOfLines={titleLines}
       >
         {title}
       </Text>

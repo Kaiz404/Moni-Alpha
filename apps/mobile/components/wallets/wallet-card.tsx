@@ -4,7 +4,7 @@ import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { WalletFinish } from '@repo/design';
 
 import { Press, type PressProps } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { Text, useNameLines } from '@/components/ui/text';
 import { FinishArt } from '@/components/wallets/finish-art';
 import { WALLET_TINT_CLASS, WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -38,6 +38,7 @@ export function WalletCard({
   clock?: SharedValue<number>;
 } & Pick<PressProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const tokens = useThemeTokens();
+  const nameLines = useNameLines();
   const tint = walletTint(wallet.cardStyleId, wallet.type);
   const { finish } = wallet;
   const color = tokens[tint];
@@ -67,7 +68,7 @@ export function WalletCard({
           glyphColor={tokens.primary}
         />
         <Text
-          numberOfLines={1}
+          numberOfLines={nameLines}
           className="min-w-0 flex-1 text-[14px] leading-[18px] font-display-semibold text-on-category"
         >
           {name}
@@ -75,6 +76,7 @@ export function WalletCard({
       </View>
       <Text
         numberOfLines={1}
+        adjustsFontSizeToFit
         className="absolute bottom-3 left-3.5 right-3 text-[18px] leading-[22px] font-display-bold text-on-category"
         style={{ fontVariant: ['tabular-nums'] }}
       >
