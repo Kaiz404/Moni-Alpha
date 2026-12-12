@@ -1,7 +1,7 @@
 import { internal, observable, observe, syncState, when, type Observable, type ObservableParam } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
-import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
+import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet, type FirstPull } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
@@ -94,6 +94,11 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   const rowSync = createRowSync({ account: () => accountNumber, reauth });
   /** Tables whose last pull got no answer and is trying again on its own, which Legend-State's state never shows. */
   const unanswered$ = observable<Partial<Record<SyncedTable, boolean>>>({});
+  /**
+   * Tables whose last pull Supabase refused. Legend-State's error can't say so: a refused write sets it
+   * too, and it stays after the next pull lands.
+   */
+  const refusedPulls$ = observable<Partial<Record<SyncedTable, boolean>>>({});
   /** Tables a pull has landed for since this account's rows came onto the device. */
   const pulled$ = observable<Partial<Record<SyncedTable, boolean>>>({});
 
@@ -144,6 +149,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   const list = (table: SyncedTable) => async (params: ListParams) => {
     const result = await (fullPulls.has(table) ? fullList(table) : gateway.list(table, params.lastSync, rowSync.woken()));
     unanswered$[table].set(!result.ok && result.retryable);
+    refusedPulls$[table].set(!result.ok && !result.retryable);
     if (result.ok) {
       pulled$[table].set(true);
       return result.rows;
@@ -250,6 +256,13 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    */
   function whenStoreSynced(): Promise<void> {
     return syncing ?? Promise.resolve();
+  }
+
+  /** Where a table's first pull of this session stands, read so an observer follows it (see `loadStateOf`). */
+  function firstPull(table: SyncedTable): FirstPull {
+    if (syncState(tables[table]).isLoaded.get()) return 'landed';
+    if (refusedPulls$[table].get()) return 'refused';
+    return unanswered$[table].get() ? 'unanswered' : 'out';
   }
 
   /**
@@ -393,6 +406,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     onboardingSent.clear();
     rowSync.reset();
     unanswered$.set({});
+    refusedPulls$.set({});
     pulled$.set({});
   }
 
@@ -451,6 +465,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     /** The network or the app is back: drops every request still out and sends each waiting write now. */
     wake: rowSync.wake,
     unanswered$,
+    refusedPulls$,
+    firstPull,
     retryNow,
     /** Moves the AI choice at once, before the server has it; only a pull started after this reads the server again. */
     setAiConsent: (consent: AiConsent) => {
