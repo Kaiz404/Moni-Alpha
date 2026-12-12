@@ -25,6 +25,8 @@ type FeedParams = {
 
 /** Legend-State's retry of a pull that got no answer. A write's retry is `row-sync.ts`'s. */
 const PULL_RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
+/** Whose rows the device holds, kept beside them. */
+const HELD_ACCOUNT = 'held-account';
 
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
@@ -242,8 +244,25 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     return syncing ?? Promise.resolve();
   }
 
+  /**
+   * A session that ends without Sign out (a revoked token) leaves its rows on the device, unsent ones
+   * included. They go before another account's pull, or they would show in its ledger and be sent as its own.
+   */
+  async function forgetAnotherAccount(): Promise<void> {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) return;
+    const held = persist.flags.getString(HELD_ACCOUNT);
+    if (held && held !== userId) {
+      await clearStore();
+      authReady$.set(true);
+    }
+    persist.flags.set(HELD_ACCOUNT, userId);
+  }
+
   async function pullAll(options: { fullReset?: boolean }): Promise<void> {
     if (!authReady$.get()) return;
+    await forgetAnotherAccount();
     /** Turns one observable's sync on and says whether its next pull reads everything. */
     const opened = async (obs$: ObservableParam): Promise<boolean> => {
       const state$ = syncState(obs$);

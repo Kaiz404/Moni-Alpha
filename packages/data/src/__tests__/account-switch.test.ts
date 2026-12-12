@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryPersist } from '../persist';
 import { createMoniStore } from '../store';
 import { fakeSupabase } from './fake-supabase';
+import { killablePersist } from './killable-persist';
 
 const wallet = { id: 'new-wallet', user_id: 'user-a', name: 'Cash', type: 'cash' as const, color: '#FB7F77', icon: 'wallet', currency: 'MYR', deleted: false };
 const expense = (id: string, walletId: string) => ({
@@ -16,13 +17,13 @@ const expense = (id: string, walletId: string) => ({
   deleted: false,
 });
 
-function phone() {
+function phone(persist = memoryPersist()) {
   const { server, supabase } = fakeSupabase();
   server.userId = 'user-a';
   server.tables.set('wallets', []);
   server.tables.set('transactions', []);
-  const launch = () => {
-    const store = createMoniStore({ supabase, persist: memoryPersist(), uuid: () => 'generated-id', platform: 'android' });
+  const launch = (disk = persist) => {
+    const store = createMoniStore({ supabase, persist: disk, uuid: () => 'generated-id', platform: 'android' });
     store.all.forEach((obs$) => observe(() => obs$.get()));
     store.authReady$.set(true);
     return store;
@@ -60,5 +61,48 @@ describe('a write still queued when its account signs out', () => {
 
     expect(server.inserted).toEqual([]);
     expect(store.writes$.peek()).toEqual({ waiting: 0, refused: 0 });
+  });
+});
+
+describe('a session that ended without Sign out, with a write still unsent', () => {
+  it("leaves nothing of that account on the phone or the server when another signs in", async () => {
+    const device = killablePersist();
+    const { server, launch } = phone(device.persist);
+    const first = launch();
+    await first.enableStoreSync({ fullReset: true });
+    server.offline = true;
+    first.transactions$['a-unsent']!.set(expense('a-unsent', 'w1'));
+    await vi.advanceTimersByTimeAsync(5_000);
+    device.kill();
+    await first.clearStore();
+
+    server.userId = 'user-b';
+    server.offline = false;
+    const second = launch(device.disk);
+    await second.enableStoreSync({ fullReset: true });
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+    expect(Object.keys(second.transactions$.peek() ?? {})).toEqual([]);
+    expect(server.inserted).toEqual([]);
+  });
+
+  it('keeps the unsent write and sends it when the same account signs in again', async () => {
+    const device = killablePersist();
+    const { server, launch } = phone(device.persist);
+    const first = launch();
+    await first.enableStoreSync({ fullReset: true });
+    server.offline = true;
+    first.transactions$['a-unsent']!.set(expense('a-unsent', 'w1'));
+    await vi.advanceTimersByTimeAsync(5_000);
+    device.kill();
+    await first.clearStore();
+
+    server.offline = false;
+    const second = launch(device.disk);
+    await second.enableStoreSync({ fullReset: true });
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+
+    expect(Object.keys(second.transactions$.peek() ?? {})).toEqual(['a-unsent']);
+    expect(server.inserted).toEqual(['transactions a-unsent']);
   });
 });
