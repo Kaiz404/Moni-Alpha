@@ -157,7 +157,7 @@ export function MerchantsSection() {
             <div className="mn-seg" role="group" aria-label="Show">
               {FILTERS.map((each) => (
                 <button key={each.key} type="button" aria-pressed={filter === each.key} onClick={() => go(() => setFilter(each.key))}>
-                  {each.label} {loaded ? <span className="num">{page.counts[each.key]}</span> : <Block w={10} h={11} />}
+                  {each.label} {loaded ? <span className="num">{page.counts[each.key]}</span> : <Block w={10} h={11} tone="text" />}
                 </button>
               ))}
             </div>

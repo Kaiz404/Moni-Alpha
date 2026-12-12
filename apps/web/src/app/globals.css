@@ -579,3 +579,8 @@ textarea::placeholder {
 .sk[data-tone='field'] {
   background: color-mix(in srgb, var(--color-on-field) 14%, transparent);
 }
+
+.sk[data-tone='text'] {
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}

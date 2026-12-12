@@ -5,7 +5,7 @@ type Size = number | `${number}%` | 'auto';
 /**
  * W2-States' loading block: a still Sand shape the size of what it stands in for, shown after 300 ms of a
  * session's first load. It never pulses or shimmers; labels, titles and controls are never blocks.
- * `circle` for an icon or avatar, `card` for a map or chart area, `box` for a field or chip, a pill otherwise. `tone="field"` sits on Mint.
+ * `circle` for an icon or avatar, `card` for a map or chart area, `box` for a field or chip, a pill otherwise. `tone="field"` sits on Mint; `tone="text"` takes the colour of the text it stands in for, for a count inside a chip.
  */
 export function Block({
   w,
@@ -18,7 +18,7 @@ export function Block({
   w?: Size;
   h: number;
   shape?: 'pill' | 'circle' | 'card' | 'box';
-  tone?: 'field';
+  tone?: 'field' | 'text';
   grow?: boolean;
   style?: CSSProperties;
 }) {
