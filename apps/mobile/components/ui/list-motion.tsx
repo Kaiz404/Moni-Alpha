@@ -10,6 +10,8 @@ import Animated, {
 
 import { springs } from '@repo/design';
 
+import { useLayoutMotion } from '@/components/ui/layout-motion';
+
 const EXIT_MS = 160;
 const EXIT = { duration: EXIT_MS, easing: Easing.bezier(0.23, 1, 0.32, 1) };
 
@@ -39,10 +41,11 @@ const rowFadeOut = FadeOut.duration(EXIT_MS).reduceMotion(ReduceMotion.Never);
 /** One item of a list whose items can be deleted: it animates out, and its neighbours settle. */
 export function ListItemMotion({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
+  const layout = useLayoutMotion(listSettle);
   return (
     <Animated.View
       exiting={reduceMotion ? rowFadeOut : rowExit}
-      layout={listSettle}
+      layout={layout}
     >
       {children}
     </Animated.View>

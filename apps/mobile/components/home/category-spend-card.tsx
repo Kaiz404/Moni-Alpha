@@ -26,6 +26,7 @@ import { useUniwind } from 'uniwind';
 import { scrubPoints, useChartScrub } from '@/components/charts/scrub';
 import type { Frame } from '@/components/charts/zoom';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useLayoutMotion } from '@/components/ui/layout-motion';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
@@ -41,6 +42,7 @@ import { PeriodMenu } from './period-menu';
 const FADE = 0.28;
 const ROW_HEIGHT = 34;
 const LIST_MOST = 6;
+const RESIZE = LinearTransition.duration(180);
 /** The bars never zoom, so the scrub's viewport is the plot's own pixels. */
 const PIXELS: Frame = { left: 0, right: 1, top: 0, base: 0 };
 const FONT = fontFaces.display.expo;
@@ -329,6 +331,7 @@ function Breakdown({
   tokens: ThemeTokens;
   onClear: (() => void) | null;
 }) {
+  const layout = useLayoutMotion(RESIZE);
   const total = totalOf(amounts);
   const folded = foldSlices(amounts, LIST_MOST);
   const other = folded.find((slice) => slice.kind === 'other');
@@ -336,7 +339,7 @@ function Breakdown({
   const spacer = other ? <View className="w-5" /> : null;
   return (
     <Animated.View
-      layout={LinearTransition.duration(180)}
+      layout={layout}
       style={{ minHeight: 37 + Math.max(rowsMost * ROW_HEIGHT, 40) }}
     >
       <View className="flex-row items-center gap-2.5 border-t border-hairline pt-1">
@@ -380,7 +383,7 @@ function Breakdown({
             return (
               <Animated.View
                 key={look.key}
-                layout={LinearTransition.duration(180)}
+                layout={layout}
                 entering={FadeIn.duration(150)}
                 exiting={FadeOut.duration(120)}
               >

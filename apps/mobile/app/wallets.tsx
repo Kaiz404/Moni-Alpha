@@ -5,6 +5,7 @@ import { View, type TextStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useLayoutMotion } from '@/components/ui/layout-motion';
 import { ListCard } from '@/components/ui/list-card';
 import { Button } from '@/components/ui/button';
 import { Page, PageActions, PageScroll } from '@/components/ui/page';
@@ -44,6 +45,7 @@ const MODE_SWAP = { enter: FadeIn.duration(180), exit: FadeOut.duration(120) };
  * order with Home's strip (XW-WalletCards-Reorder).
  */
 export default function WalletsScreen() {
+  const layout = useLayoutMotion(netWorthLayout);
   const userId = useUserId();
   const currency = useMainCurrency();
   const overview = useValue(financeOverview$(userId));
@@ -135,7 +137,7 @@ export default function WalletsScreen() {
           transactions={overview.transactions}
         />
         <Animated.View
-          layout={netWorthLayout}
+          layout={layout}
           className="gap-5"
         >
           {groups.map((group) => {

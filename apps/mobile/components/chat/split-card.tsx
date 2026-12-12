@@ -6,6 +6,7 @@ import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanim
 
 import { PersonAvatar } from '@/components/debts/person-avatar';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useLayoutMotion } from '@/components/ui/layout-motion';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -36,6 +37,7 @@ import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type SplitMessage = Extract<ChatMessage, { kind: 'assistant_split' }>;
 
+const RESIZE = LinearTransition.duration(200);
 const SWAP = { entering: FadeIn.duration(180), exiting: FadeOut.duration(120) };
 
 function failed(error: unknown) {
@@ -213,6 +215,7 @@ function BillGrid({ view }: { view: SplitCardView }) {
 
 /** Moni's split (B2, C3): the bills, one row per person, then Record and Edit; Recorded with Undo after (B5). */
 export function SplitCard({ message }: { message: SplitMessage }) {
+  const layout = useLayoutMotion(RESIZE);
   const tokens = useThemeTokens();
   const userId = useUserId();
   const [busy, setBusy] = useState(false);
@@ -263,7 +266,7 @@ export function SplitCard({ message }: { message: SplitMessage }) {
 
   return (
     <Animated.View
-      layout={LinearTransition.duration(200)}
+      layout={layout}
       className="gap-3"
     >
       <View

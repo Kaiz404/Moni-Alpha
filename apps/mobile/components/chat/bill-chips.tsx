@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useLayoutMotion } from '@/components/ui/layout-motion';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -16,7 +17,10 @@ import { formatMoney } from '@repo/core';
 import { SoftBubble } from './ink-card';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 
+const RESIZE = LinearTransition.duration(200);
+
 function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
+  const layout = useLayoutMotion(RESIZE);
   const tokens = useThemeTokens();
   const userId = useUserId();
   const tx = useValue(() => financeProjection$.transactionsById[id].get());
@@ -31,7 +35,7 @@ function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
     <Animated.View
       entering={FadeIn.duration(180)}
       exiting={FadeOut.duration(140)}
-      layout={LinearTransition.duration(200)}
+      layout={layout}
       className="max-w-full flex-row items-center gap-2 self-start rounded-full bg-card py-1 pl-1 pr-1"
     >
       <SoftBubble

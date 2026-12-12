@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 
+import { useLayoutMotion } from '@/components/ui/layout-motion';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -108,10 +109,11 @@ export function NetWorthChart({
     }));
   }, [view, index, names, wallets, tokens]);
   const hasWallets = wallets.length > 0;
+  const layout = useLayoutMotion(netWorthLayout);
 
   return (
     <Animated.View
-      layout={netWorthLayout}
+      layout={layout}
       className="gap-2 rounded-card bg-card px-[18px] py-3.5"
     >
       <View className="min-h-9 flex-row items-center justify-between">
