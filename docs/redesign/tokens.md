@@ -12,6 +12,7 @@ Current+ palette (owner's pick, 12 Nov 2026, canvas `Colour explorations` page a
 | Paper | #FFFDF8 | List cards, chart cards, icon bubbles on colour blocks. |
 | Sand | #ECE5D6 | Chips, secondary buttons, tracks, pencil circle, the bubble of a row with no category (transfers). |
 | Sand light | #EFE8DA | Press fill, inner dividers, today's chart band. |
+| Shimmer | #F9F5EE | The soft band that crosses a loading block every 1.7 s, eased in and out; none under Reduce motion. Dark #2F2C28. |
 | Calendar outside | #FAF6EE, number #D3CBBB | The Budget calendar's tiles for the days of the months before and after. |
 | Hairline | #DDD5C5 | 1.5 borders, outline tiles, gridlines. |
 | Dashed outline | #B9B0A0 | Dashed empty tiles (`border-strong`). |

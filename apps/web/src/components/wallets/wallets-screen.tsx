@@ -18,6 +18,7 @@ import '@/components/ledger/ledger.css';
 import '@/components/ledger/table-pane.css';
 import './wallets.css';
 import { downloadCsv } from '@/lib/download';
+import { useLateArrival } from '@/components/states/grow';
 
 function Frame({ actions, children }: { actions?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -30,13 +31,14 @@ function Frame({ actions, children }: { actions?: React.ReactNode; children: Rea
 /** All wallets (V2H-Wallets on the web), from the sidebar, a wallet card's page or the phone's net worth. */
 export function WalletsScreen() {
   const ledger = useLedger();
+  const late = useLateArrival(ledger.loaded);
   if (!ledger.loaded) return <WalletsBlocks ledger={ledger} />;
-  return <WalletsLoaded ledger={ledger} />;
+  return <WalletsLoaded ledger={ledger} late={late} />;
 }
 
 /**
  * All wallets' first load (W2-States): Download CSV waits disabled, New wallet opens its pane once the rows land, the chart draws its grid and dates, and
- * one currency's wallets wait in blocks. The check-in is left out: it asks about a wallet the rows pick, and rises in.
+ * one currency's wallets wait in blocks. The check-in is left out: it asks about a wallet the rows pick, and grows in.
  */
 function WalletsBlocks({ ledger }: { ledger: Ledger }) {
   const [, setParams] = useQueryParams();
@@ -121,7 +123,7 @@ export function WalletGroupBlocks() {
   );
 }
 
-function WalletsLoaded({ ledger }: { ledger: Ledger }) {
+function WalletsLoaded({ ledger, late }: { ledger: Ledger; late: boolean }) {
   const { wallets, balances, currency, transactions, now, calendar } = ledger;
   const [, setParams] = useQueryParams();
   const groups = useMemo(() => walletGroups(wallets, balances, currency), [wallets, balances, currency]);
@@ -179,7 +181,7 @@ function WalletsLoaded({ ledger }: { ledger: Ledger }) {
               </div>
             }
           />
-          <CheckInCard ledger={ledger} only="sidebar rail rail-one-column" />
+          <CheckInCard ledger={ledger} only="sidebar rail rail-one-column" appear={late} />
           {groups.map((group) => {
             const { name } = currencyName(group.currency);
             return (

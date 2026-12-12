@@ -5,6 +5,8 @@
 /**
  * `cards` are the selectors whose boxes must not move when the data lands. Each must match in both states.
  * A card listed in `grows` keeps its place and width but may get taller (a list longer than its blocks).
+ * `arrives` are cards only some data brings, with no block held for them: each grows in (Grow), and a card
+ * below one may move down by the arrived card's height and gap.
  */
 export const SKELETON_ROUTES = [
   {
@@ -16,12 +18,13 @@ export const SKELETON_ROUTES = [
     path: '/activity',
     name: 'activity',
     // Each pair is the 1440 card and its 390 twin; the hidden one has no box, so the visible one is measured.
-    cards: ['.view-tabs, .to-review-row', '.filter-bar, .phone-search', '.th-row, .phone-filters', '.activity-table, .activity-days > [role="rowgroup"]'],
+    cards: ['.view-tabs, .phone-search', '.filter-bar, .phone-search', '.th-row, .phone-filters', '.activity-table, .activity-days > [role="rowgroup"]'],
     grows: ['.activity-table, .activity-days > [role="rowgroup"]'],
+    arrives: ['.to-review-row'],
   },
   { path: '/budget', name: 'budget', cards: ['.ring-card', '.bills-card', '.budgets-card, .rings'], grows: ['.budgets-card, .rings'] },
   { path: '/debts', name: 'debts', cards: ['.net-strip', '.people-card'], grows: ['.people-card'] },
-  { path: '/home/wallets', name: 'wallets', cards: ['.balance-card', '.page-head .btn-ink, .wallet-group'], grows: ['.page-head .btn-ink, .wallet-group'] },
+  { path: '/home/wallets', name: 'wallets', cards: ['.balance-card', '.page-head .btn-ink, .wallet-group', '.wallet-group'], grows: ['.page-head .btn-ink, .wallet-group', '.wallet-group'], arrives: ['.check-in'] },
   { path: '/home/places', name: 'places', cards: ['.map-chips', '.places-stage', '.places-side'], grows: ['.places-side'] },
   { path: '/home/today', name: 'today', cards: ['.today-field', '.today-sheet'], grows: ['.today-sheet'] },
   { path: '/settings/categories', name: 'categories', cards: ['.set-head', '.cat-tools', '.cat-list'], grows: ['.cat-list'] },
@@ -111,19 +114,29 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
             loading.blocks > 0 && loading.empty.length === 0 && loading.madeUp.length === 0,
             loading,
           );
-          const before = await p.evaluate(boxes, route.cards);
+          const arrives = route.arrives ?? [];
+          const before = await p.evaluate(boxes, [...route.cards, ...arrives]);
           await shot(p, `skeleton-${route.name}-${size.width}-${theme}`);
           release();
+          // A Grow slot animates its height for 240 ms once its card lands; catch it on the frame it starts.
+          const grew = await p
+            .waitForFunction(() => document.getAnimations().some((a) => a.effect?.target?.classList?.contains('grow-slot')), null, { polling: 'raf', timeout: 8000 })
+            .then(() => true)
+            .catch(() => false);
           await p.waitForFunction(() => !document.querySelector('.sk'), null, { timeout: 30_000 }).catch(() => {});
           await settle(p);
-          const after = await p.evaluate(boxes, route.cards);
+          const after = await p.evaluate(boxes, [...route.cards, ...arrives]);
+          const arrived = arrives.filter((s) => !before[s] && after[s]);
           const moved = route.cards.filter((s) => {
             const a = before[s];
             const b = after[s];
             if (!a || !b) return true;
             const grows = route.grows?.includes(s);
-            return Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1 || Math.abs(a.w - b.w) > 1 || (!grows && Math.abs(a.h - b.h) > 1);
+            const room = arrived.filter((r) => after[r].y <= b.y).reduce((sum, r) => sum + after[r].h + 16, 0);
+            const dy = b.y - a.y;
+            return Math.abs(a.x - b.x) > 1 || dy < -1 || dy > room + 1 || Math.abs(a.w - b.w) > 1 || (!grows && Math.abs(a.h - b.h) > 1);
           });
+          if (arrived.length > 0) check(`loaded ${where}: ${arrived.join(', ')} grows in rather than pushing the page`, grew, { arrived });
           const left = await p.locator('.sk').count();
           check(
             `loaded ${where}: the content replaces every block and ${route.cards.length} cards keep their place and size`,
@@ -138,6 +151,34 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
           await ctx.close();
         }
       }
+    }
+  }
+
+  // Under Reduce motion a card the data brings is simply there: no Grow animation runs.
+  if (routes.some((r) => r.name === 'activity')) {
+    const ctx = await browser.newContext({ storageState: storage, timezoneId: seed.zone, viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    await ctx.clock.setFixedTime(seed.pin);
+    const release = await holdRest(ctx);
+    const p = await ctx.newPage();
+    try {
+      await p.goto(`${base}/activity`);
+      await p.locator('.sk').first().waitFor({ timeout: 15_000 }).catch(() => {});
+      await p.evaluate(() => {
+        globalThis.__grew = false;
+        const look = () => {
+          if (document.getAnimations().some((a) => a.effect?.target?.classList?.contains('grow-slot'))) globalThis.__grew = true;
+          if (document.querySelector('.sk') || !globalThis.__seenAt || performance.now() - globalThis.__seenAt < 600) requestAnimationFrame(look);
+          if (!document.querySelector('.sk') && !globalThis.__seenAt) globalThis.__seenAt = performance.now();
+        };
+        look();
+      });
+      release();
+      await p.locator('.to-review-row').waitFor({ timeout: 30_000 });
+      await p.waitForTimeout(800);
+      check('Reduce motion: To review at 390 is there at once, with no grow', (await p.evaluate(() => globalThis.__grew)) === false);
+    } finally {
+      release();
+      await ctx.close();
     }
   }
 

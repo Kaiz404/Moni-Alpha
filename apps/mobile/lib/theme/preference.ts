@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { Uniwind } from 'uniwind';
 import { preferencesMMKV } from '@/lib/mmkv/preferences';
 import { applyStoredHomeTheme } from '@/lib/theme/home-look';
@@ -24,6 +25,19 @@ export function setThemePreference(preference: ThemePreference): void {
   preferencesMMKV.set(THEME_PREFERENCE_KEY, preference);
   markThemeRequested();
   Uniwind.setTheme(preference);
+  for (const listener of listeners) listener();
+}
+
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The stored preference, live: `system` while the theme follows the phone. */
+export function useThemePreference(): ThemePreference {
+  return useSyncExternalStore(subscribe, getThemePreference);
 }
 
 /** Call once at app startup (before first paint if possible). It also applies Home's stored theme. */

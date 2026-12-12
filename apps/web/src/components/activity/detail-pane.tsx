@@ -13,6 +13,7 @@ import {
   transactionRow,
   type FinanceTransaction,
   type PaymentBill,
+  clockTime,
 } from '@repo/core';
 import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
@@ -33,7 +34,7 @@ import { splitByChat } from '@/lib/chat-agent';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { splittable } from '@/lib/split';
 import { commit, planContext } from '@/lib/ledger/commit';
-import { SOURCE_ICONS, SOURCE_LABELS, clockTime, rowAmount, sourceOf } from '@/lib/ledger/format';
+import { SOURCE_ICONS, SOURCE_LABELS, rowAmount, sourceOf } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 
 /**
@@ -169,7 +170,7 @@ export function DetailPane({
               </span>
             )}
             <span className="meta">
-              {dateLabel(calendar.dayKey(transaction.transactionDate), calendar.dayKey(now))} at {clockTime(transaction.transactionDate, calendar.zone)}
+              {dateLabel(calendar.dayKey(transaction.transactionDate), calendar.dayKey(now))} at {clockTime(transaction.transactionDate, calendar)}
               {transaction.merchant && row.title !== transaction.merchant ? `, alert says ${transaction.merchant}` : ''}
             </span>
           </div>

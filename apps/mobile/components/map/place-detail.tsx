@@ -8,7 +8,8 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { plural, type CategoryLook } from './use-places';
-import { type FinanceProposal, formatMoney } from '@repo/core';
+import { type FinanceProposal, clockTime, formatMoney } from '@repo/core';
+import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 export function PlaceHero({
   heading,
@@ -70,13 +71,6 @@ export function PlaceHero({
   );
 }
 
-function clock(iso: string): string {
-  const date = new Date(iso);
-  const hours = date.getHours() % 12 || 12;
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes} ${date.getHours() < 12 ? 'am' : 'pm'}`;
-}
-
 function captureSource(proposal: FinanceProposal, walletName: string | null): string {
   if (proposal.sourceType === 'notification') return `a ${walletName ?? 'bank'} alert`;
   if (proposal.sourceType === 'image') return 'a receipt';
@@ -99,7 +93,7 @@ export function PendingHere({
   if (!first) return null;
   const name = nameOf(first.merchant) ?? first.description ?? 'A capture';
   const amount = first.amountMinor ? ` ${formatMoney(first.amountMinor, first.currency)}` : '';
-  const when = clock(first.notificationReceivedAt ?? first.createdAt);
+  const when = clockTime(first.notificationReceivedAt ?? first.createdAt, deviceCalendar);
   return (
     <View className="flex-row items-center gap-3.5 rounded-card bg-block-lilac p-[18px]">
       <View className="min-w-0 flex-1 gap-1">

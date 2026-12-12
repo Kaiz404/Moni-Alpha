@@ -10,11 +10,10 @@ import {
   rowAmount,
   rowMeta,
 } from '@/components/ui/transaction-row';
-import { clockTime } from '@/lib/capture/clock-time';
 import type { DuplicateCopy } from '@/lib/capture/type-duplicate';
 import type { TransactionRowData } from '@/lib/transactions/row';
 import { tid } from '@/lib/test-ids';
-import { dayLabel } from '@repo/core';
+import { clockTime, dayLabel } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 export type DuplicateHit = DuplicateCopy & {
@@ -63,7 +62,7 @@ export function DuplicateSheet({
       deviceCalendar.dayKey(at),
       deviceCalendar.dayKey(new Date()),
     ) === 'Today' && hit.row.wallet
-      ? `${clockTime(at)}, ${hit.row.wallet}`
+      ? `${clockTime(at, deviceCalendar)}, ${hit.row.wallet}`
       : rowMeta(hit.row, 'date');
 
   return (

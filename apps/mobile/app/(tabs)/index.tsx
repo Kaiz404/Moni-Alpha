@@ -36,8 +36,7 @@ import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { withAlpha } from '@/lib/theme/glyph-on';
-import { SKELETON_DELAY_MS, SkeletonHandoff } from '@/components/ui/skeleton';
+import { Bone, SKELETON_DELAY_MS, SkeletonHandoff } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
@@ -482,11 +481,11 @@ function HomeSkeleton() {
       accessibilityLabel="Loading"
       className="gap-3 px-5"
     >
-      <View className="h-3 w-24 rounded-full bg-sand-light" />
-      <View className="h-12 w-56 rounded-full bg-sand-light" />
+      <Bone className="h-3 w-24 rounded-full" />
+      <Bone className="h-12 w-56 rounded-full" />
       <View className="h-[270px] rounded-card bg-card p-[18px]">
-        <View className="h-3 w-32 rounded-full bg-sand-light" />
-        <View className="mt-4 flex-1 rounded-tile bg-sand-light" />
+        <Bone className="h-3 w-32 rounded-full" />
+        <Bone className="mt-4 flex-1 rounded-tile" />
       </View>
       <View className="h-12 rounded-full bg-card" />
       <View className="h-[200px] rounded-card bg-card" />
@@ -497,9 +496,7 @@ function HomeSkeleton() {
 /** A first-day account loads into the newcomer's Home: the empty hero, the New wallet tile, Ask. */
 function NewcomerSkeleton({ onBandLayout }: { onBandLayout: (event: LayoutChangeEvent) => void }) {
   const shown = useSkeletonShown();
-  const tokens = useThemeTokens();
   if (!shown) return null;
-  const faint = { backgroundColor: withAlpha(tokens.onField, 0.11) };
   return (
     <View
       accessibilityRole="progressbar"
@@ -511,35 +508,35 @@ function NewcomerSkeleton({ onBandLayout }: { onBandLayout: (event: LayoutChange
         onLayout={onBandLayout}
       >
         <View className="min-h-[196px] flex-row items-center gap-[18px]">
-          <View
+          <Bone
+            tone="field"
             className="h-[148px] w-[148px] rounded-full"
-            style={faint}
           />
           <View className="gap-2">
-            <View
+            <Bone
+              tone="field"
               className="h-3 w-14 rounded-full"
-              style={faint}
             />
-            <View
+            <Bone
+              tone="field"
               className="h-12 w-12 rounded-full"
-              style={faint}
             />
           </View>
         </View>
         <View className="mt-6 gap-2.5">
           <View className="h-[22px] flex-row items-center justify-between">
-            <View
+            <Bone
+              tone="field"
               className="h-3 w-20 rounded-full"
-              style={faint}
             />
-            <View
+            <Bone
+              tone="field"
               className="h-3 w-12 rounded-full"
-              style={faint}
             />
           </View>
-          <View
+          <Bone
+            tone="field"
             className="h-[96px] w-[96px] rounded-[22px]"
-            style={faint}
           />
         </View>
       </View>

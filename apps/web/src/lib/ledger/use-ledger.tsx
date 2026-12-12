@@ -139,7 +139,10 @@ function useTables() {
           ['transactions', store.transactions$],
           ['captures', store.proposedTransactions$],
         ] as const
-      ).flatMap(([part, table$]) => (syncState(table$).error.get() ? [part] : [])) as LedgerPart[],
+      )
+        // A table with rows in hand isn't failed: a write that fails offline also sets the error, and it stays
+        // after the sync recovers.
+        .flatMap(([part, table$]) => (syncState(table$).error.get() && !syncState(table$).isLoaded.get() ? [part] : [])) as LedgerPart[],
     };
   });
 }

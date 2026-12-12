@@ -81,6 +81,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **M3.** Say passing messages in the one shared toast; keep notifications silent and rare. "That should just be treated as a convention" (#32, #103, #163, #195)
 - **M4.** Never show a false value or "empty" while loading or after a failed read. (#46, #182)
 - **M5.** Never lose or block the user's work; errors keep input, Try again redoes it. (#20, #46, #195, #215, 9 Dec)
+- **M6.** Load with one quiet shimmer, still under Reduce motion; a card the data brings grows in and pushes nothing. "adding a shimmer might be nice, but it should be tasteful, it shouldn't be too much" (12 Dec)
 
 ## Look and the cat (V)
 

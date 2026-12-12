@@ -245,7 +245,7 @@ export default function ActivityScreen() {
         contentContainerClassName="gap-3 px-screen"
         contentContainerStyle={{ paddingBottom: clearance }}
       >
-        {loaded && inCurrency.length > 0 ? (
+        {!loaded || inCurrency.length > 0 ? (
           <SearchField
             compact
             testID={tid('activity', 'search')}

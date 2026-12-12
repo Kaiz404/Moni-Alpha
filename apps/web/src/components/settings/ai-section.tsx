@@ -1,13 +1,12 @@
 'use client';
 
-import { dateLabel, turnOnFor, UNASKED, type AiConsent, type ConsentChange } from '@repo/core';
+import { clockTime, dateLabel, turnOnFor, UNASKED, type AiConsent, type ConsentChange } from '@repo/core';
 import type { AiUse } from '@repo/types';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AskMoniMark } from '@/components/brand';
 import { showToast } from '@/components/shell/shell-store';
 import { changeAiConsent, useAiConsent, useAiConsentSettled } from '@/lib/ai';
-import { clockTime } from '@/lib/ledger/format';
 import { Block } from '@/components/states/skeleton';
 import { useLedger } from '@/lib/ledger/use-ledger';
 import { Icon } from '@/components/icon';
@@ -51,7 +50,7 @@ export function AiSection() {
     : consent.kind === 'unasked'
       ? 'Off. Nothing goes to AI.'
       : mounted
-        ? `Turned ${consent.on ? 'on' : 'off'} by you on ${dateLabel(calendar.dayKey(consent.at), calendar.dayKey(now))}, ${clockTime(consent.at, calendar.zone)}`
+        ? `Turned ${consent.on ? 'on' : 'off'} by you on ${dateLabel(calendar.dayKey(consent.at), calendar.dayKey(now))}, ${clockTime(consent.at, calendar)}`
         : '';
 
   const change = (next: ConsentChange) => {
