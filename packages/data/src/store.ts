@@ -245,24 +245,28 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   }
 
   /**
-   * A session that ends without Sign out (a revoked token) leaves its rows on the device, unsent ones
-   * included. They go before another account's pull, or they would show in its ledger and be sent as its own.
+   * A user is signed in: lets sync run and pulls. A session that ended without Sign out (a revoked
+   * token) leaves its rows on the device, unsent ones included, so when the device holds another
+   * account's, the platform's sign-out clean-up runs and the store is cleared first. Sync stays off
+   * until then, so nothing of that account is shown or sent under this one.
    */
-  async function forgetAnotherAccount(): Promise<void> {
+  async function startSync(options: { fullReset?: boolean } = {}, effects: Pick<SignOutEffects, 'beforeClear'> = {}): Promise<void> {
     const { data } = await supabase.auth.getSession();
     const userId = data.session?.user.id;
     if (!userId) return;
     const held = persist.flags.getString(HELD_ACCOUNT);
     if (held && held !== userId) {
+      authReady$.set(false);
+      await effects.beforeClear?.();
       await clearStore();
-      authReady$.set(true);
     }
     persist.flags.set(HELD_ACCOUNT, userId);
+    authReady$.set(true);
+    return enableStoreSync(options);
   }
 
   async function pullAll(options: { fullReset?: boolean }): Promise<void> {
     if (!authReady$.get()) return;
-    await forgetAnotherAccount();
     /** Turns one observable's sync on and says whether its next pull reads everything. */
     const opened = async (obs$: ObservableParam): Promise<boolean> => {
       const state$ = syncState(obs$);
@@ -338,7 +342,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     );
   }
 
-  /** Turn sync on and pull from Supabase, after sign-in or when the tables become observed. */
+  /** Pulls from Supabase again. Sign-in goes through `startSync`. */
   function enableStoreSync(options: { fullReset?: boolean } = {}): Promise<void> {
     const run = pullAll(options).finally(() => {
       if (syncing === run) syncing = null;
@@ -432,6 +436,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       aiConsentEdits += 1;
       aiConsent$.set(consent);
     },
+    startSync,
     enableStoreSync,
     whenStoreSynced,
     clearStore,

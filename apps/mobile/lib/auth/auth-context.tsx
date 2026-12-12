@@ -7,15 +7,13 @@ import React, {
 import type { Session, User } from '@supabase/supabase-js';
 import { signInSchema, signUpSchema } from '@repo/types';
 import { supabase } from '@/lib/supabase/client';
-import { syncBillReminders } from '@/lib/notifications/bill-reminder';
 import { store } from '@/lib/store';
 import {
   configureGoogleSignIn,
   signInWithGoogleNative,
   signOutGoogleNative,
 } from '@/lib/auth/google-signin';
-import { pruneCompleted } from '@/lib/ai/processing-queue';
-import { clearDefaultWalletCache } from '@/lib/wallets/default-wallet';
+import { forgetAccountOnDevice } from '@/lib/auth/device-account';
 
 type AuthContextType = {
   user: User | null;
@@ -126,18 +124,7 @@ export function AuthProvider({
   };
 
   const signOut = () =>
-    store.signOutEverywhere({
-      beforeClear: async () => {
-        clearDefaultWalletCache();
-        // A capture waiting on the backend must not land in the next account on this phone.
-        pruneCompleted();
-        await syncBillReminders([]).catch(() => {});
-        await import('@/lib/notifications/evening')
-          .then(({ syncEveningNotifications }) => syncEveningNotifications([]))
-          .catch(() => {});
-      },
-      afterClear: signOutGoogleNative,
-    });
+    store.signOutEverywhere({ beforeClear: forgetAccountOnDevice, afterClear: signOutGoogleNative });
 
   return (
     <AuthContext.Provider

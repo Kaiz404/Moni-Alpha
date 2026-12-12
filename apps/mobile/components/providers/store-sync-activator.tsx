@@ -3,7 +3,8 @@ import { AppState } from 'react-native';
 import { addNetworkStateListener } from 'expo-network';
 import { observe } from '@legendapp/state';
 import { useAuth } from '@/lib/auth/auth-context';
-import { authReady$, enableStoreSync, store, wallets$ } from '@/lib/store';
+import { startStoreSync } from '@/lib/auth/device-account';
+import { store, wallets$ } from '@/lib/store';
 import { startFinanceProjection } from '@/lib/finance/projection';
 import { repairDebtCurrencies } from '@/lib/finance/integrity';
 import { reconcileDebtTransactions } from '@/lib/supabase/debts';
@@ -31,8 +32,7 @@ export function StoreSyncActivator() {
       }),
     );
 
-    authReady$.set(true);
-    void enableStoreSync({ fullReset: true })
+    void startStoreSync({ fullReset: true })
       .then(() => {
         if (cancelled) return;
         stopProjection = startFinanceProjection();

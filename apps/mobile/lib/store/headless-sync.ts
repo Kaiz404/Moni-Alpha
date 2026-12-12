@@ -5,7 +5,8 @@
  */
 import { observe, syncState, type Observable } from '@legendapp/state';
 
-import { authReady$, enableStoreSync, store, whenStoreSynced } from '@/lib/store';
+import { startStoreSync } from '@/lib/auth/device-account';
+import { authReady$, store, whenStoreSynced } from '@/lib/store';
 import { supabase } from '@/lib/supabase/client';
 
 /** Bounds the wait for Supabase to accept the writes before a headless task ends. */
@@ -19,8 +20,7 @@ async function start(): Promise<boolean> {
   if (!data.session?.user) return false;
   // Legend-State skips remote I/O for a root no one observes. These last as long as the process.
   for (const obs$ of store.all) observe(() => obs$.get());
-  authReady$.set(true);
-  await enableStoreSync();
+  await startStoreSync();
   return true;
 }
 

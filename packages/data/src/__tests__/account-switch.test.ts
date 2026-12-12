@@ -25,7 +25,6 @@ function phone(persist = memoryPersist()) {
   const launch = (disk = persist) => {
     const store = createMoniStore({ supabase, persist: disk, uuid: () => 'generated-id', platform: 'android' });
     store.all.forEach((obs$) => observe(() => obs$.get()));
-    store.authReady$.set(true);
     return store;
   };
   return { server, launch };
@@ -45,7 +44,7 @@ describe('a write still queued when its account signs out', () => {
   it('is not sent under the account that signs in next, though it waited behind another write', async () => {
     const { server, launch } = phone();
     const store = launch();
-    await store.enableStoreSync({ fullReset: true });
+    await store.startSync({ fullReset: true });
     server.offline = true;
     store.wallets$['new-wallet']!.set(wallet);
     store.transactions$['in-new-wallet']!.set(expense('in-new-wallet', 'new-wallet'));
@@ -65,44 +64,48 @@ describe('a write still queued when its account signs out', () => {
 });
 
 describe('a session that ended without Sign out, with a write still unsent', () => {
-  it("leaves nothing of that account on the phone or the server when another signs in", async () => {
+  /** The phone after account A's app was killed offline with one expense unsent. */
+  async function leftByAccountA() {
     const device = killablePersist();
     const { server, launch } = phone(device.persist);
     const first = launch();
-    await first.enableStoreSync({ fullReset: true });
+    await first.startSync({ fullReset: true });
     server.offline = true;
     first.transactions$['a-unsent']!.set(expense('a-unsent', 'w1'));
     await vi.advanceTimersByTimeAsync(5_000);
     device.kill();
     await first.clearStore();
-
-    server.userId = 'user-b';
     server.offline = false;
-    const second = launch(device.disk);
-    await second.enableStoreSync({ fullReset: true });
-    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    // Reading the session from the device's storage takes a moment, in which nothing may be sent.
+    server.sessionLag = 50;
+    server.calls.length = 0;
+    return { server, reopen: () => launch(device.disk) };
+  }
 
+  it('leaves nothing of that account on the phone or the server when another signs in, after the platform clean-up', async () => {
+    const { server, reopen } = await leftByAccountA();
+    server.userId = 'user-b';
+    const second = reopen();
+    const cleaned: string[] = [];
+    const started = second.startSync({ fullReset: true }, { beforeClear: () => void cleaned.push(Object.keys(second.transactions$.peek() ?? {}).join()) });
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    await started;
+
+    expect(cleaned).toEqual(['a-unsent']);
     expect(Object.keys(second.transactions$.peek() ?? {})).toEqual([]);
-    expect(server.inserted).toEqual([]);
+    expect(server.calls.filter((call) => call.startsWith('insert '))).toEqual([]);
   });
 
-  it('keeps the unsent write and sends it when the same account signs in again', async () => {
-    const device = killablePersist();
-    const { server, launch } = phone(device.persist);
-    const first = launch();
-    await first.enableStoreSync({ fullReset: true });
-    server.offline = true;
-    first.transactions$['a-unsent']!.set(expense('a-unsent', 'w1'));
-    await vi.advanceTimersByTimeAsync(5_000);
-    device.kill();
-    await first.clearStore();
-
-    server.offline = false;
-    const second = launch(device.disk);
-    await second.enableStoreSync({ fullReset: true });
+  it('keeps the unsent write and sends it when the same account signs in again, with no clean-up', async () => {
+    const { server, reopen } = await leftByAccountA();
+    const second = reopen();
+    const cleaned = vi.fn();
+    const started = second.startSync({ fullReset: true }, { beforeClear: cleaned });
     await vi.advanceTimersByTimeAsync(10 * 60_000);
+    await started;
 
     expect(Object.keys(second.transactions$.peek() ?? {})).toEqual(['a-unsent']);
     expect(server.inserted).toEqual(['transactions a-unsent']);
+    expect(cleaned).not.toHaveBeenCalled();
   });
 });
