@@ -749,8 +749,11 @@ try {
   await k.waitForTimeout(500);
   await shot(k, 'toast-1440-dark');
   await k.keyboard.press('Control+z');
-  await k.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 }).catch(() => {});
-  check('Ctrl Z undoes the mode switch', (await k.evaluate(() => document.documentElement.dataset.theme)) === 'light');
+  await k.waitForFunction(() => document.documentElement.dataset.theme === undefined, null, { timeout: 3000 }).catch(() => {});
+  check(
+    'Ctrl Z undoes the mode switch, back to following the light browser',
+    await k.evaluate(() => document.documentElement.dataset.theme === undefined && !matchMedia('(prefers-color-scheme: dark)').matches),
+  );
 
   await k.getByRole('button', { name: 'Fold the sidebar' }).click();
   await k.waitForFunction(() => document.documentElement.dataset.layout === 'rail', null, { timeout: 3000 }).catch(() => {});
