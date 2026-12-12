@@ -2,7 +2,7 @@ import type { SyncedTable } from '@repo/core';
 import { legacyColor } from '@repo/types';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { isNetworkError, type MoniSupabase } from './supabase';
+import { gotNoAnswer, type MoniSupabase } from './supabase';
 
 export type Row = Record<string, unknown>;
 
@@ -30,7 +30,7 @@ type SupabaseError = { message: string; code?: string };
  */
 function failure(error: SupabaseError, status?: number): Failure {
   const passing =
-    isNetworkError(error.message) ||
+    gotNoAnswer(status) ||
     (status !== undefined && (status >= 500 || status === 401 || status === 408 || status === 429)) ||
     (error.code !== undefined && PASSING_CODES.has(error.code));
   return { ok: false, message: error.message, retryable: passing };
@@ -105,7 +105,7 @@ export function createRowGateway(client: MoniSupabase) {
           : supabase.from(table).select();
         const page = await query.order('id').range(rows.length, rows.length + PULL_PAGE - 1);
         // A pull the server failed is shown at once, with Try again; only a lost one retries on its own.
-        if (page.error) return { ok: false, message: page.error.message, retryable: isNetworkError(page.error.message) };
+        if (page.error) return { ok: false, message: page.error.message, retryable: gotNoAnswer(page.status) };
         if (!page.data.length) return { ok: true, rows };
         rows.push(...page.data);
       }

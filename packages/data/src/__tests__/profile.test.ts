@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { adoptMainCurrency, moveDefaultWallet, recordAiConsent, updateProfilePreferences } from '../profile';
-import { fakeSupabase } from './fake-supabase';
+import { fakeSupabase, OFFLINE_MESSAGE } from './fake-supabase';
 
 const { server, supabase } = fakeSupabase();
 
@@ -132,7 +132,7 @@ describe('recordAiConsent', () => {
   it('throws what the server refused', async () => {
     server.offline = true;
     await expect(recordAiConsent(supabase, { all: true })).rejects.toEqual({
-      message: 'TypeError: Network request failed',
+      message: OFFLINE_MESSAGE,
     });
   });
 });

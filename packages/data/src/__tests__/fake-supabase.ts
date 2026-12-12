@@ -3,10 +3,16 @@ import type { MoniSupabase } from '../supabase';
 type Row = Record<string, unknown>;
 type Result = { data: Row[] | null; error: { message: string; code?: string } | null; status?: number };
 
+/** What a request made offline reports on the phone: the words of Expo's fetch on Android. */
+export const OFFLINE_MESSAGE =
+  'Error: fetch failed: java.net.UnknownHostException: Unable to resolve host "moni.supabase.co": No address associated with hostname';
+
 /**
  * Postgres behind PostgREST as the store meets it: a response stops at `maxRows` with no error, a
- * table the server lacks answers PGRST205, and offline every request fails as React Native's does.
+ * table the server lacks answers PGRST205, and offline every request fails as it does on the phone,
+ * with status 0 and `OFFLINE_MESSAGE`.
  */
+
 export function fakeSupabase() {
   const server = {
     tables: new Map<string, Row[]>(),
@@ -44,7 +50,7 @@ export function fakeSupabase() {
     error: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` },
   });
   const sentCalls = new Map<string, number>();
-  const offline: Result = { data: null, error: { message: 'TypeError: Network request failed' } };
+  const offline: Result = { data: null, error: { message: OFFLINE_MESSAGE }, status: 0 };
 
   function query(table: string, op: string, run: (rows: Row[]) => Row[], inserting?: Row[], columns?: string, patch?: Row) {
     const filters: ((row: Row) => boolean)[] = [];

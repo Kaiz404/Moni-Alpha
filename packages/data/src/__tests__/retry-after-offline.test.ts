@@ -51,6 +51,7 @@ describe('an expense added offline', () => {
   it('stays counted as unsent, through a successful pull, until it reaches the server', async () => {
     await addOffline('offline-expense', 5 * 60_000);
     expect(store.unsentWrites$.peek()).toBe(1);
+    expect(store.refusedWrites$.peek()).toBe(0);
 
     await syncState(store.transactions$).sync();
     await vi.advanceTimersByTimeAsync(100);
