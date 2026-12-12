@@ -69,6 +69,8 @@ describe('walletListMeta', () => {
     expect(walletListMeta(wallet('b', 'MYR', 'cash'), true, false)).toBe('In your pocket');
     expect(walletListMeta(wallet('c', 'MYR', 'credit'), true, false)).toBe('Card');
     expect(walletListMeta(wallet('d', 'SGD', 'ewallet'), false, false)).toBe('E-wallet, Singapore dollars');
+    expect(walletListMeta(wallet('e', 'TRY'), false, false)).toBe('Bank, lira');
+    expect(walletListMeta(wallet('f', 'CHF'), false, false)).toBe('Bank, Swiss francs');
   });
 });
 
@@ -76,6 +78,7 @@ describe('neverAddedLine', () => {
   it('names the main currency', () => {
     expect(neverAddedLine('MYR')).toBe('Never added to your ringgit.');
     expect(neverAddedLine('USD')).toBe('Never added to your dollars.');
+    expect(neverAddedLine('TRY')).toBe('Never added to your lira.');
   });
 });
 

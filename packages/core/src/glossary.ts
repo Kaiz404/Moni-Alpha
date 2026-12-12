@@ -13,33 +13,16 @@ import {
   type MonthKey,
 } from './calendar';
 import type { ChartRange } from './chart-range';
+import { currencyInfo } from './currencies';
 
 const MINUS = '−';
-/** Ringgit is RM, and a dollar always names its country (owner, 21 Nov 2026): US$120.00, never $120.00. */
-const SYMBOLS: Record<string, string> = { MYR: 'RM', USD: 'US$', SGD: 'S$', BND: 'B$' };
-
-function intlSymbol(code: string, display: 'symbol' | 'narrowSymbol'): string | undefined {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: code, currencyDisplay: display })
-    .formatToParts(0)
-    .find((p) => p.type === 'currency')?.value;
-}
 
 /**
- * The symbol money prints with. Intl's own symbol tells most dollars and yen apart (A$, CA$, CN¥); where it
- * only has the code, the narrow symbol stands in unless that is a bare "$".
+ * The symbol money prints with, from the shared currency table: "RM", "US$", "₺"; the code for a
+ * currency with no symbol of its own. A dollar always names its country (owner, 21 Nov 2026).
  */
 export function currencySymbol(currency: string): string {
-  const code = currency.toUpperCase();
-  const known = SYMBOLS[code];
-  if (known) return known;
-  try {
-    const symbol = intlSymbol(code, 'symbol');
-    if (symbol && symbol !== code) return symbol;
-    const narrow = intlSymbol(code, 'narrowSymbol');
-    return narrow && narrow !== '$' ? narrow : code;
-  } catch {
-    return code;
-  }
+  return currencyInfo(currency).symbol;
 }
 
 /**
@@ -103,7 +86,8 @@ export function amountDraft(amount: MinorAmount | number, currency: string): str
 }
 
 /**
- * Glossary money: symbol with no space, thousands commas, U+2212 for negatives. `whole` rounds toward
+ * Glossary money: symbol with no space, or a code and a space ("CHF 1,234.00"), thousands commas,
+ * U+2212 for negatives. `whole` rounds toward
  * zero for forward-looking numbers ("RM100 left"); money that exists keeps the currency's decimals
  * ("RM96.50", "¥1,234").
  */
@@ -121,7 +105,8 @@ export function formatMoney(
         maximumFractionDigits: currencyDecimals(currency),
       });
   const sign = value < 0 && /[1-9]/.test(digits) ? MINUS : '';
-  return `${sign}${currencySymbol(currency)}${digits}`;
+  const { code, symbol } = currencyInfo(currency);
+  return `${sign}${symbol}${symbol === code ? ' ' : ''}${digits}`;
 }
 
 export type MoneyDirection = 'expense' | 'income' | 'transfer';

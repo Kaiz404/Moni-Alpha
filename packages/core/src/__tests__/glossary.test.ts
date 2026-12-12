@@ -97,6 +97,14 @@ describe('formatMoney', () => {
     expect(formatMoney(rm(1200), 'HKD')).toBe('HK$1,200.00');
     expect(formatMoney(rm(80), 'EUR')).toBe('€80.00');
     expect(formatMoney(rm(80), 'IDR')).toBe('Rp80.00');
+    expect(formatMoney(rm(1234567.5), 'TRY')).toBe('₺1,234,567.50');
+    expect(formatMoney(rm(99), 'RUB')).toBe('₽99.00');
+  });
+
+  it('puts a space after a code that stands in for a symbol', () => {
+    expect(formatMoney(rm(1234), 'CHF')).toBe('CHF 1,234.00');
+    expect(formatMoney(rm(-50), 'SEK')).toBe('−SEK 50.00');
+    expect(formatMoney(rm(5), 'XYZ')).toBe('XYZ 5.00');
   });
 
   it('writes yen, won and dong with no decimals', () => {
