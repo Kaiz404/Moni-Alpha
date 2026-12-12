@@ -135,7 +135,7 @@ func (s *Service) FromText(ctx context.Context, req TextRequest) Result {
 		llm.Options{Name: "extract-transaction", Temperature: 0.2, MaxTokens: 768, MaxRetryWait: 3 * time.Second},
 		&out,
 	)
-	if err != nil && !errors.Is(err, llm.ErrTruncated) {
+	if errors.Is(err, llm.ErrBadJSON) {
 		// JSON-mode output is occasionally unparseable; one retry.
 		err = s.llm.CompleteJSON(ctx, messages,
 			llm.Options{Name: "extract-transaction", Temperature: 0.2, MaxTokens: 768},
@@ -237,7 +237,7 @@ func (s *Service) FromNotification(ctx context.Context, req NotificationRequest)
 
 	var out llmNotificationResult
 	err := s.llm.CompleteJSON(ctx, messages, opts, &out)
-	if err != nil && !errors.Is(err, llm.ErrTruncated) {
+	if errors.Is(err, llm.ErrBadJSON) {
 		// JSON-mode output is occasionally unparseable; one retry.
 		out = llmNotificationResult{}
 		err = s.llm.CompleteJSON(ctx, messages, opts, &out)

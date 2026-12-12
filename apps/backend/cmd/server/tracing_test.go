@@ -149,7 +149,7 @@ func TestTracesLeaveContentOutWhenCaptureIsOff(t *testing.T) {
 
 func TestFailedModelCallsAreTracedAsErrors(t *testing.T) {
 	exporter := recordSpans(t, true)
-	s := newTestServer(t, nil, llmReply{http.StatusBadGateway, "upstream down"}, llmReply{http.StatusBadGateway, "upstream down"})
+	s := newTestServer(t, nil, llmReply{http.StatusBadGateway, "upstream down"})
 
 	_, res := s.post(t, "/v1/extract/text", map[string]any{"text": "coffee 5", "wallets": wallets})
 	if res["status"] != "unavailable" {
@@ -169,8 +169,8 @@ func TestFailedModelCallsAreTracedAsErrors(t *testing.T) {
 			}
 		}
 	}
-	if generations != 2 {
-		t.Errorf("%d generations, want one per attempt (2)", generations)
+	if generations != 1 {
+		t.Errorf("%d generations, want 1: a provider error gets no retry", generations)
 	}
 }
 

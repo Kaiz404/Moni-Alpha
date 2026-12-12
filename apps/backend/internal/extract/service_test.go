@@ -211,6 +211,42 @@ func TestTruncatedOutputSkipsTheBadJSONRetry(t *testing.T) {
 	}
 }
 
+func TestOnlyBadJSONGetsTheRetry(t *testing.T) {
+	cases := []struct {
+		name      string
+		status    int
+		body      string
+		wantCalls int
+	}{
+		{"bad JSON", http.StatusOK, `{"choices":[{"message":{"content":"not json"}}]}`, 2},
+		{"rejected key", http.StatusUnauthorized, `{"error":{"message":"bad key"}}`, 1},
+		{"provider down", http.StatusBadGateway, `{"error":{"message":"upstream"}}`, 1},
+		{"rate limited", http.StatusTooManyRequests, `{}`, 1},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			calls := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				w.Header().Set("Retry-After", "3600")
+				w.WriteHeader(tc.status)
+				w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+			s := NewService(llm.NewClient("test-key", srv.URL))
+
+			if got := s.FromText(context.Background(), TextRequest{Text: "lunch 12"}); got.Status != "unavailable" || calls != tc.wantCalls {
+				t.Fatalf("text: status %q after %d calls, want unavailable after %d", got.Status, calls, tc.wantCalls)
+			}
+			calls = 0
+			note := NotificationRequest{Notification: RawNotification{Text: "You paid RM12 to Mamak"}}
+			if got := s.FromNotification(context.Background(), note); got.Status != "unavailable" || calls != tc.wantCalls {
+				t.Fatalf("notification: status %q after %d calls, want unavailable after %d", got.Status, calls, tc.wantCalls)
+			}
+		})
+	}
+}
+
 func fakeModel(t *testing.T, content string) *Service {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

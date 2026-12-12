@@ -146,6 +146,9 @@ type chatResponse struct {
 // ErrTruncated means the model hit max_tokens before finishing its answer.
 var ErrTruncated = errors.New("llm: output truncated at max_tokens")
 
+// ErrBadJSON means the model answered but the answer did not parse as JSON.
+var ErrBadJSON = errors.New("llm: model returned invalid JSON")
+
 // RateLimitedError signals a 429 with the suggested wait.
 type RateLimitedError struct {
 	RetryAfter time.Duration
@@ -302,6 +305,10 @@ func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Co
 	if res.StatusCode != http.StatusOK {
 		var parsed chatResponse
 		if json.Unmarshal(body, &parsed) == nil && parsed.Error != nil {
+			// Some hosts validate JSON mode themselves and refuse their own unparseable output with a 400.
+			if opts.JSONMode && res.StatusCode == http.StatusBadRequest && strings.Contains(parsed.Error.Message, "generate JSON") {
+				return Completion{}, usage, fmt.Errorf("%w: llm %d: %s", ErrBadJSON, res.StatusCode, parsed.Error.Message)
+			}
 			return Completion{}, usage, fmt.Errorf("llm %d: %s", res.StatusCode, parsed.Error.Message)
 		}
 		return Completion{}, usage, fmt.Errorf("llm %d: %s", res.StatusCode, truncate(string(body), 200))
@@ -333,7 +340,7 @@ func (c *Client) CompleteJSON(ctx context.Context, messages []Message, opts Opti
 	}
 	cleaned := ExtractJSON(content)
 	if err := json.Unmarshal([]byte(cleaned), out); err != nil {
-		return fmt.Errorf("llm: model returned invalid JSON: %w", err)
+		return fmt.Errorf("%w: %w", ErrBadJSON, err)
 	}
 	return nil
 }
