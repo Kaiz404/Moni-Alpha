@@ -21,8 +21,7 @@ export function StoreSync() {
     let cancelled = false;
     void store.supabase.auth.getSession().then(({ data }) => {
       if (cancelled || !data.session?.user) return;
-      store.authReady$.set(true);
-      void store.enableStoreSync({ fullReset: true });
+      void store.startSync({ fullReset: true });
     });
     return () => {
       cancelled = true;

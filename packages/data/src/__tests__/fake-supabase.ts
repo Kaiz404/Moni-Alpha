@@ -38,6 +38,8 @@ export function fakeSupabase() {
      * request that never gets an answer, as on a connection that died mid-request, until it is aborted.
      */
     answerLag: null as ((call: string) => number) | null,
+    /** How long the client takes to read its session from the device's storage. */
+    sessionLag: 0,
     /** Set, the session's access token has expired on the server's clock until the client refreshes it. */
     jwtExpired: false,
     /** Set, the server stamps `created_at` and `updated_at` as Postgres's defaults and trigger do. */
@@ -220,13 +222,11 @@ export function fakeSupabase() {
       return server.offline ? { data: null, error: offline.error } : { data: {}, error: null };
     },
     auth: {
-      getSession: async () => ({
-        data: {
-          session: server.userId
-            ? { user: { id: server.userId, ...(server.userCreatedAt ? { created_at: server.userCreatedAt } : {}) } }
-            : null,
-        },
-      }),
+      getSession: async () => {
+        if (server.sessionLag > 0) await new Promise((resolve) => setTimeout(resolve, server.sessionLag));
+        const user = server.userId ? { id: server.userId, ...(server.userCreatedAt ? { created_at: server.userCreatedAt } : {}) } : null;
+        return { data: { session: user ? { user } : null } };
+      },
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       refreshSession: async () => {
         server.calls.push('refresh session');
