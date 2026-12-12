@@ -59,6 +59,20 @@ describe('Appearance', () => {
     expect(screen.queryByTestId('sheet.scrim')).toBeNull();
   });
 
+  it('follows the phone until Light or Dark is picked, and System goes back', () => {
+    render(<SheetHost layer="tabs" />);
+    const selected = (mode: string) => screen.getByTestId(`home.appearance-mode.${mode}`).props.accessibilityState?.selected;
+    expect(selected('system')).toBe(true);
+    fireEvent.press(screen.getByTestId('home.appearance-mode.dark'));
+    expect(preferencesMMKV.getString('theme-preference')).toBe('dark');
+    expect(Uniwind.setTheme).toHaveBeenLastCalledWith('dark');
+    expect(selected('dark')).toBe(true);
+    fireEvent.press(screen.getByTestId('home.appearance-mode.system'));
+    expect(preferencesMMKV.getString('theme-preference')).toBe('system');
+    expect(Uniwind.setTheme).toHaveBeenLastCalledWith('system');
+    expect(selected('system')).toBe(true);
+  });
+
   it('rises under pages, so Profile slides away above it', () => {
     render(<SheetHost />);
     expect(screen.queryByTestId('home.appearance')).toBeNull();

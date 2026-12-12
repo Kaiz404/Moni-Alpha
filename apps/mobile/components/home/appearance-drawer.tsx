@@ -23,6 +23,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { setHomeBackground, setHomeTheme, useHomeLook } from '@/lib/theme/home-look';
+import { setThemePreference, useThemePreference, type ThemePreference } from '@/lib/theme/preference';
 import { switchTheme } from '@/lib/theme/reveal';
 
 const SWATCH = 60;
@@ -37,6 +38,12 @@ const TABS = [
   { value: 'background', label: 'Background' },
 ] as const;
 
+const MODES = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+] as const;
+
 /** One row: the still backgrounds, then the moving ones. */
 const BACKGROUND_ROW = [
   ...backgroundIds.filter((id) => !backgrounds[id].moving),
@@ -46,11 +53,12 @@ const BACKGROUND_ROW = [
 /**
  * CU-C2: Appearance, the app's sheet with no scrim, low over Home so the page above it changes as the
  * user picks. Theme recolours the field and the accent; Background picks the field's texture; the moon
- * flips dark mode. Done, Back, or a drag down puts it away. Each tab is one side-scrolling row of the
+ * flips dark mode; System, Light and Dark above them say whether the phone decides. Done, Back, or a drag down puts it away. Each tab is one side-scrolling row of the
  * same height, so the sheet stays short and never jumps as they swap.
  */
 export function AppearanceDrawer(frame: SheetFrameProps) {
   const reduceMotion = useReducedMotion();
+  const mode = useThemePreference();
   const [tab, setTab] = useState<Tab>('theme');
   /** 0 shows Theme, 1 shows Background; the two cross-fade. */
   const onBackground = useSharedValue(0);
@@ -96,23 +104,34 @@ export function AppearanceDrawer(frame: SheetFrameProps) {
         />
       }
     >
-      <View className="mt-1.5">
-        <Animated.View
-          style={backgroundStyle}
-          pointerEvents={tab === 'background' ? 'auto' : 'none'}
-          importantForAccessibility={tab === 'background' ? 'auto' : 'no-hide-descendants'}
-          accessibilityElementsHidden={tab !== 'background'}
-        >
-          <BackgroundRail />
-        </Animated.View>
-        <Animated.View
-          style={[StyleSheet.absoluteFill, themeStyle]}
-          pointerEvents={tab === 'theme' ? 'auto' : 'none'}
-          importantForAccessibility={tab === 'theme' ? 'auto' : 'no-hide-descendants'}
-          accessibilityElementsHidden={tab !== 'theme'}
-        >
-          <ThemeRail />
-        </Animated.View>
+      <View className="mt-1.5 gap-3">
+        <Segmented<ThemePreference>
+          screen="home"
+          name="appearance-mode"
+          options={MODES}
+          value={mode}
+          onChange={setThemePreference}
+          accessibilityLabel="Mode"
+          size="compact"
+        />
+        <View>
+          <Animated.View
+            style={backgroundStyle}
+            pointerEvents={tab === 'background' ? 'auto' : 'none'}
+            importantForAccessibility={tab === 'background' ? 'auto' : 'no-hide-descendants'}
+            accessibilityElementsHidden={tab !== 'background'}
+          >
+            <BackgroundRail />
+          </Animated.View>
+          <Animated.View
+            style={[StyleSheet.absoluteFill, themeStyle]}
+            pointerEvents={tab === 'theme' ? 'auto' : 'none'}
+            importantForAccessibility={tab === 'theme' ? 'auto' : 'no-hide-descendants'}
+            accessibilityElementsHidden={tab !== 'theme'}
+          >
+            <ThemeRail />
+          </Animated.View>
+        </View>
       </View>
     </Sheet>
   );
