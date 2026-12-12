@@ -1,7 +1,7 @@
 import { useValue } from '@legendapp/state/react';
 import { createTransactionSchema, type MinorAmount } from '@repo/types';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Alert, Keyboard } from 'react-native';
 
 import { AmountPage } from '@/components/amount/amount-page';
@@ -264,6 +264,7 @@ export default function TypeItScreen() {
   }, [
     amount.minor,
     budgetMonth.left,
+    budgetMonth.words.leftLine,
     budgetProgress,
     category,
     date,
@@ -510,11 +511,12 @@ export default function TypeItScreen() {
   // A new user's first entry with no category lands on Home as a grey "Transaction".
   const asksCategory = firstEntry && kind !== 'transfer' && !category;
   // Save was the tap that asked, so the pick finishes it once the category is in place.
+  const saveAfterPick = useEffectEvent(() => void save({ checkRepeat: true }));
   useEffect(() => {
     if (!saveOnPick || !category) return;
     setSaveOnPick(false);
-    void save({ checkRepeat: true });
-  }, [saveOnPick, category, save]);
+    saveAfterPick();
+  }, [saveOnPick, category]);
 
   return (
     <>

@@ -67,18 +67,13 @@ export function useBudgetData() {
 export type BudgetData = ReturnType<typeof useBudgetData>;
 
 export function useBudgetMonth(data: BudgetData, month: MonthKey): MoneyMonth {
+  const { transactions, categories, budgets, monthlyTotalMinor, bills, overrides, debts, currency, now } = data;
   return useMemo(
-    () => buildMoneyMonth(data, { month, currency: data.currency, now: data.now, calendar: deviceCalendar }),
-    [
-      month,
-      data.now,
-      data.currency,
-      data.transactions,
-      data.categories,
-      data.budgets,
-      data.monthlyTotalMinor,
-      data.bills,
-      data.debts,
-    ],
+    () =>
+      buildMoneyMonth(
+        { transactions, categories, budgets, monthlyTotalMinor, bills, overrides, debts },
+        { month, currency, now, calendar: deviceCalendar },
+      ),
+    [month, now, currency, transactions, categories, budgets, monthlyTotalMinor, bills, overrides, debts],
   );
 }
