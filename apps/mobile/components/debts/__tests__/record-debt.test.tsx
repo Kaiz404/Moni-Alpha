@@ -63,8 +63,6 @@ jest.mock('@/lib/store', () => {
     merchantAliases$: observable({}),
     profilePreferences$: observable({ currency: 'MYR' }),
     recurringOverrides$: observable({}),
-    assertMigrated: () => {},
-    isMigrated: () => true,
   };
 });
 

@@ -12,7 +12,7 @@ import {
   type NewBill,
   type RecurringOverrideRow,
 } from '@repo/core';
-import { assertMigrated, recurringOverrides$ } from '@/lib/store';
+import { recurringOverrides$ } from '@/lib/store';
 import { commit, planContext } from '@/lib/store/writes';
 import { getUserId } from '@/lib/supabase/client';
 
@@ -35,7 +35,6 @@ function billColumns(data: BillFields): Partial<RecurringOverrideRow> {
   if (data.walletId !== undefined) columns.wallet_id = data.walletId;
   if (data.categoryId !== undefined) columns.category_id = data.categoryId;
   if (data.dueOnce !== undefined) columns.due_once = data.dueOnce;
-  if (Object.keys(columns).length) assertMigrated('recurring_override_bills');
   return columns;
 }
 

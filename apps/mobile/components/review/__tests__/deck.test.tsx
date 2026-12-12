@@ -82,8 +82,6 @@ jest.mock('@/lib/store', () => {
     merchantAliases$: observable({}),
     profilePreferences$: observable({ currency: 'MYR' }),
     recurringOverrides$: observable({}),
-    assertMigrated: () => {},
-    isMigrated: jest.fn(() => true),
   };
 });
 
@@ -521,18 +519,6 @@ describe('Review deck', () => {
       });
       expect(screen.getByText('ALI BIN ABU')).toBeTruthy();
       expect(ledger()).toEqual([]);
-    });
-
-    it('hides the control until the column is there for a capture waiting in Review', async () => {
-      const { isMigrated } = jest.requireMock('@/lib/store') as { isMigrated: jest.Mock };
-      isMigrated.mockImplementation((migration: string) => migration !== 'capture_pairing');
-      seed('p1', { transaction_date: THEN });
-      seed('p2', { transaction_date: new Date().toISOString() });
-      await show(<ReviewScreen />);
-
-      expect(await screen.findByText('Maybe a duplicate')).toBeTruthy();
-      expect(screen.queryByTestId('review.same-payment')).toBeNull();
-      isMigrated.mockImplementation(() => true);
     });
   });
 

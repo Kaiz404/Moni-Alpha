@@ -4,9 +4,9 @@ import { planForgetMerchantNames, planMerchantNames, type MerchantAliasRow } fro
 
 const NOW = '2026-10-14T03:00:00.000Z';
 
-function context(migrated = true) {
+function context() {
   let next = 0;
-  return { userId: 'user-1', now: NOW, newId: () => `new-${(next += 1)}`, isMigrated: () => migrated };
+  return { userId: 'user-1', now: NOW, newId: () => `new-${(next += 1)}` };
 }
 
 const row = (over: Partial<MerchantAliasRow>): MerchantAliasRow => ({
@@ -67,14 +67,10 @@ describe('planMerchantNames', () => {
     });
   });
 
-  it('refuses a blank name, a name over 100 letters, a key that is not a merchant key, and a server without the table', () => {
+  it('refuses a blank name, a name over 100 letters, a key that is not a merchant key', () => {
     expect(planMerchantNames([], ['grab'], '   ', context())).toEqual({ kind: 'error', message: 'Type a name first.' });
     expect(planMerchantNames([], ['grab'], 'x'.repeat(101), context())).toEqual({ kind: 'error', message: 'That name is too long.' });
     expect(planMerchantNames([], ['GRAB*FOOD'], 'Grab', context()).kind).toBe('error');
-    expect(planMerchantNames([], ['grab'], 'Grab', context(false))).toEqual({
-      kind: 'error',
-      message: 'Moni needs a server update before it can save this. Try again later.',
-    });
   });
 });
 

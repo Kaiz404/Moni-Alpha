@@ -35,13 +35,12 @@ import { nextWalletOrder, planWalletCreate, planWalletDelete, planWalletEdit, pl
 const NOW = '2026-10-14T03:00:00.000Z';
 const minor = (value: number) => value as MinorAmount;
 
-function context(migrated = true): PlanContext {
+function context(): PlanContext {
   let next = 0;
   return {
     userId: 'user-1',
     now: NOW,
     newId: () => `new-${(next += 1)}`,
-    isMigrated: () => migrated,
   };
 }
 
@@ -160,20 +159,13 @@ const EXPENSE_ROW = {
   deleted: false,
 };
 
-const BEFORE_PLACE_IDS = Object.fromEntries(
-  Object.entries(EXPENSE_ROW).filter(([column]) => column !== 'place_id' && column !== 'place_coords_at'),
-);
-
 describe('planTransaction', () => {
   const data = { walletId: 'maybank', amountMinor: minor(1200), type: 'expense' as const, categoryId: 'food', merchant: 'Grab' };
 
-  it.each([
-    ['with the place ID columns', true, EXPENSE_ROW],
-    ['without them before their migration', false, BEFORE_PLACE_IDS],
-  ])('writes the row %s', (_case, migrated, row) => {
-    expect(planTransaction(data, 'manual', view(), context(migrated))).toEqual({
+  it('writes the row with the place ID columns', () => {
+    expect(planTransaction(data, 'manual', view(), context())).toEqual({
       kind: 'writes',
-      writes: { insert: [{ table: 'transactions', row }], patch: [], softDelete: [] },
+      writes: { insert: [{ table: 'transactions', row: EXPENSE_ROW }], patch: [], softDelete: [] },
       result: { id: 'new-1' },
     });
   });
@@ -316,13 +308,7 @@ describe('planAddPlace', () => {
     });
   });
 
-  it('leaves the place ID out before its migration, and refuses nothing picked', () => {
-    const plan = planAddPlace(['shopee'], bangsar!, ledger, context(false));
-    expect(plan.kind === 'writes' && plan.writes.patch[0]).toEqual({
-      table: 'transactions',
-      id: 'shopee',
-      patch: { updated_at: NOW, location_latitude: 3.13, location_longitude: 101.671, location_name: 'Bangsar' },
-    });
+  it('refuses nothing picked', () => {
     expect(planAddPlace([], bangsar!, ledger, context())).toEqual({ kind: 'error', message: 'Pick an expense first.' });
   });
 });
@@ -737,10 +723,6 @@ describe('planWalletEdit', () => {
     expect(patchOf(planWalletEdit('maybank', edit, newer, context()))).toEqual({ ...fields, updated_at: NOW });
   });
 
-  it('writes no finish before the server has the column', () => {
-    expect(patchOf(planWalletEdit('maybank', { ...edit, finish: 'holo' }, view(), context(false)))).toEqual({ ...fields, updated_at: NOW });
-  });
-
   it('patches the name, type and colour and leaves the currency and balance alone', () => {
     expect(planWalletEdit('maybank', edit, view(), context())).toEqual({
       kind: 'writes',
@@ -795,32 +777,23 @@ describe('planImportRows', () => {
     my_share: '6.25',
   };
 
-  it.each([
-    ['keeps every column once the migrations ran', true, row],
-    [
-      'drops the gated columns and Google’s coordinates before them',
-      false,
-      { id: 't1', location_latitude: null, location_longitude: null },
-    ],
-  ])('%s', (_case, migrated, expected) => {
-    expect(planImportRows('transactions', [row], context(migrated))).toEqual({
-      insert: [{ table: 'transactions', row: expected }],
+  it('keeps every column', () => {
+    expect(planImportRows('transactions', [row])).toEqual({
+      insert: [{ table: 'transactions', row }],
       patch: [],
       softDelete: [],
     });
   });
 
-  it("writes a wallet's finish once the server has the column, and leaves a missing one to its default", () => {
-    expect(planImportRows('wallets', [{ id: 'w1', finish: 'holo' }], context(true)).insert).toEqual([{ table: 'wallets', row: { id: 'w1', finish: 'holo' } }]);
-    expect(planImportRows('wallets', [{ id: 'w1', finish: 'holo' }], context(false)).insert).toEqual([{ table: 'wallets', row: { id: 'w1' } }]);
-    expect(planImportRows('wallets', [{ id: 'w1', finish: null }], context(true)).insert).toEqual([{ table: 'wallets', row: { id: 'w1' } }]);
+  it("writes a wallet's finish, and leaves a missing one to its default", () => {
+    expect(planImportRows('wallets', [{ id: 'w1', finish: 'holo' }]).insert).toEqual([{ table: 'wallets', row: { id: 'w1', finish: 'holo' } }]);
+    expect(planImportRows('wallets', [{ id: 'w1', finish: null }]).insert).toEqual([{ table: 'wallets', row: { id: 'w1' } }]);
   });
 
-  it('writes no split before the splits table is there, and keeps one once it is', () => {
+  it('keeps a split and the debts that name it', () => {
     const split = { id: 's1', currency: 'MYR', definition: {} };
-    expect(planImportRows('splits', [split], context(false)).insert).toEqual([]);
-    expect(planImportRows('splits', [split], context(true)).insert).toEqual([{ table: 'splits', row: split }]);
-    expect(planImportRows('debts', [{ id: 'd1', split_id: 's1' }], context(false)).insert).toEqual([{ table: 'debts', row: { id: 'd1' } }]);
+    expect(planImportRows('splits', [split]).insert).toEqual([{ table: 'splits', row: split }]);
+    expect(planImportRows('debts', [{ id: 'd1', split_id: 's1' }]).insert).toEqual([{ table: 'debts', row: { id: 'd1', split_id: 's1' } }]);
   });
 });
 
@@ -891,11 +864,10 @@ describe('planWalletCreate', () => {
     });
   });
 
-  it('writes a finish only once the server has the column', () => {
+  it('writes the finish it is given', () => {
     const wallet = { name: 'Cash', type: 'cash' as const, currency: 'MYR', initialBalanceMinor: minor(0), color: '#F9D51F', icon: 'cash', cardStyleId: 'citrus-pop', finish: 'dots' as const };
     const rowOf = (plan: ReturnType<typeof planWalletCreate>) => (plan.kind === 'writes' ? plan.writes.insert[0]!.row : plan);
-    expect(rowOf(planWalletCreate(wallet, context(true)))).toMatchObject({ finish: 'dots' });
-    expect(rowOf(planWalletCreate(wallet, context(false)))).not.toHaveProperty('finish');
+    expect(rowOf(planWalletCreate(wallet, context()))).toMatchObject({ finish: 'dots' });
   });
 });
 

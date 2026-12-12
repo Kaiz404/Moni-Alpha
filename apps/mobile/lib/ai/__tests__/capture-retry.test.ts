@@ -113,7 +113,7 @@ jest.mock('@/lib/store', () => {
     mockTables.debtActivities$ = observable({});
     mockTables.splits$ = observable({});
   }
-  return { ...mockTables, assertMigrated: () => {}, isMigrated: () => true };
+  return { ...mockTables };
 });
 jest.mock('@/lib/supabase/client', () => ({ getUserId: async () => 'user-1' }));
 jest.mock('@/lib/supabase/wallets', () => ({

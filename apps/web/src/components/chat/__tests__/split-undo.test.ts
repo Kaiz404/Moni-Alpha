@@ -43,7 +43,6 @@ vi.mock('@/lib/moni-store', () => ({
     debts$: tables.debts,
     debtActivities$: tables.debt_activities,
     splits$: tables.splits,
-    isMigrated: () => true,
     profilePreferences$: { peek: () => null },
   }),
 }));

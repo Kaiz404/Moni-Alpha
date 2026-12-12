@@ -49,7 +49,6 @@ import { approve, toggleOn } from '@/lib/haptics';
 import { recordMissedTransaction } from '@/lib/notifications/capture-health';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { openSheet, type WalletOption } from '@/lib/sheet/sheet-store';
-import { isMigrated } from '@/lib/store';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
 import { getLedgerEntries } from '@/lib/supabase/proposed-transactions';
 import {
@@ -449,11 +448,7 @@ export default function TypeItScreen() {
           categoryId: category?.id ?? null,
           merchant: note.trim() || null,
           transactionDate,
-          ...locationColumns(
-            { place, here, phoneAllowed },
-            note,
-            isMigrated('transaction_place_ids'),
-          ),
+          ...locationColumns({ place, here, phoneAllowed }, note),
         });
         if (!parsed.success) {
           Alert.alert(
