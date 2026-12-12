@@ -7,6 +7,7 @@ import {
   currencySymbol,
   dateLabel,
   fitTypedAmount,
+  typedDecimal,
   definitionOf,
   extrasMinor,
   formatMoney,
@@ -609,7 +610,7 @@ function AmountField({ testID, name, value, currency, onChange }: { testID: Retu
           const next = fitTypedAmount(typed, currency);
           setText(next);
           try {
-            onChange(next.trim() ? decimalToMinor(next.replace(/,/g, '')) : 0);
+            onChange(next.trim() ? decimalToMinor(typedDecimal(next)) : 0);
           } catch {
             // A half-typed amount keeps the last one that parsed.
           }

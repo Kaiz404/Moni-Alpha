@@ -31,7 +31,8 @@ export type ActivityFilter = {
   query: string;
   /** Empty shows every wallet; a wallet also matches transfers into it. */
   walletIds: readonly string[];
-  mainCurrency: CurrencyCode;
+  /** Keeps rows in this currency only; Activity leaves it out and lists every currency. */
+  currency?: CurrencyCode;
   kind: ActivityKind;
   categoryNames: Readonly<Record<string, string>>;
 };
@@ -64,8 +65,7 @@ function matchesQuery(
 }
 
 /**
- * The rows Activity shows, newest first: main currency only, then the wallet and kind filters,
- * then a case-insensitive match on merchant, description, note, category name, or the start of
+ * The rows Activity shows, newest first: the currency (when given), wallet and kind filters, then a case-insensitive match on merchant, description, note, category name, or the start of
  * the amount.
  */
 export function filterActivity(
@@ -77,7 +77,7 @@ export function filterActivity(
   const kept: { at: number; transaction: FinanceTransaction }[] = [];
   for (const transaction of transactions) {
     if (
-      transaction.currency === filter.mainCurrency &&
+      (filter.currency === undefined || transaction.currency === filter.currency) &&
       (wallets.size === 0 ||
         wallets.has(transaction.walletId) ||
         (transaction.transferToWalletId !== null && wallets.has(transaction.transferToWalletId))) &&
@@ -195,10 +195,14 @@ export function rangeLabel(range: ActivityRange, now: Date, calendar: Calendar):
   return `${shortDate(from)} to ${shortDate(to, year !== thisYear)}`;
 }
 
-/** Groups newest-first rows by local day. Day totals leave transfers out. */
+/**
+ * Groups newest-first rows by local day. Day totals count `currency` only, since amounts in two
+ * currencies never add up, and leave transfers out.
+ */
 export function groupActivityDays(
   transactions: readonly FinanceTransaction[],
   calendar: Calendar,
+  currency: string,
 ): ActivityDay[] {
   const days: ActivityDay[] = [];
   for (const transaction of transactions) {
@@ -214,6 +218,7 @@ export function groupActivityDays(
       days.push(day);
     }
     day.transactions.push(transaction);
+    if (transaction.currency !== currency) continue;
     if (transaction.type === 'expense')
       day.spentMinor = addMinor(day.spentMinor, spendOf(transaction));
     else if (transaction.type === 'income')

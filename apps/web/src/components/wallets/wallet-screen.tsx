@@ -25,6 +25,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { PhoneField } from '@/components/home/home-field';
+import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { SidePanel } from '@/components/ledger/side-panel';
@@ -32,6 +33,7 @@ import { FromTo } from '@/components/ledger/from-to';
 import { TxnRow } from '@/components/ledger/txn-row';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
+import { useShellApi } from '@/components/shell/shell-context';
 import { Block } from '@/components/states/skeleton';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { rowDay } from '@/lib/ledger/format';
@@ -156,6 +158,7 @@ function WalletBlocks({ ledger }: { ledger: Ledger }) {
 function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWallet }) {
   const { balances, transactions, now, calendar, projection, userId, walletNames, aliases, currency } = ledger;
   const router = useRouter();
+  const { run } = useShellApi();
   const [params, setParams] = useQueryParams();
   const editing = params.get('edit') === 'wallet';
   const close = useStepBack(editing, () => setParams({ edit: null }));
@@ -346,7 +349,16 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
               )}
             </div>
             {own.length === 0 ? (
-              <p className="meta wallet-none">Nothing in this wallet yet. Add spending with + or tell Moni.</p>
+              <div className="tile-empty wallet-none">
+                <span className="tile-empty-icon">
+                  <Icon name="receipt-text" size={20} />
+                </span>
+                <strong>Nothing in this wallet yet</strong>
+                <button type="button" className="btn btn-ink press" onClick={() => run({ kind: 'add', mode: 'type', walletId: wallet.id })}>
+                  <Icon name="plus" size={20} />
+                  Add spending
+                </button>
+              </div>
             ) : (
               <>
                 <div className="wallet-txns">

@@ -59,7 +59,6 @@ const MYR = 'MYR' as CurrencyCode;
 const all: ActivityFilter = {
   query: '',
   walletIds: [],
-  mainCurrency: MYR,
   kind: 'all',
   categoryNames: { food: 'Food & Dining' },
 };
@@ -77,12 +76,13 @@ describe('filterActivity', () => {
     ]);
   });
 
-  it('drops a USD wallet row when the main currency is MYR', () => {
+  it('lists a USD wallet row beside ringgit ones, and keeps to one currency when asked', () => {
     const wise = row('wise', 'Grab', new Date('2026-10-14T08:00:00+08:00'), {
       currency: 'USD' as CurrencyCode,
       walletId: 'wise',
     });
-    expect(ids(filterActivity([grab, wise], all))).toEqual(['grab']);
+    expect(ids(filterActivity([grab, wise], all))).toEqual(['wise', 'grab']);
+    expect(ids(filterActivity([grab, wise], { ...all, currency: MYR }))).toEqual(['grab']);
   });
 
   it('matches the category name, the note, and the start of the amount', () => {
@@ -242,7 +242,7 @@ describe('groupActivityDays', () => {
       type: 'transfer',
       amountMinor: 10000 as MinorAmount,
     });
-    const days = groupActivityDays(filterActivity([grab, grabFood, salary, reload, tesco], all), KL);
+    const days = groupActivityDays(filterActivity([grab, grabFood, salary, reload, tesco], all), KL, MYR);
     expect(
       days.map((day) => [day.key, ids(day.transactions), day.spentMinor, day.inMinor]),
     ).toEqual([
@@ -258,14 +258,23 @@ describe('groupActivityDays', () => {
       splitId: 's',
       myShareMinor: 418 as MinorAmount,
     });
-    expect(groupActivityDays([lunch], KL).map((day) => day.spentMinor)).toEqual([418]);
+    expect(groupActivityDays([lunch], KL, MYR).map((day) => day.spentMinor)).toEqual([418]);
+  });
+
+  it('totals only the given currency, while every row stays in its day', () => {
+    const yen = row('yen', 'Lawson', new Date('2026-10-14T10:00:00+08:00'), {
+      currency: 'JPY' as CurrencyCode,
+      amountMinor: 50000 as MinorAmount,
+    });
+    const [day] = groupActivityDays(filterActivity([grabFood, yen], all), KL, MYR);
+    expect([ids(day!.transactions), day!.spentMinor]).toEqual([['grab-food', 'yen'], 1000]);
   });
 
   it("files a row under the calendar's day, not the process zone's", () => {
     const morning = row('morning', null, new Date('2026-10-14T09:00:00+08:00'));
-    expect(groupActivityDays([morning], KL).map((day) => day.key)).toEqual(['2026-10-14']);
+    expect(groupActivityDays([morning], KL, MYR).map((day) => day.key)).toEqual(['2026-10-14']);
     expect(
-      groupActivityDays([morning], createCalendar('America/New_York')).map((day) => day.key),
+      groupActivityDays([morning], createCalendar('America/New_York'), MYR).map((day) => day.key),
     ).toEqual(['2026-10-13']);
   });
 });

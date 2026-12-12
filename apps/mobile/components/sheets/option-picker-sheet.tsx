@@ -22,10 +22,6 @@ import {
   useInstalledApps,
 } from '@/components/wallets/notification-source';
 import { WalletIcon, WalletRoundBadge } from '@/components/wallets/wallet-icon';
-import {
-  CURRENCY_OPTIONS,
-  resolveCurrencyOption,
-} from '@/constants/currencies';
 import { labelForNotificationPackage } from '@/constants/notification-apps';
 import { WALLET_TYPE_OPTIONS } from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -51,6 +47,8 @@ import {
   currencySymbol,
   dayLabel,
   formatMoney,
+  CURRENCIES,
+  currencyInfo,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
@@ -450,12 +448,12 @@ export function CurrencySheet({
   const selected = request.selected.toUpperCase();
   const options = useMemo(() => {
     const rank = (code: string) => (code === main ? 0 : 1);
-    const known = CURRENCY_OPTIONS.some(
+    const known = CURRENCIES.some(
       (currency) => currency.code === selected,
     );
     return [
-      ...(known ? [] : [resolveCurrencyOption(selected)]),
-      ...CURRENCY_OPTIONS,
+      ...(known ? [] : [currencyInfo(selected)]),
+      ...CURRENCIES,
     ]
       .sort((a, b) => rank(a.code) - rank(b.code))
       .map(

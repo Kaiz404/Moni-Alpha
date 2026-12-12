@@ -94,5 +94,5 @@ export function budgetAverageLine(
 ): string | null {
   if (!months.length) return null;
   const average = months.reduce((sum, month) => sum + Number(month.spentMinor), 0) / months.length;
-  return `You averaged ${formatMoney(average, currency, { whole: true })} over ${months.length === 1 ? '1 month' : `${months.length} months`}`;
+  return `You averaged ${formatMoney(average, currency)} over ${months.length === 1 ? '1 month' : `${months.length} months`}`;
 }

@@ -12,17 +12,16 @@ export function noticedItems(
   now: Date,
 ): NoticedItem[] {
   const money = (minor: number) => formatMoney(minor, snapshot.currency);
-  const whole = (minor: number) => formatMoney(minor, snapshot.currency, { whole: true });
   const items: NoticedItem[] = [];
 
   const over = snapshot.categories
     .filter((category) => category.budget !== null && category.spent > category.budget)
     .sort((a, b) => b.spent - b.budget! - (a.spent - a.budget!))[0];
   if (over) {
-    const by = whole(over.spent - over.budget!);
+    const by = money(over.spent - over.budget!);
     items.push({
       title: `${over.name} is ${by} over`,
-      meta: `${whole(over.spent)} of your ${whole(over.budget!)} budget`,
+      meta: `${money(over.spent)} of your ${money(over.budget!)} budget`,
       icon: resolveTransactionIcon(over.icon, 'expense'),
       tint: { color: over.color ?? null },
       target: { kind: 'ask', question: `Why is ${over.name} ${by} over?` },

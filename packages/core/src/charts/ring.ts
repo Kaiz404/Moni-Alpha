@@ -132,6 +132,6 @@ export function spentCentre(totalMinor: number, budgetMinor: number | null, curr
   if (budgetMinor === null) return { total, whole, line: 'spent', over: false };
   const overMinor = totalMinor - budgetMinor;
   return overMinor > 0
-    ? { total, whole, line: `${formatMoney(overMinor, currency, { whole: true })} over`, over: true }
-    : { total, whole, line: `of ${formatMoney(budgetMinor, currency, { whole: true })}`, over: false };
+    ? { total, whole, line: `${formatMoney(overMinor, currency)} over`, over: true }
+    : { total, whole, line: `of ${formatMoney(budgetMinor, currency)}`, over: false };
 }

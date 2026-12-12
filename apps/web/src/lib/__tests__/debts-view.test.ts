@@ -181,7 +181,7 @@ describe('the hero and the Records filters', () => {
 
   it('gives each choice the phone’s meta', () => {
     expect(sideOptions(summary)).toEqual([
-      { value: 'owed_to_me', label: 'Owed to you', meta: 'RM150' },
+      { value: 'owed_to_me', label: 'Owed to you', meta: 'RM150.00' },
       { value: 'i_owe', label: 'You owe', meta: 'RM40.50' },
     ]);
     expect(statusOptions(summary)).toEqual([

@@ -48,7 +48,6 @@ const categoryNames = Object.fromEntries(
 );
 const filter = {
   walletIds: [],
-  mainCurrency: MYR,
   kind: 'all' as const,
   categoryNames,
 };
@@ -83,7 +82,7 @@ describe('Activity over 10,000 rows', () => {
       search: median(() => filterActivity(rows, { ...filter, query: 'number 9999' })),
       amountSearch: median(() => filterActivity(rows, { ...filter, query: '18.90' })),
       range: median(() => withinRange(sorted, range, KL)),
-      dayTotals: median(() => groupActivityDays(sorted, KL)),
+      dayTotals: median(() => groupActivityDays(sorted, KL, MYR)),
     };
     process.stdout.write(`${JSON.stringify(costs)}\n`);
     for (const cost of Object.values(costs)) expect(cost).toBeLessThan(250);

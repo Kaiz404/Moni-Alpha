@@ -187,7 +187,7 @@ export default function CategoryBudgetScreen() {
     if (typedMinor === before) return;
     await upsertCategoryBudget(category.id, currency, typedMinor);
     return {
-      text: `${category.name} budget is ${formatMoney(typedMinor, currency, { whole: true })} from ${monthName(deviceCalendar.monthKey(now))}`,
+      text: `${category.name} budget is ${formatMoney(typedMinor, currency)} from ${monthName(deviceCalendar.monthKey(now))}`,
       undo: () =>
         void (before === null
           ? deleteCategoryBudget(category.id, currency)
@@ -273,7 +273,7 @@ export default function CategoryBudgetScreen() {
             />
             {budgetMinor !== null ? (
               <Text className="mb-1 text-[17px] leading-[22px] font-display-semibold text-ink-2">
-                {`of ${formatMoney(budgetMinor, currency, { whole: true })}`}
+                {`of ${formatMoney(budgetMinor, currency)}`}
               </Text>
             ) : null}
           </View>
@@ -282,7 +282,7 @@ export default function CategoryBudgetScreen() {
               <View
                 accessible
                 accessibilityRole="progressbar"
-                accessibilityLabel={`${formatMoney(spentMinor, currency)} of ${formatMoney(budgetMinor ?? 0, currency, { whole: true })}, ${note.label}`}
+                accessibilityLabel={`${formatMoney(spentMinor, currency)} of ${formatMoney(budgetMinor ?? 0, currency)}, ${note.label}`}
                 className="h-3 overflow-hidden rounded-full bg-track"
               >
                 <View
@@ -324,11 +324,11 @@ export default function CategoryBudgetScreen() {
                 spentMinor={spentMinor}
                 budgetMinor={typedMinor}
                 currency={currency}
-                title={`Spent ${formatMoney(spentMinor, currency)} of ${formatMoney(typedMinor, currency, { whole: true })}`}
+                title={`Spent ${formatMoney(spentMinor, currency)} of ${formatMoney(typedMinor, currency)}`}
               />
             ) : (
               <Text className="pl-1 text-[13px] leading-[18px] text-muted">
-                {`Type an amount above ${formatMoney(0, currency, { whole: true })}.`}
+                {`Type an amount above ${formatMoney(0, currency)}.`}
               </Text>
             )
           }
@@ -351,12 +351,12 @@ export default function CategoryBudgetScreen() {
                         className="text-[20px] leading-6 font-display-bold text-foreground"
                         style={{ fontVariant: ['tabular-nums'] }}
                       >
-                        {formatMoney(budgetMinor, currency, { whole: true })}
+                        {formatMoney(budgetMinor, currency)}
                       </Text>
                     </View>,
                     {
                       className: 'min-h-11 flex-row items-center gap-1.5',
-                      accessibilityLabel: `Monthly budget ${formatMoney(budgetMinor, currency, { whole: true })}. Edit`,
+                      accessibilityLabel: `Monthly budget ${formatMoney(budgetMinor, currency)}. Edit`,
                     },
                   )}
               </View>

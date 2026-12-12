@@ -1,5 +1,6 @@
 import type { MinorAmount } from '@repo/types';
 
+import { currencyInfo } from '../currencies';
 import { formatMoney } from '../glossary';
 import { walletEffect } from '../ledger';
 
@@ -66,22 +67,10 @@ export function walletColour(id: string): WalletColour {
   return WALLET_COLOURS.find((colour) => colour.id === id)!;
 }
 
-const CURRENCY_NAMES: Record<string, { name: string; plural: string }> = {
-  MYR: { name: 'Ringgit', plural: 'ringgit' },
-  USD: { name: 'US dollar', plural: 'dollars' },
-  SGD: { name: 'Singapore dollar', plural: 'Singapore dollars' },
-  EUR: { name: 'Euro', plural: 'euros' },
-  GBP: { name: 'British pound', plural: 'pounds' },
-  AUD: { name: 'Australian dollar', plural: 'Australian dollars' },
-  JPY: { name: 'Japanese yen', plural: 'yen' },
-  IDR: { name: 'Indonesian rupiah', plural: 'rupiah' },
-  THB: { name: 'Thai baht', plural: 'baht' },
-  CNY: { name: 'Chinese yuan', plural: 'yuan' },
-};
-
 /** "Ringgit" for a section heading, "ringgit" inside a sentence; an unknown code reads as itself. */
 export function currencyName(code: string): { name: string; plural: string } {
-  return CURRENCY_NAMES[code] ?? { name: code, plural: code };
+  const { name, plural } = currencyInfo(code);
+  return { name: code.toUpperCase() === 'MYR' ? 'Ringgit' : name, plural };
 }
 
 const LIST_TYPE: Record<string, string> = {

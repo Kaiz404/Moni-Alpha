@@ -14,6 +14,8 @@ import {
   type FinanceTransaction,
   type PaymentBill,
   clockTime,
+  typedDecimal,
+  walletsMainFirst,
 } from '@repo/core';
 import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
@@ -102,7 +104,7 @@ export function DetailPane({
     else if (editing === 'amount') {
       if (draft === amountDraft(transaction.amountMinor, transaction.currency)) return setEditing(null);
       try {
-        const minor = decimalToMinor(draft.replaceAll(',', ''));
+        const minor = decimalToMinor(typedDecimal(draft));
         if (minor > 0) save({ amountMinor: minor }, 'Amount saved');
       } catch {
         // An unreadable amount keeps the field open.
@@ -232,8 +234,7 @@ export function DetailPane({
                 listClassName="pane-pop"
                 text={row.kind === 'transfer' ? <FromTo from={row.wallet} to={row.toWallet} /> : row.wallet}
                 triggerLabel={row.kind === 'transfer' ? `Wallet: ${row.wallet} to ${row.toWallet}` : undefined}
-                options={wallets
-                  .filter((wallet) => wallet.currency === transaction.currency)
+                options={(row.kind === 'transfer' || transaction.splitId ? wallets.filter((wallet) => wallet.currency === transaction.currency) : walletsMainFirst(wallets, ledger.currency))
                   .map((wallet) => ({
                     value: wallet.id,
                     label: wallet.name,

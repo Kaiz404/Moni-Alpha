@@ -11,12 +11,11 @@ import type { Ledger } from '@/lib/ledger/use-ledger';
 
 const SHOWN = 5;
 
-/** Recent: the newest five in the main currency (three in the phone layout), each opening its detail. */
+/** Recent: the newest five in any currency (three in the phone layout), each opening its detail. */
 export function RecentCard({ ledger }: { ledger: Ledger }) {
   const { run } = useShellApi();
-  const { transactions, currency, aliases, projection, walletNames, now, calendar } = ledger;
+  const { transactions, aliases, projection, walletNames, now, calendar } = ledger;
   const rows = transactions
-    .filter((transaction) => transaction.currency === currency)
     .slice(0, SHOWN)
     .map((transaction) =>
       transactionRow(

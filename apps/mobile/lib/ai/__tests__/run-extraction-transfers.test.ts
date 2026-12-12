@@ -330,7 +330,7 @@ describe('a credit-card bill payment', () => {
     );
     expect(rows).toHaveLength(1);
     expect(budget.spentMinor).toBe(0);
-    expect(groupActivityDays(rows, deviceCalendar)[0]!.spentMinor).toBe(0);
+    expect(groupActivityDays(rows, deviceCalendar, 'MYR')[0]!.spentMinor).toBe(0);
     expect(walletBalanceForTest(rows, VISA)).toBe(50000);
   });
 
@@ -433,6 +433,7 @@ describe('spending totals', () => {
     const today = groupActivityDays(
       [...rows].sort((a, b) => b.transactionDate.localeCompare(a.transactionDate)),
       deviceCalendar,
+      'MYR',
     )[0]!;
     expect(today.spentMinor).toBe(1200);
     expect(today.transactions.map((row) => row.type).sort()).toEqual(['expense', 'transfer']);

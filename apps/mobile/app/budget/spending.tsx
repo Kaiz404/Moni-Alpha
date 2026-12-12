@@ -77,8 +77,8 @@ function Spending({
   const hold = useTransactionHold('budget');
   const [page, setPage] = usePageNumber(JSON.stringify([month, scope]));
   const rows = useMemo(
-    () => spendingRows(scope, month, transactions, currency, aliases, deviceCalendar),
-    [scope, month, transactions, currency, aliases],
+    () => spendingRows(scope, month, transactions, aliases, deviceCalendar),
+    [scope, month, transactions, aliases],
   );
   const change = useMemo(
     () => spendingChange(scope, month, now, transactions, currency, aliases, deviceCalendar),
@@ -111,7 +111,7 @@ function Spending({
   ]
     .filter(Boolean)
     .join(', ');
-  const total = formatMoney(totalMinor(rows), currency);
+  const total = formatMoney(totalMinor(rows, currency), currency);
 
   const turnPage = (next: number) => {
     setPage(next);

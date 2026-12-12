@@ -6,8 +6,7 @@ import {
   planCaptureWallet,
   planReview,
   usualCaptures,
-  type FinanceProposal,
-} from '@repo/core';
+  type FinanceProposal, walletsMainFirst } from '@repo/core';
 import type { MinorAmount } from '@repo/types';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -103,8 +102,7 @@ export function ReviewCard({ ledger }: { ledger: Ledger }) {
                   align="end"
                   triggerLabel={`Pick a wallet for ${merchant}`}
                   value={null}
-                  options={wallets
-                    .filter((wallet) => wallet.currency === capture.currency)
+                  options={walletsMainFirst(wallets, currency)
                     .map((wallet) => ({ value: wallet.id, label: wallet.name, lead: <Bubble mdi icon={wallet.icon} color={wallet.color} size={28} glyph={15} /> }))}
                   onChange={(walletId) => pickWallet(capture, walletId)}
                 >

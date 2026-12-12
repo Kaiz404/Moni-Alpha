@@ -23,6 +23,7 @@ const item = (id: string, over: Partial<ActivityItem>): ActivityItem => ({
   title: id,
   kind: 'expense',
   categoryId: 'food',
+  currency: 'MYR',
   category: 'Food & Dining',
   walletId: 'mb',
   toWalletId: null,
@@ -153,7 +154,7 @@ describe('noMatchLine', () => {
 
 describe('deleteWords', () => {
   it('says what deleting does to the month, one row or many', () => {
-    expect(deleteWords([{ kind: 'expense', amountMinor: 6000, day: '2026-10-02' }], 'MYR')).toEqual({
+    expect(deleteWords([{ kind: 'expense', amountMinor: 6000, currency: 'MYR', day: '2026-10-02' }], 'MYR')).toEqual({
       title: 'Delete this transaction?',
       line: "October's spending goes down by RM60.00. You can undo it from the toast.",
       action: 'Delete',
@@ -161,14 +162,15 @@ describe('deleteWords', () => {
     expect(
       deleteWords(
         [
-          { kind: 'expense', amountMinor: 1520, day: '2026-10-13' },
-          { kind: 'expense', amountMinor: 2740, day: '2026-10-13' },
-          { kind: 'income', amountMinor: 420000, day: '2026-10-01' },
+          { kind: 'expense', amountMinor: 1520, currency: 'MYR', day: '2026-10-13' },
+          { kind: 'expense', amountMinor: 2740, currency: 'MYR', day: '2026-10-13' },
+          { kind: 'income', amountMinor: 420000, currency: 'MYR', day: '2026-10-01' },
         ],
         'MYR',
       ),
     ).toEqual({ title: 'Delete 3 transactions?', line: "RM42.60 comes off October's spending. Undo puts all 3 back.", action: 'Delete 3' });
-    expect(deleteWords([{ kind: 'transfer', amountMinor: 10000, day: '2026-10-06' }], 'MYR').line).toBe('You can undo it from the toast.');
+    expect(deleteWords([{ kind: 'transfer', amountMinor: 10000, currency: 'MYR', day: '2026-10-06' }], 'MYR').line).toBe('You can undo it from the toast.');
+    expect(deleteWords([{ kind: 'expense', amountMinor: 50000, currency: 'JPY', day: '2026-10-06' }], 'MYR').line).toBe('You can undo it from the toast.');
   });
 });
 
@@ -176,14 +178,14 @@ describe('activityCsv', () => {
   it('writes spending as a negative amount and keeps a merchant from running as a formula', () => {
     expect(
       activityCsv([
-        { day: '2026-10-14', title: '=cmd|calc', category: 'Food, drinks', wallet: 'Maybank', source: 'notification', kind: 'expense', amountMinor: 1250 },
-        { day: '2026-10-13', title: '@Salary', category: null, wallet: '-Cash', source: 'manual', kind: 'income', amountMinor: 500000 },
+        { day: '2026-10-14', title: '=cmd|calc', category: 'Food, drinks', wallet: 'Maybank', source: 'notification', kind: 'expense', amountMinor: 1250, currency: 'MYR' },
+        { day: '2026-10-13', title: '@Salary', category: null, wallet: '-Cash', source: 'manual', kind: 'income', amountMinor: 500000, currency: 'USD' },
       ]),
     ).toBe(
       [
-        'Date,Merchant,Category,Wallet,Source,Amount',
-        `2026-10-14,'=cmd|calc,"Food, drinks",Maybank,Notification,-12.5`,
-        "2026-10-13,'@Salary,,'-Cash,Manual,5000",
+        'Date,Merchant,Category,Wallet,Source,Amount,Currency',
+        `2026-10-14,'=cmd|calc,"Food, drinks",Maybank,Notification,-12.5,MYR`,
+        "2026-10-13,'@Salary,,'-Cash,Manual,5000,USD",
       ].join('\n'),
     );
   });

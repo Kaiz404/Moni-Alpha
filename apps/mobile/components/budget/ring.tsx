@@ -43,14 +43,14 @@ export function ringState(
   const left = budgetMinor - spentMinor;
   if (left < 0)
     return {
-      amount: formatMoney(-left, currency, { whole: true }),
+      amount: formatMoney(-left, currency),
       word: 'over',
       sweep: 1,
       tone: 'over',
     };
   const sweep = spentMinor / budgetMinor;
   return {
-    amount: formatMoney(left, currency, { whole: true }),
+    amount: formatMoney(left, currency),
     word: 'left',
     sweep,
     tone: sweep >= NEAR_LIMIT ? 'near' : 'plain',
@@ -107,7 +107,7 @@ export function Ring({
   const label =
     state.tone === 'unbudgeted'
       ? `${name}, ${spent} spent, no budget yet`
-      : `${name}, ${spent} of ${formatMoney(budgetMinor ?? 0, currency, { whole: true })}, ${state.amount} ${state.word}`;
+      : `${name}, ${spent} of ${formatMoney(budgetMinor ?? 0, currency)}, ${state.amount} ${state.word}`;
 
   return (
     <Press

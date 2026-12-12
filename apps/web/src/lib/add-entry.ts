@@ -9,6 +9,7 @@ import {
   type PlanContext,
   type Planned,
   type ReadDraft,
+  typedDecimal,
 } from '@repo/core';
 import { createTransactionSchema, decimalToMinor, type MinorAmount } from '@repo/types';
 
@@ -61,7 +62,7 @@ export const ADD_COPY: Record<AddKind, { tab: string; save: string; wallet: stri
 /** The typed amount in minor units, or null while it is empty, unreadable or not above zero. */
 export function readAmount(text: string): MinorAmount | null {
   try {
-    const minor = decimalToMinor(text.replaceAll(',', '').trim());
+    const minor = decimalToMinor(typedDecimal(text));
     return minor > 0 ? minor : null;
   } catch {
     return null;

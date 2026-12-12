@@ -325,17 +325,17 @@ export function ActivityScreen() {
 
   const selectedRows = items.filter((item) => selected.has(item.id));
   const bulkSplitIds = splittable(
-    selectedRows.map((item) => ledger.projection.transactionsById[item.id]).filter((transaction): transaction is FinanceTransaction => Boolean(transaction)),
+    selectedRows.filter((item) => item.currency === ledger.currency).map((item) => ledger.projection.transactionsById[item.id]).filter((transaction): transaction is FinanceTransaction => Boolean(transaction)),
     ledger.userId,
   );
   const bulkSplitMinor = bulkSplitIds.reduce((sum, id) => sum + (ledger.projection.transactionsById[id]?.amountMinor ?? 0), 0);
-  const selectedOut = selectedRows.filter((item) => item.kind === 'expense').reduce((sum, item) => sum + item.amountMinor, 0);
+  const selectedOut = selectedRows.filter((item) => item.kind === 'expense' && item.currency === ledger.currency).reduce((sum, item) => sum + item.amountMinor, 0);
   const viewCount = (view: string) => selectActivity(items, viewQuery(view, query, views), range).length;
   // Counted as Budget and the chart count them: a balance fix or debt cash is listed but not spent or money in.
   const counted = (rule: (transaction: FinanceTransaction) => boolean) =>
     all.reduce((sum, item) => {
       const transaction = ledger.projection.transactionsById[item.id];
-      return transaction && rule(transaction) ? sum + item.amountMinor : sum;
+      return transaction && transaction.currency === ledger.currency && rule(transaction) ? sum + item.amountMinor : sum;
     }, 0);
   const spent = counted(countsAsSpending);
   const moneyIn = counted(countsAsIncome);
@@ -349,7 +349,7 @@ export function ActivityScreen() {
     const spend = ledger.month.budgeted.find((each) => each.categoryId === categoryId);
     if (!spend || spend.budgetMinor === null) return null;
     const left = spend.budgetMinor - spend.spentMinor;
-    return left >= 0 ? `${formatMoney(left, ledger.currency, { whole: true })} left` : `${formatMoney(-left, ledger.currency, { whole: true })} over`;
+    return left >= 0 ? `${formatMoney(left, ledger.currency)} left` : `${formatMoney(-left, ledger.currency)} over`;
   };
   const listState = loadState(ledger, ['transactions'], items.length === 0);
 
@@ -510,11 +510,12 @@ export function ActivityScreen() {
       let group = groups.at(-1);
       if (group?.day !== item.day) groups.push((group = { day: item.day, rows: [], out: 0, in: 0 }));
       group.rows.push(item);
+      if (item.currency !== ledger.currency) continue;
       if (item.kind === 'expense') group.out += item.row.amountMinor;
       if (item.kind === 'income') group.in += item.amountMinor;
     }
     return groups;
-  }, [page.rows]);
+  }, [page.rows, ledger.currency]);
 
   const headRow = (
     <div role="row" className="tr th-row">

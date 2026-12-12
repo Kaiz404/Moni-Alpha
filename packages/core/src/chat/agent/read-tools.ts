@@ -9,7 +9,7 @@ import {
   addDays,
   type DayKey,
 } from '../../calendar';
-import { dueWords, formatMoney, monthName, weekdayShort } from '../../glossary';
+import { dueWords, monthName, weekdayShort } from '../../glossary';
 import { pickPayday, detectRecurring } from '../../money-month/recurring';
 import { selectBillsAhead } from '../../money-month/bills';
 import { summarizeDebts, type DebtLine } from '../../read-model/debt-summary';
@@ -397,7 +397,6 @@ export const getMonthOverview = defineTool({
     const currency = askedCurrency ?? ledger.mainCurrency;
     const view = moneyMonthOf(ledger, month, currency);
     const m = (minor: number) => money(minor, currency);
-    const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
     const categories = [...view.budgeted, ...view.unbudgeted];
     const categoryView = (c: (typeof categories)[number]) => ({
       id: c.categoryId,
@@ -448,10 +447,10 @@ export const getMonthOverview = defineTool({
         ...(view.isCurrent ? { daysLeft: view.daysLeft } : {}),
         ...(left
           ? {
-              leftAfterBillsAndDebts: whole(Number(left.leftMinor)),
+              leftAfterBillsAndDebts: m(Number(left.leftMinor)),
               perDayLeft:
                 left.daysLeft > 0
-                  ? whole(Math.trunc(Number(left.leftMinor) / left.daysLeft))
+                  ? m(Math.trunc(Number(left.leftMinor) / left.daysLeft))
                   : null,
               billsStillDue: m(Number(left.billsMinor)),
               debtsDue: left.debtsDue.map((debt) => ({

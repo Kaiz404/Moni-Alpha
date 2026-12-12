@@ -17,7 +17,7 @@ import type { DebtDue, LeftThisMonth, MoneyMonth } from './month';
 export function debtPhrase(debtsDue: readonly DebtDue[], currency: string): string | null {
   if (!debtsDue.length) return null;
   const total = debtsDue.reduce((sum, debt) => sum + Number(debt.amountMinor), 0);
-  const amount = formatMoney(total, currency, { whole: true });
+  const amount = formatMoney(total, currency);
   return debtsDue.length === 1
     ? `${amount} to ${debtsDue[0]!.name}`
     : `${amount} to ${debtsDue.length} people`;
@@ -25,9 +25,9 @@ export function debtPhrase(debtsDue: readonly DebtDue[], currency: string): stri
 
 /** "RM443 left for 18 days", or "RM20 over". */
 export function leftLine(left: LeftThisMonth, currency: string): string {
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
-  if (left.leftMinor < 0) return `${whole(-left.leftMinor)} over`;
-  return `${whole(left.leftMinor)} left for ${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
+  const money = (minor: number) => formatMoney(minor, currency);
+  if (left.leftMinor < 0) return `${money(-left.leftMinor)} over`;
+  return `${money(left.leftMinor)} left for ${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
 }
 
 /** "after bills and RM40 to Mei", or null when nothing is set aside. */
@@ -45,18 +45,18 @@ export function leftSentence(
 ): string | null {
   const { budgetMinor, spentMinor, currency, left } = month;
   if (budgetMinor === null) return null;
-  const whole = (value: number) => formatMoney(value, currency, { whole: true });
+  const money = (value: number) => formatMoney(value, currency);
   if (!left) {
     const under = budgetMinor - spentMinor;
     return under >= 0
-      ? `${whole(under)} under the ${whole(budgetMinor)} budget`
-      : `${whole(-under)} over the ${whole(budgetMinor)} budget`;
+      ? `${money(under)} under the ${money(budgetMinor)} budget`
+      : `${money(-under)} over the ${money(budgetMinor)} budget`;
   }
   const after = setAsideLabel(left, currency);
   if (left.leftMinor < 0)
-    return [`${whole(-left.leftMinor)} over`, after].filter(Boolean).join(' ');
+    return [`${money(-left.leftMinor)} over`, after].filter(Boolean).join(' ');
   const days = left.daysLeft === 1 ? '1 day' : `${left.daysLeft} days`;
-  return [`${whole(left.leftMinor)} left for ${days}`, after].filter(Boolean).join(' ');
+  return [`${money(left.leftMinor)} left for ${days}`, after].filter(Boolean).join(' ');
 }
 
 export type BudgetNote = {
@@ -83,14 +83,14 @@ export function budgetNote(
   const left = budgetMinor - spentMinor;
   if (left < 0) {
     return {
-      label: `${formatMoney(-left, currency, { whole: true })} over`,
+      label: `${formatMoney(-left, currency)} over`,
       tone: 'over',
       ratio: 1,
     };
   }
   const ratio = spentMinor / budgetMinor;
   return {
-    label: `${formatMoney(left, currency, { whole: true })} left`,
+    label: `${formatMoney(left, currency)} left`,
     tone: ratio >= NEAR_LIMIT ? 'near' : 'plain',
     ratio,
   };

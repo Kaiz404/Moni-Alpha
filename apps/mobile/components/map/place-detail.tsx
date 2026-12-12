@@ -42,7 +42,7 @@ export function PlaceHero({
         className="text-foreground"
         style={{ fontVariant: ['tabular-nums'] }}
       >
-        {formatMoney(totalMinor, currency, { whole: true })}
+        {formatMoney(totalMinor, currency)}
       </Text>
       <Text
         variant="body"

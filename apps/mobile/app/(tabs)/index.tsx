@@ -192,13 +192,12 @@ export default function HomeScreen() {
   const recent = useMemo(
     () =>
       overview.transactions
-        .filter((transaction) => transaction.currency === currency)
         .slice(0, 3)
         .map((transaction) => ({
           ...transaction,
           merchant: merchantName(transaction.merchant, aliases),
         })),
-    [overview.transactions, currency, aliases],
+    [overview.transactions, aliases],
   );
   const lookups = useMemo<RowLookups>(
     () => ({

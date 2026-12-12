@@ -1,4 +1,3 @@
-import { formatMoney } from './glossary';
 import type { DebtSide } from './read-model/debt-summary';
 
 /**
@@ -73,7 +72,3 @@ export const SIDE_WORDS = {
   },
 } as const satisfies Record<DebtSide, unknown>;
 
-/** Money on the Debts tab: "RM110" when it is whole ringgit, "RM25.50" when it is not. */
-export function debtMoney(minor: number, currency: string): string {
-  return formatMoney(minor, currency, { whole: minor % 100 === 0 });
-}

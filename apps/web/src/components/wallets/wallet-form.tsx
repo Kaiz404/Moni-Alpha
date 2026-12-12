@@ -90,10 +90,7 @@ export function WalletForm({
   linked?: { userId: string; notificationPackage: string | null };
 }) {
   const set = (patch: Partial<WalletDraft>) => onDraft({ ...draft, ...patch });
-  const choices = useMemo(() => {
-    const codes = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : ['MYR', 'USD', 'EUR', 'GBP', 'SGD', 'AUD'];
-    return currencyChoices(codes);
-  }, []);
+  const choices = useMemo(currencyChoices, []);
   const name = draft.name.trim();
   const balanceOk = editing || parseBalance(draft.balance) !== null;
   const ready = Boolean(name) && balanceOk;

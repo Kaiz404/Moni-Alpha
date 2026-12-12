@@ -24,7 +24,7 @@ export function BudgetDraftCard({ message, ledger }: { message: BudgetDraftMessa
       <div className="chat-card draft-settled motion-rise" data-state="done">
         <Glyph name="check-circle" size={20} className="draft-done-icon" />
         <span className="draft-settled-text">
-          {name} set to {formatMoney(message.amountMinor, ledger.currency, { whole: true })}
+          {name} set to {formatMoney(message.amountMinor, ledger.currency)}
         </span>
       </div>
     );

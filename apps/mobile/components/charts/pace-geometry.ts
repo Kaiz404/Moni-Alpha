@@ -173,7 +173,7 @@ export function paceGeometry({
         `Daily spending, 1 to ${today} ${name}.` +
         (evenPace === null
           ? ''
-          : ` ${daysAtOrUnderPace(series.values, evenPace)} of ${today} days stayed at or under the even pace of ${formatMoney(evenPace, currency, { whole: true })}.`),
+          : ` ${daysAtOrUnderPace(series.values, evenPace)} of ${today} days stayed at or under the even pace of ${formatMoney(evenPace, currency)}.`),
     };
   }
 
@@ -232,7 +232,7 @@ export function paceGeometry({
       `${what ?? `Spent so far in ${name}`}, ${money(spent)}` +
       (budget === null
         ? '.'
-        : `, against the ${formatMoney(budget, currency, { whole: true })} budget. Dashed line is an even pace.`),
+        : `, against the ${formatMoney(budget, currency)} budget. Dashed line is an even pace.`),
   };
 }
 

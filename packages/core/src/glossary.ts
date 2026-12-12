@@ -14,33 +14,16 @@ import {
   type MonthKey,
 } from './calendar';
 import type { ChartRange } from './chart-range';
+import { currencyInfo } from './currencies';
 
 const MINUS = '−';
-/** Ringgit is RM, and a dollar always names its country (owner, 21 Nov 2026): US$120.00, never $120.00. */
-const SYMBOLS: Record<string, string> = { MYR: 'RM', USD: 'US$', SGD: 'S$', BND: 'B$' };
-
-function intlSymbol(code: string, display: 'symbol' | 'narrowSymbol'): string | undefined {
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: code, currencyDisplay: display })
-    .formatToParts(0)
-    .find((p) => p.type === 'currency')?.value;
-}
 
 /**
- * The symbol money prints with. Intl's own symbol tells most dollars and yen apart (A$, CA$, CN¥); where it
- * only has the code, the narrow symbol stands in unless that is a bare "$".
+ * The symbol money prints with, from the shared currency table: "RM", "US$", "₺"; the code for a
+ * currency with no symbol of its own. A dollar always names its country (owner, 21 Nov 2026).
  */
 export function currencySymbol(currency: string): string {
-  const code = currency.toUpperCase();
-  const known = SYMBOLS[code];
-  if (known) return known;
-  try {
-    const symbol = intlSymbol(code, 'symbol');
-    if (symbol && symbol !== code) return symbol;
-    const narrow = intlSymbol(code, 'narrowSymbol');
-    return narrow && narrow !== '$' ? narrow : code;
-  } catch {
-    return code;
-  }
+  return currencyInfo(currency).symbol;
 }
 
 /**
@@ -65,11 +48,34 @@ export function amountPlaceholder(currency: string): string {
   return currencyDecimals(currency) === 0 ? '0' : '0.00';
 }
 
-/** Text typed into an amount field, cut at the point for a currency with no decimals: "1234.5" in yen is "1234". */
+/**
+ * Text typed into an amount field, kept up to the point for a currency with no decimals: "1234.5"
+ * in yen is "1234.", so digits typed after a point never join the number.
+ */
 export function fitTypedAmount(text: string, currency: string): string {
   if (currencyDecimals(currency) === 2) return text;
   const point = text.indexOf('.');
-  return point === -1 ? text : text.slice(0, point);
+  return point === -1 ? text : text.slice(0, point + 1);
+}
+
+/**
+ * Typed amount text as a decimal `decimalToMinor` reads: "99,5" is "99.5", "1,234" is "1234",
+ * "1.234,50" is "1234.50", "−12." is "-12". The decimal mark is the last separator when it is a
+ * point, or a comma with at most two digits after it; every other separator groups three digits,
+ * and text grouped any other way comes back as typed, which `decimalToMinor` refuses. `partial`
+ * keeps a mark typed last ("99," is "99."), for a field that rewrites its text as the user types.
+ */
+export function typedDecimal(text: string, { partial = false }: { partial?: boolean } = {}): string {
+  const sign = /^\s*[-−]/.test(text) ? '-' : '';
+  const body = text.replace(/[^\d.,]/g, '');
+  const last = Math.max(body.lastIndexOf('.'), body.lastIndexOf(','));
+  const mark = last !== -1 && (body[last] === '.' || body.length - last - 1 <= 2) ? last : -1;
+  const grouped = mark === -1 ? body : body.slice(0, mark);
+  if (!/^\d{0,3}([.,]\d{3})*$|^\d*$/.test(grouped)) return `${sign}${body}`;
+  const whole = grouped.replace(/[.,]/g, '');
+  const fraction = mark === -1 ? '' : body.slice(mark + 1);
+  if (fraction) return `${sign}${whole || '0'}.${fraction}`;
+  return `${sign}${whole}${partial && mark !== -1 ? '.' : ''}`;
 }
 
 /** A stored amount as an amount field's text: "1234.50", or "1234" in yen, rounded as `formatMoney` shows it. */
@@ -81,9 +87,10 @@ export function amountDraft(amount: MinorAmount | number, currency: string): str
 }
 
 /**
- * Glossary money: symbol with no space, thousands commas, U+2212 for negatives. `whole` rounds toward
- * zero for forward-looking numbers ("RM100 left"); money that exists keeps the currency's decimals
- * ("RM96.50", "¥1,234").
+ * Glossary money: symbol with no space, or a code and a space ("CHF 1,234.00"), thousands commas,
+ * U+2212 for negatives, and the currency's decimals ("RM96.50", "¥1,234") everywhere money is
+ * written (rule C8, #235). `whole` rounds toward zero, only for a chart's axis labels and a map
+ * pin, where a figure marks a scale rather than states an amount.
  */
 export function formatMoney(
   amount: MinorAmount | number,
@@ -99,7 +106,8 @@ export function formatMoney(
         maximumFractionDigits: currencyDecimals(currency),
       });
   const sign = value < 0 && /[1-9]/.test(digits) ? MINUS : '';
-  return `${sign}${currencySymbol(currency)}${digits}`;
+  const { code, symbol } = currencyInfo(currency);
+  return `${sign}${symbol}${symbol && symbol === code ? ' ' : ''}${digits}`;
 }
 
 export type MoneyDirection = 'expense' | 'income' | 'transfer';

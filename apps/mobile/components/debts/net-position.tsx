@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { type DebtSide, type DebtSummary, debtMoney, SIDE_WORDS } from '@repo/core';
+import { type DebtSide, type DebtSummary, formatMoney, SIDE_WORDS } from '@repo/core';
 
 const SIDES = [
   { side: 'owed_to_me', glyph: 'arrow-bottom-left' },
@@ -49,7 +49,7 @@ export function NetPosition({ summary }: { summary: DebtSummary }) {
           numberOfLines={1}
           adjustsFontSizeToFit
         >
-          {debtMoney(Math.abs(netMinor), currency)}
+          {formatMoney(Math.abs(netMinor), currency)}
         </Text>
       </View>
       {any ? (
@@ -89,7 +89,7 @@ export function NetPosition({ summary }: { summary: DebtSummary }) {
                   </Text>
                 </View>
                 <Text className="text-[22px] leading-[26px] font-display-bold text-on-pastel">
-                  {debtMoney(totals[side], currency)}
+                  {formatMoney(totals[side], currency)}
                 </Text>
               </View>
             ))}

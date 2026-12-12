@@ -168,10 +168,10 @@ export function PagedTransactions({
   const current = useMemo(() => pageOf(transactions, page, PAGE_SIZE), [transactions, page]);
   const totals = useMemo(() => {
     const byDay = new Map<string, string>();
-    for (const day of groupActivityDays(transactions, deviceCalendar)) byDay.set(day.key, dayTotal(day, currency));
+    for (const day of groupActivityDays(transactions, deviceCalendar, currency)) byDay.set(day.key, dayTotal(day, currency));
     return byDay;
   }, [transactions, currency]);
-  const days = useMemo(() => groupActivityDays(current.rows, deviceCalendar), [current.rows]);
+  const days = useMemo(() => groupActivityDays(current.rows, deviceCalendar, currency), [current.rows, currency]);
   return (
     <View className="gap-3.5">
       {/* Turning the page swaps every row at once, so the old rows leave without animating. */}

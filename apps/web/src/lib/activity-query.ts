@@ -128,8 +128,9 @@ export type ActivityItem = {
   wallet: string;
   source: Exclude<SourceFilter, 'auto'>;
   auto: boolean;
-  /** Minor units, positive. */
+  /** Minor units, positive, in `currency`. */
   amountMinor: number;
+  currency: string;
   hasPlace: boolean;
   notes: string | null;
 };
@@ -258,10 +259,10 @@ export function noMatchLine(
  * Only spending moves the month's total, so the line names it when there is some.
  */
 export function deleteWords(
-  items: readonly Pick<ActivityItem, 'kind' | 'amountMinor' | 'day'>[],
+  items: readonly Pick<ActivityItem, 'kind' | 'amountMinor' | 'currency' | 'day'>[],
   currency: string,
 ): { title: string; line: string; action: string } {
-  const spent = items.filter((item) => item.kind === 'expense');
+  const spent = items.filter((item) => item.kind === 'expense' && item.currency === currency);
   const total = formatMoney(spent.reduce((sum, item) => sum + item.amountMinor, 0), currency);
   const months = [...new Set(spent.map((item) => item.day.slice(0, 7)))];
   const whose = months.length === 1 ? `${monthName(months[0]!)}'s spending` : 'your spending';
@@ -280,9 +281,9 @@ export function deleteWords(
 }
 
 /** The Ink bar's CSV: the ticked rows, spending as a negative amount. */
-export function activityCsv(rows: readonly Pick<ActivityItem, 'day' | 'title' | 'category' | 'wallet' | 'source' | 'kind' | 'amountMinor'>[]): string {
+export function activityCsv(rows: readonly Pick<ActivityItem, 'day' | 'title' | 'category' | 'wallet' | 'source' | 'kind' | 'amountMinor' | 'currency'>[]): string {
   return [
-    'Date,Merchant,Category,Wallet,Source,Amount',
+    'Date,Merchant,Category,Wallet,Source,Amount,Currency',
     ...rows.map((item) =>
       [
         textCell(item.day),
@@ -291,6 +292,7 @@ export function activityCsv(rows: readonly Pick<ActivityItem, 'day' | 'title' | 
         textCell(item.wallet),
         textCell(SOURCE_LABELS[item.source]),
         valueCell(String(minorToNumber(item.kind === 'expense' ? -item.amountMinor : item.amountMinor))),
+        textCell(item.currency),
       ].join(','),
     ),
   ].join('\n');

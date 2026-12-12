@@ -88,6 +88,7 @@ import {
   daysAgo,
   formatMoney,
   formatSignedMoney,
+  walletsMainFirst,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
 import { undoPairing } from '@/lib/proposals/pairing';
@@ -644,11 +645,12 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
     setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
   }, []);
 
-  const mainWallets = useMemo<WalletOption[]>(
+  const walletChoices = useMemo<WalletOption[]>(
     () =>
-      wallets
-        .filter((w) => w.isActive && w.currency === mainCurrency)
-        .map((w) => ({
+      walletsMainFirst(
+        wallets.filter((w) => w.isActive),
+        mainCurrency,
+      ).map((w) => ({
           id: w.id,
           name: w.name,
           currency: w.currency,
@@ -674,7 +676,11 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
             : reviewType(top, edits[top.id] ?? {}) === 'income'
               ? 'Paid into'
               : 'Paid from',
-        wallets: destination ? mainWallets.filter((w) => w.id !== current) : mainWallets,
+        wallets: destination
+          ? walletChoices.filter(
+              (w) => w.id !== current && w.currency === wallets.find((each) => each.id === current)?.currency,
+            )
+          : walletChoices,
         selectedId: destination
           ? (edits[top.id]?.transferToWalletId ?? top.transferToWalletId)
           : current,
@@ -684,7 +690,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
             : lastWalletForMerchant(
                 top.merchant,
                 ledger,
-                new Set(mainWallets.map((w) => w.id)),
+                new Set(walletChoices.map((w) => w.id)),
               ),
       });
       if (picked?.walletId) {
@@ -692,7 +698,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       }
       send({ type: 'resolved' });
     },
-    [top, edits, wallets, mainWallets, ledger, setEdit, send],
+    [top, edits, wallets, walletChoices, ledger, setEdit, send],
   );
 
   const pickCategory = useCallback(async () => {
