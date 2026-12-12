@@ -12,6 +12,8 @@ export type RowResult = { ok: true; row: Row | undefined } | Failure;
 export type ListResult = { ok: true; rows: Row[] } | Failure;
 
 const PULL_PAGE = 1000;
+/** How long a page of a pull waits for its answer before it counts as lost. React Native's fetch on Android never gives up on its own. */
+const PAGE_TIMEOUT = 60_000;
 
 const COLOURED: ReadonlySet<SyncedTable> = new Set(['categories', 'wallets']);
 
@@ -101,15 +103,26 @@ export function createRowGateway(client: MoniSupabase) {
      * PostgREST cuts a response at the server's `max_rows` and reports no error, so one request
      * leaves a larger table short. Pages run in id order, which an edit never changes, so no row
      * moves between pages. Only an empty page ends the pull: a page shorter than asked may just
-     * mean the server's cap is lower than the page size.
+     * mean the server's cap is lower than the page size. A page with no answer in time, or still out
+     * when `cut` fires, ends the pull as a lost request.
      */
-    async list(table: SyncedTable, changedSince?: number): Promise<ListResult> {
+    async list(table: SyncedTable, changedSince?: number, cut?: AbortSignal): Promise<ListResult> {
       const rows: Row[] = [];
       while (true) {
         const query = changedSince
           ? supabase.from(table).select().gt('updated_at', new Date(changedSince).toISOString())
           : supabase.from(table).select();
-        const page = await query.order('id').range(rows.length, rows.length + PULL_PAGE - 1);
+        const request = new AbortController();
+        const timer = setTimeout(() => request.abort(), PAGE_TIMEOUT);
+        const stop = () => request.abort();
+        if (cut?.aborted) stop();
+        cut?.addEventListener('abort', stop);
+        const page = await query
+          .order('id')
+          .range(rows.length, rows.length + PULL_PAGE - 1)
+          .abortSignal(request.signal);
+        clearTimeout(timer);
+        cut?.removeEventListener('abort', stop);
         // A pull the server failed is shown at once, with Try again; only a lost one retries on its own.
         if (page.error) return { ok: false, message: page.error.message, retryable: gotNoAnswer(page.status) };
         if (!page.data.length) return { ok: true, rows };

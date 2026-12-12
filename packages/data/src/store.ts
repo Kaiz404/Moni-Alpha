@@ -184,7 +184,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     const heldBefore = Object.keys((tables[table].peek() as Record<string, unknown> | undefined) ?? {});
     const landed = new Set<string>();
     if (full) landedDuringPull.add(landed);
-    const result = await gateway.list(table, full ? undefined : params.lastSync).finally(() => landedDuringPull.delete(landed));
+    // Retry, the network or the app coming back drops a pull still waiting, as it does a write.
+    const cut = new AbortController();
+    void woken.then(() => cut.abort());
+    const result = await gateway.list(table, full ? undefined : params.lastSync, cut.signal).finally(() => landedDuringPull.delete(landed));
     if (result.ok) {
       if (!full) return result.rows;
       fullPulls.delete(table);
