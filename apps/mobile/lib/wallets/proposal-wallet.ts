@@ -16,15 +16,13 @@ export function currencyForWallet(
 ): string | null {
   if (!walletId) return null;
   const w = wallets.find((x) => x.id === walletId);
-  if (!w?.currency) return null;
-  const code = w.currency.trim().toUpperCase();
-  return code.length === 3 ? code : null;
+  return normalizeCurrency(w?.currency);
 }
 
+/** A three-letter code, as the rest of the app reads one; "US$" or "RM" is no currency. */
 function normalizeCurrency(code: string | null | undefined): string | null {
-  if (!code) return null;
-  const normalized = code.trim().toUpperCase();
-  return normalized.length === 3 ? normalized : null;
+  const normalized = code?.trim().toUpperCase() ?? '';
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
 }
 
 /** True when wallet and proposal currency match, or either side is unset. */
