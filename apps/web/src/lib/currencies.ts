@@ -24,10 +24,14 @@ function sentenceCase(name: string): string {
   return name.replace(/ ([A-Z])([a-z]+)$/, (_, first: string, rest: string) => ` ${first.toLowerCase()}${rest}`);
 }
 
-/** The starting balance as typed: "2,281.80" or "RM 86.40"; empty is zero; anything else is null. */
+/** The starting balance as typed: "2,281.80", "RM 86.40" or "12." (12.00); empty is zero; anything else, or too large to store, is null. */
 export function parseBalance(text: string): MinorAmount | null {
-  const plain = text.replace(/[^\d.,-]/g, '').replace(/,/g, '');
+  const plain = text.replace(/[^\d.,-]/g, '').replace(/,/g, '').replace(/\.$/, '');
   if (!plain) return 0 as MinorAmount;
-  if (!/^-?\d+(\.\d{0,2})?$/.test(plain)) return null;
-  return decimalToMinor(plain);
+  if (!/^-?\d+(\.\d{1,2})?$/.test(plain)) return null;
+  try {
+    return decimalToMinor(plain);
+  } catch {
+    return null;
+  }
 }
