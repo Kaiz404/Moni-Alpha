@@ -32,6 +32,7 @@ function buildThemeTokens(values: readonly (string | number | undefined)[]) {
     },
     sand: t.sand,
     sandLight: t['sand-light'],
+    shimmer: t.shimmer,
     hairline: t.hairline,
     track: t.track,
     ink2: t['ink-2'],

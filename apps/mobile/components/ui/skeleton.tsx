@@ -1,8 +1,27 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { View, type LayoutChangeEvent } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
+import { shimmer } from '@repo/design';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  FadeIn,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { ListCard } from '@/components/ui/list-card';
+import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { withAlpha } from '@/lib/theme/glyph-on';
 
 export const SKELETON_DELAY_MS = 300;
 
@@ -29,12 +48,18 @@ export function SkeletonHandoff({
   onContentLayout?: (event: LayoutChangeEvent) => void;
   children: ReactNode;
 }) {
-  const [phase, setPhase] = useState<HandoffPhase>(loading ? 'skeleton' : 'content');
+  const [phase, setPhase] = useState<HandoffPhase>(
+    loading ? 'skeleton' : 'content',
+  );
   if (loading && phase !== 'skeleton') setPhase('skeleton');
-  if (!loading && phase === 'skeleton') setPhase(fades ? 'handoff' : 'content');
+  if (!loading && phase === 'skeleton')
+    setPhase(fades ? 'handoff' : 'content');
   useEffect(() => {
     if (phase !== 'handoff') return;
-    const timer = setTimeout(() => setPhase('content'), HANDOFF_FADE_MS + 50);
+    const timer = setTimeout(
+      () => setPhase('content'),
+      HANDOFF_FADE_MS + 50,
+    );
     return () => clearTimeout(timer);
   }, [phase]);
   return (
@@ -50,10 +75,108 @@ export function SkeletonHandoff({
       {phase === 'skeleton' ? null : (
         <Animated.View
           className="flex-1"
-          entering={fades ? FadeIn.duration(HANDOFF_FADE_MS) : undefined}
+          entering={
+            fades ? FadeIn.duration(HANDOFF_FADE_MS) : undefined
+          }
           onLayout={onContentLayout}
         >
           {children}
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+/** The band is this share of the screen's width, and crosses the whole screen each pass. */
+const BAND_SHARE = 0.45;
+const SWEEP = Easing.bezier(0.45, 0, 0.55, 1);
+
+/**
+ * One loading block: a Sand shape (`tone="field"` on the Mint field) with the shared shimmer, a soft band
+ * that crosses the screen on the UI thread. Each block offsets the band by where it sits, so blocks that
+ * mount together show one band; under Reduce motion the block is still.
+ */
+export function Bone({
+  className = '',
+  style,
+  tone = 'sand',
+}: {
+  /** Size and shape classes, such as `h-3 w-24 rounded-full`. */
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+  tone?: 'sand' | 'field';
+}) {
+  const tokens = useThemeTokens();
+  const reduceMotion = useReducedMotion();
+  const { width } = useWindowDimensions();
+  const ref = useRef<View>(null);
+  const left = useSharedValue(0);
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    if (reduceMotion) return;
+    progress.set(
+      withRepeat(
+        withTiming(1, {
+          duration: shimmer.durationMs,
+          easing: SWEEP,
+        }),
+        -1,
+        false,
+      ),
+    );
+    return () => cancelAnimation(progress);
+  }, [reduceMotion, progress]);
+  const band = width * BAND_SHARE;
+  const sweep = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX:
+          progress.get() * (width + band) - band - left.get(),
+      },
+    ],
+  }));
+  const peak =
+    tone === 'field'
+      ? withAlpha(tokens.onField, 0.12)
+      : tokens.shimmer;
+  const edge = withAlpha(
+    tone === 'field' ? tokens.onField : tokens.shimmer,
+    0,
+  );
+  return (
+    <View
+      ref={ref}
+      className={`overflow-hidden ${tone === 'sand' ? 'bg-sand-light' : ''} ${className}`}
+      style={[
+        tone === 'field'
+          ? { backgroundColor: withAlpha(tokens.onField, 0.11) }
+          : null,
+        style,
+      ]}
+      onLayout={() =>
+        ref.current?.measureInWindow((x) => left.set(x))
+      }
+    >
+      {reduceMotion ? null : (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              left: 0,
+              width: band,
+            },
+            sweep,
+          ]}
+        >
+          <LinearGradient
+            colors={[edge, peak, edge]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={{ flex: 1 }}
+          />
         </Animated.View>
       )}
     </View>
@@ -95,19 +218,19 @@ export function Skeleton({
               key={index}
               className="h-[66px] flex-row items-center gap-3.5 px-[18px]"
             >
-              <View className="h-[42px] w-[42px] rounded-full bg-sand-light" />
+              <Bone className="h-[42px] w-[42px] rounded-full" />
               <View className="flex-1 gap-2">
-                <View
-                  className="h-3.5 rounded-full bg-sand-light"
+                <Bone
+                  className="h-3.5 rounded-full"
                   style={{ width: bars.title }}
                 />
-                <View
-                  className="h-2.5 rounded-full bg-sand-light"
+                <Bone
+                  className="h-2.5 rounded-full"
                   style={{ width: bars.meta }}
                 />
               </View>
-              <View
-                className="h-3.5 rounded-full bg-sand-light"
+              <Bone
+                className="h-3.5 rounded-full"
                 style={{ width: bars.amount }}
               />
             </View>

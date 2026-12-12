@@ -154,16 +154,30 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     // Read from the block's animation rather than sampled, so a slow first paint can't race the 300 ms.
     const early = await block
       .evaluate((el) => {
-        const fade = el.getAnimations()[0];
-        const timing = fade?.effect?.getComputedTiming();
-        return { from: fade?.effect?.getKeyframes()[0]?.opacity, delay: timing?.delay, fill: timing?.fill, iterations: getComputedStyle(el).animationIterationCount };
+        const named = (name) => el.getAnimations().find((a) => a.animationName === name);
+        const timing = named('fade-in')?.effect?.getComputedTiming();
+        const sweep = named('sk-shimmer')?.effect?.getComputedTiming();
+        return {
+          from: named('fade-in')?.effect?.getKeyframes()[0]?.opacity,
+          delay: timing?.delay,
+          fill: timing?.fill,
+          iterations: timing?.iterations,
+          sweep: sweep ? { duration: sweep.duration, iterations: String(sweep.iterations) } : null,
+        };
       })
       .catch(() => null);
     await sl.waitForTimeout(700);
     const later = await block.evaluate((el) => getComputedStyle(el).opacity).catch(() => null);
     check(
-      'first load: each Home card keeps its title, and its blocks wait 300 ms, then stay still',
-      early?.from === '0' && early.delay === 300 && ['both', 'backwards'].includes(early.fill) && later === '1' && early.iterations === '1',
+      'first load: each Home card keeps its title, and its blocks wait 300 ms, then the one slow shimmer passes over them',
+      early?.from === '0' &&
+        early.delay === 300 &&
+        ['both', 'backwards'].includes(early.fill) &&
+        later === '1' &&
+        early.iterations === 1 &&
+        early.sweep?.iterations === 'Infinity' &&
+        early.sweep.duration >= 1400 &&
+        early.sweep.duration <= 1800,
       { early, later },
     );
     const worth = await sl.locator('.net-worth').first().evaluate((el) => ({ text: el.textContent, wait: Boolean(el.querySelector('.sk')) })).catch(() => null);
@@ -177,6 +191,42 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     check('moving to Activity in the same session shows no blocks', (await sl.locator('.activity .sk').count()) === 0 && (await sl.locator('.activity[data-loaded]').count()) === 1);
     await slow.close();
     await pair('states-loading', await boardBand(STATES, 'states-loading', 640, 700), `${out}/states-first-load-1440.png`);
+  });
+
+  // ---------- the shimmer: one band mid-pass in both themes, and none under Reduce motion ----------
+  await block(check, 'shimmer', async () => {
+    for (const [theme, reducedMotion] of [
+      ['light', 'no-preference'],
+      ['dark', 'no-preference'],
+      ['light', 'reduce'],
+    ]) {
+      const ctx = await pinned({ viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion });
+      await ctx.route('**/rest/v1/transactions*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+        await route.continue().catch(() => {});
+      });
+      const page = await ctx.newPage();
+      await page.goto(`${base}/home`);
+      await page.locator('.recent-card[aria-busy] .sk').first().waitFor({ timeout: 10_000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      // Every block's sweep held at the same point of its pass, so the band shows in the screenshot.
+      const sweeps = await page.evaluate(() => {
+        const all = document.getAnimations().filter((a) => a.animationName === 'sk-shimmer');
+        for (const a of all) {
+          a.pause();
+          a.currentTime = 300 + 0.45 * a.effect.getComputedTiming().duration;
+        }
+        const el = document.querySelector('.recent-card .sk');
+        return { count: all.length, image: el ? getComputedStyle(el).backgroundImage : null };
+      });
+      if (reducedMotion === 'reduce') {
+        check('Reduce motion: the loading blocks hold still, with no band', sweeps.count === 0 && sweeps.image === 'none', sweeps);
+      } else {
+        check(`${theme}: one shimmer band crosses the loading blocks`, sweeps.count > 0 && /gradient/.test(sweeps.image ?? ''), sweeps);
+        await page.screenshot({ path: `${out}/states-shimmer-mid-1440-${theme}.png` });
+      }
+      await ctx.close();
+    }
   });
 
   // ---------- one card couldn't load; the rest of Home stays ----------

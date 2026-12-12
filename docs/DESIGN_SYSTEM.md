@@ -408,7 +408,7 @@ Processing must feel fast, transparent, and controlled.
 
 - Empty list: `EmptyTile` (`components/ui/empty-tile.tsx`), a dashed outline tile (#B9B0A0) with one icon, a title, one sentence that says what to do, and at most one action. At a loud edge it takes a `mood` instead of an `icon` (the type allows one or the other), and leads with the 72 cat in that mood with its words centred. `tone="quiet"` is the Hairline tile with a 16/600 title for a section that fills in on its own (Home first run); `tone="notice"` is a page's whole empty state on Hairline dashes (Capture log).
 - Missing or failed page: `NotFound` from the same file: a 72 Sand circle, title and what it means ("This spend isn't here any more"), top-aligned, with an optional `action` drawn as the primary button 28 below.
-- Loading: `Skeleton` (`components/ui/skeleton.tsx`), static Sand-light rows shaped like the real ones, their bars varying row to row. It appears only after 300 ms, reads as busy with its `label`, and never shimmers; nothing loops where balances show.
+- Loading: `Skeleton` (`components/ui/skeleton.tsx`), Sand-light rows shaped like the real ones, their bars varying row to row, each bar a `Bone`. It appears only after 300 ms and reads as busy with its `label`. Every loading block is a `Bone`: one soft band of the `shimmer` colour crosses the screen every 1.7 s (`shimmer` in `@repo/design`), on the UI thread, and none under Reduce motion.
 
 ### 7.12 Charts and insights
 

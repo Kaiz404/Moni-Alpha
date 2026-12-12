@@ -69,6 +69,8 @@
   --ease-throw: linear(0.0, 0.0295, 0.1038, 0.2039, 0.3186, 0.4363, 0.5496, 0.6535, 0.7451, 0.8222, 0.8866, 0.9377, 0.9768, 1.0053, 1.0249, 1.0371, 1.0436, 1.0458, 1.0447, 1.0415, 1.0371, 1.0319, 1.0265, 1.0212, 1.0164, 1.0121, 1.0085, 1.0055, 1.0031, 1.0013, 0.9999, 0.9989, 0.9984, 0.998, 0.9979, 0.9979, 0.9981, 0.9983, 0.9985, 0.9988, 1.0);
   --duration-throw: 818.25ms;
 
+  --duration-shimmer: 1700ms;
+
   --color-background: #f6f2e9;
   --color-background-muted: #ece5d6;
   --color-canvas: #f6f2e9;
@@ -109,6 +111,7 @@
   --color-chart-6: #ff9f66;
   --color-sand: #ece5d6;
   --color-sand-light: #efe8da;
+  --color-shimmer: #f9f5ee;
   --color-hairline: #ddd5c5;
   --color-track: #ece5d6;
   --color-calendar-outside: #faf6ee;
@@ -212,6 +215,7 @@
   --color-chart-6: #f58d47;
   --color-sand: #2d2a27;
   --color-sand-light: #252320;
+  --color-shimmer: #2f2c28;
   --color-hairline: #443f38;
   --color-track: #252320;
   --color-calendar-outside: #151412;
@@ -316,6 +320,7 @@
     --color-chart-6: #f58d47;
     --color-sand: #2d2a27;
     --color-sand-light: #252320;
+    --color-shimmer: #2f2c28;
     --color-hairline: #443f38;
     --color-track: #252320;
     --color-calendar-outside: #151412;

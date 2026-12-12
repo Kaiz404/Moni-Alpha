@@ -22,6 +22,12 @@ export const springs = {
 export type SpringToken = keyof typeof springs;
 
 /**
+ * The loading blocks' shimmer: one soft band crossing the screen per pass, eased in and out, and none
+ * under reduced motion. The band is the `shimmer` colour.
+ */
+export const shimmer = { durationMs: 1700 } as const;
+
+/**
  * Anything under the finger tracks it 1:1 with no spring while held. On
  * release, hand the gesture velocity to `sheet` or `throw`.
  */

@@ -57,6 +57,7 @@ export const colorGroups = [
   [
     ['sand', '#ece5d6', '#2d2a27'],
     ['sand-light', '#efe8da', '#252320'],
+    ['shimmer', '#f9f5ee', '#2f2c28', 'The soft light band that passes over a loading block.'],
     ['hairline', '#ddd5c5', '#443f38'],
     ['track', '#ece5d6', '#252320'],
     [

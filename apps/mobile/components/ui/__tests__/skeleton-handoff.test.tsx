@@ -3,6 +3,10 @@ import { Text } from 'react-native';
 
 import { HANDOFF_FADE_MS, SkeletonHandoff } from '@/components/ui/skeleton';
 
+jest.mock('uniwind', () => ({
+  useCSSVariable: (names: string[]) => names.map(() => undefined),
+}));
+
 function Home({ loading, fades }: { loading: boolean; fades: boolean }) {
   return (
     <SkeletonHandoff
