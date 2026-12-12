@@ -277,6 +277,11 @@ describe('planTransactionEdit', () => {
       result: null,
     });
   });
+
+  it("refuses a debt's cash row, which goes with its debt activity", () => {
+    const ledger = view({ transactionsById: { mirror: transaction('mirror', 'maybank', { debtActivityId: 'a1' }) } });
+    expect(planTransactionsDelete(['t1', 'mirror'], ledger, context()).kind).toBe('error');
+  });
 });
 
 describe('planAddPlace', () => {

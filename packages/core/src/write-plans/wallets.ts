@@ -52,7 +52,7 @@ export function planWalletDelete(walletId: string, view: LedgerView, ctx: PlanCo
   const ids = Object.values(view.transactionsById)
     .filter((row) => row.walletId === walletId)
     .map((row) => row.id);
-  const rows = planTransactionsDelete(ids, view, ctx);
+  const rows = planTransactionsDelete(ids, view, ctx, { withDebtRows: true });
   if (rows.kind !== 'writes') return rows;
   return planned({ ...rows.writes, softDelete: [...rows.writes.softDelete, { table: 'wallets', id: walletId, at: ctx.now }] }, null);
 }

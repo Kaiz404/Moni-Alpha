@@ -210,9 +210,18 @@ export function planAddPlace(
 /**
  * Deletes rows. A deleted bill leaves its split in the same write: the split is re-planned without it,
  * or undone when it was the split's only bill or the bills left can't be re-planned (a split by
- * amounts that no longer adds up). Refused when the undo is, because someone paid some back.
+ * amounts that no longer adds up). Refused when the undo is, because someone paid some back, and for a
+ * debt's cash row, which goes with its debt activity as an edit does (a wallet's delete takes them with
+ * its debts: `withDebtRows`).
  */
-export function planTransactionsDelete(ids: readonly string[], view: LedgerView, ctx: PlanContext): Planned<null> {
+export function planTransactionsDelete(
+  ids: readonly string[],
+  view: LedgerView,
+  ctx: PlanContext,
+  { withDebtRows = false }: { withDebtRows?: boolean } = {},
+): Planned<null> {
+  if (!withDebtRows && ids.some((id) => view.transactionsById[id]?.debtActivityId))
+    return refused('Debt-linked transactions must be changed from the debt activity.');
   const gone = new Set(ids);
   const splitIds = new Set(ids.flatMap((id) => view.transactionsById[id]?.splitId ?? []));
   const splits = [...splitIds].map((splitId) => {
