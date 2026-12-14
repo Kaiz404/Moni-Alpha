@@ -1,6 +1,6 @@
 import { dueForRefresh, refreshedCoords } from '@/lib/places/refresh-coords';
 
-jest.mock('@/lib/store', () => ({ isMigrated: () => true, transactions$: {} }));
+jest.mock('@/lib/store', () => ({ transactions$: {} }));
 jest.mock('@/lib/supabase/transactions', () => ({ setPlaceCoords: jest.fn() }));
 
 const NOW = new Date('2026-11-12T03:00:00.000Z');

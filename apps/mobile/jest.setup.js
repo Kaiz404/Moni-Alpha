@@ -40,6 +40,7 @@ jest.mock('react-native-reanimated', () => ({
   ...require('react-native-reanimated/mock'),
   useSharedValue: (init) =>
     require('react').useState(() => require('react-native-reanimated/mock').useSharedValue(init))[0],
+  makeMutable: (init) => require('react-native-reanimated/mock').useSharedValue(init),
   useReducedMotion: () => false,
   useFrameCallback: () => ({ setActive: () => {}, isActive: false, callbackId: -1 }),
   LayoutAnimationConfig: ({ children }) => children,

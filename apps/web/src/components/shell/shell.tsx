@@ -11,7 +11,7 @@ import { Rail, Sidebar, TabBar } from './nav-bars';
 import { AccountMenu, ShortcutsDialog, Toaster } from './overlays';
 import { ChatPane } from '@/components/chat/chat-pane';
 import { AppearancePanel } from '@/components/appearance/appearance-panel';
-import { useReconnectToast } from '@/components/states/connection';
+import { useLeaveWarning, useReconnectToast } from '@/components/states/connection';
 import { AddPane } from './panes';
 import { setNavFolded } from './use-layout';
 import { LAYOUT_QUERIES, NAV_FOLDED_ATTR } from '@/lib/layout';
@@ -20,13 +20,10 @@ import { SessionDialog } from '@/components/states/session-dialog';
 import { SplitRoute } from '@/components/split/split-route';
 import { GuideHost } from '@/components/onboarding/guide-bar';
 import type { GuideSeed } from '@/lib/onboarding/guide-start';
+import { LedgerProvider } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { getShell, isSigningOut, setShell, showToast, signOut, undoToast, useShell } from './shell-store';
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-}
+import { isTyping } from '@/lib/dom';
 
 function parsePane(value: string | null): Pane {
   return value === 'chat' || value === 'add' ? value : null;
@@ -47,6 +44,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const keys = useRef<KeyState>(INITIAL_KEY_STATE);
   useReconnectToast();
+  useLeaveWarning();
   const returnFocus = useRef<HTMLElement | null>(null);
 
   const setPane = useCallback(
@@ -107,7 +105,11 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
           return setPane(pane === 'chat' && overlay !== 'palette' ? null : 'chat');
         case 'add': {
           const mode = 'mode' in action && action.mode ? action.mode : pane === 'add' ? getShell().addMode : 'choose';
-          setShell({ overlay: 'none', addMode: mode });
+          setShell({
+            overlay: 'none',
+            addMode: mode,
+            ...('walletId' in action && action.walletId ? { addForm: { ...getShell().addForm, walletId: action.walletId } } : {}),
+          });
           return setPane('add');
         }
         case 'go': {
@@ -192,34 +194,36 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
 
   return (
     <ShellContext.Provider value={api}>
-      <div className="shell" data-pane={pane ?? undefined}>
-        <Sidebar />
-        <Rail />
-        <main className="shell-main">
-          <div key={pathname.split('/')[1]} className="page-enter">
-            {children}
-          </div>
-        </main>
-        <TabBar />
-        <GuideHost />
-        {pane === 'chat' && <ChatPane />}
-        {pane === 'add' && (
-          <>
-            <div className="scrim scrim-pane" data-only="sidebar rail rail-one-column" onMouseDown={() => setPane(null)} />
-            <AddPane />
-          </>
-        )}
-        {pane === 'chat' && (
-          <div className="scrim scrim-pane" data-only="rail-one-column" onMouseDown={() => setPane(null)} />
-        )}
-        {overlay === 'palette' && <CommandPalette />}
-        {overlay === 'shortcuts' && <ShortcutsDialog />}
-        {overlay === 'account' && <AccountMenu anchor={anchor} />}
-        {overlay === 'session' && <SessionDialog />}
-        <SplitRoute />
-        {overlay === 'appearance' && <AppearancePanel />}
-        <Toaster />
-      </div>
+      <LedgerProvider>
+        <div className="shell" data-pane={pane ?? undefined}>
+          <Sidebar />
+          <Rail />
+          <main className="shell-main">
+            <div key={pathname.split('/')[1]} className="page-enter">
+              {children}
+            </div>
+          </main>
+          <TabBar />
+          <GuideHost />
+          {pane === 'chat' && <ChatPane />}
+          {pane === 'add' && (
+            <>
+              <div className="scrim scrim-pane" data-only="sidebar rail rail-one-column" onMouseDown={() => setPane(null)} />
+              <AddPane />
+            </>
+          )}
+          {pane === 'chat' && (
+            <div className="scrim scrim-pane" data-only="rail-one-column" onMouseDown={() => setPane(null)} />
+          )}
+          {overlay === 'palette' && <CommandPalette />}
+          {overlay === 'shortcuts' && <ShortcutsDialog />}
+          {overlay === 'account' && <AccountMenu anchor={anchor} />}
+          {overlay === 'session' && <SessionDialog />}
+          <SplitRoute />
+          {overlay === 'appearance' && <AppearancePanel />}
+          <Toaster />
+        </div>
+      </LedgerProvider>
     </ShellContext.Provider>
   );
 }

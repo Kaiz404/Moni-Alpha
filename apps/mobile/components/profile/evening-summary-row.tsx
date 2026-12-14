@@ -14,12 +14,12 @@ import { habitSettings, saveHabitPreferences } from '@/lib/habit/habit';
 import { profilePreferences$ } from '@/lib/store';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
-import { RHYTHMS } from '@repo/core';
+import { RHYTHMS, clockWords } from '@repo/core';
 
 /** Glossary time: "9:00 pm" from "21:00". */
 export function reminderLabel(time: string): string {
   const [hours, minutes] = time.split(':').map(Number) as [number, number];
-  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'am' : 'pm'}`;
+  return clockWords(hours, minutes);
 }
 
 const pad = (value: number) => String(value).padStart(2, '0');

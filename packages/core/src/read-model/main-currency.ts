@@ -22,3 +22,16 @@ export function firstWalletCurrency(wallets: readonly FinanceWallet[]): Currency
 export function mainCurrencyOf(stored: string | null | undefined, wallets: readonly FinanceWallet[]): CurrencyCode {
   return ((stored || null)?.toUpperCase() ?? firstWalletCurrency(wallets) ?? FALLBACK_MAIN_CURRENCY) as CurrencyCode;
 }
+
+/**
+ * What a wallet picker offers: every wallet, those in the main currency first, as an entry takes its
+ * wallet's currency. `lockedTo` keeps one currency, for a transfer's other end or a split bill.
+ */
+export function walletChoices<W extends { id: string; currency: string }>(
+  wallets: readonly W[],
+  mainCurrency: string,
+  { lockedTo, exclude }: { lockedTo?: string | null; exclude?: string | null } = {},
+): W[] {
+  const offered = wallets.filter((wallet) => (!lockedTo || wallet.currency === lockedTo) && wallet.id !== exclude);
+  return [...offered.filter((wallet) => wallet.currency === mainCurrency), ...offered.filter((wallet) => wallet.currency !== mainCurrency)];
+}

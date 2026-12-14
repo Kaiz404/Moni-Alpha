@@ -326,7 +326,7 @@ export async function verifySettings(t) {
   await celled.waitFor({ timeout: 10_000 }).catch(() => {});
   await celled.hover().catch(() => {});
   const cellWrote = await until('merchant_aliases?deleted=eq.false&select=raw_key,display_name', (rows) => aliasMap(rows)[cellKey] === `${newName} cell`);
-  check('a name typed in its cell saves on Enter, once, with Undo', cellWrote.ok && (await p.getByRole('status').count()) === 1, aliasMap(cellWrote.rows));
+  check('a name typed in its cell saves on Enter, once, with Undo', cellWrote.ok && (await p.getByRole('status').filter({ hasText: 'is now' }).count()) === 1, aliasMap(cellWrote.rows));
   await celled.getByRole('button', { name: 'Undo' }).click().catch(() => {});
   const cellBack = await until('merchant_aliases?deleted=eq.false&select=raw_key,display_name', (rows) => JSON.stringify(aliasMap(rows)) === JSON.stringify(aliasesBefore));
   check('Undo puts that name back', cellBack.ok, aliasMap(cellBack.rows));

@@ -76,7 +76,11 @@ export function browserLabel(userAgent: string | null): string {
   return browser ?? (system ? `a browser on ${system}` : 'a browser');
 }
 
-/** The caller's address as the edge sees it: the first hop of X-Forwarded-For. */
+/**
+ * The caller's address: the first hop of X-Forwarded-For. Supabase's gateway sets that hop from the
+ * connection itself, whatever the client sent (a forged header probe on 12 Dec 2026 stored the real
+ * address, #219), so unlike Cloud Run's appended header the first hop is the one to trust here.
+ */
 export function clientIp(forwardedFor: string | null): string {
   return forwardedFor?.split(',')[0]?.trim() || 'unknown';
 }

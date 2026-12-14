@@ -1,6 +1,6 @@
 import { useValue } from '@legendapp/state/react';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import {
   describeDebt,
   summarizeDebts,
@@ -17,8 +17,7 @@ function useOwnDebts(): {
   debts: FinanceDebt[];
   activities: FinanceDebtActivity[];
 } {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   // Read inside the selector and never memoize on the maps: a row's set() changes its map in place,
   // so the map's reference stays the same and a memo keyed on it would never see a new debt.
   return useValue(() => ({

@@ -60,21 +60,11 @@ export type Planned<Result = null> =
   | { kind: 'needsInput'; field: 'wallet' | 'destination' }
   | { kind: 'error'; message: string };
 
-/** Migrations whose columns a plan leaves out until the server has them. */
-export type GatedColumns =
-  | 'transaction_place_ids'
-  | 'merchant_aliases_and_wallet_location'
-  | 'recurring_override_bills'
-  | 'splits'
-  | 'proposal_receipts'
-  | 'wallet_finish';
-
-/** What a plan needs beyond the ledger: who writes, when, fresh ids, and which columns exist. */
+/** What a plan needs beyond the ledger: who writes, when, and fresh ids. */
 export type PlanContext = {
   userId: string;
   now: string;
   newId: () => string;
-  isMigrated: (migration: GatedColumns) => boolean;
 };
 
 /** The ledger a plan reads, as the read model projects it: live rows only. */

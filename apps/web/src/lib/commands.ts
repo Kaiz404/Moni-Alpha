@@ -5,7 +5,7 @@ import { NAV, type Destination } from './nav';
 /** What a palette row does when it runs. The shell owns the effects; this module only lists them. */
 export type CommandAction =
   | { kind: 'go'; to: Destination }
-  | { kind: 'add'; mode?: Exclude<AddMode, 'choose'> }
+  | { kind: 'add'; mode?: Exclude<AddMode, 'choose'>; walletId?: string }
   | { kind: 'ask' }
   | { kind: 'theme'; theme: 'light' | 'dark' }
   | { kind: 'appearance' }
@@ -26,12 +26,12 @@ export type Command = {
   action: CommandAction;
 };
 
-export type ResultGroup = { group: CommandGroup; items: Command[] };
+type ResultGroup = { group: CommandGroup; items: Command[] };
 
 const GROUP_ORDER: readonly CommandGroup[] = ['Go to', 'Actions'];
 
 /** At most this many rows per group while typing, as W2-Parts draws the results. */
-export const ROWS_PER_GROUP = 3;
+const ROWS_PER_GROUP = 3;
 
 export function buildCommands({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }): Command[] {
   const goTo: Command[] = NAV.map((item) => ({

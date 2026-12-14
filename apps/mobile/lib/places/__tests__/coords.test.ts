@@ -16,7 +16,7 @@ const phoneAt = (metres: number) => ({
 describe('the columns saved for a Google place', () => {
   it("keeps the phone's position when the phone is within 150 m, under the user's words", () => {
     expect(
-      placeColumns(GOOGLE, { phone: phoneAt(140), note: ' Nasi lemak ', placeIdsReady: true }),
+      placeColumns(GOOGLE, { phone: phoneAt(140), note: ' Nasi lemak ' }),
     ).toEqual({
       locationLatitude: GOOGLE.latitude + 140 * METRE_LAT,
       locationLongitude: 101.677,
@@ -28,7 +28,7 @@ describe('the columns saved for a Google place', () => {
 
   it("keeps Google's position with when it was fetched once the phone is farther", () => {
     expect(
-      placeColumns(GOOGLE, { phone: phoneAt(160), note: 'Village Park', placeIdsReady: true }),
+      placeColumns(GOOGLE, { phone: phoneAt(160), note: 'Village Park' }),
     ).toEqual({
       locationLatitude: 3.118,
       locationLongitude: 101.677,
@@ -40,21 +40,8 @@ describe('the columns saved for a Google place', () => {
 
   it("never saves Google's name on its own", () => {
     expect(
-      placeColumns(GOOGLE, { phone: null, note: '  ', placeIdsReady: true }).locationName,
+      placeColumns(GOOGLE, { phone: null, note: '  ' }).locationName,
     ).toBeNull();
-  });
-
-  it("keeps no Google position before the server can hold its place ID", () => {
-    expect(
-      placeColumns(GOOGLE, { phone: null, note: 'Village Park', placeIdsReady: false }),
-    ).toEqual({ locationName: 'Village Park' });
-    expect(
-      placeColumns(GOOGLE, { phone: phoneAt(10), note: 'Village Park', placeIdsReady: false }),
-    ).toEqual({
-      locationLatitude: GOOGLE.latitude + 10 * METRE_LAT,
-      locationLongitude: 101.677,
-      locationName: 'Village Park',
-    });
   });
 });
 
@@ -68,23 +55,13 @@ describe("the columns saved for the user's own place", () => {
 
   it('keeps its position and name for good', () => {
     expect(
-      placeColumns(PINNED, { phone: phoneAt(5000), note: 'Teh tarik', placeIdsReady: true }),
+      placeColumns(PINNED, { phone: phoneAt(5000), note: 'Teh tarik' }),
     ).toEqual({
       locationLatitude: 3.13,
       locationLongitude: 101.671,
       locationName: 'Jalan Telawi 3, Kuala Lumpur',
       placeId: null,
       placeCoordsAt: null,
-    });
-  });
-
-  it('writes no place columns before the migration', () => {
-    expect(
-      placeColumns(PINNED, { phone: null, note: '', placeIdsReady: false }),
-    ).toEqual({
-      locationLatitude: 3.13,
-      locationLongitude: 101.671,
-      locationName: 'Jalan Telawi 3, Kuala Lumpur',
     });
   });
 });

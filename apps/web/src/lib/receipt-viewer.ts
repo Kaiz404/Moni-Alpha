@@ -1,10 +1,10 @@
-export type Box = { x: number; y: number; width: number; height: number };
+type Box = { x: number; y: number; width: number; height: number };
 /** The photo's pan and zoom, drawn as `translate(x, y) scale(scale)` from its top left corner. */
 export type View = { scale: number; x: number; y: number };
 
 export const RESTING: View = { scale: 1, x: 0, y: 0 };
-export const MAX_ZOOM = 4;
-export const CLICK_ZOOM = 2.5;
+const MAX_ZOOM = 4;
+const CLICK_ZOOM = 2.5;
 
 export const viewTransform = (view: View) => `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
 

@@ -1,5 +1,6 @@
 import { addMinor, type MinorAmount } from '@repo/types';
 import { clusterPins, monthOf, monthShort, placesTotal, sharePercent, shortDate, type Box, type Insets, type LatLng, type Place, type PlaceDay, type PlaceDayTotal, type PinCluster, type PlaceRangeKey, type Point } from '@repo/core';
+import { plural } from '@/lib/plural';
 
 /** Where you spend's state in the URL, so a reload or the 700 crossing keeps it. */
 export type PlacesQuery = {
@@ -34,7 +35,6 @@ export function sortPlaces(places: readonly Place[], sort: PlacesQuery['sort']):
   return [...places].sort((a, b) => b.count - a.count || b.totalMinor - a.totalMinor);
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** "6 visits for Groceries, Food +2": how many payments, then the two biggest categories. */
 export function placeMeta(place: Place, categoryName: (id: string | null) => string): string {
@@ -181,7 +181,7 @@ export function pinClear(point: Point, pin: Box, box: Box, floats: readonly Floa
 }
 
 /** Whether a screen point sits inside the box less `inset` on every side, where a picked pin can stay put. */
-export function inView(point: Point, box: Box, inset: number): boolean {
+function inView(point: Point, box: Box, inset: number): boolean {
   return point.x >= inset && point.x <= box.width - inset && point.y >= inset && point.y <= box.height - inset;
 }
 
@@ -228,7 +228,7 @@ export function heatSize(totalMinor: number, maxMinor: number): number {
 }
 
 /** One bar of a place's By day chart: a day, or whole weeks once the range runs past `MAX_COLUMNS` days. */
-export type VisitColumn = {
+type VisitColumn = {
   key: string;
   /** "22 Jul", "Week of 22 Jul" or "2 weeks from 22 Jul". */
   name: string;
@@ -240,7 +240,7 @@ export type VisitColumn = {
 };
 
 /** Past this many columns a bar is too thin to see in the side card, so days group into weeks. */
-export const MAX_COLUMNS = 45;
+const MAX_COLUMNS = 45;
 
 /** Most labels the axis shows, so each has room in the narrowest side card. */
 const MAX_TICKS = 6;

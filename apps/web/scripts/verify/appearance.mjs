@@ -1,9 +1,9 @@
 // Appearance and wallet finishes in web-verify (`--only appearance`), on the canvas's CU-Web: the panel opened from
 // Home, Settings › Profile and Ctrl K; each theme recolouring Home's field and the Add button while the panel is open;
-// still and moving backgrounds; light and dark; the choice surviving a reload with no Mint first paint; the phone's
-// drawer at 390; and Edit wallet's finishes with each finish drawn on Home's strip and the wallet page. The finish
-// column may not be on the dev project yet, so the drive answers its probe and adds finishes to the wallets it reads.
-// Nothing is saved to the server.
+// still and moving backgrounds; light and dark, following the browser until the user picks; the choice surviving a
+// reload with no Mint first paint; the phone's drawer at 390; and Edit wallet's finishes with each finish drawn on
+// Home's strip and the wallet page. The finish column may not be on the dev project yet, so the drive answers its
+// probe and adds finishes to the wallets it reads. Nothing is saved to the server.
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -186,4 +186,42 @@ export async function verifyAppearance(t) {
   await pw.locator('.tint-paint').waitFor();
   await shot(pw, 'finish-wallet-page-390-light');
   await phoneWallets.close();
+
+  // A browser set to dark with no pick opens dark and follows the setting live; a picked Light stays light.
+  const shown = (q) =>
+    q.evaluate(() => ({
+      attribute: document.documentElement.dataset.theme ?? null,
+      top: getComputedStyle(document.documentElement).getPropertyValue('--color-field-top').trim(),
+    }));
+  const fresh = await pinned({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  await fresh.addInitScript(() => {
+    localStorage.removeItem('moni-theme');
+    localStorage.removeItem('moni-field-theme');
+  });
+  const f = await fresh.newPage();
+  await open(f, '/home');
+  await f.locator('.home[data-loaded] .wallet-card').first().waitFor({ timeout: 30_000 });
+  const unpicked = await shown(f);
+  check('with no pick, a dark browser opens Home dark', unpicked.attribute === null && unpicked.top === themes.mint.dark.fieldTop, unpicked);
+  await f.getByRole('button', { name: 'Appearance' }).click();
+  await panel(f).waitFor();
+  check('with no pick, Appearance shows System checked', (await panel(f).getByRole('radio', { name: 'System' }).getAttribute('aria-checked')) === 'true');
+  await shot(f, 'appearance-unpicked-1440-system-dark');
+  await f.emulateMedia({ colorScheme: 'light' });
+  const followed = await shown(f);
+  check('with no pick, the page turns light when the browser does, without a reload', followed.top === themes.mint.light.fieldTop, followed);
+  await fresh.close();
+
+  const lightPick = await pinned({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
+  await lightPick.addInitScript(() => {
+    localStorage.setItem('moni-theme', 'light');
+    localStorage.removeItem('moni-field-theme');
+  });
+  const l = await lightPick.newPage();
+  await open(l, '/home');
+  await l.locator('.home[data-loaded] .wallet-card').first().waitFor({ timeout: 30_000 });
+  const kept = await shown(l);
+  check('a picked Light stays light in a dark browser', kept.attribute === 'light' && kept.top === themes.mint.light.fieldTop, kept);
+  await shot(l, 'appearance-picked-light-1440-system-dark');
+  await lightPick.close();
 }

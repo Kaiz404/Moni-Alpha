@@ -42,31 +42,40 @@ import { Press } from '@/components/ui/press';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Face } from '@/components/split/face';
 import { chooseSplit } from '@/lib/split/open-split';
-import { liveSplitOf, splittable } from '@/lib/split/splittable';
+import { liveSplitOf } from '@/lib/split/live-split';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
-import { useAuth } from '@/lib/auth/auth-context';
-import { budgetProgress$, categoriesForUser$, transactionById$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import { useUserId } from '@/lib/auth/use-user-id';
+import { useMainCurrency } from '@/lib/finance/main-currency';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  transactionById$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { transactions$ as transactionTable$ } from '@/lib/store';
 import {
-  listMerchantAliases,
   nameMerchant,
 } from '@/lib/supabase/merchant-aliases';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
-import { listRecurringOverrides } from '@/lib/supabase/recurring-overrides';
 import {
   deleteTransaction,
   updateTransaction,
 } from '@/lib/supabase/transactions';
 import { tid } from '@/lib/test-ids';
-import { retypeFields, TRANSACTION_TYPE_COPY } from '@/lib/transactions/type-change';
+import {
+  retypeFields,
+  TRANSACTION_TYPE_COPY,
+} from '@/lib/transactions/type-change';
 import { showToast } from '@/lib/toast/toast-store';
 import { captureSourceLabel } from '@/lib/proposals/capture-source';
 import { transactionPairing } from '@/lib/transactions/alert';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import {
+  canSplitBill,
   listParams,
   merchantKey,
   merchantName,
@@ -81,24 +90,24 @@ import {
   paymentBill,
   receiptDetails,
   type SplitOfTransaction,
+  BALANCE_CORRECTION_TITLE,
+  guessCategory,
+  compactWalletNames,
+  clockTime,
+  walletChoices,
 } from '@repo/core';
-import { BALANCE_CORRECTION_TITLE, guessCategory } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
-import { compactWalletNames } from '@repo/core';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import {
+  useMerchantAliases,
+  useRecurringOverrides,
+} from '@/hooks/use-user-lists';
 
 type RawRow = {
   metadata?: unknown;
   receipt_image_url?: string | null;
 };
-
-function clockTime(value: string): string {
-  const date = new Date(value);
-  const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
-}
 
 function notSaved(error: unknown) {
   Alert.alert(
@@ -154,19 +163,17 @@ const BILL_MENU = [
 ] as const;
 
 function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
-  const { user } = useAuth();
+  const userId = useUserId();
   const tokens = useThemeTokens();
-  const userId = user?.id ?? null;
   const wallets = useValue(walletsForUser$(userId));
+  const mainCurrency = useMainCurrency();
   const categories = useValue(categoriesForUser$(userId));
   const all = useValue(transactions$({ userId }));
-  const aliases = useValue(() =>
-    userId ? listMerchantAliases(userId) : [],
-  );
+  const aliases = useMerchantAliases(userId);
   const raw = useValue(
     () => transactionTable$[tx.id].get() as RawRow | undefined,
   );
-  const overrides = useValue(() => (userId ? listRecurringOverrides(userId) : []));
+  const overrides = useRecurringOverrides(userId);
   const [timezone, setTimezone] = useState('UTC');
   const progress = useValue(budgetProgress$(userId, timezone));
 
@@ -272,13 +279,12 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
   );
   const split = useValue(() => liveSplitOf(tx.id));
   const myShare = split?.plan?.perSource.find((source) => source.transactionId === tx.id)?.shares.me ?? null;
-  const canSplit = splittable(tx, userId);
+  const canSplit = canSplitBill(tx, userId);
   const openSplit = () =>
     router.push({ pathname: '/transaction/[id]/split', params: { id: tx.id } });
 
-  const sameCurrencyWallets = (exclude?: string | null) =>
-    wallets
-      .filter((w) => w.currency === tx.currency && w.id !== exclude)
+  const walletOptions = (exclude?: string | null) =>
+    walletChoices(wallets, mainCurrency, { lockedTo: transfer || tx.splitId ? tx.currency : null, exclude })
       .map((w) => ({
         id: w.id,
         name: w.name,
@@ -334,7 +340,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
     const picked = await openSheet({
       kind: 'wallet',
       title: end === 'from' ? 'Change wallet' : 'Change where it went',
-      wallets: sameCurrencyWallets(
+      wallets: walletOptions(
         transfer ? (end === 'from' ? tx.transferToWalletId : tx.walletId) : null,
       ),
       selectedId: current,
@@ -559,7 +565,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
           className="text-muted"
           style={{ fontVariant: ['tabular-nums'] }}
         >
-          {`${dateLabel(deviceCalendar.dayKey(tx.transactionDate), deviceCalendar.dayKey(new Date()))} at ${clockTime(tx.transactionDate)}`}
+          {`${dateLabel(deviceCalendar.dayKey(tx.transactionDate), deviceCalendar.dayKey(new Date()))} at ${clockTime(tx.transactionDate, deviceCalendar)}`}
         </Text>
       </View>
     </View>

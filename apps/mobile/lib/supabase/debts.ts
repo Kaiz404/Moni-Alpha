@@ -1,15 +1,5 @@
-import type { StoredRow } from '@repo/core';
 import {
-  createDebtActivityInputSchema,
-  createDebtInputSchema,
-  decimalToMinor,
-  type Debt,
-  type DebtActivity,
-  type DebtActivityKind,
-  type DebtDirection,
-  type MinorAmount,
-} from '@repo/types';
-import {
+  type StoredRow,
   debtBalance,
   planDebt,
   planDebtActivity,
@@ -17,27 +7,31 @@ import {
   planDebtActivityDelete,
   planDebtDelete,
   planDebtEdit,
-  planDebtMirrorRepair,
   toFinanceDebt,
   toFinanceDebtActivity,
   type DebtActivityInput,
   type NewDebt,
 } from '@repo/core';
+import {
+  createDebtActivityInputSchema,
+  createDebtInputSchema,
+  type Debt,
+  type DebtActivity,
+  type MinorAmount,
+} from '@repo/types';
 import { debtActivities$, debts$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
-import { commit, commitUndoable, ledgerView, planContext } from '@/lib/store/writes';
+import {
+  commit,
+  commitUndoable,
+  ledgerView,
+  planContext,
+} from '@/lib/store/writes';
 import { getUserId } from '@/lib/supabase/client';
 import { showToast } from '@/lib/toast/toast-store';
 
 type DebtRow = StoredRow<'debts'>;
 type ActivityRow = StoredRow<'debt_activities'>;
-
-function normalizeCurrency(value: unknown): string | null {
-  const currency = String(value ?? '')
-    .trim()
-    .toUpperCase();
-  return /^[A-Z]{3}$/.test(currency) ? currency : null;
-}
 
 
 export async function getDebts(): Promise<Debt[]> {
@@ -173,11 +167,4 @@ export function editDebtActivityAmount(debt: Debt, activityId: string, amountMin
  */
 export function deleteDebt(debt: Debt): () => void {
   return commitUndoable(planDebtDelete(debt, ledgerView(), { now: new Date().toISOString() })).undo;
-}
-
-/** Idempotently reconstruct a missing local cash mirror after an interrupted offline write. */
-export async function reconcileDebtTransactions(): Promise<number> {
-  const userId = await getUserId();
-  if (!userId) return 0;
-  return commit(planDebtMirrorRepair(ledgerView(), { userId })).repaired;
 }

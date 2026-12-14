@@ -7,8 +7,10 @@ import {
   definitionOf,
   formatMoney,
   holdersOf,
+  methodLine,
   itemsFoot,
   merchantName,
+  parseTypedAmount,
   previewSplit,
   receiptDetails,
   splitForTransaction,
@@ -21,6 +23,7 @@ import {
   type SplitDraft,
   type SplitMethod,
   type SplitPreview,
+  clockTime,
 } from '@repo/core';
 import { ME, type SplitDefinition, type SplitPerson } from '@repo/types';
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
@@ -30,11 +33,9 @@ import { useDebts } from '@/components/debts/use-debts';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { ReceiptUpload } from '@/components/receipt/receipt-upload';
-import { clockTime } from '@/lib/ledger/format';
 import { editSplit, recordSplit } from '@/lib/ledger/splits';
 import type { Ledger } from '@/lib/ledger/use-ledger';
-import { parseAmountDraft } from '@/lib/budget-view';
-import { methodLine, recordBlocker } from '@/lib/split';
+import { recordBlocker } from '@/lib/split';
 import { Face, FaceStack } from './faces';
 import './split.css';
 
@@ -170,7 +171,7 @@ function BillCard({ ledger, bill }: { ledger: Ledger; bill: FinanceTransaction }
       <span className="split-row-text">
         <b>{row.title}</b>
         <span>
-          {dateLabel(ledger.calendar.dayKey(bill.transactionDate), ledger.calendar.dayKey(ledger.now))} at {clockTime(bill.transactionDate, ledger.calendar.zone)}
+          {dateLabel(ledger.calendar.dayKey(bill.transactionDate), ledger.calendar.dayKey(ledger.now))} at {clockTime(bill.transactionDate, ledger.calendar)}
         </span>
       </span>
       {receiptDetails(bill) && (
@@ -530,7 +531,7 @@ function ItemPicker({
   const [label, setLabel] = useState(item.label);
   const [amount, setAmount] = useState(amountDraft(item.amountMinor, draft.currency));
   const close = () => {
-    dispatch({ type: 'editItem', bill: bill.transactionId, index, label, amountMinor: parseAmountDraft(amount) ?? item.amountMinor });
+    dispatch({ type: 'editItem', bill: bill.transactionId, index, label, amountMinor: parseTypedAmount(amount, draft.currency) ?? item.amountMinor });
     onClose();
   };
   return (
@@ -577,7 +578,7 @@ function PersonAmount({ label, minor, currency, onChange }: { label: string; min
       value={text}
       onValue={(typed) => {
         setText(typed);
-        onChange(parseAmountDraft(typed) ?? 0);
+        onChange(parseTypedAmount(typed, currency) ?? 0);
       }}
     />
   );
@@ -591,7 +592,7 @@ function NewItem({ currency, onAdd }: { currency: string; onAdd: (label: string,
       className="split-new-item"
       onSubmit={(event) => {
         event.preventDefault();
-        const amountMinor = parseAmountDraft(amount);
+        const amountMinor = parseTypedAmount(amount, currency);
         if (label.trim() && amountMinor) onAdd(label, amountMinor);
         setLabel('');
         setAmount('');

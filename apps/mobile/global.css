@@ -69,6 +69,8 @@
 
       --color-sand: #ece5d6;
       --color-sand-light: #efe8da;
+      /* The soft light band that passes over a loading block. */
+      --color-shimmer: #f9f5ee;
       --color-hairline: #ddd5c5;
       --color-track: #ece5d6;
       /* The Budget calendar's tiles for the days of the months before and after. */
@@ -190,6 +192,7 @@
 
       --color-sand: #2d2a27;
       --color-sand-light: #252320;
+      --color-shimmer: #2f2c28;
       --color-hairline: #443f38;
       --color-track: #252320;
       --color-calendar-outside: #151412;

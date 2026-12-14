@@ -3,13 +3,22 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { Icon } from '@/components/icon';
 import { Page } from '@/components/shell/page';
+import type { IconName } from '@/lib/icons';
 import { SETTINGS_GROUPS, settingsPlace, type SettingsSection } from '@/lib/settings-nav';
-import { Mdi, SECTION_ICONS } from './mdi';
 import { useMerchantNames } from './use-merchant-names';
 import '@/components/ledger/ledger.css';
 import '@/components/activity/activity.css';
 import './settings.css';
+
+const SECTION_ICON: Record<SettingsSection, IconName> = {
+  profile: 'account-outline',
+  ai: 'shield-lock-outline',
+  categories: 'shape-outline',
+  merchants: 'store-outline',
+  import: 'swap-vertical',
+};
 
 /**
  * W2-Data's Settings: the section nav beside every section. Under 700 wide the nav is the phone's
@@ -40,11 +49,11 @@ export function SettingsFrame({ children }: { children: ReactNode }) {
                   aria-current={!place.index && place.section === item.key ? 'page' : undefined}
                   data-current={place.section === item.key || undefined}
                 >
-                  <Mdi path={SECTION_ICONS[item.key]} size={20} />
+                  <Icon name={SECTION_ICON[item.key]} size={20} />
                   <span className="settings-link-label">{item.label}</span>
                   {meta[item.key]}
                   <span className="settings-chevron" aria-hidden="true">
-                    <Mdi path={SECTION_ICONS.chevron} size={18} />
+                    <Icon name="chevron-right" size={18} />
                   </span>
                 </Link>
               ))}

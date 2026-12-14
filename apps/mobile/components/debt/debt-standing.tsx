@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { Mascot } from '@/components/brand/mascot';
-import { SIDE_WORDS } from '@/components/debts/debt-words';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
@@ -13,7 +12,7 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { celebrate } from '@/lib/haptics';
 import { playCue } from '@/lib/sounds';
 import { tid } from '@/lib/test-ids';
-import { type DebtLine, dayLabel, formatMoney } from '@repo/core';
+import { type DebtLine, dayLabel, formatMoney, SIDE_WORDS } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 function RepaidBar({

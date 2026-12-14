@@ -15,7 +15,6 @@ import {
   DueDateSheet,
 } from '@/components/debt/due-date-sheet';
 import { useDebtWallets } from '@/components/debts/debt-wallets';
-import { SIDE_WORDS } from '@/components/debts/debt-words';
 import { PersonAvatar } from '@/components/debts/person-avatar';
 import {
   sendReminder,
@@ -51,6 +50,7 @@ import {
   dateLabel,
   dueWords,
   formatMoney,
+  SIDE_WORDS,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 

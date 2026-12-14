@@ -4,13 +4,10 @@ import { z } from 'zod';
  * A report a user sends from inside the app (#195): one of Moni chat's AI answers, or Report a
  * problem. Both land in the `reports` table, insert only; the limits match its checks.
  */
-export const reportKindSchema = z.enum(['ai_answer', 'problem']);
-export type ReportKind = z.infer<typeof reportKindSchema>;
 
 /** What was wrong with an AI answer, when the user picks one. */
 export const answerReportReasonSchema = z.enum(['wrong', 'harmful', 'other']);
 export type AnswerReportReason = z.infer<typeof answerReportReasonSchema>;
-export const ANSWER_REPORT_REASONS = answerReportReasonSchema.options;
 
 export const REPORT_LINKED_APPS_MAX = 10;
 

@@ -70,6 +70,9 @@ function seedServer() {
     'proposed_transactions',
     'recurring_overrides',
     'auto_add_rules',
+    'merchant_aliases',
+    'user_category_prefs',
+    'splits',
     'transactions',
   ]) {
     server.tables.set(table, []);
@@ -82,7 +85,6 @@ function seedServer() {
     user_id: null,
   });
   server.tables.get('transactions')!.push(transaction(LUNCH, 'Grab'), transaction(COFFEE, 'Kopi'));
-  server.missingColumns.add('transactions.place_id');
 }
 
 async function settle() {
@@ -230,41 +232,6 @@ describe('restoring through the real store', () => {
     await write(second!);
     await settle();
     expect(serverRows('transactions')).toHaveLength(before + 2);
-  });
-
-  it('leaves out a column whose migration the server does not have yet', async () => {
-    const wallet = uuid(2);
-    const tables = exportTables();
-    tables.wallets = [{ ...tables.wallets[0], id: wallet, record_location: true }];
-    const plan = planFromFile(buildMoniExport(tables, USER, new Date(), KL));
-    expect(plan.writes.wallets[0]!.record_location).toBe(true);
-    await write(plan);
-    await settle();
-    expect(serverRows('wallets').find((row) => row.id === wallet)).not.toHaveProperty('record_location');
-    expect(Object.keys(store.wallets$.peek() ?? {})).toContain(wallet);
-  });
-
-  it("drops Google's coordinates and the place columns when the server has no place ids yet", async () => {
-    const google = uuid(44);
-    const own = uuid(45);
-    const tables = exportTables();
-    const lunch = tables.transactions.find((row) => row.id === LUNCH)!;
-    const place = { location_latitude: 3.139, location_longitude: 101.6869, location_name: 'Mid Valley' };
-    tables.transactions = [
-      { ...lunch, ...place, id: google, place_id: 'ChIJgoogle', place_coords_at: '2026-10-01T00:00:00.000Z' },
-      { ...lunch, ...place, id: own, place_id: 'ChIJown', place_coords_at: null },
-    ];
-    const plan = planFromFile(buildMoniExport(tables, USER, new Date(), KL));
-    expect(plan.writes.transactions.map((row) => row.place_id)).toEqual(['ChIJgoogle', 'ChIJown']);
-    await write(plan);
-    await settle();
-    const saved = (id: string) => serverRows('transactions').find((row) => row.id === id);
-    expect(saved(google)).toMatchObject({ location_latitude: null, location_longitude: null, location_name: 'Mid Valley' });
-    expect(saved(own)).toMatchObject({ location_latitude: 3.139, location_longitude: 101.6869 });
-    for (const id of [google, own]) {
-      expect(saved(id)).not.toHaveProperty('place_id');
-      expect(saved(id)).not.toHaveProperty('place_coords_at');
-    }
   });
 
   it("works a debt's status out again when a restore pays it off", async () => {

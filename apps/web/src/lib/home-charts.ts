@@ -2,7 +2,7 @@ import { NO_CATEGORY_NAME, formatMoney, type CategorySlice, type FinanceCategory
 import { legacyColor } from '@repo/types';
 
 /** How a slice of spending draws: its name, the bubble's glyph and colour, and the fill a ring or bar takes. */
-export type CategoryLook = { name: string; icon: string | null; color: string | null; fill: string };
+type CategoryLook = { name: string; icon: string | null; color: string | null; fill: string };
 
 const OTHER_FILL = 'var(--color-category-other)';
 const NO_CATEGORY_FILL = 'var(--color-inactive)';

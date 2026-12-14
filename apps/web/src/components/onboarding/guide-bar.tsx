@@ -33,6 +33,7 @@ import {
 import { pressesGuideBar } from '@/lib/onboarding/guide-key';
 import { GetTheApp, PLAY_LINK } from './get-the-app';
 import './guide.css';
+import { isTyping } from '@/lib/dom';
 
 /** How long a celebration holds the bar before the guide comes back, as on the phone. */
 const MOMENT_MS = 3200;
@@ -72,11 +73,6 @@ function Bar({
     </div>
   );
 }
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 /**
  * The web's onboarding guide (#164, canvas OB5 on the phone): the Lemon bar over the real app names the

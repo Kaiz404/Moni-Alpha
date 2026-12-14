@@ -28,7 +28,7 @@ Total: 65 items. `images/` is about 1.8 MB and `.cache/` is about 2 MB. Every im
 - **Synthetic.** Totals are computed in integer cents from the template slots, so the labels are exact. The renders vary the font, the layout, rotation, blur, crumple shading and the background. Two receipts are deliberately tricky: `us-pharmacy-coupon` has a coupon, so the total differs from the subtotal, and `us-diner-tip-tax` has both sales tax and a tip. Other variations include service charges (UK, SG, PH), inclusive VAT and GST (UK, AU, SG, PH), GST plus PST (CA), CGST/SGST with round-off and lakh formatting (IN), and a member discount (SG). Merchants are fictional.
 - **lines.** Only the synthetic slice has them, built from the template slots, so they are exact. The other slices score no lines yet.
 - **itemCount** follows the backend prompt: use the count the receipt prints, otherwise count the product lines. For SROIE it is omitted wherever the count is ambiguous, for example a single line with quantity 2, or meal sub-lines.
-- **moni-bench.** The labels come from `benchCases` in `bench_test.go`, plus dates and item counts read from the images. `cmd/server/testdata/receipt.png` is byte-identical to `bench/familymart.png`, so it appears once, tagged `live-test`.
+- **moni-bench.** The labels come from the former backend bench cases, plus dates and item counts read from the images. `cmd/server/testdata/receipt.png` is byte-identical to `bench/familymart.png`, so it appears once, tagged `live-test`.
 
 ## Labels I could not confirm, and items I left out
 

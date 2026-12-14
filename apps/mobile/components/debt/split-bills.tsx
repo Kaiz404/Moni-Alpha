@@ -10,21 +10,20 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { categoriesForUser$ } from '@/lib/finance/selectors';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { tid } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 /** R2: the bills a split debt came from, with this person's part of each; a row opens its transaction. */
 export function SplitBills({ debt }: { debt: FinanceDebt }) {
   const tokens = useThemeTokens();
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const categories = useValue(categoriesForUser$(userId));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const rows = useValue(() => {
     const split = debt.splitId ? financeProjection$.splitsById[debt.splitId].get() : undefined;
     const first = split?.definition.sources[0]?.transactionId;

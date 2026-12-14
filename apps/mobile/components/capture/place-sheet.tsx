@@ -30,6 +30,7 @@ import { FALLBACK_REGION } from '@/components/map/map-style';
 import { mapsAvailable } from '@/components/map/maps-available';
 import { Button } from '@/components/ui/button';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { SearchField } from '@/components/ui/search-field';
 import {
@@ -189,7 +190,7 @@ function ListRow({
   const tokens = useThemeTokens();
   const line = error ?? meta;
   return (
-    <Animated.View
+    <LayoutView
       entering={ROW_IN}
       exiting={ROW_OUT}
       layout={ROW_MOVE}
@@ -229,7 +230,7 @@ function ListRow({
           />
         ) : null}
       </Press>
-    </Animated.View>
+    </LayoutView>
   );
 }
 

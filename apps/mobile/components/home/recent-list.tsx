@@ -7,12 +7,17 @@ import { ListItemMotion } from '@/components/ui/list-motion';
 import { Press } from '@/components/ui/press';
 import { RiseIn, RiseInGroup } from '@/components/ui/rise-in';
 import { Text } from '@/components/ui/text';
-import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
+import {
+  useTransactionHold,
+} from '@/components/transaction/use-transaction-hold';
 import { TransactionRow } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import type { FinanceTransaction } from '@repo/core';
+import {
+  type FinanceTransaction,
+  transactionRow,
+  type RowLookups,
+} from '@repo/core';
 import { tid } from '@/lib/test-ids';
-import { transactionRow, type RowLookups } from '@repo/core';
 
 /** "Recent": the newest three rows and See all, or the first-run empty tile. */
 export function RecentList({

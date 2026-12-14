@@ -3,10 +3,16 @@ import type { MoniSupabase } from '../supabase';
 type Row = Record<string, unknown>;
 type Result = { data: Row[] | null; error: { message: string; code?: string } | null; status?: number };
 
+/** What a request made offline reports on the phone: the words of Expo's fetch on Android. */
+export const OFFLINE_MESSAGE =
+  'Error: fetch failed: java.net.UnknownHostException: Unable to resolve host "moni.supabase.co": No address associated with hostname';
+
 /**
  * Postgres behind PostgREST as the store meets it: a response stops at `maxRows` with no error, a
- * table the server lacks answers PGRST205, and offline every request fails as React Native's does.
+ * table the server lacks answers PGRST205, and offline every request fails as it does on the phone,
+ * with status 0 and `OFFLINE_MESSAGE`.
  */
+
 export function fakeSupabase() {
   const server = {
     tables: new Map<string, Row[]>(),
@@ -22,12 +28,20 @@ export function fakeSupabase() {
     inserted: [] as string[],
     clashes: [] as string[],
     /** `table.column` a migration the server has not had yet would add. */
-    missingColumns: new Set<string>(),
     /**
      * How long a request takes to reach the server, by its call (`insert transactions`). Unset, every
-     * request lands at once, in the order it was sent.
+     * request lands at once, in the order it was sent; `Infinity` never reaches it.
      */
     latency: null as ((call: string) => number) | null,
+    /**
+     * How long a request's answer takes to come back once it has landed, by its call. `Infinity` is a
+     * request that never gets an answer, as on a connection that died mid-request, until it is aborted.
+     */
+    answerLag: null as ((call: string) => number) | null,
+    /** How long the client takes to read its session from the device's storage. */
+    sessionLag: 0,
+    /** Set, the session's access token has expired on the server's clock until the client refreshes it. */
+    jwtExpired: false,
     /** Set, the server stamps `created_at` and `updated_at` as Postgres's defaults and trigger do. */
     clock: null as (() => string) | null,
     /** The error a request gets instead of landing, by its call (`insert transactions`) and how many of that call went before it. */
@@ -43,16 +57,25 @@ export function fakeSupabase() {
   const missing = (table: string): Result => ({
     data: null,
     error: { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` },
+    status: 404,
   });
   const sentCalls = new Map<string, number>();
-  const offline: Result = { data: null, error: { message: 'TypeError: Network request failed' } };
+  const offline: Result = { data: null, error: { message: OFFLINE_MESSAGE }, status: 0 };
+  const expiredJwt: Result = { data: null, error: { message: 'JWT expired', code: 'PGRST303' }, status: 401 };
+  /** What PostgREST's client answers when a request's abort signal fires before its answer comes. */
+  const aborted: Result = { data: null, error: { message: 'AbortError: This operation was aborted', code: '' }, status: 0 };
 
   function query(table: string, op: string, run: (rows: Row[]) => Row[], inserting?: Row[], columns?: string, patch?: Row) {
     const filters: ((row: Row) => boolean)[] = [];
     let orderBy: string | null = null;
     let window: [number, number] | null = null;
     let limit: number | null = null;
+    let signal: AbortSignal | undefined;
     const builder = {
+      abortSignal: (given: AbortSignal) => {
+        signal = given;
+        return builder;
+      },
       select: () => builder,
       gt: (field: string, value: string) => {
         filters.push((row) => new Date(String(row[field])) > new Date(value));
@@ -60,6 +83,10 @@ export function fakeSupabase() {
       },
       eq: (field: string, value: unknown) => {
         filters.push((row) => row[field] === value);
+        return builder;
+      },
+      in: (field: string, values: unknown[]) => {
+        filters.push((row) => values.includes(row[field]));
         return builder;
       },
       order: (field: string) => {
@@ -91,16 +118,36 @@ export function fakeSupabase() {
         // A request's body leaves the device when it is sent, so a later local change can't alter it.
         const sent = inserting && structuredClone(inserting);
         const land = (): Result =>
-          refused ? { data: null, error: { message: refused.message, code: refused.code }, status: refused.status } : failed ? offline : arrive(sent);
+          refused
+            ? { data: null, error: { message: refused.message, code: refused.code }, status: refused.status }
+            : failed
+              ? offline
+              : server.jwtExpired
+                ? expiredJwt
+                : arrive(sent);
         const delay = server.latency?.(call) ?? 0;
-        const landed = delay > 0 ? new Promise<Result>((done) => setTimeout(() => done(land()), delay)) : Promise.resolve(land());
-        return landed.then(resolve, reject);
+        const landed =
+          delay === Infinity
+            ? new Promise<Result>(() => {})
+            : delay > 0
+              ? new Promise<Result>((done) => setTimeout(() => done(land()), delay))
+              : Promise.resolve(land());
+        const lag = server.answerLag?.(call) ?? 0;
+        const answered =
+          lag === Infinity
+            ? new Promise<Result>(() => {})
+            : lag > 0
+              ? landed.then((result) => new Promise<Result>((done) => setTimeout(() => done(result), lag)))
+              : landed;
+        const cut = new Promise<Result>((done) => {
+          if (signal?.aborted) done(aborted);
+          signal?.addEventListener('abort', () => done(aborted));
+        });
+        return Promise.race([answered, cut]).then(resolve, reject);
       },
     };
     function arrive(sent: Row[] | undefined): Result {
       const rows = server.tables.get(table);
-      if (columns && server.missingColumns.has(`${table}.${columns}`))
-        return { data: null, error: { code: '42703', message: `column ${table}.${columns} does not exist` } };
       if (!rows) return missing(table);
       const dangling = (row: Row) =>
         [...server.foreignKeys].find(([column, target]) => {
@@ -109,10 +156,10 @@ export function fakeSupabase() {
           return from === table && value != null && !server.tables.get(target)?.some((other) => other.id === value);
         });
       const broken = (sent ?? (patch ? [patch] : [])).map(dangling).find(Boolean);
-      if (broken) return { data: null, error: { code: '23503', message: `insert or update on table "${table}" violates foreign key constraint "${broken[0].replace('.', '_')}_fkey"` } };
+      if (broken) return { data: null, error: { code: '23503', message: `insert or update on table "${table}" violates foreign key constraint "${broken[0].replace('.', '_')}_fkey"` }, status: 409 };
       if (sent && rows.some((row) => sent.some((insert) => insert.id !== undefined && row.id === insert.id))) {
         for (const insert of sent) server.clashes.push(`${table} ${String(insert.id)}`);
-        return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' } };
+        return { data: null, error: { code: '23505', message: 'duplicate key value violates unique constraint' }, status: 409 };
       }
       if (sent) {
         const now = server.clock?.();
@@ -179,14 +226,18 @@ export function fakeSupabase() {
       return server.offline ? { data: null, error: offline.error } : { data: {}, error: null };
     },
     auth: {
-      getSession: async () => ({
-        data: {
-          session: server.userId
-            ? { user: { id: server.userId, ...(server.userCreatedAt ? { created_at: server.userCreatedAt } : {}) } }
-            : null,
-        },
-      }),
+      getSession: async () => {
+        if (server.sessionLag > 0) await new Promise((resolve) => setTimeout(resolve, server.sessionLag));
+        const user = server.userId ? { id: server.userId, ...(server.userCreatedAt ? { created_at: server.userCreatedAt } : {}) } : null;
+        return { data: { session: user ? { user } : null } };
+      },
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+      refreshSession: async () => {
+        server.calls.push('refresh session');
+        if (server.offline) return { data: { session: null }, error: offline.error };
+        server.jwtExpired = false;
+        return { data: { session: server.userId ? { user: { id: server.userId } } : null }, error: null };
+      },
       signOut: async () => ({ error: null }),
     },
   };

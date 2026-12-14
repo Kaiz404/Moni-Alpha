@@ -167,36 +167,36 @@ describe('buildMoneyMonth', () => {
       debtsDue: [{ name: 'Mei', amountMinor: sen(40) }],
     });
     expect(month.words.budgetLine).toBe(
-      'RM443 left for 18 days after bills and RM40 to Mei',
+      'RM443.00 left for 18 days after bills and RM40.00 to Mei',
     );
   });
 
   it('gives every line the same RM443 after bills and debts due (D1), and none an amount a day', () => {
     const { words } = build(october());
     expect(words).toEqual({
-      budgetLine: 'RM443 left for 18 days after bills and RM40 to Mei',
-      leftLine: 'RM443 left for 18 days',
+      budgetLine: 'RM443.00 left for 18 days after bills and RM40.00 to Mei',
+      leftLine: 'RM443.00 left for 18 days',
     });
   });
 
   it('names only the debt on Budget when no bill is due', () => {
     expect(build(october({ bills: [] })).words).toEqual({
-      budgetLine: 'RM643 left for 18 days after RM40 to Mei',
-      leftLine: 'RM643 left for 18 days',
+      budgetLine: 'RM643.80 left for 18 days after RM40.00 to Mei',
+      leftLine: 'RM643.80 left for 18 days',
     });
   });
 
   it('keeps the line when only a little is left', () => {
     expect(build(october({ monthlyTotalMinor: sen(1372) })).words).toEqual({
-      budgetLine: 'RM15 left for 18 days after bills and RM40 to Mei',
-      leftLine: 'RM15 left for 18 days',
+      budgetLine: 'RM15.00 left for 18 days after bills and RM40.00 to Mei',
+      leftLine: 'RM15.00 left for 18 days',
     });
   });
 
   it('keeps what was set aside on Budget over budget, and says only how far over elsewhere', () => {
     expect(build(october({ monthlyTotalMinor: sen(1336) })).words).toEqual({
-      budgetLine: 'RM21 over after bills and RM40 to Mei',
-      leftLine: 'RM21 over',
+      budgetLine: 'RM21.00 over after bills and RM40.00 to Mei',
+      leftLine: 'RM21.00 over',
     });
   });
 
@@ -236,7 +236,7 @@ describe('buildMoneyMonth', () => {
       }),
     );
     expect(month.budgetMinor).toBe(sen(1120));
-    expect(month.words.budgetLine).toBe('RM197 over after bills');
+    expect(month.words.budgetLine).toBe('RM197.00 over after bills');
   });
 
   it('shows a past month in full against the budget, with no bills', () => {
@@ -248,7 +248,7 @@ describe('buildMoneyMonth', () => {
     expect(month.billsDue).toEqual([]);
     expect(month.paceDays).toEqual({ atOrUnder: 30, counted: 30 });
     expect(month.words).toEqual({
-      budgetLine: 'RM1,790 under the RM1,800 budget',
+      budgetLine: 'RM1,790.00 under the RM1,800.00 budget',
       leftLine: null,
     });
   });
@@ -322,7 +322,7 @@ describe('moneyLedger', () => {
       ['unifi', '2026-10-20', 'due'],
     ]);
     expect(build(ledger).words.budgetLine).toBe(
-      'RM1,571 left for 18 days after bills and RM40 to Mei',
+      'RM1,571.00 left for 18 days after bills and RM40.00 to Mei',
     );
   });
 });

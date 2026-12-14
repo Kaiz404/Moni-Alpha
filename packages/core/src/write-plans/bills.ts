@@ -20,8 +20,6 @@ export type NewBill = {
   from?: BillSource;
 };
 
-const NOT_MIGRATED = 'Moni needs a server update before it can save this. Try again later.';
-
 /** The series key a new bill groups its payments under, or null for a name with no letters. */
 export function billSeriesKey(name: string, currency: CurrencyCode): string | null {
   const merchant = merchantKey(name);
@@ -38,7 +36,6 @@ export function planAddBill(
   bill: NewBill,
   ctx: PlanContext,
 ): Planned<{ seriesKey: string }> {
-  if (!ctx.isMigrated('recurring_override_bills')) return refused(NOT_MIGRATED);
   const name = billNameSchema.safeParse(bill.name);
   if (!name.success) return refused(bill.name.trim() ? 'That name is too long.' : 'Name the bill first.');
   if (bill.amountMinor <= 0) return refused('Add an amount first.');

@@ -1,11 +1,12 @@
 'use client';
 
-import { syncState, when } from '@legendapp/state';
+import { when } from '@legendapp/state';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { showToast } from '@/components/shell/shell-store';
 import { Glyph } from '@/components/ledger/glyph';
-import { clockTime } from '@/lib/ledger/format';
+import { clockTime } from '@repo/core';
 import { moniStore } from '@/lib/moni-store';
+import { warnWhilePending } from '@/lib/pending-writes';
 import './states.css';
 
 /** When the tab last had the network: the numbers on screen are as of then. */
@@ -29,14 +30,19 @@ export function useOnline(): boolean {
   return useSyncExternalStore(subscribe, () => navigator.onLine, () => true);
 }
 
-/** Rows written in this tab that the server hasn't taken yet, across every synced table. */
-function pendingWrites(): number {
-  return moniStore().all.reduce((sum, table$) => sum + (syncState(table$).numPendingSets.get() ?? 0), 0);
+/** While a write hasn't reached the server, closing or reloading the tab asks first (#232). */
+export function useLeaveWarning() {
+  useEffect(() => {
+    const warn = warnWhilePending(moniStore().all);
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
 }
 
 /**
  * Back online: once the rows saved offline reach the server, an info toast says how many synced
- * (W2-States, Connection). Legend's sync queues the writes; this only watches it drain.
+ * (W2-States, Connection). The store sends the writes and counts them as the phone's banner does;
+ * this only watches the count drain.
  */
 export function useReconnectToast() {
   const online = useOnline();
@@ -45,12 +51,16 @@ export function useReconnectToast() {
     if (online === was.current) return;
     was.current = online;
     if (!online) return;
-    const waiting = pendingWrites();
-    void Promise.race([when(() => pendingWrites() === 0), new Promise((resolve) => setTimeout(resolve, 15_000))]).then(() => {
-      const left = pendingWrites();
+    const store = moniStore();
+    const unsent = () => store.writes$.waiting.get() + store.writes$.refused.get();
+    const before = unsent();
+    void Promise.race([when(() => unsent() === 0), new Promise((resolve) => setTimeout(resolve, 15_000))]).then(() => {
+      const left = unsent();
       const changes = (n: number) => (n === 1 ? '1 change' : `${n} changes`);
-      if (left > 0) showToast({ text: `Couldn't sync ${changes(left)}. It's safe in this tab.`, tone: 'error', retry: () => void moniStore().enableStoreSync() });
-      else showToast({ text: waiting > 0 ? `Back online. ${changes(waiting)} synced.` : 'Back online', tone: 'info' });
+      // No retry sends a write Supabase refused, so Retry shows only while one is still trying.
+      const retry = store.writes$.waiting.peek() > 0 ? () => void store.retryNow() : undefined;
+      if (left > 0) showToast({ text: `Couldn't sync ${changes(left)}. It's safe in this tab.`, tone: 'error', retry });
+      else showToast({ text: before > 0 ? `Back online. ${changes(before)} synced.` : 'Back online', tone: 'info' });
     });
   }, [online]);
 }
@@ -68,7 +78,7 @@ export function OfflineBanner() {
         <b>You&apos;re offline.</b>
         <span>New spends and edits save in this tab and sync when you&apos;re back. Moni chat, Review and Import wait for a connection. Keep this tab open.</span>
       </span>
-      {offlineSince && <span className="num offline-time">Updated {clockTime(offlineSince, Intl.DateTimeFormat().resolvedOptions().timeZone)}</span>}
+      {offlineSince && <span className="num offline-time">Updated {clockTime(offlineSince, { zone: Intl.DateTimeFormat().resolvedOptions().timeZone })}</span>}
     </div>
   );
 }

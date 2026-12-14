@@ -8,7 +8,7 @@ import {
   darkColors,
   lightColors,
 } from './colors.ts';
-import { springCurve, springs } from './motion.ts';
+import { shimmer, springCurve, springs } from './motion.ts';
 import { radii, spacing } from './shape.ts';
 import { fontFaces, fontFamily, typeScale } from './type.ts';
 
@@ -164,6 +164,7 @@ export function webTokensCss() {
     px(spacing, 'spacing'),
     type.flat(),
     motion.flat(),
+    [`--duration-shimmer: ${shimmer.durationMs}ms;`],
     colorLines('light', false).flat(),
   ];
   const dark = [['color-scheme: dark;', ...colorLines('dark', false).flat()]];

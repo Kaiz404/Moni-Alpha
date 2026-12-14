@@ -11,13 +11,26 @@ import { InPlaceField, InPlaceGroup } from '@/components/ui/in-place-field';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { replaceMessage, type ChatMessage, type DraftOutcome } from '@/lib/ai/chat/messages';
+import {
+  replaceMessage,
+  type ChatMessage,
+  type DraftOutcome,
+} from '@/lib/ai/chat/messages';
 import { financeTimezone, threadDay } from '@/lib/ai/chat/sessions';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
-import { budgetProgress$, categoriesForUser$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import * as haptics from '@/lib/haptics';
-import { editedProposal } from '@repo/core';
+import {
+  editedProposal,
+  compactWalletNames,
+  formatMoney,
+  formatSignedMoney,
+} from '@repo/core';
 import {
   approve,
   notMine,
@@ -31,18 +44,15 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { tid, type TestId } from '@/lib/test-ids';
 import { showToast, undoToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
-import { compactWalletNames } from '@repo/core';
 
 import { pickWallet } from './pick-wallet';
-import { formatMoney, formatSignedMoney } from '@repo/core';
 
 type DraftMessage = Extract<ChatMessage, { kind: 'assistant_draft' }>;
 
 /** A chat capture as the compact Review card: edit in place, then Not mine or Approve. */
 export function DraftCard({ message }: { message: DraftMessage }) {
   const tokens = useThemeTokens();
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const proposal = useValue(
     () => financeProjection$.proposalsById[message.proposalId].get() ?? null,
   );
@@ -169,7 +179,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
         meta: [
           chosen?.name,
           afterMinor !== null && category
-            ? `${category.name} now ${formatMoney(Math.abs(afterMinor), currency, { whole: true })} ${afterMinor < 0 ? 'over' : 'left'}`
+            ? `${category.name} now ${formatMoney(Math.abs(afterMinor), currency)} ${afterMinor < 0 ? 'over' : 'left'}`
             : null,
         ]
           .filter(Boolean)
@@ -295,7 +305,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
           className="font-display-semibold"
           style={{ color: afterMinor < 0 ? tokens.states.destructive : tokens.ink2 }}
         >
-          {`${category.name}: ${formatMoney(Math.abs(afterMinor), currency, { whole: true })} ${afterMinor < 0 ? 'over' : 'left'} after this`}
+          {`${category.name}: ${formatMoney(Math.abs(afterMinor), currency)} ${afterMinor < 0 ? 'over' : 'left'} after this`}
         </Text>
       ) : null}
 

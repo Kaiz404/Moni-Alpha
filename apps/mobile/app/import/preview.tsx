@@ -7,7 +7,7 @@ import { EmptyTile } from '@/components/ui/empty-tile';
 import { ListCard, ListSection } from '@/components/ui/list-card';
 import { Page, PageScroll } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { applyImport, getImportSession, planImportNow, setImportSession } from '@/lib/backup/import-session';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
@@ -131,9 +131,8 @@ function RowList({
 
 /** "N new, M already here" before anything is written. */
 export default function ImportPreviewScreen() {
-  const { user } = useAuth();
+  const userId = useUserId();
   const session = getImportSession();
-  const userId = user?.id ?? null;
   const plan = useMemo(
     () => (session && userId ? planImportNow(session, userId) : null),
     [session, userId],

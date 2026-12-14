@@ -181,7 +181,6 @@ export const updateTransactionSchema = z
 // Type inference
 export type TransactionType = z.infer<typeof transactionTypeSchema>;
 export type TransactionSource = z.infer<typeof transactionSourceSchema>;
-export type TransactionMetadata = z.infer<typeof transactionMetadataSchema>;
 export type Transaction = z.infer<typeof transactionSchema>;
 export type CreateTransaction = z.infer<typeof createTransactionSchema>;
 export type UpdateTransaction = z.infer<typeof updateTransactionSchema>;

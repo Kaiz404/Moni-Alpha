@@ -1,7 +1,7 @@
 import { createCalendar, type FinanceWallet, type PlanContext } from '@repo/core';
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 import { describe, expect, it } from 'vitest';
-import { EMPTY_ADD_FORM, addedAt, editForm, formFromDraft, planAdd, readAmount } from '../add-entry';
+import { EMPTY_ADD_FORM, addedAt, editForm, formFromDraft, planAdd } from '../add-entry';
 
 const calendar = createCalendar('Asia/Kuala_Lumpur');
 const now = new Date('2026-10-14T06:30:00.000Z');
@@ -9,12 +9,12 @@ const CASH = '6f1c2a4e-8b3d-4c5f-9a7e-1d2b3c4d5e60';
 const MAYBANK = '6f1c2a4e-8b3d-4c5f-9a7e-1d2b3c4d5e61';
 const FOOD = '6f1c2a4e-8b3d-4c5f-9a7e-1d2b3c4d5e62';
 
-const wallet = (id: string, name: string): FinanceWallet => ({
+const wallet = (id: string, name: string, currency = 'MYR'): FinanceWallet => ({
   id,
   userId: 'kai',
   name,
   type: 'cash',
-  currency: 'MYR' as CurrencyCode,
+  currency: currency as CurrencyCode,
   initialBalanceMinor: 0 as MinorAmount,
   color: null,
   icon: null,
@@ -28,22 +28,9 @@ const wallet = (id: string, name: string): FinanceWallet => ({
   notificationAccountHint: null,
   updatedAt: '2026-10-01T00:00:00.000Z',
 });
-const view = { walletsById: { [CASH]: wallet(CASH, 'Cash'), [MAYBANK]: wallet(MAYBANK, 'Maybank') } };
-const ctx: PlanContext = { userId: 'kai', now: now.toISOString(), newId: () => 'new-row', isMigrated: () => true };
-
-describe('readAmount', () => {
-  it.each([
-    ['12.50', 1250],
-    ['1,200', 120000],
-    [' 8 ', 800],
-    ['', null],
-    ['0', null],
-    ['1.234', null],
-    ['twelve', null],
-  ])('%j reads as %j', (text, minor) => {
-    expect(readAmount(text)).toBe(minor);
-  });
-});
+const YEN = '6f1c2a4e-8b3d-4c5f-9a7e-1d2b3c4d5e63';
+const view = { walletsById: { [CASH]: wallet(CASH, 'Cash'), [MAYBANK]: wallet(MAYBANK, 'Maybank'), [YEN]: wallet(YEN, 'Yen', 'JPY') } };
+const ctx: PlanContext = { userId: 'kai', now: now.toISOString(), newId: () => 'new-row' };
 
 describe('formFromDraft', () => {
   it("puts Moni's read in the Type it fields with its evidence", () => {
@@ -138,6 +125,8 @@ describe('planAdd', () => {
 
   it.each([
     [{ amount: '', walletId: CASH }, { kind: 'error', message: 'Enter an amount above zero.' }],
+    [{ amount: '1.234', walletId: CASH }, { kind: 'error', message: 'Enter an amount above zero.' }],
+    [{ amount: '12.50', walletId: YEN }, { kind: 'error', message: 'Enter an amount above zero.' }],
     [{ amount: '5', walletId: null }, { kind: 'needsInput', field: 'wallet' }],
     [{ amount: '5', walletId: CASH, kind: 'transfer' as const }, { kind: 'needsInput', field: 'destination' }],
     [{ amount: '5', walletId: CASH, toWalletId: CASH, kind: 'transfer' as const }, { kind: 'error', message: 'Pick two different wallets.' }],

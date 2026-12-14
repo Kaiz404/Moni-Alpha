@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import type { CaptureDraft } from '@/lib/capture/capture-stage';
 import { financeProjection$ } from '@/lib/finance/projection';
-import { EMPTY_FINANCE_PROJECTION } from '@repo/core';
+import { emptyProjection } from '@repo/core';
 
 import { CaptureResult } from '../capture-result-card';
 import { CaptureAdded, CaptureReading } from '../scan-stages';
@@ -29,8 +29,6 @@ jest.mock('@/lib/store', () => {
     merchantAliases$: observable({}),
     profilePreferences$: observable({ currency: 'MYR' }),
     recurringOverrides$: observable({}),
-    assertMigrated: () => {},
-    isMigrated: () => true,
   };
 });
 jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn() } }));
@@ -78,7 +76,7 @@ const addedPage = () =>
   );
 
 describe('the receipt item count', () => {
-  beforeEach(() => financeProjection$.set(EMPTY_FINANCE_PROJECTION));
+  beforeEach(() => financeProjection$.set(emptyProjection()));
 
   it('leaves the check page without a Receipt meta line', async () => {
     checkPage(6);

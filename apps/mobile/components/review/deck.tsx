@@ -11,7 +11,12 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
-import { ScrollView, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import {
+  ScrollView,
+  View,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from 'react-native';
 import {
   Gesture,
   GestureDetector,
@@ -32,7 +37,10 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { AddedForYou } from '@/components/review/added-for-you';
-import { AutoAddRules, useAutoAddRuleItems } from '@/components/review/auto-add-rules';
+import {
+  AutoAddRules,
+  useAutoAddRuleItems,
+} from '@/components/review/auto-add-rules';
 import { CaughtUp, NothingToReview } from '@/components/review/caught-up';
 import { EdgeCues } from '@/components/review/edge-cues';
 import {
@@ -51,9 +59,14 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { DuplicateMatch } from '@/lib/ai/duplicates';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import * as haptics from '@/lib/haptics';
 import { playCue } from '@/lib/sounds';
 import { springs } from '@repo/design';
@@ -67,9 +80,18 @@ import {
   timesFiled,
   type FinanceTransaction,
   type RejectedProposal,
+  compactWalletNames,
+  merchantName,
+  type FinanceCategory,
+  type FinanceWallet,
+  dateLabel,
+  daysAgo,
+  formatMoney,
+  formatSignedMoney,
+  walletChoices,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
-import { canPairInto, undoPairing } from '@/lib/proposals/pairing';
+import { undoPairing } from '@/lib/proposals/pairing';
 import { captureSourceLabel, captureTime } from '@/lib/proposals/capture-source';
 import {
   approve,
@@ -118,18 +140,12 @@ import { listAwaitingReview } from '@/lib/supabase/proposed-transactions';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { getDefaultWalletId } from '@/lib/wallets/default-wallet';
-import { compactWalletNames } from '@repo/core';
-import { lastWalletForMerchant, resolveInitialWalletId } from '@/lib/wallets/proposal-wallet';
 import {
-  merchantName,
-  type FinanceCategory,
-  type FinanceWallet,
-  dateLabel,
-  daysAgo,
-  formatMoney,
-  formatSignedMoney,
-} from '@repo/core';
+  lastWalletForMerchant,
+  resolveInitialWalletId,
+} from '@/lib/wallets/proposal-wallet';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 const UNDER_SCALE = 0.96;
 /** The next card waits unseen until the top card moves, which keeps its repeated ids out of a device test's view. */
@@ -305,7 +321,7 @@ function pairControl(
   if (proposal.pairing) {
     return { kind: 'not-same-payment', label: 'Not the same payment', hint: null };
   }
-  if (duplicate && canPairInto(duplicate)) {
+  if (duplicate) {
     return pairOffer(duplicate);
   }
   if (proposal.type === 'transfer' && proposal.sourceType === 'notification') {
@@ -515,13 +531,12 @@ function flyOut(
 }
 
 export function ReviewDeck({ session }: { session: ReviewSession }) {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const mainCurrency = useMainCurrency();
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
   const ledger = useValue(transactions$({ userId }));
-  const aliases = useSelector(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const [timezone, setTimezone] = useState('UTC');
   const progress = useValue(budgetProgress$(userId, timezone));
   const lookups = useMemo<Lookups>(
@@ -630,11 +645,12 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
     setEdits((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
   }, []);
 
-  const mainWallets = useMemo<WalletOption[]>(
+  const walletOptions = useMemo<WalletOption[]>(
     () =>
-      wallets
-        .filter((w) => w.isActive && w.currency === mainCurrency)
-        .map((w) => ({
+      walletChoices(
+        wallets.filter((w) => w.isActive),
+        mainCurrency,
+      ).map((w) => ({
           id: w.id,
           name: w.name,
           currency: w.currency,
@@ -660,7 +676,12 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
             : reviewType(top, edits[top.id] ?? {}) === 'income'
               ? 'Paid into'
               : 'Paid from',
-        wallets: destination ? mainWallets.filter((w) => w.id !== current) : mainWallets,
+        wallets: destination
+          ? walletChoices(walletOptions, mainCurrency, {
+              lockedTo: wallets.find((each) => each.id === current)?.currency,
+              exclude: current,
+            })
+          : walletOptions,
         selectedId: destination
           ? (edits[top.id]?.transferToWalletId ?? top.transferToWalletId)
           : current,
@@ -670,7 +691,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
             : lastWalletForMerchant(
                 top.merchant,
                 ledger,
-                new Set(mainWallets.map((w) => w.id)),
+                new Set(walletOptions.map((w) => w.id)),
               ),
       });
       if (picked?.walletId) {
@@ -678,7 +699,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       }
       send({ type: 'resolved' });
     },
-    [top, edits, wallets, mainWallets, ledger, setEdit, send],
+    [top, edits, wallets, walletOptions, mainCurrency, ledger, setEdit, send],
   );
 
   const pickCategory = useCallback(async () => {

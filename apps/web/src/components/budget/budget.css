@@ -186,10 +186,6 @@ html[data-layout='phone'] .ring-card .spend-ring {
   padding: 0 20px;
 }
 
-.bill-row > .cat-bubble {
-  grid-area: icon;
-}
-
 .bill-row > b {
   grid-area: name;
   font-size: 15px;
@@ -257,7 +253,7 @@ html[data-layout='phone'] .phone-controls .round-btn {
 }
 
 .budget-row {
-  grid-template-columns: minmax(0, 1fr) 100px 108px 104px minmax(84px, 160px) 112px 32px;
+  grid-template-columns: minmax(0, 1fr) 100px 108px 120px minmax(84px, 160px) 112px 32px;
 }
 
 .grid-row.budget-row {
@@ -289,7 +285,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
 /* Narrower cards drop the bar first, then Last month, keeping category, spent, budget and left. */
 @container budgets (max-width: 760px) {
   .budget-row {
-    grid-template-columns: minmax(110px, 1fr) 88px 96px 88px 104px 28px;
+    grid-template-columns: minmax(110px, 1fr) 88px 96px 120px 104px 28px;
     column-gap: 8px;
   }
 
@@ -300,7 +296,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
 
 @container budgets (max-width: 660px) {
   .budget-row {
-    grid-template-columns: minmax(0, 1fr) 84px 92px 84px 28px;
+    grid-template-columns: minmax(0, 1fr) 84px 92px 120px 28px;
   }
 
   .budget-row [data-col='last'] {
@@ -370,6 +366,7 @@ html:not([data-layout='phone']) .shell-main:has([data-screen='budget']) .page-he
 .left-cell {
   font-size: 14px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .bar-cell {
@@ -821,4 +818,20 @@ html[data-layout='phone'] .history-budget-label {
   justify-content: space-between;
   gap: 12px;
   padding-top: 4px;
+}
+
+/* The ring's block is the ring itself, so the centre's blocks sit where the total lands. */
+.ring-wait {
+  position: absolute;
+  inset: 1px;
+}
+
+.ring-wait > .sk {
+  mask: radial-gradient(closest-side, transparent calc(100% - 24px), #000 calc(100% - 23.5px));
+}
+
+/* A block standing in for a line of text sits in that line, so the row keeps the text's line height. */
+:is(.ring-words, .bill-row, .ring-tile) > * > .sk {
+  display: inline-block;
+  vertical-align: middle;
 }

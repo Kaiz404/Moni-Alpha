@@ -324,13 +324,13 @@ describe('get_month_overview', () => {
       spent: 'RM190.70',
       budget: 'RM1,500.00',
       daysLeft: 26,
-      leftAfterBillsAndDebts: 'RM1,204',
-      perDayLeft: 'RM46',
+      leftAfterBillsAndDebts: 'RM1,204.40',
+      perDayLeft: 'RM46.32',
       billsStillDue: 'RM54.90',
       debtsDue: [{ name: 'Raj', amount: 'RM50.00' }],
       evenPacePerDay: 'RM48.38',
       daysAtOrUnderPace: '4 of 6',
-      summary: 'RM1,204 left for 26 days after bills and RM50 to Raj',
+      summary: 'RM1,204.40 left for 26 days after bills and RM50.00 to Raj',
       categories: [
         { id: GROCERIES, name: 'Groceries', spent: 'RM88.80', budget: null },
         {
@@ -367,7 +367,7 @@ describe('get_month_overview', () => {
       label: 'November 2026',
       current: false,
       spent: 'RM230.80',
-      summary: 'RM1,269 under the RM1,500 budget',
+      summary: 'RM1,269.20 under the RM1,500.00 budget',
       category: { id: FOOD, spent: 'RM43.50', budget: 'RM600.00', left: 'RM556.50', used: '7%' },
     });
     expect(card).toBeUndefined();

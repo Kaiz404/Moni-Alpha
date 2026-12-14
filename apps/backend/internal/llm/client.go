@@ -21,8 +21,8 @@ type Client struct {
 	apiKey  string
 	baseURL string
 	http    *http.Client
-	// model and reasoningEffort replace every call's model and turn reasoning on at that effort.
-	// Only the eval server sets them, to compare models on the eval suites.
+	// model is the one model every call uses: Model, or the one the eval server compares on the eval
+	// suites. reasoningEffort turns reasoning on at that effort; only the eval server sets it.
 	model           string
 	reasoningEffort string
 	// lean drops temperature and parallel_tool_calls, which no ZDR host for some models accepts
@@ -51,6 +51,7 @@ func NewClient(apiKey, baseURL string) *Client {
 		apiKey:  apiKey,
 		baseURL: strings.TrimRight(baseURL, "/"),
 		http:    &http.Client{Timeout: 60 * time.Second},
+		model:   Model,
 	}
 }
 
@@ -98,7 +99,7 @@ type Completion struct {
 	ToolCalls []ToolCall
 }
 
-type ChatRequest struct {
+type chatRequest struct {
 	Model          string    `json:"model"`
 	Messages       []Message `json:"messages"`
 	Temperature    *float64  `json:"temperature,omitempty"`
@@ -145,6 +146,9 @@ type chatResponse struct {
 // ErrTruncated means the model hit max_tokens before finishing its answer.
 var ErrTruncated = errors.New("llm: output truncated at max_tokens")
 
+// ErrBadJSON means the model answered but the answer did not parse as JSON.
+var ErrBadJSON = errors.New("llm: model returned invalid JSON")
+
 // RateLimitedError signals a 429 with the suggested wait.
 type RateLimitedError struct {
 	RetryAfter time.Duration
@@ -157,7 +161,6 @@ func (e *RateLimitedError) Error() string {
 type Options struct {
 	// Name labels the call in traces by what it does, e.g. "read-receipt".
 	Name        string
-	Model       string
 	Temperature float64
 	MaxTokens   int
 	// JSONMode asks for a JSON object response.
@@ -196,7 +199,7 @@ func (c *Client) completeWithRateLimitRetry(ctx context.Context, messages []Mess
 		return out, nil
 	}
 	var rle *RateLimitedError
-	if ok := asRateLimited(err, &rle); ok && opts.MaxRetryWait > 0 && rle.RetryAfter <= opts.MaxRetryWait {
+	if errors.As(err, &rle) && opts.MaxRetryWait > 0 && rle.RetryAfter <= opts.MaxRetryWait {
 		select {
 		case <-time.After(rle.RetryAfter):
 		case <-ctx.Done():
@@ -207,28 +210,16 @@ func (c *Client) completeWithRateLimitRetry(ctx context.Context, messages []Mess
 	return Completion{}, err
 }
 
-func asRateLimited(err error, target **RateLimitedError) bool {
-	if e, ok := err.(*RateLimitedError); ok {
-		*target = e
-		return true
-	}
-	return false
-}
-
 // completeOnce makes one request, traced as one Langfuse generation.
 func (c *Client) completeOnce(ctx context.Context, messages []Message, opts Options) (Completion, error) {
 	params := map[string]any{"temperature": opts.Temperature, "max_tokens": opts.MaxTokens, "json_mode": opts.JSONMode}
 	if len(opts.Tools) > 0 {
 		params["tool_choice"] = opts.ToolChoice
 	}
-	model := opts.Model
-	if c.model != "" {
-		model = c.model
-	}
-	gen := tracing.StartGeneration(ctx, opts.Name, model, params, messages)
+	gen := tracing.StartGeneration(ctx, opts.Name, c.model, params, messages)
 	out, usage, err := c.send(ctx, messages, opts)
 	var rle *RateLimitedError
-	gen.End(traceOutput(out), usage, err, errors.Is(err, ErrTruncated) || asRateLimited(err, &rle))
+	gen.End(traceOutput(out), usage, err, errors.Is(err, ErrTruncated) || errors.As(err, &rle))
 	if err != nil {
 		return Completion{}, err
 	}
@@ -246,17 +237,14 @@ func traceOutput(out Completion) string {
 
 func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Completion, tracing.Usage, error) {
 	var usage tracing.Usage
-	reqBody := ChatRequest{
-		Model:     opts.Model,
+	reqBody := chatRequest{
+		Model:     c.model,
 		Messages:  messages,
 		MaxTokens: opts.MaxTokens,
 	}
 	if !c.lean {
 		temperature := opts.Temperature
 		reqBody.Temperature = &temperature
-	}
-	if c.model != "" {
-		reqBody.Model = c.model
 	}
 	if c.reasoningEffort != "" {
 		reqBody.Reasoning.Effort = c.reasoningEffort
@@ -317,6 +305,10 @@ func (c *Client) send(ctx context.Context, messages []Message, opts Options) (Co
 	if res.StatusCode != http.StatusOK {
 		var parsed chatResponse
 		if json.Unmarshal(body, &parsed) == nil && parsed.Error != nil {
+			// Some hosts validate JSON mode themselves and refuse their own unparseable output with a 400.
+			if opts.JSONMode && res.StatusCode == http.StatusBadRequest && strings.Contains(parsed.Error.Message, "generate JSON") {
+				return Completion{}, usage, fmt.Errorf("%w: llm %d: %s", ErrBadJSON, res.StatusCode, parsed.Error.Message)
+			}
 			return Completion{}, usage, fmt.Errorf("llm %d: %s", res.StatusCode, parsed.Error.Message)
 		}
 		return Completion{}, usage, fmt.Errorf("llm %d: %s", res.StatusCode, truncate(string(body), 200))
@@ -348,7 +340,7 @@ func (c *Client) CompleteJSON(ctx context.Context, messages []Message, opts Opti
 	}
 	cleaned := ExtractJSON(content)
 	if err := json.Unmarshal([]byte(cleaned), out); err != nil {
-		return fmt.Errorf("llm: model returned invalid JSON: %w", err)
+		return fmt.Errorf("%w: %w", ErrBadJSON, err)
 	}
 	return nil
 }

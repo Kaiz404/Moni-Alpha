@@ -6,7 +6,6 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import { FilterTrigger } from '@/components/activity/filter-row';
 import { Mascot } from '@/components/brand/mascot';
 import { ClosedRow } from '@/components/debts/closed-row';
-import { debtMoney, SIDE_WORDS } from '@/components/debts/debt-words';
 import { NetPosition } from '@/components/debts/net-position';
 import { PersonRow } from '@/components/debts/person-row';
 import { useDebtSummary } from '@/components/debts/use-debts';
@@ -28,6 +27,8 @@ import {
   type DebtFilter,
   type DebtSide,
   type DebtStatusChoice,
+  formatMoney,
+  SIDE_WORDS,
 } from '@repo/core';
 import { tid } from '@/lib/test-ids';
 
@@ -67,8 +68,8 @@ export default function DebtsScreen() {
       title: 'Show',
       selectedIds: filter.sides,
       options: [
-        { id: 'owed_to_me', label: SIDE_LABEL.owed_to_me, icon: 'arrow-bottom-left', meta: debtMoney(summary.owedToMeMinor, summary.currency) },
-        { id: 'i_owe', label: SIDE_LABEL.i_owe, icon: 'arrow-top-right', meta: debtMoney(summary.iOweMinor, summary.currency) },
+        { id: 'owed_to_me', label: SIDE_LABEL.owed_to_me, icon: 'arrow-bottom-left', meta: formatMoney(summary.owedToMeMinor, summary.currency) },
+        { id: 'i_owe', label: SIDE_LABEL.i_owe, icon: 'arrow-top-right', meta: formatMoney(summary.iOweMinor, summary.currency) },
       ],
     });
     if (picked) setFilter((current) => ({ ...current, sides: picked.ids.filter(isSide) }));

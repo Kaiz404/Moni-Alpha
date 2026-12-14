@@ -149,23 +149,84 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     // Playwright's fixed clock formats new Date(0), the screens' clock before hydration, as the pinned day, so
     // the server's HTML never matches and React renders the page again on the client; sample the blocks it keeps.
     await sl.waitForFunction(() => document.documentElement.dataset.shellReady === 'true', null, { timeout: 10_000 }).catch(() => {});
-    await sl.locator('.card-loading').first().waitFor({ timeout: 10_000 }).catch(() => {});
-    const block = sl.locator('.card-loading .block').first();
-    const early = await block.evaluate((el) => ({ opacity: getComputedStyle(el).opacity, iterations: getComputedStyle(el).animationIterationCount })).catch(() => null);
+    await sl.locator('.recent-card[aria-busy] .sk').first().waitFor({ timeout: 10_000 }).catch(() => {});
+    const block = sl.locator('.recent-card[aria-busy] .sk').first();
+    // Read from the block's animation rather than sampled, so a slow first paint can't race the 300 ms.
+    const early = await block
+      .evaluate((el) => {
+        const named = (name) => el.getAnimations().find((a) => a.animationName === name);
+        const timing = named('fade-in')?.effect?.getComputedTiming();
+        const sweep = named('sk-shimmer')?.effect?.getComputedTiming();
+        return {
+          from: named('fade-in')?.effect?.getKeyframes()[0]?.opacity,
+          delay: timing?.delay,
+          fill: timing?.fill,
+          iterations: timing?.iterations,
+          sweep: sweep ? { duration: sweep.duration, iterations: String(sweep.iterations) } : null,
+        };
+      })
+      .catch(() => null);
     await sl.waitForTimeout(700);
     const later = await block.evaluate((el) => getComputedStyle(el).opacity).catch(() => null);
-    check('first load: each Home card keeps its title, and its blocks wait 300 ms, then stay still', early?.opacity === '0' && later === '1' && early?.iterations === '1', { early, later });
-    const worth = await sl.locator('.net-worth').first().evaluate((el) => ({ text: el.textContent, wait: Boolean(el.querySelector('.net-worth-wait')) })).catch(() => null);
+    check(
+      'first load: each Home card keeps its title, and its blocks wait 300 ms, then the one slow shimmer passes over them',
+      early?.from === '0' &&
+        early.delay === 300 &&
+        ['both', 'backwards'].includes(early.fill) &&
+        later === '1' &&
+        early.iterations === 1 &&
+        early.sweep?.iterations === 'Infinity' &&
+        early.sweep.duration >= 1400 &&
+        early.sweep.duration <= 1800,
+      { early, later },
+    );
+    const worth = await sl.locator('.net-worth').first().evaluate((el) => ({ text: el.textContent, wait: Boolean(el.querySelector('.sk')) })).catch(() => null);
     check('first load: Net worth waits on a block, never a false 0 (#182)', worth?.wait === true && !/\d/.test(worth.text ?? ''), worth);
     await shot(sl, 'states-first-load-1440');
     await sl.locator('.home[data-loaded]').waitFor({ timeout: 30_000 });
-    check('the blocks give way to the cards once the pull lands', (await sl.locator('.card-loading').count()) === 0);
+    check('the blocks give way to the cards once the pull lands', (await sl.locator('.home .sk').count()) === 0);
     await sl.keyboard.press('g');
     await sl.keyboard.press('a');
     await sl.waitForURL(`${base}/activity`).catch(() => {});
-    check('moving to Activity in the same session shows no blocks', (await sl.locator('.activity-loading').count()) === 0 && (await sl.locator('.activity[data-loaded]').count()) === 1);
+    check('moving to Activity in the same session shows no blocks', (await sl.locator('.activity .sk').count()) === 0 && (await sl.locator('.activity[data-loaded]').count()) === 1);
     await slow.close();
     await pair('states-loading', await boardBand(STATES, 'states-loading', 640, 700), `${out}/states-first-load-1440.png`);
+  });
+
+  // ---------- the shimmer: one band mid-pass in both themes, and none under Reduce motion ----------
+  await block(check, 'shimmer', async () => {
+    for (const [theme, reducedMotion] of [
+      ['light', 'no-preference'],
+      ['dark', 'no-preference'],
+      ['light', 'reduce'],
+    ]) {
+      const ctx = await pinned({ viewport: { width: 1440, height: 900 }, colorScheme: theme, reducedMotion });
+      await ctx.route('**/rest/v1/transactions*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 4000));
+        await route.continue().catch(() => {});
+      });
+      const page = await ctx.newPage();
+      await page.goto(`${base}/home`);
+      await page.locator('.recent-card[aria-busy] .sk').first().waitFor({ timeout: 10_000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      // Every block's sweep held at the same point of its pass, so the band shows in the screenshot.
+      const sweeps = await page.evaluate(() => {
+        const all = document.getAnimations().filter((a) => a.animationName === 'sk-shimmer');
+        for (const a of all) {
+          a.pause();
+          a.currentTime = 300 + 0.45 * a.effect.getComputedTiming().duration;
+        }
+        const el = document.querySelector('.recent-card .sk');
+        return { count: all.length, image: el ? getComputedStyle(el).backgroundImage : null };
+      });
+      if (reducedMotion === 'reduce') {
+        check('Reduce motion: the loading blocks hold still, with no band', sweeps.count === 0 && sweeps.image === 'none', sweeps);
+      } else {
+        check(`${theme}: one shimmer band crosses the loading blocks`, sweeps.count > 0 && /gradient/.test(sweeps.image ?? ''), sweeps);
+        await page.screenshot({ path: `${out}/states-shimmer-mid-1440-${theme}.png` });
+      }
+      await ctx.close();
+    }
   });
 
   // ---------- one card couldn't load; the rest of Home stays ----------
@@ -183,6 +244,95 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await alert.getByRole('button', { name: 'Try again' }).click();
     await b.locator('.wallet-strip .wallet-card').first().waitFor({ timeout: 20_000 }).catch(() => {});
     check('Try again loads the wallets in place', (await b.locator('.wallet-strip .wallet-card').count()) > 0);
+    await broken.close();
+  });
+
+  // ---------- a first load where one table's pull gets no answer: the rest of the app still opens ----------
+  await block(check, 'first load with no answer', async () => {
+    const cut = await pinned({ viewport: { width: 1440, height: 900 } });
+    await cut.route('**/rest/v1/debts*', (route) => route.abort('internetdisconnected'));
+    const c = await cut.newPage();
+    await c.goto(`${base}/home`);
+    const opened = await c
+      .locator('.home[data-loaded]')
+      .waitFor({ timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    check(
+      'first load: a debts pull with no answer never holds Home on its blocks; the wallets and Recent show',
+      opened && (await c.locator('.home .sk').count()) === 0 && (await c.locator('.wallet-strip .wallet-card').count()) > 0 && (await c.locator('.recent-card .txn-row').count()) > 0,
+    );
+    await shot(c, 'states-first-load-no-answer-1440');
+    await cut.close();
+  });
+
+  await block(check, "a transactions read that fails says so on Home and Activity, never 0 or empty", async () => {
+    const broken = await pinned({ viewport: { width: 1440, height: 900 } });
+    let failing = true;
+    await broken.route('**/rest/v1/transactions*', (route) =>
+      failing && route.request().method() === 'GET' ? route.fulfill({ status: 500, json: { message: 'down' } }) : route.continue(),
+    );
+    const b = await broken.newPage();
+    await b.goto(`${base}/home`);
+    const hero = b.locator('section.home-hero');
+    const heroAlert = hero.getByRole('alert').filter({ hasText: "Couldn't load your spending" });
+    await heroAlert.waitFor({ timeout: 30_000 }).catch(() => {});
+    const heroText = (await hero.textContent()) ?? '';
+    const title = (await b.locator('h1:visible').first().textContent()) ?? '';
+    check(
+      "Home with transactions failing: the hero says Couldn't load with Try again, no amount, no net worth, no welcome",
+      (await heroAlert.isVisible()) &&
+        (await heroAlert.getByRole('button', { name: 'Try again' }).isVisible()) &&
+        !/\d\.\d\d/.test(heroText) &&
+        (await b.locator('[data-net-worth]').count()) === 0 &&
+        !title.startsWith('Welcome'),
+      { heroText: heroText.slice(0, 120), title },
+    );
+    await shot(b, 'states-transactions-error-home-1440');
+
+    await b.goto(`${base}/activity`);
+    const listAlert = b.locator('.activity-list-card').getByRole('alert').filter({ hasText: "Couldn't load your transactions" });
+    await listAlert.waitFor({ timeout: 30_000 }).catch(() => {});
+    check(
+      "Activity with transactions failing: Couldn't load with Try again, not No spending yet, and no view counts",
+      (await listAlert.isVisible()) &&
+        (await listAlert.getByRole('button', { name: 'Try again' }).isVisible()) &&
+        !(await b.getByText('No spending yet').isVisible()) &&
+        (await b.locator('.view-count').count()) === 0,
+    );
+    await shot(b, 'states-transactions-error-activity-1440');
+
+    for (const [path, what, name, empty] of [
+      ['/home/today', 'your spending', 'today', null],
+      ['/home/places', 'your places', 'places', 'No places yet'],
+      ['/budget', 'your budget', 'budget', 'No budgets yet'],
+      ['/home/wallets', 'your wallets', 'wallets', null],
+      ['/home/wallets/not-loaded', 'this wallet', 'wallet', "This wallet isn't here any more"],
+    ]) {
+      await b.goto(`${base}${path}`);
+      const alert = b.getByRole('alert').filter({ hasText: `Couldn't load ${what}` });
+      await alert.waitFor({ timeout: 30_000 }).catch(() => {});
+      const main = (await b.locator('main').textContent()) ?? '';
+      check(
+        `${path} with transactions failing: Couldn't load ${what} with Try again, no amount${empty ? `, not ${empty}` : ''}`,
+        (await alert.count()) === 1 &&
+          (await alert.getByRole('button', { name: 'Try again' }).isVisible()) &&
+          !/\d\.\d\d/.test(main) &&
+          (!empty || !main.includes(empty)),
+        { main: main.slice(0, 160) },
+      );
+      await shot(b, `states-transactions-error-${name}-1440`);
+    }
+    await b.goto(`${base}/activity`);
+    await listAlert.waitFor({ timeout: 30_000 }).catch(() => {});
+
+    failing = false;
+    await listAlert.getByRole('button', { name: 'Try again' }).click();
+    await b.locator('.activity-table [data-row-id]').first().waitFor({ timeout: 20_000 }).catch(() => {});
+    check('Try again loads the transactions into Activity', (await b.locator('.activity-table [data-row-id]').count()) > 0 && (await listAlert.count()) === 0);
+    await b.goto(`${base}/home`);
+    await b.locator('[data-net-worth]').waitFor({ timeout: 20_000 }).catch(() => {});
+    check('Home after Try again: the hero and net worth are back, no error', (await b.locator('.card-error-body').count()) === 0 && (await b.locator('[data-net-worth]').count()) === 1);
     await broken.close();
   });
 
@@ -291,6 +441,74 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await shot(o, 'states-toast-undone-1440');
     await off.close();
     await pair('states-offline', await boardBand(STATES, 'states-offline', 4680, 620), `${out}/states-offline-1440.png`);
+  });
+
+  // ---------- leaving with a write still out asks first; with everything saved it doesn't (#232) ----------
+  await block(check, 'unsaved writes', async () => {
+    const ctx = await pinned({ viewport: { width: 1440, height: 900 } });
+    const u = await ctx.newPage();
+    let held = null;
+    let releaseHeld = () => {};
+    await ctx.route('**/rest/v1/transactions*', async (route) => {
+      if (route.request().method() !== 'PATCH' || held) return route.continue();
+      held = new Promise((resolve) => (releaseHeld = resolve));
+      await held;
+      await route.continue();
+    });
+    const dialogs = [];
+    u.on('dialog', (dialog) => {
+      dialogs.push(dialog.type());
+      void dialog.dismiss();
+    });
+    const leave = async () => {
+      const seen = dialogs.length;
+      await u.reload({ timeout: 4000 }).catch(() => {});
+      return dialogs.slice(seen);
+    };
+    await u.goto(`${base}/activity`);
+    await u.locator('.activity[data-loaded]').waitFor({ timeout: 30_000 });
+    const row = u.locator('.activity-table [role="row"][data-row-id]').filter({ has: u.locator('.cell') }).first();
+    const rowId = await row.getAttribute('data-row-id');
+    const before = (await row.locator('.cell-text').first().textContent()) ?? '';
+    const [server] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+    await row.locator('.cell').dblclick();
+    const options = u.getByRole('listbox', { name: 'Categories' }).getByRole('option');
+    const target = ((await options.allTextContents()).map((text) => text.replace(/RM.*$/, '').trim()).find((name) => name && name !== before)) ?? '';
+    await u.locator('#cell-edit-input').fill(target);
+    await u.locator('#cell-edit-input').press('Enter');
+    for (let tries = 0; tries < 50 && !held; tries++) await new Promise((resolve) => setTimeout(resolve, 100));
+    const whileHeld = await leave();
+    const [stillServer] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+    check(
+      'unsaved: with an edit held on its way to the server, reloading asks with the browser\'s "Leave site?" and the tab stays',
+      held !== null && whileHeld.join() === 'beforeunload' && stillServer?.category_id === server?.category_id && u.url().endsWith('/activity'),
+      { held: held !== null, whileHeld, server, stillServer, url: u.url() },
+    );
+    releaseHeld();
+    let landed = null;
+    for (let tries = 0; tries < 20; tries++) {
+      [landed] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+      if (landed?.category_id !== server?.category_id) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    const undoAnswered = u.waitForResponse((response) => response.request().method() === 'PATCH' && response.url().includes('/rest/v1/transactions'), { timeout: 15_000 }).catch(() => null);
+    await u.keyboard.press('Control+z');
+    await undoAnswered;
+    let undone = null;
+    for (let tries = 0; tries < 20; tries++) {
+      [undone] = await rest(`transactions?id=eq.${rowId}&select=category_id`);
+      if (undone?.category_id === server?.category_id) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    // The browser has the answer; the store counts the write done a few promise steps later.
+    await u.waitForTimeout(500);
+    const afterSaved = await leave();
+    check(
+      'unsaved: once the edit and its Undo have landed, reloading asks nothing and the page reloads',
+      landed?.category_id !== server?.category_id && undone?.category_id === server?.category_id && afterSaved.length === 0,
+      { landed, undone, server, afterSaved },
+    );
+    await ctx.close();
   });
 
   // ---------- Sign in again, over the page ----------

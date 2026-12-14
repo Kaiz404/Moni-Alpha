@@ -81,13 +81,16 @@ jest.mock('@legendapp/state/react', () => ({
   useValue: (read: () => unknown) => read(),
   useSelector: () => true,
 }));
-let mockSplitsMigrated = true;
+const mockRetry = jest.fn();
 jest.mock('@/lib/store', () => ({
   transactions$: {},
-  isMigrated: (migration: string) => migration !== 'splits' || mockSplitsMigrated,
+  store: { retryNow: () => mockRetry() },
 }));
+let mockShown = mockRows;
+// The first read failed when nothing is saved; otherwise the rows are there.
+jest.mock('@/lib/store/load-state', () => ({ useLoadState: () => (mockShown.length ? 'ready' : 'failed') }));
 jest.mock('@/lib/finance/selectors', () => ({
-  transactions$: () => () => mockRows,
+  transactions$: () => () => mockShown,
   walletsForUser$: () => () => [
     { id: 'maybank', name: 'Maybank', currency: 'MYR' },
     { id: 'tng', name: 'TNG', currency: 'MYR' },
@@ -128,6 +131,27 @@ beforeEach(() => {
 afterEach(() => {
   dismissSheet();
   jest.useRealTimers();
+});
+
+describe('Activity on a failed first read', () => {
+  afterEach(() => {
+    mockShown = mockRows;
+  });
+
+  it("says Couldn't load with Try again, not No spending yet, when nothing is saved", () => {
+    mockShown = [];
+    render(<ActivityScreen />);
+    expect(screen.getByText("Couldn't load your spending")).toBeTruthy();
+    expect(screen.queryByText('No spending yet')).toBeNull();
+    fireEvent.press(screen.getByTestId('activity.load.retry'));
+    expect(mockRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists the saved rows as usual', () => {
+    render(<ActivityScreen />);
+    expect(screen.queryByText("Couldn't load your spending")).toBeNull();
+    expect(shown('r1')).toBe(true);
+  });
 });
 
 describe('Activity pages', () => {
@@ -189,7 +213,7 @@ describe('Activity type', () => {
 });
 
 describe('Activity wallets', () => {
-  it('offers the main-currency wallets, starting from all of them', () => {
+  it('offers every wallet, the main currency first, starting from all of them', () => {
     render(<ActivityScreen />);
     expect(screen.getByTestId('activity.filter.wallet')).toHaveTextContent('All wallets');
     fireEvent.press(screen.getByTestId('activity.filter.wallet'));
@@ -197,7 +221,7 @@ describe('Activity wallets', () => {
     expect(sheet?.kind).toBe('wallets');
     const request = sheet?.request as { selectedIds: string[]; wallets: { id: string }[] };
     expect(request.selectedIds).toEqual([]);
-    expect(request.wallets.map((wallet) => wallet.id)).toEqual(['maybank', 'tng']);
+    expect(request.wallets.map((wallet) => wallet.id)).toEqual(['maybank', 'tng', 'wise']);
   });
 
   it('shows what one wallet or several cover, and names how many', async () => {
@@ -304,16 +328,6 @@ function TabBarProbe() {
 }
 
 describe('Activity select', () => {
-  afterEach(() => {
-    mockSplitsMigrated = true;
-  });
-
-  it('offers no Select until the server can keep splits', () => {
-    mockSplitsMigrated = false;
-    render(<ActivityScreen />);
-    expect(screen.queryByTestId('activity.select')).toBeNull();
-  });
-
   it('ticks the bills to split, counts them in the Ink bar, and Split asks which way', () => {
     render(
       <>

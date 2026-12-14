@@ -1,14 +1,9 @@
-import { View } from 'react-native';
-
-import { Button } from '@/components/ui/button';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Press } from '@/components/ui/press';
-import { Sheet, type SheetFrameProps } from '@/components/ui/sheet/sheet';
+import type { SheetFrameProps } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
-import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { LocationRoute } from '@/lib/location/background-location';
 import { isXiaomiPhone } from '@/lib/notifications/battery';
-import { tid } from '@/lib/test-ids';
+
+import { AskSheet } from './ask-sheet';
 
 /** What the next screen shows. HyperOS names App info's Permissions row App permissions. */
 function nextStep(route: LocationRoute): string {
@@ -40,43 +35,18 @@ export function BackgroundLocationSheet({
   /** Where Allow all the time is, so the second line says exactly what the next screen shows. */
   route: LocationRoute;
 }) {
-  const tokens = useThemeTokens();
   return (
-    <Sheet
+    <AskSheet
       {...frame}
-      size="fit"
+      name="where-you-pay"
       title="Where you pay"
-      icon={
-        <View className="h-[52px] w-[52px] items-center justify-center rounded-full bg-mint-key">
-          <IconSymbol
-            name="map-marker-outline"
-            size={26}
-            color={tokens.onMintKey}
-          />
-        </View>
-      }
-      actions={
-        <View className="flex-1 gap-1.5">
-          <Button
-            testID={tid('sheet', 'where-you-pay', 'turn-on')}
-            pinned
-            label={route === 'app_settings' ? 'Open settings' : 'Turn on'}
-            onPress={onTurnOn}
-          />
-          <Press
-            testID={tid('sheet', 'where-you-pay', 'not-now')}
-            accessibilityLabel="Not now"
-            radius={{ rest: 22, pressed: 16 }}
-            pressedClassName="bg-sand-light"
-            className="h-11 items-center justify-center"
-            onPress={frame.onDismiss}
-          >
-            <Text className="text-[15px] leading-[21px] font-display-semibold text-ink-2">
-              Not now
-            </Text>
-          </Press>
-        </View>
-      }
+      icon="map-marker-outline"
+      disc="mint"
+      action={{
+        part: 'turn-on',
+        label: route === 'app_settings' ? 'Open settings' : 'Turn on',
+        onPress: onTurnOn,
+      }}
     >
       <Text className="text-[15px] leading-[21px] text-ink-2">
         {"Moni records where you pay when your bank's alert arrives, even when the app is closed or not in use."}
@@ -84,6 +54,6 @@ export function BackgroundLocationSheet({
       <Text className="mt-2 text-[15px] leading-[21px] text-ink-2">
         {nextStep(route)}
       </Text>
-    </Sheet>
+    </AskSheet>
   );
 }

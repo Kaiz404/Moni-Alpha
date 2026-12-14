@@ -65,7 +65,7 @@ export function dateOrderHint(table: GenericTable, mapping: ColumnMapping, calen
 }
 
 /** A row an import wrote, by the synced table it went to. */
-export type WrittenRow = { table: SyncedTable; id: string };
+type WrittenRow = { table: SyncedTable; id: string };
 
 /** The rows a plan writes: a restore's own ids, or the ids `applyPlan` gave a CSV's rows, in order. */
 export function writtenRows(plan: ImportPlan, csvIds: readonly string[]): WrittenRow[] {

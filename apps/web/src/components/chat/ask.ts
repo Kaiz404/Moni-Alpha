@@ -64,7 +64,7 @@ export function detachBill(id: string): void {
 }
 
 /** A bill as the chips and the agent read it: its Activity title, amount and receipt mark. */
-export function billRef(ledger: Ledger, id: string): BillRef | null {
+function billRef(ledger: Ledger, id: string): BillRef | null {
   const transaction = ledger.projection.transactionsById[id];
   if (!transaction || transaction.userId !== ledger.userId) return null;
   const row = transactionRow(
@@ -86,7 +86,7 @@ export function billRefs(ledger: Ledger, ids: readonly string[]): BillRef[] {
 }
 
 /** What the agent's tools read: the ledger, the calendar and the budget the screens show. */
-export function toolContext(ledger: Ledger, now: Date): ToolContext {
+function toolContext(ledger: Ledger, now: Date): ToolContext {
   return {
     projection: ledger.projection,
     userId: ledger.userId,

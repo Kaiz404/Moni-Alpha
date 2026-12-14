@@ -39,9 +39,10 @@ flock 7
 # --dev is Moni E2E as a dev client on the real AI backend, loading its code from Metro.
 # --preview is the owner's daily Moni (com.monicat.android): a release build from .env, signed with
 # the EAS key so it installs over the daily app and keeps its data.
+# MONI_ABIS replaces arm64-v8a for the non-AAB builds, such as x86_64 for an emulator.
 # --release-aab is the same app as the Google Play upload: every Play ABI, signed with the EAS key,
 # which Play App Signing takes as the upload key.
-abis=arm64-v8a version_code=
+abis=${MONI_ABIS:-arm64-v8a} version_code=
 case $build_mode in
   e2e) env_flag= package=com.monicat.android.e2e task=assembleRelease built=android/app/build/outputs/apk/release/app-release.apk ;;
   dev) env_flag=--real-ai package=com.monicat.android.e2e task=assembleDebug built=android/app/build/outputs/apk/debug/app-debug.apk ;;
@@ -82,6 +83,7 @@ fi
 
 [[ -z $e2e_now ]] || key=$key-clock
 [[ $build_mode == e2e ]] || key=$key-$build_mode
+[[ $abis == arm64-v8a ]] || key=$key-${abis//,/-}
 cache=${MONI_APK_CACHE:-$HOME/.cache/moni-apk}
 out=$cache/$key
 if [[ -f $out/$artifact ]] && grep -q "\"envHash\": \"$env_hash\"" "$out/build.json" 2>/dev/null; then

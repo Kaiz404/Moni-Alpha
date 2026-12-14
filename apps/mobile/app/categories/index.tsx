@@ -17,7 +17,7 @@ import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { ReorderHandle, ReorderItem, useReorder } from '@/components/wallets/reorder';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { budgetProgress$, categoriesForUser$, transactions$ } from '@/lib/finance/selectors';
 import { arrangeCategories } from '@/lib/supabase/categories';
@@ -115,8 +115,7 @@ function arrange(list: { id: string; hidden: boolean }[]) {
  * drag handle and an eye that hides it from pickers and filters, as Wallets' Reorder does (#170).
  */
 export default function CategoriesScreen() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const tokens = useThemeTokens();
   const currency = useMainCurrency();
   const categories = useValue(categoriesForUser$(userId));
@@ -160,8 +159,8 @@ export default function CategoriesScreen() {
     if (!budget?.budgetAmountMinor) return `${amount}, no budget`;
     const left = Number(budget.budgetAmountMinor) - spent(category);
     return left < 0
-      ? `${amount}, ${formatMoney(-left, currency, { whole: true })} over`
-      : `${amount} of ${formatMoney(budget.budgetAmountMinor, currency, { whole: true })}`;
+      ? `${amount}, ${formatMoney(-left, currency)} over`
+      : `${amount} of ${formatMoney(budget.budgetAmountMinor, currency)}`;
   };
 
   /** Expense categories open their page; income has no budget, so it lists the month's rows under Categories. */

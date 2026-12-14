@@ -1,4 +1,4 @@
-import { addDays, daysBetween, firstDayOf, monthOf, type DayKey } from './calendar';
+import { addDays, firstDayOf, monthOf, type DayKey } from './calendar';
 
 /** `1m` is the calendar month so far, which is what sets it apart from `30d`. */
 export type ChartRange = '1m' | '7d' | '30d' | '90d' | '1y' | 'all';
@@ -53,10 +53,4 @@ export function chartWindow(
     end = addDays(start, -1);
   }
   return { start: chartRangeStart(end, range), end };
-}
-
-/** Where the range ending `today` starts in a day index that begins on `firstDay`, or null for `all`. */
-export function rangeStartIndex(firstDay: DayKey, today: DayKey, range: ChartRange): number | null {
-  const start = chartRangeStart(today, range);
-  return start === null ? null : daysBetween(firstDay, start);
 }

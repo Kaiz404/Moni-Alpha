@@ -62,5 +62,3 @@ export type DebtStatus = z.infer<typeof debtStatusSchema>;
 export type DebtActivityKind = z.infer<typeof debtActivityKindSchema>;
 export type Debt = z.infer<typeof debtSchema>;
 export type DebtActivity = z.infer<typeof debtActivitySchema>;
-export type CreateDebtInput = z.infer<typeof createDebtInputSchema>;
-export type CreateDebtActivityInput = z.infer<typeof createDebtActivityInputSchema>;

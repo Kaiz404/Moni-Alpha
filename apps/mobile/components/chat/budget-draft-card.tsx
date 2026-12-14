@@ -24,7 +24,7 @@ export function BudgetDraftCard({ message }: { message: BudgetDraftMessage }) {
   const currency = useMainCurrency();
   const [busy, setBusy] = useState(false);
   const name = suggestTargetName(message.target);
-  const amount = formatMoney(message.amountMinor, currency, { whole: true });
+  const amount = formatMoney(message.amountMinor, currency);
   const update = (patch: Partial<BudgetDraftMessage>) =>
     replaceMessage(threadDay(message.createdAt), message.id, { ...message, ...patch });
 

@@ -1,10 +1,10 @@
 import { applyChanges, type Change } from '@legendapp/state';
 import type { ObservablePersistPlugin, PersistMetadata } from '@legendapp/state/sync';
 
-/** Small facts the store keeps beside its tables, such as which gated migrations it has seen. MMKV fits it as is. */
+/** Small facts the store keeps beside its tables, such as whose rows it holds. MMKV fits it as is. */
 export type FlagStore = {
-  getBoolean(key: string): boolean | undefined;
-  set(key: string, value: boolean): void;
+  getString(key: string): string | undefined;
+  set(key: string, value: string): void;
   clearAll(): void;
 };
 
@@ -40,11 +40,11 @@ class MemoryPersistPlugin implements ObservablePersistPlugin {
 
 /** Keeps everything for the life of the page or process: a reload pulls the whole ledger again. */
 export function memoryPersist(): MoniPersist {
-  const flags = new Map<string, boolean>();
+  const flags = new Map<string, string>();
   return {
     plugin: new MemoryPersistPlugin(),
     flags: {
-      getBoolean: (key) => flags.get(key),
+      getString: (key) => flags.get(key),
       set: (key, value) => void flags.set(key, value),
       clearAll: () => flags.clear(),
     },

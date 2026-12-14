@@ -14,15 +14,18 @@ import {
   type RowWrites,
 } from './types';
 
-const NOT_MIGRATED = 'Moni needs a server update before it can save this. Try again later.';
-
 export type SplitResult = { splitId: string };
 
 type Refusal = Extract<Planned, { kind: 'error' }>;
 
+type SplitCandidate = Pick<
+  FinanceTransaction,
+  'userId' | 'type' | 'debtActivityId' | 'analysisExcluded' | 'balanceCorrection' | 'currency' | 'splitId'
+>;
+
 /** Why a bill can't be in this split, or null. A bill may already be in `ownSplitId`, the split being edited. */
 function sourceRefusal(
-  transaction: FinanceTransaction | undefined,
+  transaction: SplitCandidate | undefined,
   currency: string,
   ownSplitId: string | null,
   ctx: Pick<PlanContext, 'userId'>,
@@ -33,9 +36,15 @@ function sourceRefusal(
   if (transaction.type !== 'expense') return 'Only money you paid can be split';
   if (transaction.debtActivityId) return "Money lent or paid back can't be split";
   if (transaction.analysisExcluded) return "A payment kept out of spending can't be split";
+  if (transaction.balanceCorrection) return "A balance correction can't be split";
   if (transaction.currency !== currency) return 'Every bill in a split needs the same currency';
   if (transaction.splitId && transaction.splitId !== ownSplitId) return 'This bill is already split';
   return null;
+}
+
+/** Money the user paid that a split could take, its own split included: the bills `planSplitRecord` and `planSplitEdit` accept. */
+export function canSplitBill(transaction: SplitCandidate, userId: string | null): boolean {
+  return userId !== null && sourceRefusal(transaction, transaction.currency, transaction.splitId, { userId }) === null;
 }
 
 /** The amounts per person, once every bill passes. */
@@ -120,7 +129,6 @@ const sameDefinition = (a: SplitDefinition, b: SplitDefinition) => JSON.stringif
  * owed to you by everyone else with a part. The same split recorded twice writes nothing the second time.
  */
 export function planSplitRecord(definition: SplitDefinition, view: LedgerView, ctx: PlanContext): Planned<SplitResult> {
-  if (!ctx.isMigrated('splits')) return refused(NOT_MIGRATED);
   const already = view.transactionsById[definition.sources[0]?.transactionId ?? '']?.splitId;
   const recorded = already ? view.splitsById[already] : undefined;
   if (recorded && sameDefinition(recorded.definition, definition)) return planned({}, { splitId: recorded.id });
@@ -174,7 +182,6 @@ export function planSplitEdit(
   view: LedgerView,
   ctx: PlanContext,
 ): Planned<SplitResult> {
-  if (!ctx.isMigrated('splits')) return refused(NOT_MIGRATED);
   const split = view.splitsById[splitId];
   if (!split) return refused('This split is gone');
   if (definition.currency !== split.currency) return refused('A split keeps its currency');
@@ -224,7 +231,6 @@ export function planSplitEdit(
  * someone has paid some back, since their repayment moved real money. A split already gone writes nothing.
  */
 export function planSplitUndo(splitId: string, view: LedgerView, ctx: PlanContext): Planned<null> {
-  if (!ctx.isMigrated('splits')) return refused(NOT_MIGRATED);
   if (!view.splitsById[splitId]) return planned({}, null);
   const debts = debtsOfSplit(view, splitId);
   const paid = debts.find((debt) => hasPayments(debt, view));

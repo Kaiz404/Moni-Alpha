@@ -120,7 +120,7 @@ describe('runAgentTurn', () => {
     });
     expect(JSON.parse(result!.role === 'tool' ? result!.content : '')).toMatchObject({
       spent: 'RM190.70',
-      leftAfterBillsAndDebts: 'RM1,204',
+      leftAfterBillsAndDebts: 'RM1,204.40',
     });
   });
 

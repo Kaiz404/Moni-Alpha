@@ -66,7 +66,8 @@ describe('groupTypedAmount', () => {
 
   it('reads a pasted or comma-typed amount the same way', () => {
     expect(groupTypedAmount('1234567.5', '', 'MYR')).toBe('1,234,567.5');
-    expect(groupTypedAmount('12,34', '', 'MYR')).toBe('1,234');
+    expect(groupTypedAmount('12,34', '', 'MYR')).toBe('12.34');
+    expect(groupTypedAmount('12,345', '', 'MYR')).toBe('12,345');
     expect(groupTypedAmount('0.50', '', 'MYR')).toBe('0.50');
     expect(groupTypedAmount('007', '', 'MYR')).toBe('7');
   });
@@ -76,8 +77,20 @@ describe('groupTypedAmount', () => {
     expect(groupTypedAmount('2,28', '2,281', 'MYR')).toBe('228');
   });
 
-  it('drops the point and its decimals in yen', () => {
-    expect(groupTypedAmount('1234.5', '', 'JPY')).toBe('1,234');
-    expect(groupTypedAmount('1,234.', '1,234', 'JPY')).toBe('1,234');
+  it('reads a typed comma as the decimal mark, so 99,5 never reads 995', () => {
+    const typed = [...'99,5'].reduce(
+      (shown, key) => groupTypedAmount(`${shown}${key}`, shown, 'MYR'),
+      '',
+    );
+    expect(typed).toBe('99.5');
+  });
+
+  it('keeps the point but drops what follows it in yen, so 1234567.89 reads 1,234,567.', () => {
+    const typed = [...'1234567.89'].reduce(
+      (shown, key) => groupTypedAmount(`${shown}${key}`, shown, 'JPY'),
+      '',
+    );
+    expect(typed).toBe('1,234,567.');
+    expect(groupTypedAmount('1,234.', '1,234', 'JPY')).toBe('1,234.');
   });
 });

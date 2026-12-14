@@ -204,7 +204,6 @@ export const financeAssistantToolSnapshotSchema = z.object({
 });
 
 export type InsightMetricSnapshot = z.infer<typeof insightMetricSnapshotSchema>;
-export type BudgetCategoryMetric = z.infer<typeof budgetCategoryMetricSchema>;
 export type BudgetCoachToolSnapshot = z.infer<typeof budgetCoachToolSnapshotSchema>;
 export type CalendarMonthTrendSnapshot = z.infer<typeof calendarMonthTrendSnapshotSchema>;
 export type SpendingStorySnapshot = z.infer<typeof spendingStorySnapshotSchema>;
@@ -212,9 +211,7 @@ export type PendingProposalsSnapshot = z.infer<typeof pendingProposalsSnapshotSc
 export type Cadence = z.infer<typeof cadenceSchema>;
 export type RecurringFact = z.infer<typeof recurringFactSchema>;
 export type ForecastBasis = Pick<z.infer<typeof forecastSchema>, keyof typeof forecastBasisShape>;
-export type ForecastLine = z.infer<typeof forecastLineSchema>;
 export type Band = z.infer<typeof bandSchema>;
-export type Afford = z.infer<typeof affordSchema>;
 export type Forecast = z.infer<typeof forecastSchema>;
 export type FinanceFacts = z.infer<typeof financeFactsSchema>;
 export type FinanceAssistantCurrencySnapshot = z.infer<

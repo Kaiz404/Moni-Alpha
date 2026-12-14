@@ -1,6 +1,6 @@
 'use client';
 
-import { firstDayOf, formatMoney, groupPlaces, nextDays, summarizeDebts, type FinanceDebtActivity } from '@repo/core';
+import { axisMoney, firstDayOf, formatMoney, groupPlaces, nextDays, summarizeDebts, type FinanceDebtActivity } from '@repo/core';
 import { miniMapStyles } from '@repo/design';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { useSize } from '@/components/ledger/chart-parts';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { useMapsUsable } from '@/components/places/map-ground';
+import { Block } from '@/components/states/skeleton';
 import { useTheme } from '@/components/use-theme';
 import { MAPS_KEY, staticCover, staticFrame, staticMapUrl } from '@/lib/google-maps';
 import { miniMapPins } from '@/lib/places-view';
@@ -123,7 +124,7 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
   const framed = height - (image ? 0 : LABEL_ROOM / zoom);
   const frame = width > 0 && height > 0 && places.length ? staticFrame(places.map((place) => ({ lat: place.latitude, lng: place.longitude })), width, framed, 36 / zoom) : null;
   const offset = { x: (size.width - width * zoom) / 2, y: (size.height - height * zoom) / 2 };
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const whole = (minor: number) => axisMoney(minor, currency);
   const pins = frame
     ? miniMapPins(places, ({ latitude, longitude }) => {
         const at = frame.at({ lat: latitude, lng: longitude });
@@ -183,6 +184,53 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
           })}
         </Link>
       )}
+    </section>
+  );
+}
+
+/** Next 14 days before the first pull: the title at once, blocks for the timeline and four rows (the phone layout's one line). */
+export function NextDaysCardBlocks() {
+  return (
+    <section aria-label="Next 14 days" aria-busy="true" className="card next-card" data-card="next">
+      <div className="next-head">
+        <h2 className="card-title">Next 14 days</h2>
+      </div>
+      <div className="timeline timeline-sk">
+        <Block h={2} />
+      </div>
+      <div className="next-rows">
+        {[70, 60, 76, 88].map((width) => (
+          <div key={width} className="next-row">
+            <span className="next-when">
+              <Block w={56} h={11} />
+            </span>
+            <Block h={26} shape="circle" />
+            <Block w={width} h={12} />
+            <Block w={60} h={11} style={{ marginLeft: 'auto' }} />
+          </div>
+        ))}
+      </div>
+      <span className="bills-strip bills-strip-sk" data-only="phone">
+        <Block w="70%" h={14} />
+      </span>
+    </section>
+  );
+}
+
+/** Where you spend before the first pull: the title and Open map at once, a block where the map lands. */
+export function PlacesCardBlocks() {
+  return (
+    <section aria-label="Where you spend" aria-busy="true" className="card places-card" data-card="map">
+      <div className="section-head">
+        <h2 className="card-title">Where you spend</h2>
+        <Link href="/home/places" className="see-all">
+          Open map
+          <Icon name="chevron-right" size={18} />
+        </Link>
+      </div>
+      <span className="mini-map mini-map-sk">
+        <Block h={90} shape="card" style={{ height: '100%', borderRadius: 18 }} />
+      </span>
     </section>
   );
 }

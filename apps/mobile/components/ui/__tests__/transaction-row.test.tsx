@@ -4,6 +4,7 @@ import {
   render,
   screen,
 } from '@testing-library/react-native';
+import { Dimensions } from 'react-native';
 
 import { TransactionRow } from '@/components/ui/transaction-row';
 import { holdCommit } from '@/lib/haptics';
@@ -22,6 +23,7 @@ const grab: TransactionRowData = {
   title: 'GRAB*FOOD',
   date: new Date(2026, 9, 14, 12, 41).toISOString(),
   amountMinor: 4590 as MinorAmount,
+  billMinor: null,
   currency: 'MYR',
   icon: 'food',
   color: '#F1A399',
@@ -29,6 +31,7 @@ const grab: TransactionRowData = {
   wallet: 'Maybank',
   toWallet: null,
   autoAdded: false,
+  debt: false,
 };
 const now = new Date(2026, 9, 14, 14, 6);
 
@@ -48,6 +51,35 @@ describe('TransactionRow', () => {
     expect(screen.getByText('Food & Dining, Maybank')).toBeTruthy();
     fireEvent.press(screen.getByTestId('activity.row.grab'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a split bill as my share, with the whole bill under it (#241)', () => {
+    render(
+      <TransactionRow
+        testID={tid('activity', 'row', 'grab')}
+        row={{ ...grab, amountMinor: 418 as MinorAmount, billMinor: 1250 as MinorAmount }}
+        metaLead="category"
+        onPress={() => {}}
+        now={now}
+      />,
+    );
+    expect(screen.getByText('−RM4.18')).toBeTruthy();
+    expect(screen.getByText('of RM12.50')).toBeTruthy();
+    expect(screen.getByTestId('activity.row.grab').props.accessibilityLabel).toBe('GRAB*FOOD, Food & Dining, Maybank, −RM4.18, of RM12.50');
+  });
+
+  it('shows a repayment with its wallet and no "No category" (#239)', () => {
+    render(
+      <TransactionRow
+        testID={tid('activity', 'row', 'grab')}
+        row={{ ...grab, title: 'Repayment to Mei', category: null, wallet: 'Cash', debt: true }}
+        metaLead="category"
+        onPress={() => {}}
+        now={now}
+      />,
+    );
+    expect(screen.getByText('Cash')).toBeTruthy();
+    expect(screen.queryByText(/No category/)).toBeNull();
   });
 
   it('shows a transfer as two wallet names around an arrow icon, read as "to"', () => {
@@ -139,6 +171,28 @@ describe('TransactionRow pills', () => {
     expect(screen.getByText(label).props.numberOfLines).toBe(1);
     expect(screen.getByText('Today, Maybank').props.className).toContain('flex-shrink');
     expect(screen.getByText(label).props.className).not.toContain('flex-shrink');
+  });
+});
+
+describe('TransactionRow at large text sizes', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([
+    [1, 1],
+    [1.3, 2],
+  ])('at font scale %s gives the name and its details %s lines each', (fontScale, lines) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 411, height: 914, scale: 2.625, fontScale });
+    render(
+      <TransactionRow
+        testID={tid('activity', 'row', 'grab')}
+        row={{ ...grab, wallet: 'Maybank Savings' }}
+        metaLead="category"
+        onPress={() => {}}
+        now={now}
+      />,
+    );
+    expect(screen.getByText('GRAB*FOOD').props.numberOfLines).toBe(lines);
+    expect(screen.getByText('Food & Dining, Maybank Savings').props.numberOfLines).toBe(lines);
   });
 });
 

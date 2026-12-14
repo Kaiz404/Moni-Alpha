@@ -83,7 +83,7 @@ describe('your share', () => {
       now: new Date('2026-12-06T10:00:00+08:00'),
     });
     expect(food).toMatchObject({ categoryId: 'food', spentMinor: 10860, remainingMinor: 19140 });
-    expect(totalMinor(monthSpend(transactions, '2026-12', 'MYR', KL))).toBe(10860);
+    expect(totalMinor(monthSpend(transactions, '2026-12', 'MYR', KL), 'MYR')).toBe(10860);
   });
 
   it('counts your share in the merchant list, the category breakdown and the biggest payment', () => {

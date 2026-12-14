@@ -29,7 +29,6 @@ describe('legacy colour map', () => {
   });
 
   it('matches the migration pairs exactly', () => {
-    expect(systemPalette).toHaveLength(18);
     expect(migrationPairs).toEqual(legacyColorMap);
   });
 

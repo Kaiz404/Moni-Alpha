@@ -1,7 +1,6 @@
 const MS_SECOND = 1_000;
 const MS_MINUTE = 60_000;
 const MS_HOUR = 3_600_000;
-const MS_DAY = 86_400_000;
 
 export type TimeAgoInput = string | number | Date | null | undefined;
 

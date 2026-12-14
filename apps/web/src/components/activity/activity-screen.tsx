@@ -8,11 +8,15 @@ import {
   dayLabel,
   firstDayOf,
   formatMoney,
+  pageOf,
   paymentBill,
   planTransactionEdit,
   planTransactionsDelete,
   planTransactionsEdit,
+  rowBill,
   type FinanceTransaction,
+  groupActivityDays,
+  sumInCurrency,
 } from '@repo/core';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -24,6 +28,9 @@ import { Floating } from '@/components/controls/floating';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { LoadError } from '@/components/states/load-error';
+import { Block } from '@/components/states/skeleton';
+import { Grow } from '@/components/states/grow';
 import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { useDraftMarks } from '@/components/chat/draft-marks';
@@ -38,7 +45,7 @@ import {
   filtersOf,
   nextSort,
   noMatchLine,
-  pageOf,
+  PAGE_SIZE,
   parseActivityQuery,
   parseSavedViews,
   selectActivity,
@@ -51,6 +58,7 @@ import {
 import { splitByChat } from '@/lib/chat-agent';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
+import { loadState } from '@/lib/ledger/load-state';
 import { SOURCE_ICONS, SOURCE_LABELS, rowAmount } from '@/lib/ledger/format';
 import { useLedger } from '@/lib/ledger/use-ledger';
 import { splittable } from '@/lib/split';
@@ -63,7 +71,7 @@ import { FromTo } from '@/components/ledger/from-to';
 import { COLUMN_SPANS, parseColumnWidths, type ColumnWidths, type ResizableColumn } from '@/lib/sizes';
 import { BillForm } from './bill-form';
 import { ConfirmDelete } from './confirm-delete';
-import { DetailPane } from './detail-pane';
+import { DetailPane, DetailPaneLoading } from './detail-pane';
 import { DatesChip, FilterBar } from './filters';
 import './activity.css';
 
@@ -77,6 +85,17 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: 'source', label: 'Source' },
   { key: 'amount', label: 'Amount' },
 ];
+/** Merchant, category and amount widths for W2-States' block rows, so they read as rows and not as a striped bar. */
+const BLOCK_ROWS = [
+  [96, 70, 64],
+  [130, 84, 70],
+  [78, 60, 58],
+  [112, 92, 66],
+  [90, 76, 60],
+  [140, 70, 72],
+  [84, 88, 62],
+] as const;
+const blockRow = (index: number) => BLOCK_ROWS[index % BLOCK_ROWS.length]!;
 const PHONE_KINDS = [
   { kind: 'all', label: 'All' },
   { kind: 'expense', label: 'Expenses' },
@@ -175,9 +194,10 @@ export function ActivityScreen() {
   const savedView = views.find((view) => view.id === query.saved);
   const base: ActivityFilters = savedView?.filters ?? NO_FILTERS;
   const all = useMemo(() => selectActivity(items, query, range) as Shown[], [items, query, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
-  const page = pageOf(all, query.page);
+  const page = pageOf(all, query.page, PAGE_SIZE);
   const open = openId ? ledger.projection.transactionsById[openId] : undefined;
   const openIndex = all.findIndex((item) => item.id === openId);
+  const openLoading = !ledger.loaded && Boolean(openId);
 
   const go = (next: Partial<ActivityQuery>, path = pathname) => {
     router.replace(`${path}${activityQueryString({ ...query, ...next }, new URLSearchParams(params.toString()))}`, { scroll: false });
@@ -307,17 +327,17 @@ export function ActivityScreen() {
 
   const selectedRows = items.filter((item) => selected.has(item.id));
   const bulkSplitIds = splittable(
-    selectedRows.map((item) => ledger.projection.transactionsById[item.id]).filter((transaction): transaction is FinanceTransaction => Boolean(transaction)),
+    selectedRows.filter((item) => item.currency === ledger.currency).map((item) => ledger.projection.transactionsById[item.id]).filter((transaction): transaction is FinanceTransaction => Boolean(transaction)),
     ledger.userId,
   );
   const bulkSplitMinor = bulkSplitIds.reduce((sum, id) => sum + (ledger.projection.transactionsById[id]?.amountMinor ?? 0), 0);
-  const selectedOut = selectedRows.filter((item) => item.kind === 'expense').reduce((sum, item) => sum + item.amountMinor, 0);
+  const selectedOut = selectedRows.filter((item) => item.kind === 'expense' && item.currency === ledger.currency).reduce((sum, item) => sum + item.amountMinor, 0);
   const viewCount = (view: string) => selectActivity(items, viewQuery(view, query, views), range).length;
   // Counted as Budget and the chart count them: a balance fix or debt cash is listed but not spent or money in.
   const counted = (rule: (transaction: FinanceTransaction) => boolean) =>
     all.reduce((sum, item) => {
       const transaction = ledger.projection.transactionsById[item.id];
-      return transaction && rule(transaction) ? sum + item.amountMinor : sum;
+      return transaction && transaction.currency === ledger.currency && rule(transaction) ? sum + item.amountMinor : sum;
     }, 0);
   const spent = counted(countsAsSpending);
   const moneyIn = counted(countsAsIncome);
@@ -331,9 +351,9 @@ export function ActivityScreen() {
     const spend = ledger.month.budgeted.find((each) => each.categoryId === categoryId);
     if (!spend || spend.budgetMinor === null) return null;
     const left = spend.budgetMinor - spend.spentMinor;
-    return left >= 0 ? `${formatMoney(left, ledger.currency, { whole: true })} left` : `${formatMoney(-left, ledger.currency, { whole: true })} over`;
+    return left >= 0 ? `${formatMoney(left, ledger.currency)} left` : `${formatMoney(-left, ledger.currency)} over`;
   };
-  const empty = ledger.loaded && items.length === 0;
+  const listState = loadState(ledger, ['transactions'], items.length === 0);
 
   const rowMenu = (event: MouseEvent, item: Shown) => {
     event.preventDefault();
@@ -344,9 +364,11 @@ export function ActivityScreen() {
   };
   const amountCell = (item: Shown) => {
     const amount = rowAmount(item.row);
+    const bill = rowBill(item.row);
     return (
       <span className="num td-amount" data-tone={amount.tone}>
         {amount.text}
+        {bill && <span className="meta amount-bill">{bill}</span>}
       </span>
     );
   };
@@ -384,6 +406,13 @@ export function ActivityScreen() {
         <span className="td-plain">
           <Bubble icon="swap-horizontal" color={null} size={22} glyph={12} />
           To {item.row.toWallet}
+        </span>
+      );
+    if (item.debt && !item.categoryId)
+      return (
+        <span className="td-plain">
+          <Bubble icon={item.row.icon} color={null} size={22} glyph={12} />
+          Debt
         </span>
       );
     if (cell?.id === item.id) {
@@ -485,16 +514,47 @@ export function ActivityScreen() {
   const menuTransaction = menuItem ? ledger.projection.transactionsById[menuItem.id] : undefined;
   const menuBill = menuTransaction && menuTransaction.debtActivityId === null ? billOf(menuTransaction) : null;
   const days = useMemo(() => {
-    const groups: { day: string; rows: Shown[]; out: number; in: number }[] = [];
-    for (const item of page.rows) {
-      let group = groups.at(-1);
-      if (group?.day !== item.day) groups.push((group = { day: item.day, rows: [], out: 0, in: 0 }));
-      group.rows.push(item);
-      if (item.kind === 'expense') group.out += item.amountMinor;
-      if (item.kind === 'income') group.in += item.amountMinor;
-    }
-    return groups;
-  }, [page.rows]);
+    const shown = new Map(page.rows.map((item) => [item.id, item]));
+    const rows = page.rows.map((item) => ledger.projection.transactionsById[item.id]).filter((transaction): transaction is FinanceTransaction => Boolean(transaction));
+    return groupActivityDays(rows, ledger.calendar, ledger.currency).map((day) => ({ ...day, rows: day.transactions.map((transaction) => shown.get(transaction.id)!) }));
+  }, [page.rows, ledger.projection, ledger.calendar, ledger.currency]);
+
+  const headRow = (
+    <div role="row" className="tr th-row">
+      <span role="columnheader">
+        <button
+          type="button"
+          role="checkbox"
+          className="cbx"
+          aria-checked={ticked === 0 ? false : ticked === pageIds.length ? true : 'mixed'}
+          aria-label="Select all on this page"
+          onClick={() => setSelected(ticked === pageIds.length ? new Set() : new Set([...selected, ...pageIds]))}
+        >
+          {ticked > 0 && <Glyph name={ticked === pageIds.length ? 'check' : 'minus'} size={14} />}
+        </button>
+      </span>
+      {COLUMNS.map(({ key: sortKey, label }) => (
+        <span role="columnheader" key={sortKey} aria-sort={query.sort === sortKey ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+          <button type="button" className="th" data-right={sortKey === 'amount' || undefined} onClick={() => go({ ...nextSort(query, sortKey), page: 1 })}>
+            {label}
+            <Glyph name={query.sort === sortKey && query.dir === 'asc' ? 'arrow-up' : 'arrow-down'} size={15} className={query.sort === sortKey ? 'sort-on' : 'sort-off'} />
+          </button>
+          {sortKey !== 'merchant' && (
+            <ResizeHandle
+              label={`Resize ${label}`}
+              span={COLUMN_SPANS[sortKey]}
+              value={columns[sortKey] ?? COLUMN_SPANS[sortKey].initial}
+              grows="right"
+              sizes="parent"
+              onChange={(width) => resizeColumn(sortKey, width)}
+              className="col-resize"
+            />
+          )}
+        </span>
+      ))}
+      <span />
+    </div>
+  );
 
   return (
     <Page
@@ -517,16 +577,20 @@ export function ActivityScreen() {
     >
       <div className="activity" data-show={query.show} data-loaded={ledger.loaded || undefined}>
         <div className="phone-tools" data-only="phone">
-          {ledger.waiting.length > 0 && (
-            <Link href={reviewHref()} className="to-review press">
-              <span className="to-review-n">{ledger.waiting.length}</span>
-              <span className="to-review-text">
-                To review
-                <span className="num">{formatMoney(ledger.waiting.reduce((sum, each) => sum + Number(each.amountMinor ?? 0), 0), ledger.currency)}</span>
-              </span>
-              <Icon name="chevron-right" size={18} />
-            </Link>
-          )}
+          <Grow>
+            {ledger.loaded && ledger.waiting.length > 0 && (
+              <div className="to-review-row">
+                <Link href={reviewHref()} className="to-review press">
+                  <span className="to-review-n">{ledger.waiting.length}</span>
+                  <span className="to-review-text">
+                    To review
+                    <span className="num">{formatMoney(sumInCurrency(ledger.waiting, ledger.currency), ledger.currency)}</span>
+                  </span>
+                  <Icon name="chevron-right" size={18} />
+                </Link>
+              </div>
+            )}
+          </Grow>
           <label className="phone-search">
             <Glyph name="magnify" size={20} />
             <span className="sr-only">Search merchant, note or amount</span>
@@ -547,14 +611,14 @@ export function ActivityScreen() {
           {BUILT_IN_VIEWS.map((view) => (
             <button type="button" role="tab" key={view} aria-selected={query.saved === view} className="view-tab press" onClick={() => pickView(view)}>
               {view === 'all' ? 'All' : view === 'check' ? 'To check' : 'Auto-added'}
-              <span className="view-count num">{viewCount(view)}</span>
+              {listState === 'loading' ? <Block w={24} h={24} /> : listState !== 'failed' && <span className="view-count num">{viewCount(view)}</span>}
             </button>
           ))}
           {views.map((view) => (
             <button type="button" role="tab" key={view.id} aria-selected={query.saved === view.id} className="view-tab press" onClick={() => pickView(view.id)}>
               <Glyph name="bookmark" size={16} />
               {view.name}
-              <span className="view-count num">{viewCount(view.id)}</span>
+              {listState === 'loading' ? <Block w={24} h={24} /> : listState !== 'failed' && <span className="view-count num">{viewCount(view.id)}</span>}
             </button>
           ))}
           <span className="grow-space" />
@@ -587,17 +651,82 @@ export function ActivityScreen() {
             <FilterBar ledger={ledger} filters={filtersOf(query)} base={base} range={range} onChange={setFilters} />
           </div>
           <section ref={listCard} aria-label="Transactions" className="card activity-list-card">
-            {!ledger.loaded ? (
-              <div className="activity-loading" aria-busy="true" aria-label="Loading transactions">
-                {Array.from({ length: 8 }, (_, index) => (
-                  <span key={index} className="activity-loading-row">
-                    <span className="block" />
-                    <span className="block" />
-                    <span className="block" />
-                  </span>
-                ))}
-              </div>
-            ) : empty ? (
+            {listState === 'failed' ? (
+              <LoadError what="your transactions" />
+            ) : listState === 'loading' ? (
+              <>
+                <div role="grid" aria-label="Transactions" aria-busy="true" className="activity-table" data-only="sidebar rail" style={columnStyle(columns)}>
+                  {headRow}
+                  {Array.from({ length: PAGE_SIZE }, (_, index) => {
+                    const [merchant, category, amount] = blockRow(index);
+                    return (
+                      <div role="row" key={index} className="tr" aria-hidden="true">
+                        <span>
+                          <Block w={20} h={20} shape="box" style={{ borderRadius: 6 }} />
+                        </span>
+                        <span>
+                          <Block w={62} h={11} />
+                        </span>
+                        <span>
+                          <Block w={merchant} h={13} />
+                        </span>
+                        <span className="td-plain">
+                          <Block shape="circle" h={22} />
+                          <Block w={category} h={11} />
+                        </span>
+                        <span className="td-plain">
+                          <Block shape="circle" h={22} />
+                          <Block w={56} h={11} />
+                        </span>
+                        <span>
+                          <Block w={72} h={11} />
+                        </span>
+                        <span className="td-end">
+                          <Block w={amount} h={13} />
+                        </span>
+                        <span />
+                      </div>
+                    );
+                  })}
+                </div>
+                <div aria-busy="true" aria-label="Transactions by day" className="activity-days" data-only="rail-one-column phone">
+                  {Array.from({ length: 5 }, (_, group) => (
+                    <div role="rowgroup" key={group} aria-hidden="true">
+                      <div className="day-head">
+                        <Block w={120} h={11} />
+                        <Block w={64} h={11} />
+                      </div>
+                      {Array.from({ length: 5 }, (_, index) => {
+                        const [merchant, category, amount] = blockRow(group * 5 + index);
+                        return (
+                          <div key={index} className="lrow">
+                            <Block shape="circle" h={42} />
+                            <span className="row-text row-text-loading">
+                              <Block w={merchant} h={14} />
+                              <Block w={category + 40} h={11} />
+                            </span>
+                            <Block w={amount} h={14} />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+                <div className="activity-foot">
+                  <Block w={96} h={13} />
+                  <span className="foot-totals" />
+                  <nav aria-label="Pages" className="pager">
+                    <button type="button" className="pg" aria-label="Previous page" disabled>
+                      <Icon name="chevron-left" size={20} />
+                    </button>
+                    <Block shape="circle" h={36} />
+                    <button type="button" className="pg" aria-label="Next page" disabled>
+                      <Icon name="chevron-right" size={20} />
+                    </button>
+                  </nav>
+                </div>
+              </>
+            ) : listState === 'empty' ? (
               <div className="activity-empty">
                 <Cat mood="neutral" size={72} id="activity-empty" />
                 <h2 className="card-title">No spending yet</h2>
@@ -628,40 +757,7 @@ export function ActivityScreen() {
             ) : (
               <>
                 <div role="grid" aria-label="Transactions" aria-rowcount={page.total} className="activity-table" data-only="sidebar rail" style={columnStyle(columns)}>
-                  <div role="row" className="tr th-row">
-                    <span role="columnheader">
-                      <button
-                        type="button"
-                        role="checkbox"
-                        className="cbx"
-                        aria-checked={ticked === 0 ? false : ticked === pageIds.length ? true : 'mixed'}
-                        aria-label="Select all on this page"
-                        onClick={() => setSelected(ticked === pageIds.length ? new Set() : new Set([...selected, ...pageIds]))}
-                      >
-                        {ticked > 0 && <Glyph name={ticked === pageIds.length ? 'check' : 'minus'} size={14} />}
-                      </button>
-                    </span>
-                    {COLUMNS.map(({ key: sortKey, label }) => (
-                      <span role="columnheader" key={sortKey} aria-sort={query.sort === sortKey ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-                        <button type="button" className="th" data-right={sortKey === 'amount' || undefined} onClick={() => go({ ...nextSort(query, sortKey), page: 1 })}>
-                          {label}
-                          <Glyph name={query.sort === sortKey && query.dir === 'asc' ? 'arrow-up' : 'arrow-down'} size={15} className={query.sort === sortKey ? 'sort-on' : 'sort-off'} />
-                        </button>
-                        {sortKey !== 'merchant' && (
-                          <ResizeHandle
-                            label={`Resize ${label}`}
-                            span={COLUMN_SPANS[sortKey]}
-                            value={columns[sortKey] ?? COLUMN_SPANS[sortKey].initial}
-                            grows="right"
-                            sizes="parent"
-                            onChange={(width) => resizeColumn(sortKey, width)}
-                            className="col-resize"
-                          />
-                        )}
-                      </span>
-                    ))}
-                    <span />
-                  </div>
+                  {headRow}
                   {page.rows.map((item, index) => (
                     <div
                       role="row"
@@ -715,11 +811,11 @@ export function ActivityScreen() {
                 </div>
                 <div role="grid" aria-label="Transactions by day" className="activity-days" data-only="rail-one-column phone">
                   {days.map((group) => (
-                    <div role="rowgroup" key={group.day}>
+                    <div role="rowgroup" key={group.key}>
                       <div className="day-head caps">
-                        <span>{ledger.mounted ? dayHeading(group.day, today) : group.day}</span>
+                        <span>{ledger.mounted ? dayHeading(group.key, today) : group.key}</span>
                         <span className="num">
-                          {[group.out ? `−${formatMoney(group.out, ledger.currency)}` : '', group.in ? `+${formatMoney(group.in, ledger.currency)}` : ''].filter(Boolean).join(', ')}
+                          {[group.spentMinor ? `−${formatMoney(group.spentMinor, ledger.currency)}` : '', group.inMinor ? `+${formatMoney(group.inMinor, ledger.currency)}` : ''].filter(Boolean).join(', ')}
                         </span>
                       </div>
                       {group.rows.map((item) => (
@@ -745,7 +841,7 @@ export function ActivityScreen() {
                               ) : drafted.has(item.id) ? (
                                 <FromTo from={item.category ?? 'No category'} to={ledger.projection.categoriesById[drafted.get(item.id)!]?.name ?? ''} />
                               ) : (
-                                <span className="row-meta-text">{`${item.category ?? 'No category'}, ${item.wallet}`}</span>
+                                <span className="row-meta-text">{item.row.debt && !item.category ? item.wallet : `${item.category ?? 'No category'}, ${item.wallet}`}</span>
                               )}
                             </span>
                           </span>
@@ -764,12 +860,12 @@ export function ActivityScreen() {
                     <button type="button" className="pg press" aria-label="Previous page" disabled={page.page === 1} onClick={() => go({ page: page.page - 1 })}>
                       <Icon name="chevron-left" size={20} />
                     </button>
-                    {Array.from({ length: page.pages }, (_, index) => index + 1).map((number) => (
+                    {Array.from({ length: page.pageCount }, (_, index) => index + 1).map((number) => (
                       <button type="button" key={number} className="pg num press" aria-current={number === page.page ? 'page' : undefined} onClick={() => go({ page: number })}>
                         {number}
                       </button>
                     ))}
-                    <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pages} onClick={() => go({ page: page.page + 1 })}>
+                    <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pageCount} onClick={() => go({ page: page.page + 1 })}>
                       <Icon name="chevron-right" size={20} />
                     </button>
                   </nav>
@@ -885,11 +981,12 @@ export function ActivityScreen() {
                 icon={<Glyph name="tray-arrow-down" size={18} />}
                 render={<a className="bulk-btn press" download={`moni-activity-${today}.csv`} href={`data:text/csv;charset=utf-8,${encodeURIComponent(activityCsv(selectedRows))}`} />}
               />
-              <button type="button" className="bulk-btn bulk-delete press" onClick={() => removeRows([...selected], `${selected.size} deleted`)}>
-                <Icon name="delete-outline" size={18} />
-                Delete
-                <span className="kbd kbd-on-ink bulk-kbd">Del</span>
-              </button>
+              <BulkAction
+                label="Delete"
+                icon={<Icon name="delete-outline" size={18} />}
+                kbd="Del"
+                render={<button type="button" className="bulk-btn bulk-delete press" onClick={() => removeRows([...selected], `${selected.size} deleted`)} />}
+              />
             </div>
           </div>
         )}
@@ -897,7 +994,7 @@ export function ActivityScreen() {
       <SidePanel
         label={splitting ? 'Split' : makingBill ? 'New bill' : 'Transaction'}
         name="transaction"
-        item={splitting ? `${open?.id}/split` : makingBill ? `${open?.id}/bill` : open?.id}
+        item={splitting ? `${open?.id}/split` : makingBill ? `${open?.id}/bill` : openId}
         back={splitting || makingBill ? 'Transaction' : 'Activity'}
         onBack={splitting ? endSplit : makingBill ? () => setBillFor(null) : undefined}
         steps={makingBill || splitting ? undefined : { noun: 'transaction', position: openIndex === -1 ? '' : `${openIndex + 1} of ${all.length}`, onMove: move, first: openIndex === 0, last: openIndex === all.length - 1 }}
@@ -907,9 +1004,14 @@ export function ActivityScreen() {
               <Icon name="delete-outline" size={20} />
               <span className="kbd kbd-inline">Del</span>
             </button>
+          ) : openLoading ? (
+            <button type="button" className="icon-round icon-round-line icon-round-key side-panel-step" aria-label="Delete transaction (Del)" disabled>
+              <Icon name="delete-outline" size={20} />
+              <span className="kbd kbd-inline">Del</span>
+            </button>
           ) : undefined
         }
-        open={Boolean(open) && !pane}
+        open={(Boolean(open) || openLoading) && !pane}
         onClose={() => (endSplit(), close())}
       >
         {open && splitting && splitAsk ? (
@@ -935,6 +1037,8 @@ export function ActivityScreen() {
             onDelete={() => removeRows([open.id], `${items.find((item) => item.id === open.id)?.title ?? 'Transaction'} deleted`)}
             onMakeBill={() => setBillFor(open.id)}
           />
+        ) : openLoading ? (
+          <DetailPaneLoading onClose={close} />
         ) : null}
       </SidePanel>
       {creating && (
@@ -962,12 +1066,13 @@ export function ActivityScreen() {
 }
 
 /** A bulk bar action: its icon and word, or only the icon with the word as a tooltip when the bar is narrow. */
-function BulkAction({ label, icon, render }: { label: string; icon: ReactNode; render: ReactElement }) {
+function BulkAction({ label, icon, kbd, render }: { label: string; icon: ReactNode; kbd?: string; render: ReactElement }) {
   return (
     <Tooltip type="label" delay={300}>
       <TooltipTrigger render={render}>
         {icon}
         <span className="bulk-label">{label}</span>
+        {kbd && <span className="kbd kbd-on-ink bulk-kbd">{kbd}</span>}
       </TooltipTrigger>
       <TooltipContent side="top" sideOffset={10} className="bulk-tip">
         {label}

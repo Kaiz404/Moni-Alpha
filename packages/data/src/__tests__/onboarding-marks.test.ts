@@ -1,10 +1,10 @@
-import { observe, type Change } from '@legendapp/state';
-import type { PersistMetadata, PersistOptions } from '@legendapp/state/sync';
+import { observe } from '@legendapp/state';
 import { describe, expect, it } from 'vitest';
 
-import { memoryPersist, type MoniPersist } from '../persist';
+import { memoryPersist } from '../persist';
 import { createMoniStore } from '../store';
 import { fakeSupabase } from './fake-supabase';
+import { killablePersist } from './killable-persist';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -38,32 +38,6 @@ function launch({ accountAgeMs = HOUR_MS, offline = false } = {}) {
   store.watchSession();
   const marks = () => server.calls.filter((call) => call.startsWith('rpc ')).map((call) => call.split(' ')[2]);
   return { server, store, marks };
-}
-
-/**
- * A device's storage that stops taking writes once the app is killed. `disk` is what the next launch
- * reads.
- */
-function killablePersist() {
-  const live = memoryPersist();
-  const disk = memoryPersist();
-  let killed = false;
-  const plugin = Object.create(live.plugin) as MoniPersist['plugin'];
-  plugin.set = (table: string, changes: Change[], config: PersistOptions) => {
-    if (!killed) disk.plugin.set(table, structuredClone(changes), config);
-    return live.plugin.set(table, changes, config);
-  };
-  plugin.setMetadata = (table: string, metadata: PersistMetadata, config: PersistOptions) => {
-    if (!killed) disk.plugin.setMetadata(table, structuredClone(metadata), config);
-    return live.plugin.setMetadata(table, metadata, config);
-  };
-  return {
-    persist: { plugin, flags: disk.flags } satisfies MoniPersist,
-    disk,
-    kill: () => {
-      killed = true;
-    },
-  };
 }
 
 describe('the onboarding steps the store marks', () => {

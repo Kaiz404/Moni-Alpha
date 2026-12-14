@@ -13,7 +13,7 @@ import { moniStore } from '@/lib/moni-store';
  */
 export type Overlay = 'none' | 'palette' | 'shortcuts' | 'account' | 'session' | 'appearance';
 
-export type ShellState = {
+type ShellState = {
   overlay: Overlay;
   /** Add's step: the chooser, Type it or Ask Moni. */
   addMode: AddMode;
@@ -42,7 +42,7 @@ export type ShellState = {
  */
 export type ToastTone = 'done' | 'undone' | 'error' | 'info';
 
-export type Toast = {
+type Toast = {
   id: number;
   text: string;
   tone: ToastTone;

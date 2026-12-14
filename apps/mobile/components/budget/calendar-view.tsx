@@ -23,7 +23,6 @@ import {
   type FinanceCategory,
   type FinanceTransaction,
   formatMoney,
-  merchantName,
   monthName,
   type MoneyMonth,
   monthShort,
@@ -31,6 +30,7 @@ import {
   transactionRow,
   weekdayShort,
 } from '@repo/core';
+import { withMerchantNames } from '@/lib/finance/named-rows';
 
 /** The picked day shows this many payments, then links to the rest. */
 const DAY_ROWS = 3;
@@ -64,11 +64,7 @@ export function CalendarView({
 
   const spend = useMemo(
     () =>
-      monthSpend(transactions, month.month, currency, deviceCalendar).map((transaction) =>
-        transaction.merchant
-          ? { ...transaction, merchant: merchantName(transaction.merchant, aliases) }
-          : transaction,
-      ),
+      withMerchantNames(monthSpend(transactions, month.month, currency, deviceCalendar), aliases),
     [transactions, aliases, month.month, currency],
   );
   const pace = useMemo(

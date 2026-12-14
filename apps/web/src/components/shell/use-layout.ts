@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { FOLDS_TO, LAYOUT_KINDS, LAYOUT_QUERIES, NAV_FOLDED_ATTR, NAV_FOLDED_KEY, type LayoutKind } from '@/lib/layout';
+import { prefersReducedMotion } from '@/lib/dom';
 
 const LAYOUT_EVENT = 'moni-layout';
 
@@ -46,7 +47,7 @@ export function setNavFolded(next: boolean) {
     }
     window.dispatchEvent(new Event(LAYOUT_EVENT));
   };
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = prefersReducedMotion();
   if (reduce || !document.startViewTransition) return apply();
   const root = document.documentElement;
   root.dataset.navSwap = '';

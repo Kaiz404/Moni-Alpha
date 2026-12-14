@@ -42,6 +42,11 @@ export function emptyProjection(): FinanceProjection {
   };
 }
 
+/** Sorts `ids` in place, newest `dateForId` first; ids of one date keep their order. */
+function newestFirst(ids: string[], dateForId: (id: string) => string): string[] {
+  return ids.sort((a, b) => dateForId(b).localeCompare(dateForId(a)));
+}
+
 /** `ids` with `id` in place, newest `dateForId` first. */
 export function sortedInsert(
   ids: string[],
@@ -50,7 +55,7 @@ export function sortedInsert(
 ): string[] {
   const without = ids.filter((current) => current !== id);
   without.push(id);
-  return without.sort((a, b) => dateForId(b).localeCompare(dateForId(a)));
+  return newestFirst(without, dateForId);
 }
 
 /** The wallets a transaction moves: its own, and the one a transfer goes to. */
@@ -94,19 +99,17 @@ export function projectFinance(tables: RawFinanceTables): FinanceProjection {
 
   for (const transaction of Object.values(projection.transactionsById)) {
     for (const walletId of transactionWalletIds(transaction)) {
-      projection.transactionsByWallet[walletId] = sortedInsert(
-        projection.transactionsByWallet[walletId] ?? [],
-        transaction.id,
-        (id) => projection.transactionsById[id]?.transactionDate ?? '',
-      );
+      (projection.transactionsByWallet[walletId] ??= []).push(transaction.id);
     }
   }
+  for (const ids of Object.values(projection.transactionsByWallet)) {
+    newestFirst(ids, (id) => projection.transactionsById[id]?.transactionDate ?? '');
+  }
   for (const activity of Object.values(projection.debtActivitiesById)) {
-    projection.debtActivityIdsByDebt[activity.debtId] = sortedInsert(
-      projection.debtActivityIdsByDebt[activity.debtId] ?? [],
-      activity.id,
-      (id) => projection.debtActivitiesById[id]?.activityDate ?? '',
-    );
+    (projection.debtActivityIdsByDebt[activity.debtId] ??= []).push(activity.id);
+  }
+  for (const ids of Object.values(projection.debtActivityIdsByDebt)) {
+    newestFirst(ids, (id) => projection.debtActivitiesById[id]?.activityDate ?? '');
   }
   return projection;
 }

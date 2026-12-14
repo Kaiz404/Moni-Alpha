@@ -8,7 +8,6 @@ import {
   nextSort,
   noMatchLine,
   deleteWords,
-  pageOf,
   parseActivityQuery,
   parseSavedViews,
   selectActivity,
@@ -24,6 +23,7 @@ const item = (id: string, over: Partial<ActivityItem>): ActivityItem => ({
   title: id,
   kind: 'expense',
   categoryId: 'food',
+  currency: 'MYR',
   category: 'Food & Dining',
   walletId: 'mb',
   toWalletId: null,
@@ -33,6 +33,7 @@ const item = (id: string, over: Partial<ActivityItem>): ActivityItem => ({
   amountMinor: 1000,
   hasPlace: true,
   notes: null,
+  debt: false,
   ...over,
 });
 
@@ -85,7 +86,8 @@ describe('selectActivity', () => {
   it('takes To check and Auto-added as their own rules', () => {
     expect(titles(selectActivity(rows, { ...DEFAULT_QUERY, saved: 'check' }, october))).toEqual(['Shell']);
     expect(titles(selectActivity(rows, { ...DEFAULT_QUERY, saved: 'auto' }, october))).toEqual(["Touch 'n Go reload"]);
-    expect(checkReason({ kind: 'expense', categoryId: null, hasPlace: true })).toBe('No category');
+    expect(checkReason({ kind: 'expense', categoryId: null, hasPlace: true, debt: false })).toBe('No category');
+    expect(checkReason({ kind: 'expense', categoryId: null, hasPlace: false, debt: true })).toBeNull();
   });
 
   it('sorts by amount as money moved, spending most first, and flips on a second click', () => {
@@ -96,14 +98,6 @@ describe('selectActivity', () => {
   });
 });
 
-describe('pageOf', () => {
-  it('cuts 25 a page and keeps a page past the end on the last one', () => {
-    const many = Array.from({ length: 34 }, (_, index) => index);
-    expect(pageOf(many, 2)).toMatchObject({ page: 2, pages: 2, first: 26, last: 34, total: 34 });
-    expect(pageOf(many, 9).page).toBe(2);
-    expect(pageOf([], 1)).toMatchObject({ page: 1, pages: 1, first: 0, last: 0 });
-  });
-});
 
 describe('saved views', () => {
   it('reads back saved filters and drops what is not a view', () => {
@@ -162,7 +156,7 @@ describe('noMatchLine', () => {
 
 describe('deleteWords', () => {
   it('says what deleting does to the month, one row or many', () => {
-    expect(deleteWords([{ kind: 'expense', amountMinor: 6000, day: '2026-10-02' }], 'MYR')).toEqual({
+    expect(deleteWords([{ kind: 'expense', amountMinor: 6000, currency: 'MYR', day: '2026-10-02' }], 'MYR')).toEqual({
       title: 'Delete this transaction?',
       line: "October's spending goes down by RM60.00. You can undo it from the toast.",
       action: 'Delete',
@@ -170,14 +164,15 @@ describe('deleteWords', () => {
     expect(
       deleteWords(
         [
-          { kind: 'expense', amountMinor: 1520, day: '2026-10-13' },
-          { kind: 'expense', amountMinor: 2740, day: '2026-10-13' },
-          { kind: 'income', amountMinor: 420000, day: '2026-10-01' },
+          { kind: 'expense', amountMinor: 1520, currency: 'MYR', day: '2026-10-13' },
+          { kind: 'expense', amountMinor: 2740, currency: 'MYR', day: '2026-10-13' },
+          { kind: 'income', amountMinor: 420000, currency: 'MYR', day: '2026-10-01' },
         ],
         'MYR',
       ),
     ).toEqual({ title: 'Delete 3 transactions?', line: "RM42.60 comes off October's spending. Undo puts all 3 back.", action: 'Delete 3' });
-    expect(deleteWords([{ kind: 'transfer', amountMinor: 10000, day: '2026-10-06' }], 'MYR').line).toBe('You can undo it from the toast.');
+    expect(deleteWords([{ kind: 'transfer', amountMinor: 10000, currency: 'MYR', day: '2026-10-06' }], 'MYR').line).toBe('You can undo it from the toast.');
+    expect(deleteWords([{ kind: 'expense', amountMinor: 50000, currency: 'JPY', day: '2026-10-06' }], 'MYR').line).toBe('You can undo it from the toast.');
   });
 });
 
@@ -185,14 +180,14 @@ describe('activityCsv', () => {
   it('writes spending as a negative amount and keeps a merchant from running as a formula', () => {
     expect(
       activityCsv([
-        { day: '2026-10-14', title: '=cmd|calc', category: 'Food, drinks', wallet: 'Maybank', source: 'notification', kind: 'expense', amountMinor: 1250 },
-        { day: '2026-10-13', title: '@Salary', category: null, wallet: '-Cash', source: 'manual', kind: 'income', amountMinor: 500000 },
+        { day: '2026-10-14', title: '=cmd|calc', category: 'Food, drinks', wallet: 'Maybank', source: 'notification', kind: 'expense', amountMinor: 1250, currency: 'MYR' },
+        { day: '2026-10-13', title: '@Salary', category: null, wallet: '-Cash', source: 'manual', kind: 'income', amountMinor: 500000, currency: 'USD' },
       ]),
     ).toBe(
       [
-        'Date,Merchant,Category,Wallet,Source,Amount',
-        `2026-10-14,'=cmd|calc,"Food, drinks",Maybank,Notification,-12.5`,
-        "2026-10-13,'@Salary,,'-Cash,Manual,5000",
+        'Date,Merchant,Category,Wallet,Source,Amount,Currency',
+        `2026-10-14,'=cmd|calc,"Food, drinks",Maybank,Notification,-12.5,MYR`,
+        "2026-10-13,'@Salary,,'-Cash,Manual,5000,USD",
       ].join('\n'),
     );
   });

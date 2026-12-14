@@ -113,7 +113,7 @@ jest.mock('@/lib/store', () => {
     mockTables.debtActivities$ = observable({});
     mockTables.splits$ = observable({});
   }
-  return { ...mockTables, assertMigrated: () => {}, isMigrated: () => true };
+  return { ...mockTables };
 });
 jest.mock('@/lib/supabase/client', () => ({ getUserId: async () => 'user-1' }));
 jest.mock('@/lib/supabase/wallets', () => ({
@@ -213,6 +213,11 @@ function heldAnswer() {
   });
   return { pending, answer };
 }
+
+// The first launch loads the whole capture graph cold, which takes seconds on a busy machine.
+beforeAll(() => {
+  launch();
+}, 30_000);
 
 beforeEach(() => {
   jest.useFakeTimers({ now: NOW });

@@ -5,10 +5,12 @@ import {
   daysInMonth,
   evenPace as evenPaceOf,
   firstDayOf,
+  axisMoney,
   formatMoney,
   type MonthKey,
   monthName,
   monthShort,
+  niceCeil,
 } from '@repo/core';
 
 export type PaceChartMode = 'pace' | 'daily';
@@ -79,14 +81,6 @@ function dayDate(month: MonthKey, day: number): string {
 }
 
 
-/** The smallest of 1, 2, 2.5, 5 × 10^k at or above `value`. */
-export function niceCeil(value: number): number {
-  if (value <= 0) return 0;
-  const power = 10 ** Math.floor(Math.log10(value));
-  const step = [1, 2, 2.5, 5, 10].find((m) => m * power >= value)!;
-  return step * power;
-}
-
 function fitBar(slot: number): number {
   return Math.max(3, Math.min(BAR_WIDTH, slot - 2));
 }
@@ -150,11 +144,11 @@ export function paceGeometry({
       top: TOP,
       baseline: BAR_BASE,
       labels: [
-        { y: TOP, text: formatMoney(max, currency, { whole: true }), tone: 'meta' },
+        { y: TOP, text: axisMoney(max, currency), tone: 'meta' },
         ...(evenY === null
           ? []
-          : [{ y: evenY, text: formatMoney(evenPace!, currency, { whole: true }), tone: 'ink' as const }]),
-        { y: BAR_BASE, text: formatMoney(0, currency, { whole: true }), tone: 'meta' },
+          : [{ y: evenY, text: axisMoney(evenPace!, currency), tone: 'ink' as const }]),
+        { y: BAR_BASE, text: axisMoney(0, currency), tone: 'meta' },
       ],
       points: series.values.map((value, index) => ({
         x: centre(index),
@@ -180,7 +174,7 @@ export function paceGeometry({
         `Daily spending, 1 to ${today} ${name}.` +
         (evenPace === null
           ? ''
-          : ` ${daysAtOrUnderPace(series.values, evenPace)} of ${today} days stayed at or under the even pace of ${formatMoney(evenPace, currency, { whole: true })}.`),
+          : ` ${daysAtOrUnderPace(series.values, evenPace)} of ${today} days stayed at or under the even pace of ${formatMoney(evenPace, currency)}.`),
     };
   }
 
@@ -210,22 +204,22 @@ export function paceGeometry({
   const labels: AxisLabel[] =
     budget !== null && budget >= max
       ? [
-          { y: TOP, text: formatMoney(budget, currency, { whole: true }), tone: 'mint' },
-          { y: (TOP + LINE_BASE) / 2, text: formatMoney(budget / 2, currency, { whole: true }), tone: 'meta' },
+          { y: TOP, text: axisMoney(budget, currency), tone: 'mint' },
+          { y: (TOP + LINE_BASE) / 2, text: axisMoney(budget / 2, currency), tone: 'meta' },
         ]
       : [
           // Just over budget, the two labels would print on each other.
           ...(budgetY !== null && budgetY - TOP < AXIS_LABEL_HEIGHT
             ? []
-            : [{ y: TOP, text: formatMoney(max, currency, { whole: true }), tone: 'meta' as const }]),
-          ...(budgetY === null ? [] : [{ y: budgetY, text: formatMoney(budget!, currency, { whole: true }), tone: 'mint' as const }]),
+            : [{ y: TOP, text: axisMoney(max, currency), tone: 'meta' as const }]),
+          ...(budgetY === null ? [] : [{ y: budgetY, text: axisMoney(budget!, currency), tone: 'mint' as const }]),
         ];
   return {
     mode,
     width,
     top: TOP,
     baseline: LINE_BASE,
-    labels: [...labels, { y: LINE_BASE, text: formatMoney(0, currency, { whole: true }), tone: 'meta' as const }].filter(
+    labels: [...labels, { y: LINE_BASE, text: axisMoney(0, currency), tone: 'meta' as const }].filter(
       (label, index, all) => index === all.length - 1 || label.text !== all[all.length - 1]!.text,
     ),
     points,
@@ -239,7 +233,7 @@ export function paceGeometry({
       `${what ?? `Spent so far in ${name}`}, ${money(spent)}` +
       (budget === null
         ? '.'
-        : `, against the ${formatMoney(budget, currency, { whole: true })} budget. Dashed line is an even pace.`),
+        : `, against the ${formatMoney(budget, currency)} budget. Dashed line is an even pace.`),
   };
 }
 

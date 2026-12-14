@@ -1,4 +1,4 @@
-import { formatMoney } from '../glossary';
+import { axisMoney } from '../glossary';
 import {
   foldSlices,
   type CategoryBucket,
@@ -94,7 +94,7 @@ export function categoryBarChart({
   const top = brokenAt >= 0 ? ranked[1]! * 1.5 : (ranked[0] ?? 0);
   const grid = top > 0 ? niceGrid(top) : 10000;
   const scaleTop = Math.max(top, grid) * 1.08;
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const whole = (minor: number) => axisMoney(minor, currency);
   const gridValues = [0, grid];
   const axisWidth = Math.floor(Math.max(...gridValues.map((value) => textWidth(whole(value), 12)))) + 8;
   const plotTop = brokenAt >= 0 ? BREAK_TOP : PLAIN_TOP;

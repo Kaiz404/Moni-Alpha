@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { createRowGateway } from '../gateway';
-import { fakeSupabase } from './fake-supabase';
+import { fakeSupabase, OFFLINE_MESSAGE } from './fake-supabase';
 
 const { server, supabase } = fakeSupabase();
 const gateway = createRowGateway(supabase);
@@ -47,12 +47,6 @@ describe('a create that clashes with a live row of the same id', () => {
 });
 
 describe('the row gateway', () => {
-  it('soft-deletes instead of deleting', async () => {
-    server.tables.set('transactions', [{ id: 't1', deleted: false }]);
-    await gateway.softDelete('transactions', 't1');
-    expect(server.tables.get('transactions')).toEqual([{ id: 't1', deleted: true }]);
-  });
-
   it('says a refusal is final and a lost request is worth retrying', async () => {
     expect(await gateway.update('wallets', { id: 'w1' })).toEqual({
       ok: false,
@@ -62,10 +56,19 @@ describe('the row gateway', () => {
     server.offline = true;
     expect(await gateway.list('wallets')).toEqual({
       ok: false,
-      message: 'TypeError: Network request failed',
+      message: OFFLINE_MESSAGE,
       retryable: true,
     });
     server.offline = false;
+  });
+
+  it('retries a request that got no answer, whatever the platform calls it', async () => {
+    server.tables.set('transactions', [{ id: 't1' }]);
+    for (const message of ['TypeError: Failed to fetch', 'TypeError: Load failed', 'TypeError: Network request failed']) {
+      server.fail = () => ({ message, status: 0 });
+      expect(await gateway.update('transactions', { id: 't1' })).toEqual({ ok: false, message, retryable: true });
+    }
+    server.fail = null;
   });
 
   it('tries a write again after a passing failure, and gives up on a refusal or a pull the server failed', async () => {
@@ -75,8 +78,16 @@ describe('the row gateway', () => {
       'statement timeout': { message: 'canceling statement due to statement timeout', code: '57014', status: 500 },
       'expired session': { message: 'JWT expired', code: 'PGRST303', status: 401 },
       'row it points at not there yet': { message: 'violates foreign key constraint', code: '23503', status: 409 },
+      'request timeout': { message: '<html>408 Request Time-out</html>', status: 408 },
+      'too early': { message: 'Too Early', status: 425 },
+      'rate limited': { message: 'Too Many Requests', status: 429 },
+      'gateway timeout page': { message: '<html><body>504 Gateway Time-out</body></html>', status: 504 },
+      "a proxy's sign-in page": { message: '<html><body>Sign in to the Wi-Fi</body></html>', status: 403 },
+      "a proxy asking for its own login": { message: 'Proxy Authentication Required', status: 407 },
+      'a request sent without a session': { message: 'new row violates row-level security policy', code: '42501', status: 401 },
       'row-level security': { message: 'new row violates row-level security policy', code: '42501', status: 403 },
       'check constraint': { message: 'violates check constraint', code: '23514', status: 400 },
+      'a column the server lacks': { message: "Could not find the 'mood' column of 'transactions' in the schema cache", code: 'PGRST204', status: 400 },
     };
     const retryable: Record<string, boolean> = {};
     for (const [name, error] of Object.entries(failures)) {
@@ -88,15 +99,27 @@ describe('the row gateway', () => {
     server.fail = () => failures['server error'];
     const pull = await gateway.list('wallets');
     retryable['a pull the server failed'] = !pull.ok && pull.retryable;
+    server.fail = () => failures['expired session'];
+    const expired = await gateway.list('wallets');
+    retryable['a pull with an expired session'] = !expired.ok && expired.retryable;
     server.fail = null;
     expect(retryable).toEqual({
       'a pull the server failed': false,
+      'a pull with an expired session': true,
       'server error': true,
       'statement timeout': true,
       'expired session': true,
       'row it points at not there yet': true,
+      'request timeout': true,
+      'too early': true,
+      'rate limited': true,
+      'gateway timeout page': true,
+      "a proxy's sign-in page": true,
+      "a proxy asking for its own login": true,
+      'a request sent without a session': true,
       'row-level security': false,
       'check constraint': false,
+      'a column the server lacks': false,
     });
   });
 });

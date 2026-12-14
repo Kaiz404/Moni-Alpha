@@ -134,6 +134,5 @@ export type ExtractImageRequest = z.infer<typeof extractImageRequestSchema>;
 export type ExtractImageWireRequest = z.infer<typeof extractImageWireRequestSchema>;
 export type RawNotification = z.infer<typeof rawNotificationSchema>;
 export type ExtractNotificationRequest = z.infer<typeof extractNotificationRequestSchema>;
-export type ExtractedReceipt = z.infer<typeof extractedReceiptSchema>;
 export type ExtractedTransaction = z.infer<typeof extractedTransactionSchema>;
 export type ExtractResult = z.infer<typeof extractResultSchema>;

@@ -41,7 +41,6 @@ export const splitDefinitionSchema = z.object({
 });
 
 export type SplitPerson = z.infer<typeof splitPersonSchema>;
-export type SplitItem = z.infer<typeof splitItemSchema>;
 export type SplitSource = z.infer<typeof splitSourceSchema>;
 export type SplitDefinition = z.infer<typeof splitDefinitionSchema>;
 

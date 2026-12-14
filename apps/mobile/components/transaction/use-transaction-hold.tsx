@@ -5,17 +5,17 @@ import { Alert } from 'react-native';
 
 import { HoldMenu, type HoldAction, type HoldAnchor } from '@/components/ui/hold-menu';
 import { rowAmount, rowMeta, TransactionRowBody } from '@/components/ui/transaction-row';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
-import { listRecurringOverrides } from '@/lib/supabase/recurring-overrides';
 import { deleteTransaction, updateTransaction } from '@/lib/supabase/transactions';
 import type { Screen } from '@/lib/test-ids';
 import type { TransactionRowData } from '@/lib/transactions/row';
 import { type FinanceTransaction, dateLabel, formatMoney, paymentBill } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useRecurringOverrides } from '@/hooks/use-user-lists';
 
 type Held = {
   transaction: FinanceTransaction;
@@ -43,12 +43,11 @@ export function useTransactionHold(
   ) => ((anchor: HoldAnchor) => void) | undefined;
   menu: ReactElement;
 } {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
   const transactions = useValue(transactions$({ userId }));
-  const overrides = useValue(() => (userId ? listRecurringOverrides(userId) : []));
+  const overrides = useRecurringOverrides(userId);
   const [timezone, setTimezone] = useState('UTC');
   const progress = useValue(budgetProgress$(userId, timezone));
   const [held, setHeld] = useState<Held | null>(null);

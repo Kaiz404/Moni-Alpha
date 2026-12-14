@@ -8,7 +8,6 @@ describe('isPublicPath', () => {
     ['/login/forgot', true],
     ['/login/verify', true],
     ['/login/reset', true],
-    ['/help', true],
     ['/maintenance', true],
     ['/delete-account', true],
     ['/delete-account/done', true],

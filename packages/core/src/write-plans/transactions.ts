@@ -68,10 +68,8 @@ export function planTransaction(
     location_latitude: data.locationLatitude ?? null,
     location_longitude: data.locationLongitude ?? null,
     location_name: data.locationName || null,
-    // An unknown column fails the whole row's sync, so these wait for the migration.
-    ...(ctx.isMigrated('transaction_place_ids')
-      ? { place_id: data.placeId ?? null, place_coords_at: data.placeCoordsAt ?? null }
-      : {}),
+    place_id: data.placeId ?? null,
+    place_coords_at: data.placeCoordsAt ?? null,
     receipt_image_url: null,
     metadata: { ...data.metadata, source },
     deleted: false,
@@ -168,10 +166,8 @@ export function planTransactionEdit(
   if (p.locationLatitude !== undefined) patch.location_latitude = p.locationLatitude;
   if (p.locationLongitude !== undefined) patch.location_longitude = p.locationLongitude;
   if (p.locationName !== undefined) patch.location_name = p.locationName;
-  if (ctx.isMigrated('transaction_place_ids')) {
-    if (p.placeId !== undefined) patch.place_id = p.placeId;
-    if (p.placeCoordsAt !== undefined) patch.place_coords_at = p.placeCoordsAt;
-  }
+  if (p.placeId !== undefined) patch.place_id = p.placeId;
+  if (p.placeCoordsAt !== undefined) patch.place_coords_at = p.placeCoordsAt;
   if (p.walletId !== undefined) {
     const wallet = view.walletsById[p.walletId];
     if (!wallet) return refused('Wallet not found');
@@ -214,9 +210,18 @@ export function planAddPlace(
 /**
  * Deletes rows. A deleted bill leaves its split in the same write: the split is re-planned without it,
  * or undone when it was the split's only bill or the bills left can't be re-planned (a split by
- * amounts that no longer adds up). Refused when the undo is, because someone paid some back.
+ * amounts that no longer adds up). Refused when the undo is, because someone paid some back, and for a
+ * debt's cash row, which goes with its debt activity as an edit does (a wallet's delete takes them with
+ * its debts: `withDebtRows`).
  */
-export function planTransactionsDelete(ids: readonly string[], view: LedgerView, ctx: PlanContext): Planned<null> {
+export function planTransactionsDelete(
+  ids: readonly string[],
+  view: LedgerView,
+  ctx: PlanContext,
+  { withDebtRows = false }: { withDebtRows?: boolean } = {},
+): Planned<null> {
+  if (!withDebtRows && ids.some((id) => view.transactionsById[id]?.debtActivityId))
+    return refused('Debt-linked transactions must be changed from the debt activity.');
   const gone = new Set(ids);
   const splitIds = new Set(ids.flatMap((id) => view.transactionsById[id]?.splitId ?? []));
   const splits = [...splitIds].map((splitId) => {

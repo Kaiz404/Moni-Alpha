@@ -14,7 +14,8 @@ const onScreen = (locator) =>
     return box.left >= 0 && box.top >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
   });
 
-export async function verifyPrimitives({ browser, base, storage, check, shot, seed }) {
+export async function verifyPrimitives({ browser, base, storage, check, shot, seed, query }) {
+  const categories = () => Object.fromEntries(query('expenses').map((row) => [row.id, row.category_id]));
   for (const theme of ['light', 'dark']) {
     for (const size of SIZES) {
       const where = `${size.name} ${theme}`;
@@ -116,6 +117,7 @@ export async function verifyPrimitives({ browser, base, storage, check, shot, se
       check(`${where}: Esc closes the account menu and focus returns to the name`, !(await menu.isVisible().catch(() => false)) && (await account.evaluate((el) => el === document.activeElement)));
       if (await menu.isVisible().catch(() => false)) await account.click({ force: true });
 
+      const before = JSON.stringify(categories());
       await row.click();
       await pane.waitFor({ timeout: 5000 }).catch(() => {});
       await p.waitForTimeout(500);
@@ -127,7 +129,12 @@ export async function verifyPrimitives({ browser, base, storage, check, shot, se
       check(`${where}: a category picked shows the toast with Undo`, await toast.getByRole('button', { name: 'Undo' }).isVisible());
       await shot(p, name('toast'));
       await p.keyboard.press('Control+z');
-      await p.waitForTimeout(500);
+      let restored = false;
+      for (let tries = 0; tries < 20 && !restored; tries++) {
+        await p.waitForTimeout(500);
+        restored = JSON.stringify(categories()) === before;
+      }
+      check(`${where}: Ctrl Z puts the category back in the dev project`, restored);
       await ctx.close();
     }
   }

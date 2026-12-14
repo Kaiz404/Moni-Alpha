@@ -2,7 +2,6 @@ import { useValue } from '@legendapp/state/react';
 import { addMinor, type MinorAmount } from '@repo/types';
 import { Modal, View } from 'react-native';
 
-import { currencyName } from '@/components/profile/currency-words';
 import {
   PROFILE_TINT_CLASS,
   type ProfileTint,
@@ -12,10 +11,10 @@ import { Press } from '@/components/ui/press';
 import { Sheet, SheetRows } from '@/components/ui/sheet/sheet';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { walletBalanceMinor$, walletsForUser$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
-import { currencySymbol, formatMoney } from '@repo/core';
+import { currencyInfo, currencySymbol, formatMoney } from '@repo/core';
 
 const TINTS: ProfileTint[] = ['lemon', 'aqua', 'mint', 'peach', 'lilac'];
 
@@ -23,8 +22,7 @@ type Held = { currency: string; wallets: number; totalMinor: MinorAmount };
 
 /** The currencies the user holds a wallet in, most wallets first; the current pick is always listed. */
 function useHeldCurrencies(selected: string): Held[] {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   return useValue(() => {
     const held = new Map<string, Held>();
     for (const wallet of walletsForUser$(userId).get()) {
@@ -105,7 +103,7 @@ export function MainCurrencySheet({
                 testID={tid('profile', 'currency', entry.currency)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: picked }}
-                accessibilityLabel={`${currencyName(entry.currency)}, ${meta}`}
+                accessibilityLabel={`${currencyInfo(entry.currency).name}, ${meta}`}
                 className="min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3"
                 onPress={() => onPick(entry.currency)}
               >
@@ -122,7 +120,7 @@ export function MainCurrencySheet({
                     className="text-foreground"
                     numberOfLines={1}
                   >
-                    {currencyName(entry.currency)}
+                    {currencyInfo(entry.currency).name}
                   </Text>
                   <Text
                     variant="meta"

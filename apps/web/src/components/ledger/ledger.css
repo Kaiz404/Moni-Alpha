@@ -27,12 +27,6 @@
   gap: 12px;
 }
 
-.card-head-end {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
 .section-head {
   display: flex;
   align-items: center;
@@ -53,14 +47,6 @@
 .see-all:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.see-all-quiet {
-  cursor: default;
-}
-
-.see-all-quiet:hover {
-  text-decoration: none;
 }
 
 .grow-space {
@@ -211,6 +197,13 @@ html:not([data-layout='phone']) .icon-round-key {
   font-size: 16px;
   line-height: 22px;
   font-weight: 600;
+  text-align: right;
+}
+
+/* A split bill's whole amount, under the share the row shows (#241). */
+.amount-bill {
+  display: block;
+  font-weight: 400;
 }
 
 [data-tone='income'] {
@@ -314,12 +307,6 @@ html:not([data-layout='phone']) .icon-round-key {
   opacity: 0.8;
 }
 
-.even-pace {
-  stroke: var(--color-inactive);
-  stroke-width: 1.5;
-  stroke-dasharray: 5 5;
-}
-
 .spend-line {
   fill: none;
   stroke: var(--color-foreground);
@@ -342,12 +329,6 @@ html:not([data-layout='phone']) .icon-round-key {
   }
 }
 
-.budget-dot {
-  fill: var(--color-deep-mint);
-  stroke: var(--color-card);
-  stroke-width: 2;
-}
-
 .guide {
   stroke: var(--color-foreground);
   stroke-width: 1.5;
@@ -360,16 +341,6 @@ html:not([data-layout='phone']) .icon-round-key {
   stroke-width: 3;
 }
 
-.hollow-dot {
-  fill: var(--color-card);
-  stroke: var(--color-ink-2);
-  stroke-width: 1.5;
-}
-
-.today-band {
-  fill: var(--color-sand-light);
-}
-
 .bar {
   fill: var(--color-foreground);
 }
@@ -380,12 +351,6 @@ html:not([data-layout='phone']) .icon-round-key {
 
 [data-hover] .bar {
   fill: var(--color-ink-2);
-}
-
-.pace-line {
-  stroke: var(--color-foreground);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
 }
 
 .grow {
@@ -418,15 +383,6 @@ html:not([data-layout='phone']) .icon-round-key {
 .chart-label[data-tone='ink'] {
   color: var(--color-foreground);
   font-weight: 700;
-}
-
-.chart-caption {
-  position: absolute;
-  right: 0;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 700;
-  color: var(--color-deep-mint);
 }
 
 .chart-ticks {
@@ -476,18 +432,6 @@ html:not([data-layout='phone']) .icon-round-key {
   font-size: 14px;
   line-height: 18px;
   font-weight: 700;
-}
-
-.chart-empty {
-  position: absolute;
-  left: 15%;
-  right: 15%;
-  top: 40%;
-  margin: 0;
-  text-align: center;
-  font-size: 15px;
-  line-height: 21px;
-  color: var(--color-ink-2);
 }
 
 .fade-swap {

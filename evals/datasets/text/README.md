@@ -14,7 +14,7 @@ Every item sets `clientNow` to Wednesday 2026-11-18 19:30 in the region's time z
 | `moni-handwritten` | 39 | 33 ok, 6 skipped | own | yes |
 
 - **LazyFinance/ExpenseDataset** v1.0.0, revision `e00137f`, <https://huggingface.co/datasets/LazyFinance/ExpenseDataset>, CC BY 4.0. These are English (`en-US`) rows from the two test splits. The card says "Never train on this split" for both, so `trainable` is false. `test_clean` rows were LLM-written and owner-reviewed (`synthetic: true`). `test_apple_speech` rows are real Apple Speech transcripts of the owner reading them (`synthetic: false`, tag `asr`). The two splits share row ids, so the clean and speech picks use disjoint ids and no expense appears twice. Region US.
-- **moni-bench**: the 11 text cases in `apps/backend/internal/extract/bench_test.go`, region MY. `w-maybank`, `w-tng` and `w-cash` map to `w-my-bank`, `w-my-ewallet` and `w-my-cash`.
+- **moni-bench**: the 11 text cases in the former backend bench, region MY. `w-maybank`, `w-tng` and `w-cash` map to `w-my-bank`, `w-my-ewallet` and `w-my-cash`.
 - **moni-handwritten**: across all 8 regions. Typed shorthand ("uber 23.40 amex"), speech-style transcripts (tag `asr`: no punctuation, numbers as words), slang (fiver, quid, bucks, 5k, 2.5k, 1.2 lakh), income, transfers between the region's own wallets, relative dates, and 6 non-transactions. Two of the non-transactions name an amount ("set a budget of 500 for food", "cancel netflix next month its 18.99 now").
 
 Typed vs speech: 25 `asr` items (14 LazyFinance speech, 11 hand-written) and 53 typed.

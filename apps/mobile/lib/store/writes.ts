@@ -24,7 +24,6 @@ import {
   categoryPrefs$,
   debtActivities$,
   debts$,
-  isMigrated,
   merchantAliases$,
   proposedTransactions$,
   recurringOverrides$,
@@ -61,7 +60,7 @@ export function ledgerView(): LedgerView {
 export async function planContext(): Promise<PlanContext> {
   const userId = await getUserId();
   if (!userId) throw new Error('User ID required');
-  return { userId, now: new Date().toISOString(), newId: randomUUID, isMigrated };
+  return { userId, now: new Date().toISOString(), newId: randomUUID };
 }
 
 const TABLES = {

@@ -61,6 +61,5 @@ export const setRecurringOverrideInputSchema = recurringOverrideSchema
   });
 
 export type RecurringKind = z.infer<typeof recurringKindSchema>;
-export type RecurringOverrideStatus = z.infer<typeof recurringOverrideStatusSchema>;
 export type RecurringOverride = z.infer<typeof recurringOverrideSchema>;
 export type SetRecurringOverrideInput = z.infer<typeof setRecurringOverrideInputSchema>;

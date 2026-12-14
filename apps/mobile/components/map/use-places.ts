@@ -2,7 +2,7 @@ import { syncState } from '@legendapp/state';
 import { useSelector, useValue } from '@legendapp/state/react';
 import { useMemo } from 'react';
 
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import type { Place } from '@repo/core';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
@@ -11,8 +11,7 @@ import {
   resolveTransactionIcon,
   type TransactionIconName,
 } from '@/lib/transactions/icon';
-import type { RowLookups } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
+import { rowLookups } from '@/lib/finance/named-rows';
 
 export type CategoryLook = {
   name: string;
@@ -28,8 +27,7 @@ const UNCATEGORISED: CategoryLook = {
 
 /** The ledger rows, lookups, and main currency every map screen reads. */
 export function usePlaceSources() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const currency = useMainCurrency();
   const transactions = useValue(transactions$({ userId }));
   const categories = useValue(categoriesForUser$(userId));
@@ -38,15 +36,7 @@ export function usePlaceSources() {
     () => syncState(transactionTable$).get().isPersistLoaded,
   );
 
-  const lookups = useMemo<RowLookups>(
-    () => ({
-      categoriesById: Object.fromEntries(
-        categories.map((category) => [category.id, category]),
-      ),
-      walletNames: compactWalletNames(wallets),
-    }),
-    [categories, wallets],
-  );
+  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
 
   const categoryLook = (categoryId: string | null): CategoryLook => {
     const category = categoryId

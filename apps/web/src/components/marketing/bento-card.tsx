@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Moment, ReplayButton } from './moment';
 
 /** The bento's cards; each kind sets its column span and height in bento.css. */
-export type BentoKind = 'fan' | 'snap' | 'bars' | 'chat' | 'debts';
+type BentoKind = 'fan' | 'snap' | 'bars' | 'chat' | 'debts';
 
 export function BentoCard({
   kind,

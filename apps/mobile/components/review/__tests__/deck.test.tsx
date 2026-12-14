@@ -11,7 +11,7 @@ import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-han
 import ReviewScreen from '@/app/review';
 import {
   toFinanceTransaction,
-  EMPTY_FINANCE_PROJECTION,
+  emptyProjection,
   buildMoneyMonth,
 } from '@repo/core';
 import { financeProjection$ } from '@/lib/finance/projection';
@@ -82,8 +82,6 @@ jest.mock('@/lib/store', () => {
     merchantAliases$: observable({}),
     profilePreferences$: observable({ currency: 'MYR' }),
     recurringOverrides$: observable({}),
-    assertMigrated: () => {},
-    isMigrated: jest.fn(() => true),
   };
 });
 
@@ -188,7 +186,7 @@ beforeEach(() => {
     },
   });
   financeProjection$.set({
-    ...EMPTY_FINANCE_PROJECTION,
+    ...emptyProjection(),
     walletsById: { [MAYBANK]: financeWallet({ id: MAYBANK, userId: 'user-1', name: 'Maybank' }) },
   });
 });
@@ -521,18 +519,6 @@ describe('Review deck', () => {
       });
       expect(screen.getByText('ALI BIN ABU')).toBeTruthy();
       expect(ledger()).toEqual([]);
-    });
-
-    it('hides the control until the column is there for a capture waiting in Review', async () => {
-      const { isMigrated } = jest.requireMock('@/lib/store') as { isMigrated: jest.Mock };
-      isMigrated.mockImplementation((migration: string) => migration !== 'capture_pairing');
-      seed('p1', { transaction_date: THEN });
-      seed('p2', { transaction_date: new Date().toISOString() });
-      await show(<ReviewScreen />);
-
-      expect(await screen.findByText('Maybe a duplicate')).toBeTruthy();
-      expect(screen.queryByTestId('review.same-payment')).toBeNull();
-      isMigrated.mockImplementation(() => true);
     });
   });
 
@@ -1262,7 +1248,7 @@ describe('Recently reviewed', () => {
     await decide('notMine');
 
     expect(screen.getByText('Recently reviewed')).toBeTruthy();
-    expect(screen.getByText(/^Today, /)).toBeTruthy();
+    expect(screen.getByText(/^TODAY, /)).toBeTruthy();
     expect(screen.getByText('Not mine')).toBeTruthy();
     expect(screen.getByText('−RM86.40')).toBeTruthy();
     expect(screen.queryByTestId('review.history.p1.move-back')).toBeNull();
@@ -1314,7 +1300,7 @@ describe('Recently reviewed', () => {
     await show(<ReviewScreen />);
 
     expect(screen.getByText('Nothing to review')).toBeTruthy();
-    expect(screen.getByText(/^Yesterday, /)).toBeTruthy();
+    expect(screen.getByText(/^YESTERDAY, /)).toBeTruthy();
     expect(screen.getByText('−RM12.50')).toBeTruthy();
     expect(screen.getByText('Yesterday at 10:00 am from a notification')).toBeTruthy();
     expect(screen.getByText('Yesterday at 10:00 am from Moni')).toBeTruthy();
@@ -1358,7 +1344,7 @@ describe('Recently reviewed', () => {
     });
     await show(<ReviewScreen />);
 
-    expect(screen.getByText('Added for you')).toBeTruthy();
+    expect(screen.getByText('ADDED FOR YOU')).toBeTruthy();
     expect(screen.getByText('SHOP a1')).toBeTruthy();
     expect(screen.queryByText('SHOP a2')).toBeNull();
     expect(screen.queryByText('SHOP m1')).toBeNull();

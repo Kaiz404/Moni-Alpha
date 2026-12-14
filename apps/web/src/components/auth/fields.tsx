@@ -50,6 +50,20 @@ export function PasswordField({ label, hint, invalid, id, ...input }: Omit<Field
   );
 }
 
+/**
+ * The form's error line in a slot that opens and closes its height, so the button under it glides instead of
+ * jumping when the line leaves (#248). The last words stay while the line fades out.
+ */
+export function FormError({ message }: { message: string | null }) {
+  const [shown, setShown] = useState(message);
+  if (message && message !== shown) setShown(message);
+  return (
+    <div className="field-error-slot" data-open={message ? '' : undefined} aria-hidden={!message || undefined} onTransitionEnd={() => !message && setShown(null)}>
+      <div>{shown && <FieldError>{shown}</FieldError>}</div>
+    </div>
+  );
+}
+
 export function FieldError({ children }: { children: ReactNode }) {
   return (
     <p className="field-error" role="alert" style={{ margin: '6px 0 0' }}>

@@ -286,12 +286,12 @@ function ArcIcon(
 export function RingAmount({
   testID,
   text,
-  whole,
+  whole = false,
   width = NUMBER_WIDTH,
 }: {
   testID?: ReturnType<typeof tid>;
   text: string;
-  whole: boolean;
+  whole?: boolean;
   width?: number;
 }) {
   const parts = /^([^\d]*)([\d,]+)(\.\d+)?$/.exec(text);
@@ -389,8 +389,6 @@ type CategoryRingProps = {
   month: string;
   /** What the slices add up to, for "31% of spending". */
   of: string;
-  /** Budgets read in whole ringgit; spending keeps its cents. */
-  wholeAmounts?: boolean;
   /** What the middle shows while no arc is picked. */
   centre: ReactNode;
 };
@@ -406,10 +404,9 @@ export function CategoryRing({
   currency,
   month,
   of,
-  wholeAmounts = false,
   centre,
 }: CategoryRingProps) {
-  const money = (minor: number) => formatMoney(minor, currency, { whole: wholeAmounts });
+  const money = (minor: number) => formatMoney(minor, currency);
   const tokens = useThemeTokens();
   const dark = useUniwind().theme === 'dark';
   const reduceMotion = useReducedMotion();
@@ -561,7 +558,6 @@ export function CategoryRing({
               >
                 <RingAmount
                   text={money(selected.amountMinor)}
-                  whole={wholeAmounts}
                 />
                 <Text
                   numberOfLines={1}

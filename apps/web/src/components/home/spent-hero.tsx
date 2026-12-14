@@ -1,8 +1,10 @@
 'use client';
 
 import { amountsBetween, foldSlices, formatMoney, periodDays, periodSaid, totalOf, type CategoryLedger, type FinanceCategory, type SpendPeriod } from '@repo/core';
+import type { CSSProperties } from 'react';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { RING_COUNT, RING_STROKE, amountParts, categoryLook, ringArc } from '@/lib/home-charts';
 
 const BOX = 148;
@@ -12,6 +14,14 @@ const BOX = 148;
  * outermost, each arc its share; beside them Spent, the amount and the legend, high to low. With `onOther`,
  * the legend's Other is a button.
  */
+/** The phone's digit sizes by how long the whole part runs, so a huge total stays on one line (#234). */
+function heroSize(totalMinor: number, whole: string): number {
+  if (whole.length > 11) return 22;
+  if (whole.length > 9) return 26;
+  if (whole.length > 7) return 30;
+  return totalMinor < 100_000 ? 46 : 38;
+}
+
 export function SpentHero({
   spend,
   period,
@@ -30,8 +40,8 @@ export function SpentHero({
   const total = totalOf(amounts);
   const parts = foldSlices(amounts, RING_COUNT).map((slice) => ({ slice, look: categoryLook(slice, categoriesById) }));
   const money = (minor: number) => formatMoney(minor, currency);
-  const big = total < 100_000 ? 46 : 38;
   const amount = amountParts(total, currency);
+  const big = heroSize(total, amount.whole);
   const label = total
     ? `${money(total)} spent ${periodSaid(period)}: ${parts.map(({ slice, look }) => `${look.name} ${money(slice.amountMinor)}`).join(', ')}`
     : `Nothing spent ${periodSaid(period)}`;
@@ -69,7 +79,9 @@ export function SpentHero({
                   <Bubble icon={look.icon} color={look.color} size={22} glyph={12} />
                   <span className="hero-legend-name">{look.name}</span>
                   {slice.kind === 'other' && onOther && <Icon name="chevron-right" size={16} />}
-                  <span className="hero-legend-amount num">{money(slice.amountMinor)}</span>
+                  <span className="hero-legend-amount num" style={{ '--chars': money(slice.amountMinor).length } as CSSProperties}>
+                    {money(slice.amountMinor)}
+                  </span>
                 </>
               );
               const delay = { animationDelay: `${400 + index * 60}ms` };
@@ -95,6 +107,26 @@ export function SpentHero({
         ) : (
           <p className="hero-empty" aria-hidden="true">Nothing spent yet</p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** The rings hero before the first pull: the Spent label at once, blocks where the rings, figure and top category land. */
+export function SpentHeroBlocks() {
+  return (
+    <div className="spent-hero" aria-busy="true" aria-label="Spent">
+      <Block h={BOX} shape="circle" tone="field" />
+      <div className="hero-side">
+        <span className="hero-label" aria-hidden="true">Spent</span>
+        <span className="hero-amount hero-amount-sk">
+          <Block w={132} h={36} tone="field" />
+        </span>
+        <span className="hero-legend hero-legend-sk">
+          <Block h={22} shape="circle" tone="field" />
+          <Block w={72} h={12} tone="field" />
+          <Block w={64} h={14} tone="field" style={{ marginLeft: 'auto' }} />
+        </span>
       </div>
     </div>
   );

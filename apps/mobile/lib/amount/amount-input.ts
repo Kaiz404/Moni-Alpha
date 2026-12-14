@@ -1,5 +1,5 @@
-import { currencyDecimals, fitTypedAmount } from '@repo/core';
-import { decimalToMinor, type MinorAmount } from '@repo/types';
+import { currencyDecimals, fitTypedAmount, parseTypedAmount, typedDecimal } from '@repo/core';
+import { minorToNumber, type MinorAmount } from '@repo/types';
 
 export type AmountKey =
   | '0'
@@ -69,27 +69,32 @@ export function readAmount(typed: string, currency: string): AmountReading {
   typed = fitTypedAmount(typed, currency);
   const [whole, decimals] = typed.split('.');
   const grouped = Number(whole || '0').toLocaleString('en-US');
-  const number = typed.replace(/\.$/, '') || '0';
+  const minor = parseTypedAmount(typed, currency, { allowZero: true }) ?? (0 as MinorAmount);
   return {
-    display: decimals === undefined ? grouped : `${grouped}.${decimals}`,
-    value: Number(number),
-    minor: decimalToMinor(number),
+    display: decimals === undefined || currencyDecimals(currency) === 0 ? grouped : `${grouped}.${decimals}`,
+    value: minorToNumber(minor),
+    minor,
   };
 }
 
 /**
  * A typed amount with its thousands grouped as `formatMoney` shows them: "2281.80" reads
- * "2,281.80", and yen drops the point: "1234.5" reads "1,234". Commas the user types count as
- * grouping. Backspace on a comma takes the digit before it, since the comma alone would come
- * straight back.
+ * "2,281.80", and yen keeps no decimals: "1234.5" reads "1,234.". A comma the user types reads as
+ * `typedDecimal` reads it, so "99,5" is "99.5"; the commas already on screen only group, and
+ * backspace on one takes the digit before it, since the comma alone would come straight back.
  */
 export function groupTypedAmount(next: string, previous: string, currency: string): string {
   const bare = (text: string) => fitTypedAmount(text.replace(/[^0-9.]/g, ''), currency);
-  let typed = bare(next);
-  if (typed === bare(previous) && next.length < previous.length) {
-    const at = [...next].findIndex((char, index) => char !== previous[index]);
-    const cut = at === -1 ? next.length : at;
-    typed = bare(next.slice(0, cut - 1) + next.slice(cut));
+  let typed: string;
+  if (next.length < previous.length) {
+    typed = bare(next);
+    if (typed === bare(previous)) {
+      const at = [...next].findIndex((char, index) => char !== previous[index]);
+      const cut = at === -1 ? next.length : at;
+      typed = bare(next.slice(0, cut - 1) + next.slice(cut));
+    }
+  } else {
+    typed = bare(typedDecimal(next, { partial: true }));
   }
   const [whole, ...rest] = typed.split('.');
   const grouped = whole.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ',');

@@ -26,6 +26,7 @@ import { verifySplit } from './split.mjs';
 import { verifyReview } from './review.mjs';
 import { verifySettings } from './settings.mjs';
 import { verifySite } from './site.mjs';
+import { verifySkeletons } from './skeletons.mjs';
 import { verifyFirstRun, verifyStates } from './states.mjs';
 import { verifyOnboarding } from './onboarding.mjs';
 import { slotEmail } from '../../../mobile/scripts/e2e/seed.mjs';
@@ -748,8 +749,11 @@ try {
   await k.waitForTimeout(500);
   await shot(k, 'toast-1440-dark');
   await k.keyboard.press('Control+z');
-  await k.waitForFunction(() => document.documentElement.dataset.theme === 'light', null, { timeout: 3000 }).catch(() => {});
-  check('Ctrl Z undoes the mode switch', (await k.evaluate(() => document.documentElement.dataset.theme)) === 'light');
+  await k.waitForFunction(() => document.documentElement.dataset.theme === undefined, null, { timeout: 3000 }).catch(() => {});
+  check(
+    'Ctrl Z undoes the mode switch, back to following the light browser',
+    await k.evaluate(() => document.documentElement.dataset.theme === undefined && !globalThis.matchMedia('(prefers-color-scheme: dark)').matches),
+  );
 
   await k.getByRole('button', { name: 'Fold the sidebar' }).click();
   await k.waitForFunction(() => document.documentElement.dataset.layout === 'rail', null, { timeout: 3000 }).catch(() => {});
@@ -911,6 +915,8 @@ try {
   await keepSignedIn();
   if (runs('settings')) await verifySettings({ browser, base, storage, check, shot, pair, settle, widths: WIDTHS, background: BACKGROUND, out: OUT, rest, seed });
   await keepSignedIn();
+  if (runs('skeletons')) await verifySkeletons({ browser, base, storage, check, shot, settle, seed });
+  await keepSignedIn();
   if (runs('states')) await verifyStates({ browser, base, storage, check, shot, settle, pair, boardBand, out: OUT, widths: WIDTHS, background: BACKGROUND, seed, rest, password: env.password });
   await keepSignedIn();
   if (runs('phone')) await verifyPhoneLayout({ browser, base, storage, check, shot, settle, background: BACKGROUND, seed });
@@ -930,7 +936,7 @@ try {
   await keepSignedIn();
   if (runs('wallets')) await verifyWallets({ browser, base, storage, check, shot, settle, open, widths: WIDTHS, background: BACKGROUND, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
   await keepSignedIn();
-  if (runs('primitives')) await verifyPrimitives({ browser, base, storage, check, shot, seed });
+  if (runs('primitives')) await verifyPrimitives({ browser, base, storage, check, shot, seed, query: (name) => JSON.parse(webSeed('--query', name)) });
   await keepSignedIn();
   if (runs('site')) await verifySite({ browser, base, storage, check, shot, pair, settle, widths: WIDTHS, background: BACKGROUND });
 

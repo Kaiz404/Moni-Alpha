@@ -1,6 +1,6 @@
 'use client';
 
-import { clusterPins, fitFrame, formatMoney, googleZoom, pinMix, type Box, type Insets, type Place, type PlaceCategory, type Point } from '@repo/core';
+import { axisMoney, clusterPins, fitFrame, formatMoney, googleZoom, pinMix, type Box, type Insets, type Place, type PlaceCategory, type Point } from '@repo/core';
 import type { CurrencyCode } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
@@ -28,7 +28,8 @@ import {
 } from '@/lib/places-view';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { MapGround, useMapsUsable } from './map-ground';
-import { Mdi } from './mdi';
+import { Icon } from '@/components/icon';
+import { prefersReducedMotion } from '@/lib/dom';
 
 /** W2-Places' 40-tall capsules with a little air: closer than this up and down, they merge. */
 const PIN_ROW = 44;
@@ -44,7 +45,6 @@ function insetsFor(layout: LayoutKind | null): Insets {
 /** The glide's time constant: about two thirds of the way in this many ms, settled in about four times it. */
 const GLIDE_MS = 70;
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Where the map is going, and whether it glides there (a button, a pick) or is already under a finger (a drag, a pinch, a trackpad). */
 export type MapMove = { view: MapView; glide: boolean };
@@ -61,7 +61,7 @@ function useSlidingView(target: MapView, glide: boolean): MapView {
   goal.current = target;
   useEffect(() => {
     const from = current.current;
-    if (!glide || reduced() || (from.zoom === target.zoom && from.x === target.x && from.y === target.y)) {
+    if (!glide || prefersReducedMotion() || (from.zoom === target.zoom && from.x === target.x && from.y === target.y)) {
       cancelAnimationFrame(frame.current);
       frame.current = 0;
       current.current = target;
@@ -116,7 +116,7 @@ const pairOf = (touches: TouchList, rect: DOMRect): [Point, Point] => [
   { x: touches[1]!.clientX - rect.left, y: touches[1]!.clientY - rect.top },
 ];
 
-export type MapProps = {
+type MapProps = {
   ledger: Ledger;
   layout: LayoutKind | null;
   everywhere: Place[];
@@ -158,7 +158,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       }),
     );
   }, [ref, box, layout, google]);
-  const widest = pinWidth(formatMoney(everywhere.reduce((top, place) => Math.max(top, place.totalMinor), 0), currency, { whole: true }), 1);
+  const widest = pinWidth(axisMoney(everywhere.reduce((top, place) => Math.max(top, place.totalMinor), 0), currency), 1);
   const frame = useMemo(
     () => (box ? fitFrame(everywhere, box, clearOfFloats(insetsFor(layout), box, floats, { width: widest, height: PIN_ROW })) : null),
     [box, everywhere, layout, floats, widest],
@@ -170,7 +170,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
   const target = move.view;
   const view = useSlidingView(target, move.glide);
   const at = (place: Place) => (fitted && box ? toView(fitted(place), view, box) : { x: 0, y: 0 });
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const whole = (minor: number) => axisMoney(minor, currency);
   const widthOf = (total: number, members: number, discs: number) => pinWidth(whole(total), members, discs);
   // Pins group by where the camera is going, so they merge or split once per move, not on every frame of it.
   const clusters = fitted && box ? clusterPins(places, (point) => toView(fitted(point), target, box), widthOf, PIN_ROW) : [];
@@ -190,7 +190,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
 
   const fling = useRef(0);
   const startFling = (speed: Point) => {
-    if (reduced() || Math.hypot(speed.x, speed.y) < 0.3) return;
+    if (prefersReducedMotion() || Math.hypot(speed.x, speed.y) < 0.3) return;
     let last = performance.now();
     let now = speed;
     const step = (time: number) => {
@@ -417,7 +417,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       {everywhere.length === 0 ? (
         <div className="map-note map-empty-card motion-rise">
           <span className="map-empty-icon">
-            <Mdi name="map-marker-outline" size={20} />
+            <Icon name="map-marker-outline" size={20} />
           </span>
           <strong>No places yet</strong>
           <span>Pay somewhere with location on and it lands here. Bills and online buys stay off the map.</span>
@@ -425,7 +425,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       ) : (
         places.length === 0 && (
           <div className="map-note map-float-line motion-rise" role="status">
-            <Mdi name="map-marker-off-outline" size={20} />
+            <Icon name="map-marker-off-outline" size={20} />
             {emptyLine}
           </div>
         )
@@ -433,7 +433,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
       {locationOff && everywhere.length > 0 && (
         <div className="map-banner">
           <span className="map-banner-icon">
-            <Mdi name="map-marker-off-outline" size={20} />
+            <Icon name="map-marker-off-outline" size={20} />
           </span>
           <span className="map-banner-text">
             <strong>Location is off for new payments</strong>
@@ -465,12 +465,12 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
             title={satellite ? 'Back to the map (S)' : 'Satellite view (S)'}
             onClick={() => onSatellite(!satellite)}
           >
-            <Mdi name="layers-outline" size={22} />
+            <Icon name="layers-outline" size={22} />
           </button>
         ) : null}
       <div className="map-zoom">
         <button type="button" className="map-float map-btn map-fit press" title="Fit every place" onClick={() => go(FIT, true)}>
-          <Mdi name="fit-to-screen-outline" size={20} />
+          <Icon name="fit-to-screen-outline" size={20} />
           <span>Fit</span>
           <span className="kbd" data-only="sidebar rail rail-one-column">
             F
@@ -478,11 +478,11 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
         </button>
         <span className="map-float map-zoom-pair">
           <button type="button" className="map-btn" aria-label="Zoom in" disabled={target.zoom >= limits.max} onClick={() => zoom(1.5)}>
-            <Mdi name="plus" size={22} />
+            <Icon name="plus" size={22} />
           </button>
           <span className="map-zoom-rule" aria-hidden="true" />
           <button type="button" className="map-btn" aria-label="Zoom out" disabled={target.zoom <= limits.min} onClick={() => zoom(1 / 1.5)}>
-            <Mdi name="minus" size={22} />
+            <Icon name="minus" size={22} />
           </button>
         </span>
       </div>

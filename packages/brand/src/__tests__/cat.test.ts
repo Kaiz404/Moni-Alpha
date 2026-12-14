@@ -7,7 +7,6 @@ import {
   catSvg,
   figure,
   lockupHtml,
-  MOODS,
   monoFigure,
   wordmarkHtml,
 } from '../cat';
@@ -144,19 +143,5 @@ describe('wordmark and lockups', () => {
     expect(lockup.split('<span>mon</span>')[1]).not.toContain('<svg');
     expect(lockup).toContain('color: #F6F3ED');
     expect(lockup).toContain('background: #8ECF9D');
-  });
-
-  it('lists the nine moods', () => {
-    expect(MOODS).toEqual([
-      'neutral',
-      'happy',
-      'thinking',
-      'listening',
-      'worried',
-      'sleepy',
-      'celebrate',
-      'surprised',
-      'hidden',
-    ]);
   });
 });

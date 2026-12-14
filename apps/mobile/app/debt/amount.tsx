@@ -10,7 +10,6 @@ import {
   NO_WALLET,
   useDebtWallets,
 } from '@/components/debts/debt-wallets';
-import { SIDE_WORDS } from '@/components/debts/debt-words';
 import { useDebt } from '@/components/debts/use-debts';
 import { Chip } from '@/components/ui/chip';
 import { NotFound } from '@/components/ui/empty-tile';
@@ -32,6 +31,7 @@ import {
   type FinanceDebtActivity,
   formatMoney,
   repaymentMinor,
+  SIDE_WORDS,
 } from '@repo/core';
 
 type Mode = 'repay' | 'more';
@@ -134,7 +134,6 @@ function DebtMoneyForm({
             ? words.stillOwes(name, money(after))
             : words.owesAfter(name, money(after));
 
-  const wallet = wallets.find((item) => item.id === walletId) ?? null;
   const walletLabel = repay
     ? words.repayWallet
     : words.principalWallet;
@@ -149,7 +148,7 @@ function DebtMoneyForm({
         },
       ]
     : [5000, 10000].map((minor) => ({
-        label: formatMoney(minor, currency, { whole: true }),
+        label: formatMoney(minor, currency),
         minor,
       }));
 

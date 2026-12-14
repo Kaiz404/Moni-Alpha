@@ -1,3 +1,4 @@
+import { scrubErrorText } from '@repo/core/error-text';
 import type { Breadcrumb, ErrorEvent, init } from '@sentry/nextjs';
 
 type SentryOptions = NonNullable<Parameters<typeof init>[0]>;
@@ -21,10 +22,11 @@ export function scrubUrl(url: string): string {
 /** Clicks and typing can carry what is on screen, and console lines anything; navigation and requests keep only their paths. */
 export function keepBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
   if (breadcrumb.category && DROPPED_BREADCRUMBS.has(breadcrumb.category)) return null;
+  const kept = breadcrumb.message === undefined ? breadcrumb : { ...breadcrumb, message: scrubErrorText(breadcrumb.message) };
   const data = breadcrumb.data;
-  if (!data) return breadcrumb;
+  if (!data) return kept;
   return {
-    ...breadcrumb,
+    ...kept,
     data: {
       ...(typeof data.url === 'string' && { url: scrubUrl(data.url) }),
       ...(typeof data.from === 'string' && { from: scrubUrl(data.from) }),
@@ -43,13 +45,21 @@ export function isNetworkNoise(event: ErrorEvent, online: boolean): boolean {
 
 /**
  * What leaves for Sentry: the error, the page path, the browser and the Supabase user id. No query
- * strings, cookies, headers but the user agent, request bodies, IP address or user fields but the id.
+ * strings, cookies, headers but the user agent, request bodies, IP address or user fields but the id,
+ * and no numbers or quoted text in the error's words, where amounts and names travel.
  */
 export function scrubEvent(event: ErrorEvent): ErrorEvent {
   const request = event.request;
   const userAgent = request?.headers?.['user-agent'] ?? request?.headers?.['User-Agent'];
   return {
     ...event,
+    ...(event.message !== undefined && { message: scrubErrorText(event.message) }),
+    ...(event.exception?.values && {
+      exception: {
+        ...event.exception,
+        values: event.exception.values.map((value) => (value.value === undefined ? value : { ...value, value: scrubErrorText(value.value) })),
+      },
+    }),
     ...(request && {
       request: {
         ...(request.url && { url: scrubUrl(request.url) }),

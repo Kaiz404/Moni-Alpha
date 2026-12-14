@@ -79,7 +79,7 @@ describe('buildChatSnapshot', () => {
       incomeTotal: 0,
     });
     expect(currencies.SGD!.pendingProposals).toEqual({ count: 1, expenseTotal: 8, incomeTotal: 0 });
-    expect(warnings).toEqual(['[finance-metrics] skipped 1 pending proposals without currency']);
+    expect(warnings).toEqual([]);
   });
 
   it("counts the user's wallets in each currency's facts", () => {

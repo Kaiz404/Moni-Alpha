@@ -144,16 +144,3 @@ export type FinanceProjection = {
   proposalsById: Record<string, FinanceProposal>;
   splitsById: Record<string, FinanceSplit>;
 };
-
-export const EMPTY_FINANCE_PROJECTION: FinanceProjection = {
-  walletsById: {},
-  transactionsById: {},
-  transactionsByWallet: {},
-  categoriesById: {},
-  budgetsById: {},
-  debtsById: {},
-  debtActivitiesById: {},
-  debtActivityIdsByDebt: {},
-  proposalsById: {},
-  splitsById: {},
-};

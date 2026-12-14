@@ -1,22 +1,23 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import Animated, { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
+import { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
 
 import { Pager } from '@/components/activity/paged-transactions';
 import { MerchantSpendRow } from '@/components/budget/merchant-list';
 import { openSpending } from '@/components/budget/open-spending';
 import { useBudgetData } from '@/components/budget/use-budget';
 import { EmptyTile } from '@/components/ui/empty-tile';
+import { LayoutView } from '@/components/ui/layout-view';
 import { ListCard } from '@/components/ui/list-card';
 import { ListItemMotion, listSettle } from '@/components/ui/list-motion';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Text } from '@/components/ui/text';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
-import { pageOf, usePageNumber } from '@/lib/finance/paged';
+import { PAGE_SIZE, usePageNumber } from '@/lib/finance/paged';
 import { tid } from '@/lib/test-ids';
-import { isMonthKey, monthMerchants, monthName } from '@repo/core';
+import { isMonthKey, monthMerchants, monthName, pageOf } from '@repo/core';
 
 /**
  * Budget's merchant count: every merchant a month's spending went to, 20 a page, each row opening
@@ -55,7 +56,7 @@ export default function BudgetMerchantsScreen() {
     ? merchants.filter((merchant) => merchant.name.toLowerCase().includes(words))
     : merchants;
   const [page, setPage] = usePageNumber(JSON.stringify([month, words]));
-  const current = pageOf(spent, page);
+  const current = pageOf(spent, page, PAGE_SIZE);
   const turnPage = (next: number) => {
     setPage(next);
     scroll.current?.scrollTo({ y: contentTop + listY.current, animated: !reduceMotion });
@@ -140,14 +141,14 @@ export default function BudgetMerchantsScreen() {
                   </ListItemMotion>
                 ))}
               </ListCard>
-              <Animated.View layout={listSettle}>
+              <LayoutView layout={listSettle}>
                 <Pager
                   screen="merchants"
                   page={current}
                   onPage={turnPage}
                   of="merchants"
                 />
-              </Animated.View>
+              </LayoutView>
             </LayoutAnimationConfig>
           </View>
         )}

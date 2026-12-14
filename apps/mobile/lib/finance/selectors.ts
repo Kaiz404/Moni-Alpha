@@ -9,9 +9,7 @@ import {
   categoryNameMap,
   createCalendar,
   debtsWithBalance,
-  expenseCategories,
   filterTransactions,
-  netWorthByCurrency,
   pendingProposals,
   projectCategories,
   recentExpenseCategories,
@@ -23,7 +21,6 @@ import {
   type CategoryExpense,
   type CategoryListRow,
   type CurrencyLine,
-  type CurrencyNetWorth,
   type CurrencyTotal,
   type DebtWithBalance,
   type FinanceCategory,
@@ -141,13 +138,6 @@ export function categoryNameMap$(userId: string | null): Observable<Record<strin
   );
 }
 
-const expenseCategoriesCache = new Map<string, Observable<CategoryChoice[]>>();
-export function expenseCategories$(userId: string | null): Observable<CategoryChoice[]> {
-  return cacheComputed(expenseCategoriesCache, userId ?? 'anonymous', () =>
-    expenseCategories(syncedCategoriesForUser(userId), userId),
-  );
-}
-
 const categoryListCache = new Map<string, Observable<CategoryListRow[]>>();
 export function categoriesForUser$(userId: string | null) {
   return cacheComputed(categoryListCache, userId ?? 'anonymous', () =>
@@ -228,36 +218,9 @@ export function debtsWithBalance$(userId: string | null): Observable<DebtWithBal
   );
 }
 
-const netWorthCache = new Map<string, Observable<CurrencyNetWorth[]>>();
-export function netWorthByCurrency$(userId: string | null): Observable<CurrencyNetWorth[]> {
-  return cacheComputed(netWorthCache, userId ?? 'anonymous', () => {
-    const wallets = walletsForUser$(userId).get();
-    const balancesByWallet: Record<string, MinorAmount> = {};
-    for (const wallet of wallets) balancesByWallet[wallet.id] = walletBalanceMinor$(wallet.id).get();
-    return netWorthByCurrency(wallets, balancesByWallet, debtsWithBalance$(userId).get());
-  });
-}
-
 const proposalsCache = new Map<string, Observable<FinanceProposal[]>>();
 export function pendingProposals$(userId: string | null) {
   return cacheComputed(proposalsCache, userId ?? 'anonymous', () =>
     pendingProposals(financeProjection$.proposalsById.get(), userId),
   );
-}
-
-/** Explicit, per-currency snapshot for the Go chat boundary. Never sum currencies. */
-export function financeSnapshotByCurrency$(userId: string | null) {
-  return computed(() => {
-    const overview = financeOverview$(userId).get();
-    const byCurrency = Object.fromEntries(
-      overview.balanceTotals.map(({ currency, amountMinor }) => [
-        currency,
-        {
-          walletBalanceMinor: amountMinor,
-          expenseCategories: overview.categoryExpensesByCurrency[currency] ?? [],
-        },
-      ]),
-    );
-    return { currencies: byCurrency };
-  });
 }

@@ -56,6 +56,11 @@ html[data-layout='phone'] .page-enter:has(> .phone-field[data-tint]) .phone-head
   color: var(--color-on-category);
 }
 
+/* Except Neutral, Sand, which turns dark in dark mode. */
+html[data-layout='phone'] .page-enter:has(> .phone-field[data-ink='foreground']) .phone-head {
+  color: var(--color-foreground);
+}
+
 .tint-paint {
   position: relative;
 }

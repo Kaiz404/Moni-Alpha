@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
@@ -6,6 +6,9 @@ import { FieldGlyph } from '@/components/ui/picker-field';
 import { fieldValueText, Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
+
+/** An `AmountPage` listens here, so its keypad steps aside and its button rides above the keyboard while a tile is typed in. */
+export const TypingContext = createContext<((typing: boolean) => void) | null>(null);
 
 type TextTileProps = Pick<
   TextInputProps,
@@ -17,6 +20,7 @@ type TextTileProps = Pick<
   | 'maxLength'
   | 'multiline'
   | 'onBlur'
+  | 'onFocus'
   | 'keyboardType'
   | 'returnKeyType'
   | 'accessibilityLabel'
@@ -49,6 +53,7 @@ export function TextTile({
   ...input
 }: TextTileProps) {
   const tokens = useThemeTokens();
+  const setTyping = useContext(TypingContext);
   const field = (layout: string) => (
     <TextInput
       testID={testID}
@@ -57,6 +62,14 @@ export function TextTile({
       style={inputLine}
       placeholderTextColor={tokens.muted}
       {...input}
+      onFocus={(event) => {
+        setTyping?.(true);
+        input.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setTyping?.(false);
+        input.onBlur?.(event);
+      }}
     />
   );
   return (

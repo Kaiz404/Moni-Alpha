@@ -22,7 +22,7 @@ import { Glyph } from '@/components/ledger/glyph';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { showToast } from '@/components/shell/shell-store';
-import { applyPlan, commit, reviewContext, reviewView } from '@/lib/ledger/commit';
+import { applyPlan, commit, planContext, reviewView } from '@/lib/ledger/commit';
 import { rowWhen } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
@@ -154,7 +154,7 @@ function ReviewBody({
       showToast({ text: 'Pick a wallet first.', tone: 'error' });
       return;
     }
-    const ctx = reviewContext(userId);
+    const ctx = planContext(userId);
     const plansView = reviewView(projection);
     const before = ready.map((capture) => storedRow(capture.id));
     const plans: Planned<ReviewChanges>[] = ready.map((capture) =>
@@ -197,7 +197,7 @@ function ReviewBody({
   const attach = (capture: FinanceProposal, to: FinanceTransaction) => {
     const row = storedRow(capture.id);
     const done = commit(
-      planReview(capture, { kind: 'attach', transactionId: to.id }, reviewView(projection), reviewContext(userId)),
+      planReview(capture, { kind: 'attach', transactionId: to.id }, reviewView(projection), planContext(userId)),
       'Receipt added',
       (changes) => {
         if (row) applyPlan(planReopen(row, changes, isLive(row.id), { now: new Date().toISOString() }));

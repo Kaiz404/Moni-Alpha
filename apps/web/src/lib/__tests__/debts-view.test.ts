@@ -16,7 +16,6 @@ import {
   tickedLabel,
   timeline,
   toggleChoice,
-  WALLET_WORDS,
   walletField,
   writeOffWords,
 } from '../debts-view';
@@ -137,11 +136,6 @@ describe('debts that moved no money', () => {
     expect(walletField('Paid into', null, name)).toEqual({ label: 'Paid into', value: null });
   });
 
-  it('puts the no-money choice in each side’s words', () => {
-    expect(WALLET_WORDS.owed_to_me).toEqual({ principal: 'Lent from', repay: 'Paid into', principalNone: "Money didn't leave my wallet", repayNone: "Money didn't reach my wallet" });
-    expect(WALLET_WORDS.i_owe).toEqual({ principal: 'Borrowed into', repay: 'Paid from', principalNone: "Money didn't reach my wallet", repayNone: "Money didn't leave my wallet" });
-  });
-
   it('starts a repayment on the wallet the debt used, unchosen for a noted debt, else the usual one', () => {
     expect(repayWallet({ noted: true }, [{ walletId: null }, { walletId: 'w2' }], ['w1', 'w2'], 'w1')).toBe('w2');
     expect(repayWallet({ noted: true }, [{ walletId: null }], ['w1'], 'w1')).toBeNull();
@@ -187,7 +181,7 @@ describe('the hero and the Records filters', () => {
 
   it('gives each choice the phone’s meta', () => {
     expect(sideOptions(summary)).toEqual([
-      { value: 'owed_to_me', label: 'Owed to you', meta: 'RM150' },
+      { value: 'owed_to_me', label: 'Owed to you', meta: 'RM150.00' },
       { value: 'i_owe', label: 'You owe', meta: 'RM40.50' },
     ]);
     expect(statusOptions(summary)).toEqual([

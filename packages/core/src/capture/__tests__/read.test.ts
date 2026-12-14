@@ -107,6 +107,16 @@ describe('the receipt item count', () => {
     );
   });
 
+  it("writes the total in the picked wallet's currency, not the first wallet's", () => {
+    const yen = { ...wallet('suica', 'Suica'), currency: 'JPY' as CurrencyCode };
+    const result = draftFromExtraction(
+      { status: 'ok', extraction: { ...heard, amount: 1280, currency: 'JPY', walletId: 'suica', itemCount: 2 } },
+      { ...context, wallets: [...context.wallets, yen] },
+      capturedAt,
+    );
+    expect(result).toMatchObject({ status: 'ok', draft: { walletId: 'suica', evidence: 'Moni read 2 items and a total of ¥1,280.' } });
+  });
+
   it.each([
     ['an older backend that leaves it out', ''],
     ['null', ',"itemCount":null'],

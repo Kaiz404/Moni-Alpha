@@ -9,11 +9,11 @@ import {
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { StatusPill } from '@/components/ui/status-pill';
-import { Text } from '@/components/ui/text';
+import { Text, useNameLines } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
 import type { TransactionRowData } from '@/lib/transactions/row';
-import { dayLabel, formatMoney, formatSignedMoney } from '@repo/core';
+import { dayLabel, formatMoney, formatSignedMoney, rowBill } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 export type MetaLead = 'category' | 'date';
@@ -35,12 +35,13 @@ export function rowMeta(
   now?: Date,
 ): string {
   if (row.kind === 'transfer') return `${row.wallet} to ${row.toWallet}`;
+  const wallet = row.wallet ?? 'no wallet yet';
+  if (metaLead === 'category' && row.kind !== 'pending' && row.debt && !row.category) return wallet;
   const lead =
     metaLead === 'category'
       ? (row.category ??
         (row.kind === 'income' ? 'Income' : 'No category'))
       : dayLabel(deviceCalendar.dayKey(row.date), deviceCalendar.dayKey(now ?? new Date()));
-  const wallet = row.wallet ?? 'no wallet yet';
   // A row with no shop is titled by its category, so the category doesn't lead its meta too.
   return lead === row.title ? wallet : `${lead}, ${wallet}`;
 }
@@ -49,6 +50,10 @@ export function rowAmount(row: TransactionRowData): string {
   return row.kind === 'pending' || row.kind === 'transfer'
     ? formatMoney(row.amountMinor, row.currency)
     : formatSignedMoney(row.kind, row.amountMinor, row.currency);
+}
+
+function billOf(row: TransactionRowData): string | null {
+  return row.kind === 'pending' ? null : rowBill(row);
 }
 
 /** The pill a row shows first in its meta, read aloud with the row. */
@@ -83,7 +88,7 @@ export function TransactionRow({
     >
       <Press
         testID={testID}
-        accessibilityLabel={[row.title, rowPill(row), meta, amount]
+        accessibilityLabel={[row.title, rowPill(row), meta, amount, billOf(row)]
           .filter(Boolean)
           .join(', ')}
         accessibilityRole={selected === undefined ? undefined : 'checkbox'}
@@ -131,6 +136,7 @@ export function TransactionRowBody({
   amount: string;
   selected?: boolean | null;
 }) {
+  const titleLines = useNameLines();
   return (
     <View className={selected === null ? 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3 opacity-40' : 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3'}>
       {selected === undefined ? null : <Tick on={selected === true} />}
@@ -139,7 +145,7 @@ export function TransactionRowBody({
         <Text
           variant="rowTitle"
           className="text-foreground"
-          numberOfLines={1}
+          numberOfLines={titleLines}
         >
           {row.title}
         </Text>
@@ -165,19 +171,52 @@ export function TransactionRowBody({
             <Text
               variant="meta"
               className="min-w-0 flex-shrink text-muted"
-              numberOfLines={1}
+              numberOfLines={titleLines}
             >
               {meta}
             </Text>
           )}
         </View>
       </View>
+      <RowAmount
+        row={row}
+        amount={amount}
+      />
+    </View>
+  );
+}
+
+const HALF = { maxWidth: '50%' } as const;
+
+function RowAmount({ row, amount }: { row: TransactionRowData; amount: string }) {
+  const bill = billOf(row);
+  // A huge amount shrinks to fit half the row, so the name beside it stays readable (#234).
+  const text = (
+    <Text
+      variant="rowTitle"
+      className={amountTone[row.kind]}
+      style={[{ fontVariant: ['tabular-nums'] }, bill ? null : HALF]}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+    >
+      {amount}
+    </Text>
+  );
+  if (!bill) return text;
+  return (
+    <View
+      className="items-end"
+      style={HALF}
+    >
+      {text}
       <Text
-        variant="rowTitle"
-        className={amountTone[row.kind]}
+        variant="meta"
+        className="text-muted"
         style={{ fontVariant: ['tabular-nums'] }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
-        {amount}
+        {bill}
       </Text>
     </View>
   );

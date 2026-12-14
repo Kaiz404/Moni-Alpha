@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { createMMKV } from 'react-native-mmkv';
 import type { CapturedNotificationStatus } from '@repo/types';
-import { onCaptureStatusChanged, withoutAlertImages } from '@/lib/notifications/capture-status';
+import {
+  onCaptureStatusChanged,
+  withoutAlertImages,
+} from '@/lib/notifications/capture-status';
 import {
   readNotificationListenerPermission,
   type NotificationListenerPermission,
@@ -25,7 +28,7 @@ export type CapturedNotification = {
   summaryText: string;
   bigText: string;
   extraInfoText: string;
-  groupedMessages: Array<{ title: string; text: string }>;
+  groupedMessages: { title: string; text: string }[];
   status: CapturedNotificationStatus;
   /** The ledger row an Added, Auto-added or Same payment entry became. */
   transactionId?: string;

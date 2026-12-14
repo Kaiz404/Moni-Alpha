@@ -1,11 +1,11 @@
 'use client';
 
-import { amountDraft, correctBalance, formatMoney, parseBalanceInput, planCheckIn, walletToCheckIn } from '@repo/core';
-import { minorToNumber } from '@repo/types';
+import { amountDraft, correctBalance, formatMoney, parseTypedAmount, planCheckIn, walletToCheckIn } from '@repo/core';
 import { useMemo, useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
+import { Grow } from '@/components/states/grow';
 import { commit, planContext } from '@/lib/ledger/commit';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import './check-in.css';
@@ -14,7 +14,15 @@ import './check-in.css';
  * The balance check-in answered in place: That's right, Fix it, Not now. The phone layout shows it at the
  * foot of Home, as the phone does; the landscape web shows it on All wallets, beside the balances it asks about.
  */
-export function CheckInCard({ ledger, only }: { ledger: Ledger; only: string }) {
+export function CheckInCard({ ledger, only, appear }: { ledger: Ledger; only: string; appear?: boolean }) {
+  return (
+    <Grow only={only} appear={appear} className="check-in-slot">
+      <CheckIn ledger={ledger} />
+    </Grow>
+  );
+}
+
+function CheckIn({ ledger }: { ledger: Ledger }) {
   const { wallets, balances, currency, transactions, now, calendar, projection, userId } = ledger;
   const lastUsed = useMemo(() => {
     const seen: Record<string, string> = {};
@@ -29,15 +37,15 @@ export function CheckInCard({ ledger, only }: { ledger: Ledger; only: string }) 
   const fixing = draft !== null;
 
   const answer = (typed: string | null) => {
-    const value = typed === null ? null : parseBalanceInput(typed);
+    const value = typed === null ? null : parseTypedAmount(typed, currency, { signed: true, allowZero: true });
     if (typed !== null && value === null) return;
-    const correction = value === null ? null : correctBalance({ balance: minorToNumber(ask.balanceMinor) }, value);
+    const correction = value === null ? null : correctBalance(ask.balanceMinor, value);
     setDraft(null);
     commit(planCheckIn(ask.wallet.id, correction, projection, planContext(userId)), correction ? `${ask.wallet.name} fixed` : `${ask.wallet.name} checked`);
   };
 
   return (
-    <section className="check-in motion-rise" aria-label="Check-in" data-only={only}>
+    <section className="check-in" aria-label="Check-in">
       <div className="check-in-wallet">
         <Bubble mdi icon={ask.wallet.icon} color={ask.wallet.color} size={32} glyph={17} />
         <span className="check-in-name">{ask.wallet.name}</span>
@@ -62,13 +70,13 @@ export function CheckInCard({ ledger, only }: { ledger: Ledger; only: string }) 
           <button type="button" className="icon-round press" aria-label="Cancel" onClick={() => setDraft(null)}>
             <Icon name="close" size={18} />
           </button>
-          <button type="submit" className="icon-round icon-round-ink press" aria-label="Save" disabled={parseBalanceInput(draft) === null}>
+          <button type="submit" className="icon-round icon-round-ink press" aria-label="Save" disabled={parseTypedAmount(draft, currency, { signed: true, allowZero: true }) === null}>
             <Icon name="check" size={18} />
           </button>
         </form>
       ) : (
         <div className="check-in-actions">
-          <button type="button" className="btn btn-mint check-in-btn press" onClick={() => answer(null)}>
+          <button type="button" className="btn btn-key check-in-btn press" onClick={() => answer(null)}>
             <Icon name="check" size={18} />
             That&apos;s right
           </button>

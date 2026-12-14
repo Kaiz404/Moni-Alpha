@@ -1,14 +1,5 @@
-import { dayLabel, formatSignedMoney, type Calendar, type TransactionRow } from '@repo/core';
+import { clockTime, dayLabel, formatSignedMoney, type Calendar, type TransactionRow } from '@repo/core';
 import type { ProposedTransaction } from '@repo/types';
-
-/** "12:41 pm" in the user's zone (glossary: times lowercase with a space). */
-export function clockTime(at: string, zone: string): string {
-  const parts = new Intl.DateTimeFormat('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(
-    new Date(at),
-  );
-  const part = (type: string) => parts.find((each) => each.type === type)?.value ?? '';
-  return `${part('hour')}:${part('minute')} ${part('dayPeriod').toLowerCase()}`;
-}
 
 /** "Today", "Yesterday" or "Mon 12 Oct" for a row's day. */
 export function rowDay(at: string, now: Date, calendar: Calendar): string {
@@ -17,10 +8,10 @@ export function rowDay(at: string, now: Date, calendar: Calendar): string {
 
 /** A row's when: "7:31 pm" today, else "Yesterday" or "Mon 12 Oct". */
 export function rowWhen(at: string, now: Date, calendar: Calendar): string {
-  return calendar.dayKey(at) === calendar.dayKey(now) ? clockTime(at, calendar.zone) : rowDay(at, now, calendar);
+  return calendar.dayKey(at) === calendar.dayKey(now) ? clockTime(at, calendar) : rowDay(at, now, calendar);
 }
 
-export type AmountTone = 'expense' | 'income' | 'transfer';
+type AmountTone = 'expense' | 'income' | 'transfer';
 
 /** −RM45.90 for spending, +RM350.00 in Deep mint for income, unsigned Meta for a transfer. */
 export function rowAmount(row: Pick<TransactionRow, 'kind' | 'amountMinor' | 'currency'>): { text: string; tone: AmountTone } {
@@ -48,7 +39,7 @@ export const SOURCE_LABELS = {
   camera: 'Camera',
 } as const;
 
-export type SourceKey = keyof typeof SOURCE_LABELS;
+type SourceKey = keyof typeof SOURCE_LABELS;
 
 export const SOURCE_ICONS: Record<SourceKey, string> = {
   manual: 'pencil-outline',
@@ -62,3 +53,4 @@ export function sourceOf(metadata: Record<string, unknown>): SourceKey {
   const source = metadata.source;
   return typeof source === 'string' && source in SOURCE_LABELS ? (source as SourceKey) : 'manual';
 }
+

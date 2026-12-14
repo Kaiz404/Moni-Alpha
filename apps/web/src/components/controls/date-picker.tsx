@@ -50,7 +50,7 @@ function clampDay(day: DayKey, min?: DayKey, max?: DayKey): DayKey {
  * A month of days to pick from. `from` and `to` mark the chosen day or range; the arrow keys move
  * by day and week, Page Up and Page Down by month.
  */
-export function MonthCalendar({
+function MonthCalendar({
   from,
   to,
   today,
@@ -418,7 +418,7 @@ function MonthGrid({
   );
 }
 
-export type DayRange = { from: DayKey; to: DayKey };
+type DayRange = { from: DayKey; to: DayKey };
 
 /**
  * Presets as full-width rows, then a calendar where the first click sets From and the second sets

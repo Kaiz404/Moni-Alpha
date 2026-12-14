@@ -1,6 +1,6 @@
-import { splitReducer, startDraft, type SplitAction, type SplitDraft } from '@repo/core';
+import { methodLine, splitReducer, startDraft, type SplitAction, type SplitDraft } from '@repo/core';
 import { describe, expect, it } from 'vitest';
-import { methodLine, recordBlocker, splittable } from '../split';
+import { recordBlocker, splittable } from '../split';
 
 const BILL = '11111111-1111-4111-8111-111111111111';
 const PETROL = '22222222-2222-4222-8222-222222222222';
@@ -44,11 +44,11 @@ describe('split lines', () => {
     );
     expect(draft.bills.map((bill) => methodLine(bill, draft))).toEqual(['Evenly, 3 people', 'Evenly, Me and Ben']);
     const alone = run(draft, { type: 'toggleEvenly', bill: PETROL, person: 'ben' }, { type: 'method', bill: BILL, method: 'items' });
-    expect(alone.bills.map((bill) => methodLine(bill, alone))).toEqual(['By item', 'All on Me']);
+    expect(alone.bills.map((bill) => methodLine(bill, alone))).toEqual(['By items', 'Evenly, 1 person']);
   });
 
   it('splits only your own unsplit expenses in one currency', () => {
-    const row = { userId: 'u1', type: 'expense', currency: 'MYR', debtActivityId: null, analysisExcluded: false, splitId: null };
+    const row = { userId: 'u1', type: 'expense' as const, currency: 'MYR', debtActivityId: null, analysisExcluded: false, balanceCorrection: false, splitId: null };
     expect(
       splittable(
         [
@@ -59,6 +59,7 @@ describe('split lines', () => {
           { ...row, id: 'e', currency: 'SGD' },
           { ...row, id: 'f', analysisExcluded: true },
           { ...row, id: 'g', userId: 'u2' },
+          { ...row, id: 'i', balanceCorrection: true },
           { ...row, id: 'h' },
         ],
         'u1',

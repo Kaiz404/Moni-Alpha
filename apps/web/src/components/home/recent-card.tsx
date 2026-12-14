@@ -5,17 +5,17 @@ import Link from 'next/link';
 import { Icon } from '@/components/icon';
 import { useShellApi } from '@/components/shell/shell-context';
 import { TxnRow } from '@/components/ledger/txn-row';
+import { Block } from '@/components/states/skeleton';
 import { rowDay } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 
 const SHOWN = 5;
 
-/** Recent: the newest five in the main currency (three in the phone layout), each opening its detail. */
+/** Recent: the newest five in any currency (three in the phone layout), each opening its detail. */
 export function RecentCard({ ledger }: { ledger: Ledger }) {
   const { run } = useShellApi();
-  const { transactions, currency, aliases, projection, walletNames, now, calendar } = ledger;
+  const { transactions, aliases, projection, walletNames, now, calendar } = ledger;
   const rows = transactions
-    .filter((transaction) => transaction.currency === currency)
     .slice(0, SHOWN)
     .map((transaction) =>
       transactionRow(
@@ -62,6 +62,33 @@ export function RecentCard({ ledger }: { ledger: Ledger }) {
           ))}
         </div>
       )}
+    </section>
+  );
+}
+
+/** Recent before the first pull: the title and See all at once, a block row where each of the five rows lands. */
+export function RecentCardBlocks() {
+  return (
+    <section aria-label="Recent" aria-busy="true" className="card recent-card" data-card="recent">
+      <div className="section-head">
+        <h2 className="card-title">Recent</h2>
+        <Link href="/activity" className="see-all press">
+          See all
+          <Icon name="chevron-right" size={18} />
+        </Link>
+      </div>
+      <div className="recent-rows">
+        {[96, 130, 88, 110, 70].map((width) => (
+          <div key={width} className="txn-row recent-row-sk">
+            <Block h={42} shape="circle" />
+            <span className="row-text">
+              <Block w={width} h={13} />
+              <Block w={96} h={10} />
+            </span>
+            <Block w={66} h={13} />
+          </div>
+        ))}
+      </div>
     </section>
   );
 }

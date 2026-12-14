@@ -2,10 +2,11 @@ import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Alert } from 'react-native';
+import { walletChoices } from '@repo/core';
 
 import { processQueue } from '@/lib/ai/queue-processor';
 import { releaseHeld } from '@/lib/ai/processing-queue';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { approveCapture } from '@/lib/capture/approve-capture';
 import { phoneMayLocate } from '@/lib/capture/entry-place';
 import {
@@ -17,7 +18,7 @@ import {
 import { dropHeldCapture, holdCapture } from '@/lib/capture/held-capture';
 import { readCapture } from '@/lib/capture/read-capture';
 import { keepScannedReceipt } from '@/lib/receipts/upload-queue';
-import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
+import { useMainCurrency } from '@/lib/finance/main-currency';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { showToast } from '@/lib/toast/toast-store';
 import { currentGuide } from '@/lib/onboarding/guide-store';
@@ -37,8 +38,7 @@ const HISTORY = 500;
  * Review once Moni is back.
  */
 export function useCaptureFlow(source: CaptureSource) {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const currency = useMainCurrency();
   const [stage, dispatch] = useReducer(captureStage, START);
   const [approving, setApproving] = useState(false);
@@ -86,7 +86,7 @@ export function useCaptureFlow(source: CaptureSource) {
       quote.source === 'voice' && !quote.text.trim()
         ? ({ status: 'unreadable', reason: 'Nothing was heard' } as const)
         : await readCapture(quote, {
-            wallets: entryWallets(wallets, currency),
+            wallets: walletChoices(wallets, currency),
             categories,
             history,
             defaultWalletId: getDefaultWalletId(),

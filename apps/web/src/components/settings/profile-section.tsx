@@ -1,5 +1,6 @@
 'use client';
 
+import { syncState } from '@legendapp/state';
 import { useValue } from '@legendapp/state/react';
 import { updateProfilePreferences } from '@repo/data';
 import { userPreferencesSchema, type MoniTone } from '@repo/types';
@@ -12,16 +13,10 @@ import { showToast } from '@/components/shell/shell-store';
 import { useShellApi } from '@/components/shell/shell-context';
 import { useTheme } from '@/components/use-theme';
 import { moniStore } from '@/lib/moni-store';
-import type { ThemePref } from '@/lib/theme';
-
-const THEMES: { pref: ThemePref; label: string }[] = [
-  { pref: 'light', label: 'Light' },
-  { pref: 'dark', label: 'Dark' },
-  { pref: 'system', label: 'System' },
-];
+import { THEMES } from '@/lib/theme';
 
 /** The phone's Moni's tone sheet, as a row of three choices. */
-export const TONES: Record<MoniTone, { title: string; meta: string }> = {
+const TONES: Record<MoniTone, { title: string; meta: string }> = {
   friendly: { title: 'Friendly', meta: 'Warm and short, with a kind word' },
   direct: { title: 'Straight to the point', meta: 'Just the answer and its number' },
   playful: { title: 'Playful', meta: 'Short, with a little joke' },
@@ -52,12 +47,17 @@ async function saveTone(tone: MoniTone): Promise<boolean> {
 export function ProfileSection() {
   const { user, run } = useShellApi();
   const { pref, setTheme } = useTheme();
-  const picked = useValue(() => moniStore().profilePreferences$.get()?.moni_tone ?? 'friendly');
+  // Null until the preferences pull lands, so no tone reads as picked before the user's own is known (M4).
+  const picked = useValue(() => {
+    const preferences$ = moniStore().profilePreferences$;
+    const state = syncState(preferences$);
+    return state.isLoaded.get() || state.error.get() ? (preferences$.get()?.moni_tone ?? 'friendly') : null;
+  });
   const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState(false);
 
   const pickTone = (tone: MoniTone) => {
-    if (tone === picked) return;
+    if (picked === null || tone === picked) return;
     const before = picked;
     void saveTone(tone).then((kept) => {
       if (kept) showToast({ text: `Moni's tone: ${TONES[tone].title}`, tone: 'done', undo: () => void saveTone(before) });
@@ -130,6 +130,7 @@ export function ProfileSection() {
                 role="radio"
                 className="tone-option press"
                 aria-checked={picked === tone}
+                disabled={picked === null}
                 title={TONES[tone].meta}
                 onClick={() => pickTone(tone)}
               >

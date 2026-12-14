@@ -3,22 +3,22 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { BAD_EMAIL, looksLikeEmail, MIN_PASSWORD_LENGTH } from '@repo/core';
 import { Icon } from '@/components/icon';
 import {
   authErrorStatus,
   canCreate,
   checkSignIn,
-  MIN_PASSWORD_LENGTH,
   statusMessage,
   type FormStatus,
 } from '@/lib/auth-form';
 import { createClient } from '@/lib/supabase/client';
 import { AuthFrame } from './auth-frame';
-import { FieldError, PasswordField, TextField } from './fields';
+import { FormError, PasswordField, TextField } from './fields';
 import { PromoPanel } from './promo-panel';
 import { QrPanel } from './qr-panel';
 
-export type LoginMode = 'signIn' | 'createAccount';
+type LoginMode = 'signIn' | 'createAccount';
 
 /** Each door's title and the link to the other one, in the phone's words. */
 const DOORS = {
@@ -91,6 +91,7 @@ export function LoginView({
   async function createAccount(event: FormEvent) {
     event.preventDefault();
     if (!canCreate(details)) return;
+    if (!looksLikeEmail(email)) return setStatus({ kind: 'badEmail' });
     setStatus({ kind: 'busy', via: 'password' });
     const { data, error } = await createClient().auth.signUp({
       email: email.trim(),
@@ -119,6 +120,22 @@ export function LoginView({
   }
 
   const door = DOORS[mode];
+  const emailField = (
+    <div>
+      <TextField
+        id="email"
+        label="Email"
+        icon="email-outline"
+        type="email"
+        autoComplete="email"
+        placeholder="you@example.com"
+        value={email}
+        invalid={status.kind === 'badEmail'}
+        onChange={(e) => edited(setEmail)(e.target.value)}
+      />
+      <FormError message={status.kind === 'badEmail' ? BAD_EMAIL : null} />
+    </div>
+  );
   return (
     <AuthFrame panel={mode === 'signIn' ? <QrPanel next={next} /> : <PromoPanel />}>
       <div className="auth-door">
@@ -131,16 +148,7 @@ export function LoginView({
 
         {mode === 'signIn' ? (
           <form onSubmit={signIn} noValidate className="auth-form">
-            <TextField
-              id="email"
-              label="Email"
-              icon="email-outline"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => edited(setEmail)(e.target.value)}
-            />
+            {emailField}
             <div>
               <PasswordField
                 id="password"
@@ -150,7 +158,7 @@ export function LoginView({
                 invalid={status.kind === 'wrongDetails'}
                 onChange={(e) => edited(setPassword)(e.target.value)}
               />
-              {message && <FieldError>{message}</FieldError>}
+              <FormError message={message} />
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
                 <Link className="link" style={{ fontSize: 14 }} href={`/login/forgot${email ? `?email=${encodeURIComponent(email)}` : ''}`}>
                   Forgot password?
@@ -180,37 +188,30 @@ export function LoginView({
               value={name}
               onChange={(e) => edited(setName)(e.target.value)}
             />
-            <TextField
-              id="email"
-              label="Email"
-              icon="email-outline"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => edited(setEmail)(e.target.value)}
-            />
-            <PasswordField
-              id="new-password"
-              label="Password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => edited(setPassword)(e.target.value)}
-              hint={
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
-                  }}
-                >
-                  {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
-                  At least 8 characters
-                </span>
-              }
-            />
-            {message && <FieldError>{message}</FieldError>}
+            {emailField}
+            <div>
+              <PasswordField
+                id="new-password"
+                label="Password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => edited(setPassword)(e.target.value)}
+                hint={
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
+                    }}
+                  >
+                    {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
+                    At least 8 characters
+                  </span>
+                }
+              />
+              <FormError message={message} />
+            </div>
             <button type="submit" className="btn btn-sand btn-lg press" disabled={busy || !canCreate(details)} aria-busy={busy}>
               {status.kind === 'busy' && status.via === 'password' ? (
                 <>

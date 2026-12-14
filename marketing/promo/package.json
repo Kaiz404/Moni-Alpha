@@ -2,8 +2,7 @@
   "name": "moni-promo",
   "private": true,
   "scripts": {
-    "studio": "remotion studio",
-    "render": "remotion render MoniPromo out/prototype.mp4"
+    "studio": "remotion studio"
   },
   "dependencies": {
     "@react-three/fiber": "9.4.0",

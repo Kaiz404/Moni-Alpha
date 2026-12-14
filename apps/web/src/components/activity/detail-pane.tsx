@@ -13,8 +13,11 @@ import {
   transactionRow,
   type FinanceTransaction,
   type PaymentBill,
+  clockTime,
+  parseTypedAmount,
+  walletChoices,
 } from '@repo/core';
-import { decimalToMinor, ME, type UpdateTransaction } from '@repo/types';
+import { ME, type UpdateTransaction } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
@@ -22,6 +25,7 @@ import { AmountInput } from '@/components/controls/amount-input';
 import { DateField } from '@/components/controls/date-picker';
 import { Select } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
+import { Block } from '@/components/states/skeleton';
 import { FromTo } from '@/components/ledger/from-to';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { ReceiptRow } from '@/components/receipt/receipt-row';
@@ -32,7 +36,7 @@ import { splitByChat } from '@/lib/chat-agent';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { splittable } from '@/lib/split';
 import { commit, planContext } from '@/lib/ledger/commit';
-import { SOURCE_ICONS, SOURCE_LABELS, clockTime, rowAmount, sourceOf } from '@/lib/ledger/format';
+import { SOURCE_ICONS, SOURCE_LABELS, rowAmount, sourceOf } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 
 /**
@@ -99,12 +103,8 @@ export function DetailPane({
     if (editing === 'merchant' && draft.trim()) save({ merchant: draft.trim() }, 'Name saved');
     else if (editing === 'amount') {
       if (draft === amountDraft(transaction.amountMinor, transaction.currency)) return setEditing(null);
-      try {
-        const minor = decimalToMinor(draft.replaceAll(',', ''));
-        if (minor > 0) save({ amountMinor: minor }, 'Amount saved');
-      } catch {
-        // An unreadable amount keeps the field open.
-      }
+      const minor = parseTypedAmount(draft, transaction.currency);
+      if (minor !== null) save({ amountMinor: minor }, 'Amount saved');
     } else if (editing === 'note') save({ notes: draft.trim() || null }, 'Note saved');
   };
   const escape = (event: React.KeyboardEvent) => {
@@ -168,7 +168,7 @@ export function DetailPane({
               </span>
             )}
             <span className="meta">
-              {dateLabel(calendar.dayKey(transaction.transactionDate), calendar.dayKey(now))} at {clockTime(transaction.transactionDate, calendar.zone)}
+              {dateLabel(calendar.dayKey(transaction.transactionDate), calendar.dayKey(now))} at {clockTime(transaction.transactionDate, calendar)}
               {transaction.merchant && row.title !== transaction.merchant ? `, alert says ${transaction.merchant}` : ''}
             </span>
           </div>
@@ -230,8 +230,7 @@ export function DetailPane({
                 listClassName="pane-pop"
                 text={row.kind === 'transfer' ? <FromTo from={row.wallet} to={row.toWallet} /> : row.wallet}
                 triggerLabel={row.kind === 'transfer' ? `Wallet: ${row.wallet} to ${row.toWallet}` : undefined}
-                options={wallets
-                  .filter((wallet) => wallet.currency === transaction.currency)
+                options={walletChoices(wallets, ledger.currency, { lockedTo: row.kind === 'transfer' || transaction.splitId ? transaction.currency : null })
                   .map((wallet) => ({
                     value: wallet.id,
                     label: wallet.name,
@@ -401,6 +400,49 @@ export function DetailPane({
             )}
           </div>
         ) : null}
+      </div>
+    </>
+  );
+}
+
+const PANE_FIELDS = ['Category', 'Wallet', 'Type', 'Date', 'Place', 'Source'] as const;
+
+/** W2-States' pane_sk: a transaction opened by its link before the first pull lands, its labels real and its values blocks. */
+export function DetailPaneLoading({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <div className="pane-top" data-only="phone">
+        <button type="button" className="icon-round icon-round-line press" aria-label="Back" data-only="phone" onClick={onClose}>
+          <Icon name="chevron-left" size={22} />
+        </button>
+        <span className="pane-top-title" data-only="phone">
+          Transaction
+        </span>
+        <button type="button" className="icon-round icon-round-line" aria-label="Delete transaction" data-only="phone" disabled>
+          <Icon name="delete-outline" size={22} />
+        </button>
+      </div>
+      <div className="pane-content" aria-busy="true">
+        <div className="pane-title-row">
+          <Block shape="circle" h={48} />
+          <div className="pane-titles pane-titles-loading">
+            <Block w={110} h={18} />
+            <Block w={180} h={10} />
+          </div>
+        </div>
+        <div className="pane-amount-row pane-amount-loading">
+          <Block w={190} h={36} />
+        </div>
+        <dl className="pane-fields">
+          {PANE_FIELDS.map((label) => (
+            <div key={label} className="pane-field">
+              <dt>{label}</dt>
+              <dd>
+                <Block h={38} />
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </>
   );

@@ -12,35 +12,35 @@ import {
   habitChain,
   habitDays,
   habitGuesses,
+  headerDate,
   planTransaction,
   withOpenedDay,
   type HabitGuess,
+  sumInCurrency,
 } from '@repo/core';
-import { HABIT_DAYS_KEPT, type MinorAmount } from '@repo/types';
+import { HABIT_DAYS_KEPT } from '@repo/types';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { Grow } from '@/components/states/grow';
+import { LoadError } from '@/components/states/load-error';
+import { Block } from '@/components/states/skeleton';
 import { useShellApi } from '@/components/shell/shell-context';
 import { commit, planContext } from '@/lib/ledger/commit';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { captureName, reviewHref } from '@/lib/review-view';
 import { PanelField, PhoneField } from './home-field';
-import { SpentHero } from './spent-hero';
+import { SpentHero, SpentHeroBlocks } from './spent-hero';
 import './home.css';
 import './today.css';
 
 const DOTS = 7;
 const CAUGHT_SHOWN = 5;
-
-/** "Wednesday, 14 Oct" in the profile zone. */
-function longDate(now: Date, zone: string): string {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...options }).format(now);
-  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
-}
 
 /** Opening the summary counts today for the chain: written once, after the preferences arrived. */
 function useRecordOpened(ledger: Ledger, today: string) {
@@ -80,7 +80,10 @@ export function TodayScreen() {
     [now, transactions, currency, calendar, projection.categoriesById],
   );
   const linked = ledger.wallets.some((wallet) => wallet.notificationPackage);
-  const date = ledger.mounted ? longDate(now, calendar.zone) : '';
+  const date = ledger.mounted ? headerDate(now, calendar) : '';
+  // The chain reads the opened days in the preferences, which pull apart from the ledger.
+  const chainKnown = ledger.loaded && preferences !== undefined;
+  const state = loadState(ledger, ['transactions'], false);
   const shown = new Set(days);
   const dots = Array.from({ length: DOTS }, (_, i) => shown.has(addDays(today, i - DOTS + 1)));
 
@@ -95,31 +98,78 @@ export function TodayScreen() {
               <span className="meta">Today</span>
               <b>{date}</b>
             </span>
-            <span className="today-chain-pill num" aria-label={`${chain.days} day chain`}>
+            <span className="today-chain-pill num" aria-label={chainKnown ? `${chain.days} day chain` : undefined} aria-busy={!chainKnown || undefined}>
               <Glyph name="hand-coin" size={20} />
-              {chain.days} {chain.days === 1 ? 'day' : 'days'}
+              {chainKnown ? `${chain.days} ${chain.days === 1 ? 'day' : 'days'}` : <Block w={44} h={14} tone="field" />}
             </span>
           </div>
           <div data-on-field>
-            {ledger.loaded ? (
+            {state === 'failed' ? (
+              <div className="card card-error">
+                <LoadError what="your spending" />
+              </div>
+            ) : state === 'ready' ? (
               <SpentHero spend={spend} period="today" categoriesById={projection.categoriesById} currency={currency} />
             ) : (
-              <div className="spent-hero" aria-busy="true" aria-label="Spent" />
+              <SpentHeroBlocks />
             )}
           </div>
           <div className="today-chain" data-on-field>
             <Cat mood={chain.doneToday ? 'celebrate' : 'happy'} size={52} id="today-chain" alive />
-            <b>{chainLine(chain, rhythm)}</b>
-            <span className="today-dots" aria-hidden="true">
-              {dots.map((on, i) => (
-                <span key={i} className="today-dot" data-on={on || undefined} />
-              ))}
-            </span>
+            {chainKnown ? (
+              <>
+                <b>{chainLine(chain, rhythm)}</b>
+                <span className="today-dots" aria-hidden="true">
+                  {dots.map((on, i) => (
+                    <span key={i} className="today-dot" data-on={on || undefined} />
+                  ))}
+                </span>
+              </>
+            ) : (
+              <>
+                <Block w={120} h={14} tone="field" />
+                <span className="today-dots">
+                  <Block w={113} h={11} tone="field" />
+                </span>
+              </>
+            )}
           </div>
         </section>
-        {ledger.loaded && (linked ? <Caught ledger={ledger} today={today} /> : <Guesses ledger={ledger} today={today} onType={() => run({ kind: 'ask' })} />)}
+        <Grow>
+          {state === 'failed' ? null : state === 'loading' ? (
+            <SheetBlocks />
+          ) : linked ? (
+            <Caught ledger={ledger} today={today} />
+          ) : (
+            <Guesses ledger={ledger} today={today} onType={() => run({ kind: 'ask' })} />
+          )}
+        </Grow>
       </div>
     </Page>
+  );
+}
+
+/** The sheet before the first pull: Moni can't yet tell caught captures from guesses, so even its title waits. */
+function SheetBlocks() {
+  return (
+    <section className="card today-sheet" aria-busy="true" aria-label="Today">
+      <div className="today-sheet-head">
+        <Block w={140} h={12} />
+      </div>
+      <div className="today-caught">
+        {[110, 90, 150, 100].map((width) => (
+          <div key={width} className="today-caught-row">
+            <Block h={40} shape="circle" />
+            <span className="row-text today-row-sk">
+              <Block w={width} h={13} />
+              <Block w={120} h={10} />
+            </span>
+            <Block w={64} h={13} />
+          </div>
+        ))}
+      </div>
+      <Block h={52} style={{ marginTop: 6 }} />
+    </section>
   );
 }
 
@@ -127,7 +177,7 @@ export function TodayScreen() {
 function Caught({ ledger, today }: { ledger: Ledger; today: string }) {
   const { transactions, waiting, projection, calendar, currency, walletNames } = ledger;
   const auto = transactions.filter((row) => row.autoAdded && calendar.dayKey(row.createdAt) === today);
-  const waitingMinor = waiting.filter((each) => each.currency === currency).reduce((sum, each) => sum + Number(each.amountMinor ?? 0), 0);
+  const waitingMinor = sumInCurrency(waiting, currency);
   const rows = [
     ...auto.map((row) => ({ id: row.id, name: row.merchant ?? row.description ?? 'Transaction', categoryId: row.categoryId, walletId: row.walletId, amountMinor: row.amountMinor, currency: row.currency, auto: true })),
     ...waiting.map((each) => ({ id: each.id, name: captureName(each), categoryId: each.categoryId, walletId: each.walletId, amountMinor: each.amountMinor ?? 0, currency: each.currency, auto: false })),
@@ -137,7 +187,7 @@ function Caught({ ledger, today }: { ledger: Ledger; today: string }) {
     <section className="card today-sheet" aria-label="Moni caught today">
       <div className="today-sheet-head">
         <h2 className="caps">Moni caught today</h2>
-        {waiting.length > 0 && <span className="meta num">{formatMoney(waitingMinor as MinorAmount, currency)} waiting</span>}
+        {waiting.length > 0 && <span className="meta num">{formatMoney(waitingMinor, currency)} waiting</span>}
       </div>
       {rows.length === 0 ? (
         <p className="meta">Nothing caught yet today.</p>

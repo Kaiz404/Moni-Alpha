@@ -18,7 +18,6 @@ const card = (finish: WalletFinish) =>
     <WalletCard
       testID="home.wallets.card.tng"
       wallet={wallet(finish)}
-      name="Touch 'n Go"
       balance="RM86.40"
       onPress={() => {}}
     />,

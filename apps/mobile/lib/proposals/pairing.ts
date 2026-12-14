@@ -3,14 +3,18 @@
  * visible and Undo can bring it back. The one path for automatic pairing (run-extraction) and for
  * the Review card's controls. See docs/AI.md, "Duplicate detection".
  */
-import { receiptPath, toProposal } from '@repo/core';
-import type { AbsorbedCapture, CapturePairing, ProposedTransaction } from '@repo/types';
-import { capturePairingSchema } from '@repo/types';
+import { receiptPath, toProposal, alertKey } from '@repo/core';
+import {
+  type AbsorbedCapture,
+  type CapturePairing,
+  type ProposedTransaction,
+  capturePairingSchema,
+} from '@repo/types';
 
 import type { DuplicateMatch } from '@/lib/ai/duplicates';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
 import { emitProposedTransactionsChanged } from '@/lib/proposals/proposed-transactions-events';
-import { isMigrated, proposedTransactions$, transactions$ } from '@/lib/store';
+import { proposedTransactions$, transactions$ } from '@/lib/store';
 import { getRecordValues, patchRow } from '@/lib/store/helpers';
 import {
   commitReview,
@@ -19,15 +23,13 @@ import {
   type ProposedTransactionRow,
 } from '@/lib/supabase/proposed-transactions';
 import { deleteTransaction } from '@/lib/supabase/transactions';
-import { alertKey } from '@repo/core';
-import { parseMetadata, transactionAlert, transactionPairing } from '@/lib/transactions/alert';
+import {
+  parseMetadata,
+  transactionAlert,
+  transactionPairing,
+} from '@/lib/transactions/alert';
 
 type Row = Record<string, unknown> & { id: string };
-
-/** A Review row can only hold a pairing once its column exists; a ledger row uses `metadata`. */
-export function canPairInto(match: DuplicateMatch): boolean {
-  return match.target.kind === 'transaction' || isMigrated('capture_pairing');
-}
 
 /** A synced row can miss a column that was added later; a stored capture always has every field. */
 export function toAbsorbedCapture(
@@ -134,14 +136,16 @@ async function completeTransfer(id: string, pairing: CapturePairing): Promise<st
 
 /**
  * Throws before writing anything when the capture can't be stored whole, so the caller can leave it
- * in Review. Sets values only, so a second run for the same capture changes nothing.
+ * in Review. Sets values only, so a second run for the same capture changes nothing. Resolves with
+ * the ids of the rows that now hold the payment: the row it folded into, and a transaction a transfer
+ * pair completed.
  */
-export async function pairCapture(capture: AbsorbedCapture, match: DuplicateMatch): Promise<void> {
+export async function pairCapture(capture: AbsorbedCapture, match: DuplicateMatch): Promise<string[]> {
   const { kind, id } = match.target;
   const row = readRow(kind, id);
   if (!row) throw new Error(`Cannot pair with missing ${kind}: ${id}`);
   const held = pairingOf(row, kind);
-  if (held?.absorbed.id === capture.id) return;
+  if (held?.absorbed.id === capture.id) return [id];
   if (held) throw new Error(`Row already counts two captures: ${id}`);
 
   const columns = pairedColumns(row, capture, match);
@@ -173,6 +177,7 @@ export async function pairCapture(capture: AbsorbedCapture, match: DuplicateMatc
     markCaptureStatus(capture.id, 'same_payment', transactionId, waitingIn);
   }
   emitProposedTransactionsChanged();
+  return transactionId && transactionId !== id ? [id, transactionId] : [id];
 }
 
 function findHolder(captureId: string):
@@ -236,6 +241,7 @@ export type ProcessedAlert = {
   proposalId?: string;
   transactionId?: string;
   paired?: boolean;
+  pairedInto?: string[];
 };
 
 /**
@@ -255,7 +261,7 @@ export function findProcessedAlert(key: string, captureId: string): ProcessedAle
     const absorbed = proposal.pairing?.absorbed;
     if (absorbed && alertKey(absorbed) === key) {
       return absorbed.id === captureId
-        ? { created: true, skipped: false, reason: 'Already processed', paired: true }
+        ? { created: true, skipped: false, reason: 'Already processed', paired: true, pairedInto: [proposal.id] }
         : skipped;
     }
   }
@@ -269,7 +275,7 @@ export function findProcessedAlert(key: string, captureId: string): ProcessedAle
     const absorbed = transactionPairing(row.metadata)?.absorbed;
     if (absorbed && alertKey(absorbed) === key) {
       return absorbed.id === captureId
-        ? { created: true, skipped: false, reason: 'Already processed', paired: true }
+        ? { created: true, skipped: false, reason: 'Already processed', paired: true, pairedInto: [row.id] }
         : skipped;
     }
   }

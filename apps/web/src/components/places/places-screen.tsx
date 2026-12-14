@@ -7,13 +7,16 @@ import { Bubble } from '@/components/ledger/glyph';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
 import { useLayout } from '@/components/shell/use-layout';
+import { ScreenLoadError } from '@/components/states/load-error';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { FIT, type MapView } from '@/lib/places-view';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { DayGrid } from './day-grid';
-import { Mdi } from './mdi';
+import { Icon } from '@/components/icon';
 import { PlaceMap, type MapMove } from './place-map';
 import { PlaceSide } from './place-side';
+import { PlacesBlocks } from './places-blocks';
 import { usePlaces, type FilterOption } from './use-places';
 import { WithoutPlace } from './without-place';
 import '@/components/ledger/ledger.css';
@@ -30,13 +33,18 @@ function Frame({ children }: { children: ReactNode }) {
 /** Where you spend (W2-Places), pushed from Home's card: the map, the side card with the places or a place, Day by day, Without a place. */
 export function PlacesScreen() {
   const ledger = useLedger();
-  if (!ledger.loaded) {
+  const state = loadState(ledger, ['transactions'], false);
+  if (state === 'failed') {
     return (
       <Frame>
-        <div className="places" aria-busy="true">
-          <div className="places-stage skeleton" />
-          <div className="card places-side skeleton" />
-        </div>
+        <ScreenLoadError label="Where you spend" what="your places" />
+      </Frame>
+    );
+  }
+  if (state === 'loading') {
+    return (
+      <Frame>
+        <PlacesBlocks ledger={ledger} />
       </Frame>
     );
   }
@@ -75,7 +83,7 @@ function FilterChip({ label, options, value, onPick, currency }: {
       <Bubble icon={current.icon} color={current.color} size={26} glyph={15} />
       <span className="map-chip-label">{label}</span>
       {value === null ? 'All' : current.label}
-      <Mdi name="chevron-down" size={18} />
+      <Icon name="chevron-down" size={18} />
     </Select>
   );
 }

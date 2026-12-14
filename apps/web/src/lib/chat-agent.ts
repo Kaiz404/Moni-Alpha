@@ -76,12 +76,12 @@ export function recordedSplit(
 }
 
 /** The split's amounts, or null when the bills no longer add up to it (one was edited or deleted). */
-export function planOf(definition: SplitDefinition, bills: readonly BillRef[]): SplitPlan | null {
+function planOf(definition: SplitDefinition, bills: readonly BillRef[]): SplitPlan | null {
   const plan = planSplit(definition, Object.fromEntries(bills.map((bill) => [bill.id, bill.amountMinor])));
   return isSplitRefusal(plan) ? null : plan;
 }
 
-export type SplitCardPerson = {
+type SplitCardPerson = {
   key: string;
   name: string;
   /** What they had: the items only some had, the bills they are in. */
@@ -91,7 +91,7 @@ export type SplitCardPerson = {
   wasMinor: number | null;
 };
 
-export type SplitCardView = {
+type SplitCardView = {
   currency: string;
   /** The bill's name, or how many bills. */
   title: string;

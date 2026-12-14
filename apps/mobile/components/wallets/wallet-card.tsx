@@ -9,21 +9,23 @@ import { FinishArt } from '@/components/wallets/finish-art';
 import { WALLET_TINT_CLASS, WalletBadge } from '@/components/wallets/wallet-icon';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import type { TestId } from '@/lib/test-ids';
-import { type FinanceWallet, walletTint } from '@repo/core';
+import { type FinanceWallet, walletInk, walletTint } from '@repo/core';
 
 export const WALLET_CARD_WIDTH = 148;
 export const WALLET_CARD_HEIGHT = 96;
 
 /**
  * XW-WalletCardStyle-Final: the wallet's colour with its finish (Soft's two blobs unless the wallet
- * has another, CU-Wallets), a type badge, the name and the balance in its own currency. The card
- * keeps one size. A moving finish runs on the strip's shared `clock`. The badge is the linked app's
+ * has another, CU-Wallets), a type badge, the full name on up to two lines and the balance in its own
+ * currency. The card keeps one size. A moving finish runs on the strip's shared `clock`. The badge is the linked app's
  * icon when the wallet reads alerts from one.
  */
+// A Neutral card's Sand turns dark in dark mode, so its words take the theme's foreground there.
+const INK_CLASS = { 'on-category': 'text-on-category', foreground: 'text-foreground' } as const;
+
 export function WalletCard({
   testID,
   wallet,
-  name,
   balance,
   onPress,
   clock,
@@ -31,14 +33,13 @@ export function WalletCard({
 }: {
   testID: TestId;
   wallet: FinanceWallet;
-  /** The short name rows use: "Maybank" for "Maybank Savings". */
-  name: string;
   balance: string;
   onPress: () => void;
   clock?: SharedValue<number>;
 } & Pick<PressProps, 'accessibilityActions' | 'onAccessibilityAction'>) {
   const tokens = useThemeTokens();
   const tint = walletTint(wallet.cardStyleId, wallet.type);
+  const ink = INK_CLASS[walletInk(tint)];
   const { finish } = wallet;
   const color = tokens[tint];
   return (
@@ -67,15 +68,16 @@ export function WalletCard({
           glyphColor={tokens.primary}
         />
         <Text
-          numberOfLines={1}
-          className="min-w-0 flex-1 text-[14px] leading-[18px] font-display-semibold text-on-category"
+          numberOfLines={2}
+          className={`min-w-0 flex-1 text-[14px] leading-[18px] font-display-semibold ${ink}`}
         >
-          {name}
+          {wallet.name}
         </Text>
       </View>
       <Text
         numberOfLines={1}
-        className="absolute bottom-3 left-3.5 right-3 text-[18px] leading-[22px] font-display-bold text-on-category"
+        adjustsFontSizeToFit
+        className={`absolute bottom-3 left-3.5 right-3 text-[18px] leading-[22px] font-display-bold ${ink}`}
         style={{ fontVariant: ['tabular-nums'] }}
       >
         {balance}

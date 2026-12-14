@@ -20,7 +20,7 @@ export function budgetLine(
   if (budget === null) return { tone: 'review', text: `No budget for ${categoryName} yet` };
   const spent = Number(progress?.spentMinor ?? 0);
   const left = Number(budget) - spent - Number(amountMinor);
-  const money = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const money = (minor: number) => formatMoney(minor, currency);
   if (left < 0) {
     return spent > Number(budget)
       ? { tone: 'over', text: `${categoryName}: ${money(-left)} over after this` }

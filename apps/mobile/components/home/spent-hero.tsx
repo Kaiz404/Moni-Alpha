@@ -82,13 +82,21 @@ function RingArc({
   );
 }
 
+/** Digit sizes by how long the whole part runs, so "1,000,000,013" stays on one line beside the rings (#234). */
+function bigSize(amountMinor: number, whole: string): number {
+  if (whole.length > 11) return 22;
+  if (whole.length > 9) return 26;
+  if (whole.length > 7) return 30;
+  return amountMinor >= 100000 ? 38 : 46;
+}
+
 /** "RM46.70": the symbol and the cents at 36% of the amount, raised by a tenth of it; no symbol for a blank currency. */
 function BigAmount({ amountMinor, currency }: { amountMinor: number; currency: string }) {
-  const big = amountMinor >= 100000 ? 38 : 46;
+  const symbol = currencySymbol(currency);
+  const [whole = '', cents] = formatMoney(amountMinor, currency).replace(symbol, '').split('.');
+  const big = bigSize(amountMinor, whole);
   const small = Math.round(big * 0.36);
   const raised = Math.round(big * 0.1);
-  const symbol = currencySymbol(currency);
-  const [whole, cents] = formatMoney(amountMinor, currency).replace(symbol, '').split('.');
   return (
     <View
       className="flex-row items-start"
@@ -103,8 +111,10 @@ function BigAmount({ amountMinor, currency }: { amountMinor: number; currency: s
         </Text>
       ) : null}
       <Text
-        className="font-display-bold text-on-field"
+        className="min-w-0 shrink font-display-bold text-on-field"
         style={{ fontSize: big, lineHeight: Math.round(big * 0.92), letterSpacing: -0.035 * big, fontVariant: ['tabular-nums'] }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
         {amountMinor ? whole : '0'}
       </Text>
@@ -148,8 +158,10 @@ function LegendRow({ part, currency, opens }: { part: HeroPart; currency: string
         ) : null}
       </View>
       <Text
-        className="font-display-bold text-[15px] leading-[20px] text-on-field"
-        style={{ fontVariant: ['tabular-nums'] }}
+        className="shrink font-display-bold text-[15px] leading-[20px] text-on-field"
+        style={{ fontVariant: ['tabular-nums'], maxWidth: '55%' }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
       >
         {formatMoney(part.amountMinor, currency)}
       </Text>

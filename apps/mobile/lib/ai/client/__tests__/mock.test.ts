@@ -10,7 +10,18 @@ function loadMock(appVariant: string | undefined): AiClient {
     }));
     client = require('@/lib/ai/client/mock').mockAiClient;
   });
-  return client;
+  // The mock waits as a network would; the fake clock lets that wait pass at once.
+  return new Proxy(client, {
+    get: (target, key) => {
+      const method = Reflect.get(target, key);
+      if (typeof method !== 'function') return method;
+      return async (...args: unknown[]) => {
+        const answer = method.apply(target, args);
+        await jest.runAllTimersAsync();
+        return answer;
+      };
+    },
+  });
 }
 
 const wallets = [{ id: 'w-cash', name: 'Cash', type: 'cash', currency: 'MYR' }];
@@ -26,9 +37,11 @@ const notification = {
 const snapshot = {} as FinanceAssistantToolSnapshot;
 
 beforeEach(() => {
+  jest.useFakeTimers();
   jest.spyOn(console, 'log').mockImplementation(() => {});
 });
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 

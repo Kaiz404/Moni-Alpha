@@ -30,7 +30,7 @@ export type ResizableColumn = keyof typeof COLUMN_SPANS;
 export type ColumnWidths = Partial<Record<ResizableColumn, number>>;
 
 /** One arrow press moves a seam 16 px, 64 with Shift. */
-export const KEY_STEP = 16;
+const KEY_STEP = 16;
 
 export function clampSize(span: Span, value: number): number {
   return Math.round(Math.min(span.max, Math.max(span.min, value)));

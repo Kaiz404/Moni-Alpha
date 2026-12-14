@@ -4,11 +4,7 @@ import { createContext, useContext, useEffect, useRef } from 'react';
 import { useShellApi, type Pane } from '@/components/shell/shell-context';
 import { useShell } from '@/components/shell/shell-store';
 import { INITIAL_KEY_STATE, keyStep, type KeyState } from '@/lib/keys';
-
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-}
+import { isTyping } from '@/lib/dom';
 
 /** True inside a pane while it slides out: what it shows is on its way out and takes no keys. */
 export const KeysAsleep = createContext(false);

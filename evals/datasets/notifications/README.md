@@ -16,7 +16,7 @@ Android notifications sent to `/v1/extract/notification`. 96 items, 54 transacti
 - **moni-handwritten**: negatives that carry money words: OTPs, promos, balance alerts, a declined card, a failed top-up, statements, a bill due, login alerts, deliveries with an order total, a Venmo request, and an upcoming Direct Debit.
 - **UCI SMS Spam Collection** (Almeida and Hidalgo, <https://archive.ics.uci.edu/dataset/228/sms+spam+collection>, CC BY 4.0). Hand-screened lines 9, 35, 121, 359, 369, 456 and 1493 are spam. Lines 1291, 1401 and 1678 are ham. Ham rows that describe a real payment (204, 1201, 1468) were left out. The rows are delivered as SMS (`com.google.android.apps.messaging`), and the title is a plausible sender. Attribution: T. A. Almeida and J. M. Gómez Hidalgo, SMS Spam Collection v.1.
 - **finndot/finnai-slm-data-v4** (`test_sms.jsonl`, revision `29b2911`, Apache-2.0 per the dataset card). The 5 rows have empty gold and come from generator templates (`failed_upi_v1` ×2, `balance_only_v1`, `otp_v1`, `promo_v1`). Rows whose `template_id` starts with `parser/` were skipped.
-- **moni-bench**: the 14 notification cases in `apps/backend/internal/extract/bench_test.go`, plus 5 English codes from `testdata/one_time_codes.json` (Maybank TAC, CIMB DuitNow TAC, Hong Leong OTP, UOB passcode, 3D Secure). Each code quotes an amount. Region MY. Bench wallets map to `w-my-bank`, `w-my-ewallet` and `w-my-cash`.
+- **moni-bench**: the 14 notification cases in the former backend bench, plus 5 English codes from `testdata/one_time_codes.json` (Maybank TAC, CIMB DuitNow TAC, Hong Leong OTP, UOB passcode, 3D Secure). Each code quotes an amount. Region MY. Bench wallets map to `w-my-bank`, `w-my-ewallet` and `w-my-cash`.
 
 ## Slices
 

@@ -2,9 +2,8 @@
  * What a ledger row means. Every total, chart, report and AI metric asks these questions instead of
  * reading a row's flags itself, so a new kind of row is one edit here.
  */
-import { addMinor, subtractMinor, type MinorAmount } from '@repo/types';
+import { addMinor, type DebtActivityKind, type DebtStatus, subtractMinor, type MinorAmount } from '@repo/types';
 
-import { daysBetween, type DayKey } from './calendar';
 import { typedUnitMinor } from './glossary';
 
 /** The fields of a transaction the ledger rules read. */
@@ -82,7 +81,6 @@ export function walletEffect(transaction: WalletMove, walletId: string): MinorAm
   return 0 as MinorAmount;
 }
 
-export type DebtActivityKind = 'principal' | 'repayment' | 'write_off';
 export type LedgerDebtActivity = { kind: DebtActivityKind; amountMinor: MinorAmount };
 
 /** What a debt has seen: lent or borrowed, paid back, written off, and what is still owed. */
@@ -120,29 +118,9 @@ export function repaymentMinor(typedMinor: MinorAmount, balanceMinor: MinorAmoun
   return typedMinor > 0 && Math.abs(balanceMinor - typedMinor) < typedUnitMinor(currency) ? balanceMinor : typedMinor;
 }
 
-/** The status a debt row stores: still owed, or closed by repayment or by a write-off. */
-export type DebtStatus = 'open' | 'settled' | 'written_off';
-
 /** Settled or written off once nothing is owed (written off when any of it was let go), else open. */
 export function debtStatus(activities: readonly LedgerDebtActivity[]): DebtStatus {
   const { balanceMinor, writtenOffMinor } = debtTotals(activities);
   if (balanceMinor > 0) return 'open';
   return writtenOffMinor > 0 ? 'written_off' : 'settled';
-}
-
-/** Open debts are due soon this many days ahead of their due date. */
-export const DUE_SOON_DAYS = 7;
-
-export type DebtState = DebtStatus | 'due_soon' | 'overdue';
-
-/** A debt's status on `today`: an open one is overdue past its due date, or due soon within a week of it. */
-export function debtState(
-  activities: readonly LedgerDebtActivity[],
-  dueDate: DayKey | null,
-  today: DayKey,
-): DebtState {
-  const status = debtStatus(activities);
-  if (status !== 'open' || dueDate === null) return status;
-  const daysLeft = daysBetween(today, dueDate);
-  return daysLeft < 0 ? 'overdue' : daysLeft <= DUE_SOON_DAYS ? 'due_soon' : 'open';
 }

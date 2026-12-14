@@ -14,12 +14,13 @@ import { Floating } from '@/components/controls/floating';
 import { Select } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { merchantPage, type MerchantFilter, type MerchantSort } from '@/lib/merchant-names-view';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
-import { Mdi, SETTINGS_ICONS } from './mdi';
 import { useMerchantNames } from './use-merchant-names';
+import { pluralGrouped } from '@/lib/plural';
 
 const FILTERS: { key: MerchantFilter; label: string }[] = [
   { key: 'all', label: 'All' },
@@ -27,7 +28,15 @@ const FILTERS: { key: MerchantFilter; label: string }[] = [
   { key: 'named', label: 'Named' },
 ];
 
-const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en-US')} ${count === 1 ? one : many}`;
+/** Code, name and category widths for the first load's block rows (W2-States). */
+const BLOCK_ROWS = [
+  [120, 96, 84],
+  [96, 120, 70],
+  [140, 84, 92],
+  [104, 108, 76],
+  [88, 92, 88],
+  [128, 76, 64],
+] as const;
 
 /** Every merchant name the store holds, soft-deleted ones too, for a plan to revive rather than add. */
 function aliasRows(): MerchantAliasRow[] {
@@ -65,19 +74,19 @@ export function MerchantsSection() {
 
   const name = (entries: readonly MerchantEntry[], text: string) => {
     const keys = entries.map((entry) => entry.key);
-    const done = entries.length === 1 ? `${entries[0]!.raw} is now ${text.trim()}` : `${plural(entries.length, 'code')} are now ${text.trim()}`;
+    const done = entries.length === 1 ? `${entries[0]!.raw} is now ${text.trim()}` : `${pluralGrouped(entries.length, 'code')} are now ${text.trim()}`;
     return write(planMerchantNames(aliasRows(), keys, text, ctx()), done);
   };
   const nameByGuess = (entries: readonly MerchantEntry[]) => {
     const guessed = entries.filter((entry) => !entry.name && entry.guess);
     if (!guessed.length) return false;
     const plan = combine(guessed.map((entry) => planMerchantNames(aliasRows(), [entry.key], entry.guess!, ctx())));
-    return write(plan.kind === 'writes' ? { ...plan, result: null } : plan, guessed.length === 1 ? `${guessed[0]!.raw} is now ${guessed[0]!.guess}` : `${plural(guessed.length, 'code')} named by Moni's guess`);
+    return write(plan.kind === 'writes' ? { ...plan, result: null } : plan, guessed.length === 1 ? `${guessed[0]!.raw} is now ${guessed[0]!.guess}` : `${pluralGrouped(guessed.length, 'code')} named by Moni's guess`);
   };
   const forget = (entries: readonly MerchantEntry[]) => {
     const keys = entries.filter((entry) => entry.name).map((entry) => entry.key);
     if (!keys.length) return false;
-    return write(planForgetMerchantNames(aliasRows(), keys, ctx()), keys.length === 1 ? 'Name forgotten' : `${plural(keys.length, 'name')} forgotten`);
+    return write(planForgetMerchantNames(aliasRows(), keys, ctx()), keys.length === 1 ? 'Name forgotten' : `${pluralGrouped(keys.length, 'name')} forgotten`);
   };
 
   const clearDraft = (key: string) =>
@@ -137,7 +146,7 @@ export function MerchantsSection() {
       {nothing ? (
         <div className="mn-empty">
           <div className="dashed-tile">
-            <Mdi path={SETTINGS_ICONS.store} size={28} />
+            <Icon name="store-outline" size={28} />
             <b>No codes to name yet</b>
             <p>When a bank alert uses a code like PAYNET*8821 KUL, it shows here so you can give it your name.</p>
           </div>
@@ -148,12 +157,12 @@ export function MerchantsSection() {
             <div className="mn-seg" role="group" aria-label="Show">
               {FILTERS.map((each) => (
                 <button key={each.key} type="button" aria-pressed={filter === each.key} onClick={() => go(() => setFilter(each.key))}>
-                  {each.label} <span className="num">{page.counts[each.key]}</span>
+                  {each.label} {loaded ? <span className="num">{page.counts[each.key]}</span> : <Block w={10} h={11} tone="text" />}
                 </button>
               ))}
             </div>
             <label className="mn-search">
-              <Mdi path={SETTINGS_ICONS.search} size={18} />
+              <Icon name="magnify" size={18} />
               <span className="sr-only">Search</span>
               <input value={query} placeholder="Search codes or names" onChange={(event) => go(() => setQuery(event.target.value))} />
             </label>
@@ -217,6 +226,31 @@ export function MerchantsSection() {
                 </div>
               </div>
             )}
+            {!loaded &&
+              BLOCK_ROWS.map(([code, named, usual], index) => (
+                <div key={index} className="mn-row" aria-hidden="true">
+                  <span className="mn-tick">
+                    <Block w={20} h={20} shape="box" style={{ borderRadius: 6 }} />
+                  </span>
+                  <span className="mn-code">
+                    <Block shape="circle" h={26} />
+                    <Block w={code} h={13} />
+                  </span>
+                  <span className="mn-name">
+                    <span className="mn-cell-loading">
+                      <Block w={named} h={13} />
+                    </span>
+                  </span>
+                  <span className="mn-count">
+                    <Block w={24} h={13} style={{ marginLeft: 'auto' }} />
+                  </span>
+                  <span className="mn-usual">
+                    <Block shape="circle" h={26} />
+                    <Block w={usual} h={13} />
+                  </span>
+                  <span style={{ width: 36, flex: 'none' }} />
+                </div>
+              ))}
             {page.rows.map((entry) => {
               const wallet = entry.walletId ? ledger.projection.walletsById[entry.walletId] : undefined;
               const category = entry.categoryId ? ledger.projection.categoriesById[entry.categoryId] : undefined;
@@ -259,7 +293,7 @@ export function MerchantsSection() {
                       />
                       {entry.name && (
                         <span className="mn-pen" aria-hidden="true">
-                          <Mdi path={SETTINGS_ICONS.pen} size={16} />
+                          <Icon name="pencil" size={16} />
                         </span>
                       )}
                     </label>
@@ -283,7 +317,7 @@ export function MerchantsSection() {
                   </span>
                   <span>
                     <button type="button" className="mn-more press" aria-label={`More for ${entry.raw}`} aria-haspopup="menu" aria-expanded={menu?.key === entry.key} onClick={(event) => setMenu(menu?.key === entry.key ? null : { key: entry.key, anchor: { current: event.currentTarget } })}>
-                      <Mdi path={SETTINGS_ICONS.more} size={20} />
+                      <Icon name="dots-horizontal" size={20} />
                     </button>
                     {menu?.key === entry.key && (
                       <Floating anchor={menu.anchor} role="menu" label={entry.raw} align="end" className="row-menu" onClose={() => setMenu(null)}>
@@ -296,7 +330,7 @@ export function MerchantsSection() {
                             document.querySelector<HTMLInputElement>(`.mn-row[data-key="${entry.key}"] input`)?.focus();
                           }}
                         >
-                          <Mdi path={SETTINGS_ICONS.rename} size={18} />
+                          <Icon name="pencil-outline" size={18} />
                           Rename
                         </button>
                         {!entry.name && entry.guess && (
@@ -307,7 +341,7 @@ export function MerchantsSection() {
                         )}
                         {entry.name && (
                           <button type="button" role="menuitem" className="popover-row" data-tone="over" onClick={() => (setMenu(null), forget([entry]))}>
-                            <Mdi path={SETTINGS_ICONS.forget} size={18} />
+                            <Icon name="close-circle-outline" size={18} />
                             Forget name
                           </button>
                         )}
@@ -320,22 +354,38 @@ export function MerchantsSection() {
           </div>
 
           <div className="mn-foot">
-            <span className="meta num">
-              {page.first}–{page.last} of {page.total}
-            </span>
-            <nav aria-label="Pages" className="pager">
-              <button type="button" className="pg press" aria-label="Previous page" disabled={page.page === 1} onClick={() => setPageNumber(page.page - 1)}>
-                <Icon name="chevron-left" size={20} />
-              </button>
-              {Array.from({ length: page.pages }, (_, index) => index + 1).map((number) => (
-                <button type="button" key={number} className="pg num press" aria-current={number === page.page ? 'page' : undefined} onClick={() => setPageNumber(number)}>
-                  {number}
+            {loaded ? (
+              <span className="meta num">
+                {page.first}–{page.last} of {page.total}
+              </span>
+            ) : (
+              <Block w={80} h={13} />
+            )}
+            {loaded ? (
+              <nav aria-label="Pages" className="pager">
+                <button type="button" className="pg press" aria-label="Previous page" disabled={page.page === 1} onClick={() => setPageNumber(page.page - 1)}>
+                  <Icon name="chevron-left" size={20} />
                 </button>
-              ))}
-              <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pages} onClick={() => setPageNumber(page.page + 1)}>
-                <Icon name="chevron-right" size={20} />
-              </button>
-            </nav>
+                {Array.from({ length: page.pages }, (_, index) => index + 1).map((number) => (
+                  <button type="button" key={number} className="pg num press" aria-current={number === page.page ? 'page' : undefined} onClick={() => setPageNumber(number)}>
+                    {number}
+                  </button>
+                ))}
+                <button type="button" className="pg press" aria-label="Next page" disabled={page.page === page.pages} onClick={() => setPageNumber(page.page + 1)}>
+                  <Icon name="chevron-right" size={20} />
+                </button>
+              </nav>
+            ) : (
+              <nav aria-label="Pages" className="pager">
+                <button type="button" className="pg" aria-label="Previous page" disabled>
+                  <Icon name="chevron-left" size={20} />
+                </button>
+                <Block shape="circle" h={36} />
+                <button type="button" className="pg" aria-label="Next page" disabled>
+                  <Icon name="chevron-right" size={20} />
+                </button>
+              </nav>
+            )}
           </div>
         </>
       )}
@@ -343,8 +393,8 @@ export function MerchantsSection() {
       {selected.size > 0 && (
         <div className="mn-bulk desktop-only">
           {renaming !== null && ticked.length > 0 && (
-            <form className="rename-pop motion-pop" role="dialog" aria-label={`Name ${plural(ticked.length, 'code')}`} onSubmit={applyRename}>
-              <h3>Name {plural(ticked.length, 'code')}</h3>
+            <form className="rename-pop motion-pop" role="dialog" aria-label={`Name ${pluralGrouped(ticked.length, 'code')}`} onSubmit={applyRename}>
+              <h3>Name {pluralGrouped(ticked.length, 'code')}</h3>
               <p>{ticked.length === 1 ? 'It shows this name.' : ticked.length === 2 ? 'Both show this name.' : 'All show this name.'} Each keeps its own category.</p>
               <label className="rename-field">
                 <span className="sr-only">Name</span>
@@ -373,7 +423,7 @@ export function MerchantsSection() {
               aria-expanded={renaming !== null}
               onClick={() => setRenaming(renaming === null ? (ticked.find((entry) => entry.name)?.name ?? ticked.find((entry) => entry.guess)?.guess ?? '') : null)}
             >
-              <Mdi path={SETTINGS_ICONS.rename} size={18} />
+              <Icon name="pencil-outline" size={18} />
               Rename
             </button>
             {ticked.some((entry) => !entry.name && entry.guess) && (
@@ -384,7 +434,7 @@ export function MerchantsSection() {
             )}
             {ticked.some((entry) => entry.name) && (
               <button type="button" className="bulk-btn bulk-delete press" onClick={() => forget(ticked) && clearTicks()}>
-                <Mdi path={SETTINGS_ICONS.forget} size={18} />
+                <Icon name="close-circle-outline" size={18} />
                 Forget names
               </button>
             )}

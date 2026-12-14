@@ -91,7 +91,6 @@ export function HeaderMenu<A extends string>({
                 <Press
                   key={item.action}
                   testID={tid(screen, 'menu', item.action)}
-                  accessibilityRole="menuitem"
                   className="h-11 flex-row items-center gap-3 px-4"
                   onPress={() => run(item.action)}
                 >

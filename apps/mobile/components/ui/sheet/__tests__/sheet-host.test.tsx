@@ -108,11 +108,11 @@ describe('SheetHost', () => {
       });
     });
 
-    expect(screen.getByText('RM20 left')).toBeTruthy();
+    expect(screen.getByText('RM20.00 left')).toBeTruthy();
     fireEvent.changeText(screen.getByTestId('sheet.search'), 'Tra');
 
     expect(screen.queryByText('Food & Dining')).toBeNull();
-    expect(screen.getByText('RM20 over')).toBeTruthy();
+    expect(screen.getByText('RM20.00 over')).toBeTruthy();
     expect(screen.getByText('Nothing yet')).toBeTruthy();
     fireEvent.press(screen.getByTestId('sheet.category.travel'));
 
@@ -145,8 +145,8 @@ describe('SheetHost', () => {
       screen.getAllByRole('radio').map((tile) => tile.props.accessibilityLabel),
     ).toEqual([
       'Travel, suggested, Nothing yet',
-      'Food & Dining, suggested, RM20 left',
-      'Transport, RM20 over',
+      'Food & Dining, suggested, RM20.00 left',
+      'Transport, RM20.00 over',
     ]);
     expect(screen.getByTestId('sheet.suggested.travel')).toBeTruthy();
     expect(screen.queryByTestId('sheet.suggested.transport')).toBeNull();
@@ -169,7 +169,7 @@ describe('SheetHost', () => {
       });
     });
     expect(screen.getAllByRole('radio').map((tile) => tile.props.accessibilityLabel)).toEqual([
-      'Food & Dining, RM20 left',
+      'Food & Dining, RM20.00 left',
       'Travel, Nothing yet',
     ]);
     expect(screen.queryByTestId('sheet.suggested.travel')).toBeNull();

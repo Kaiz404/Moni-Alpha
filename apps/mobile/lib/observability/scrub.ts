@@ -1,3 +1,4 @@
+import { scrubErrorText } from '@repo/core';
 import type { Breadcrumb, ErrorEvent, Event } from '@sentry/react-native';
 
 /**
@@ -7,29 +8,7 @@ import type { Breadcrumb, ErrorEvent, Event } from '@sentry/react-native';
  * `extra` never go, and error text loses every number, quoted string and Postgres value tuple.
  */
 
-/** Postgres's `Key (user_id, name)=(…, Maybank Savings)`, to the end of the line, parentheses inside included. */
-const VALUE_TUPLE = /=\s*\([^\n]*\)/g;
-/** An opening single quote after a letter is an apostrophe; a closing one is not followed by a letter. */
-const QUOTED = /(^|[^A-Za-z0-9])'(?:[^'\n]|'(?=[A-Za-z]))*'|"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’/g;
-const CURRENCY_SYMBOL = '[$€£¥₹₱฿₩₫₦₺₽¢]';
-/** Digits with . and , in any grouping, with a currency code or symbol on either side. */
-const NUMBER = new RegExp(
-  `(?:(?:\\b(?:[A-Z]{3}|RM|Rp|Rs|kr|[A-Z]{1,3}\\$)|${CURRENCY_SYMBOL})\\s?)?-?\\d(?:[\\d.,]*\\d)?(?:\\s?(?:[A-Z]{3}\\b|${CURRENCY_SYMBOL}))?`,
-  'g',
-);
-
-// Error text is short; the cap keeps a pathological value from stalling the headless JS thread.
-const MAX_TEXT = 2000;
-
-export function scrubText(text: string): string {
-  return text
-    .slice(0, MAX_TEXT)
-    .replace(VALUE_TUPLE, '=([values])')
-    .replace(QUOTED, (match, before: string | undefined) => `${before ?? ''}[text]`)
-    .replace(NUMBER, '[n]');
-}
-
-const scrubOptional = (text: string | undefined) => (text === undefined ? undefined : scrubText(text));
+const scrubOptional = (text: string | undefined) => (text === undefined ? undefined : scrubErrorText(text));
 
 /** Scheme, host and path. */
 export function scrubUrl(url: string): string {

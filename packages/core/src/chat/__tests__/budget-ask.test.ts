@@ -121,8 +121,8 @@ describe('suggest a budget in Moni chat', () => {
   });
 
   it('averages the months the suggestion starts from', () => {
-    expect(budgetAverageLine([{ spentMinor: 40000 }, { spentMinor: 50000 }], 'MYR')).toBe('You averaged RM450 over 2 months');
-    expect(budgetAverageLine([{ spentMinor: 12000 }], 'MYR')).toBe('You averaged RM120 over 1 month');
+    expect(budgetAverageLine([{ spentMinor: 40000 }, { spentMinor: 50000 }], 'MYR')).toBe('You averaged RM450.00 over 2 months');
+    expect(budgetAverageLine([{ spentMinor: 12000 }], 'MYR')).toBe('You averaged RM120.00 over 1 month');
     expect(budgetAverageLine([], 'MYR')).toBeNull();
   });
 });

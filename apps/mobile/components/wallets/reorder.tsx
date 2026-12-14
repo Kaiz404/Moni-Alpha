@@ -1,5 +1,16 @@
-import { createContext, use, useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { Gesture, GestureDetector, type PanGesture } from 'react-native-gesture-handler';
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
+import {
+  Gesture,
+  GestureDetector,
+  type PanGesture,
+} from 'react-native-gesture-handler';
 import Animated, {
   measure,
   scrollTo,
@@ -79,7 +90,7 @@ function moved(order: readonly string[], from: number, to: number): string[] {
  * others slide into the gap on the sheet spring with a tick on each swap. A drop saves the new order.
  */
 export function useReorder({ ids, onMove, edge, ...options }: Options): Reorder {
-  const { step, axis, start, liftScale } = options;
+  const { step, axis, start } = options;
   const reduceMotion = useReducedMotion();
   const order = useSharedValue<string[]>([...ids]);
   const active = useSharedValue<string | null>(null);

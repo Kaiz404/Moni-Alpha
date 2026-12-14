@@ -1,6 +1,6 @@
 'use client';
 
-import { SPEND_PERIODS, categoryLedger, formatMoney, type SpendPeriod } from '@repo/core';
+import { SPEND_PERIODS, categoryLedger, formatMoney, headerDate, type SpendPeriod } from '@repo/core';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -8,6 +8,8 @@ import { AskMoniMark } from '@/components/brand';
 import { Icon } from '@/components/icon';
 import { Glyph } from '@/components/ledger/glyph';
 import { Page } from '@/components/shell/page';
+import { LoadError } from '@/components/states/load-error';
+import { Block } from '@/components/states/skeleton';
 import { useShellApi } from '@/components/shell/shell-context';
 import {
   DEFAULT_HOME_LAYOUT,
@@ -18,23 +20,24 @@ import {
   type HomeCard,
   type HomeLayout,
 } from '@/lib/home-layout';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger, type LedgerPart } from '@/lib/ledger/use-ledger';
-import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { useGuideHolds } from '@/lib/onboarding/guide';
-import { RecentCard } from './recent-card';
+import { RecentCard, RecentCardBlocks } from './recent-card';
 import { GetAppBanner } from './get-app-banner';
 import { NewWalletPanel } from '@/components/wallets/new-wallet-panel';
 import { ReviewDrawer } from '@/components/review/review-drawer';
-import { ReviewCard } from './review-card';
+import { ReviewCard, ReviewCardBlocks } from './review-card';
 import { CheckInCard } from '@/components/wallets/check-in-card';
-import { NextDaysCard, PlacesCard } from './side-cards';
+import { NextDaysCard, NextDaysCardBlocks, PlacesCard, PlacesCardBlocks } from './side-cards';
 import { CategoryBarsCard, type CategoryBarsHandle } from './category-bars-card';
 import { PanelField, PhoneField } from './home-field';
 import { PeriodPicker } from './period-picker';
-import { SpentHero } from './spent-hero';
-import { WalletStrip } from './wallet-strip';
+import { SpentHero, SpentHeroBlocks } from './spent-hero';
+import { WalletStrip, WalletStripBlocks } from './wallet-strip';
 import './home.css';
+import { prefersReducedMotion } from '@/lib/dom';
 
 const LAYOUT_KEY = 'moni-home-layout';
 
@@ -57,19 +60,13 @@ function storeLayout(layout: HomeLayout) {
 /** A swap animates as a view transition (W2-Home: animate every swap); without one it just happens. */
 function animated(change: () => void) {
   const start = (document as Document & { startViewTransition?: (update: () => void) => unknown }).startViewTransition;
-  if (!start || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return change();
+  if (!start || prefersReducedMotion()) return change();
   start.call(document, () => flushSync(change));
 }
 
 function greeting(now: Date, zone: string): string {
   const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' }).format(now));
   return hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
-}
-
-/** "Wednesday, 14 Oct", as the Home header draws it. */
-function headerDate(now: Date, zone: string): string {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', { timeZone: zone, ...options }).format(now);
-  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
 }
 
 /** Which part of the ledger each card reads, so one that failed to load says so in its own place. */
@@ -80,8 +77,18 @@ const CARD_PART: Record<HomeCard, { part: LedgerPart; what: string }> = {
   map: { part: 'transactions', what: 'your places' },
 };
 
+const CARD_BLOCKS: Record<HomeCard, ReactNode> = {
+  review: <ReviewCardBlocks />,
+  recent: <RecentCardBlocks />,
+  next: <NextDaysCardBlocks />,
+  map: <PlacesCardBlocks />,
+};
+
 function cardFor(card: HomeCard, ledger: Ledger): ReactNode {
-  if (ledger.failed.includes(CARD_PART[card].part)) return <CardError title={HOME_CARD_LABELS[card]} what={CARD_PART[card].what} />;
+  const { part, what } = CARD_PART[card];
+  const state = loadState(ledger, [part], false);
+  if (state === 'failed') return <CardError title={HOME_CARD_LABELS[card]} what={what} />;
+  if (state === 'loading') return CARD_BLOCKS[card];
   switch (card) {
     case 'review':
       return <ReviewCard ledger={ledger} />;
@@ -138,7 +145,7 @@ export function HomeScreen() {
   );
   const zone = ledger.calendar.zone;
   // Until the first transaction Home welcomes the new account and its chart says what will draw there.
-  const firstRun = ledger.loaded && ledger.transactions.length === 0;
+  const firstRun = loadState(ledger, ['transactions'], ledger.transactions.length === 0) === 'empty';
   const title = editing
     ? 'Customise Home'
     : !ledger.mounted
@@ -146,12 +153,16 @@ export function HomeScreen() {
       : firstRun
         ? `Welcome to Moni, ${user.name}`
         : `${greeting(ledger.now, zone)}, ${user.name}`;
-  const date = ledger.mounted ? headerDate(ledger.now, zone) : '';
-  // Unknown until the wallets arrive: a false RM0.00 would read as an empty account.
+  const date = ledger.mounted ? headerDate(ledger.now, ledger.calendar) : '';
+  // Balances add the transactions to each wallet's start, so they are unknown until both arrive: a false RM0.00
+  // would read as an empty account.
+  const balancesState = loadState(ledger, ['wallets', 'transactions'], false);
+  const heroState = loadState(ledger, ['transactions'], false);
   const netWorth =
-    ledger.loaded && !ledger.failed.includes('wallets')
+    balancesState === 'ready'
       ? ledger.wallets.filter((wallet) => wallet.currency === ledger.currency).reduce((sum, wallet) => sum + Number(ledger.balances[wallet.id] ?? 0), 0)
       : null;
+
 
   const dropOn = (target: HomeCard) => (event: DragEvent) => {
     event.preventDefault();
@@ -186,11 +197,11 @@ export function HomeScreen() {
               <Glyph name="palette-outline" size={20} />
               <span className="customise-text">Appearance</span>
             </button>
-{!guided && (
-                          <button type="button" className="btn btn-out customise-btn press" onClick={() => setEditing(true)} aria-label="Customise Home">
-              <Glyph name="view-dashboard-edit-outline" size={20} />
-              <span className="customise-text">Customise</span>
-            </button>
+            {!guided && (
+              <button type="button" className="btn btn-out customise-btn press" onClick={() => setEditing(true)} aria-label="Customise Home">
+                <Glyph name="view-dashboard-edit-outline" size={20} />
+                <span className="customise-text">Customise</span>
+              </button>
             )}
           </>
         )
@@ -208,7 +219,11 @@ export function HomeScreen() {
             <PeriodPicker label="Spent period" value={period} options={SPEND_PERIODS} onChange={setPeriod} tone="field" />
           </div>
           <div data-on-field>
-            {ledger.loaded ? (
+            {heroState === 'failed' ? (
+              <div className="card card-error">
+                <LoadError what="your spending" />
+              </div>
+            ) : heroState === 'ready' ? (
               <SpentHero
                 spend={spend}
                 period={period}
@@ -217,13 +232,13 @@ export function HomeScreen() {
                 onOther={() => bars.current?.showAll(period)}
               />
             ) : (
-              <div className="spent-hero" aria-busy="true" aria-label="Spent" />
+              <SpentHeroBlocks />
             )}
           </div>
           <Link href="/home/wallets" className="net-worth-row press" data-on-field>
             Net worth
             <span className="net-worth num" data-net-worth={netWorth ?? undefined} aria-busy={!ledger.loaded || undefined}>
-              {netWorth !== null ? formatMoney(netWorth, shownCurrency) : !ledger.loaded && <span className="net-worth-wait" />}
+              {netWorth !== null ? formatMoney(netWorth, shownCurrency) : !ledger.loaded && <Block w={96} h={18} tone="field" />}
               <Icon name="chevron-right" size={18} />
             </span>
           </Link>
@@ -233,9 +248,9 @@ export function HomeScreen() {
           </Link>
           {editing && <SlotLock text="Spent stays first" />}
         </section>
-        {ledger.loaded && !editing && (
+        {!editing && (
           <div className="home-strip" data-on-field>
-            {ledger.failed.includes('wallets') ? <CardError title="Wallets" what="your wallets" /> : <WalletStrip ledger={ledger} />}
+            {balancesState === 'failed' ? <CardError title="Wallets" what="your wallets" /> : balancesState === 'loading' ? <WalletStripBlocks /> : <WalletStrip ledger={ledger} />}
           </div>
         )}
         {!guided && <GetAppBanner />}
@@ -246,18 +261,16 @@ export function HomeScreen() {
         {renderSlot(0)}
         {!guided && (
           <div className="home-slot slot-bars">
-            {ledger.failed.includes('transactions') ? (
+            {heroState === 'failed' ? (
               <CardError title="Spent by category" what="your spending" />
-            ) : ledger.loaded ? (
-              <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={shownCurrency} />
             ) : (
-              <LoadingCard title="Spent by category" chart />
+              <CategoryBarsCard ref={bars} spend={spend} categoriesById={projection.categoriesById} currency={shownCurrency} loading={heroState === 'loading'} />
             )}
             {editing && <SlotLock text="Spent by category stays here" />}
           </div>
         )}
         <div className="home-grid">{[1, 2, 3].map(renderSlot)}</div>
-        {ledger.loaded && !editing && !guided && !ledger.failed.includes('wallets') && <CheckInCard ledger={ledger} only="phone" />}
+        {balancesState === 'ready' && !editing && !guided && <CheckInCard ledger={ledger} only="phone" />}
       </div>
       <ReviewDrawer ledger={ledger} />
       <NewWalletPanel ledger={ledger} back="Home" />
@@ -280,7 +293,7 @@ export function HomeScreen() {
         onDragOver={editing ? (event) => event.preventDefault() : undefined}
         onDrop={editing ? dropOn(card) : undefined}
       >
-        {(!hidden || editing) && (ledger.loaded ? cardFor(card, ledger) : <LoadingCard title={label} />)}
+        {(!hidden || editing) && cardFor(card, ledger)}
         {editing && (
           <div
             className="slot-edit"
@@ -334,42 +347,12 @@ function SlotLock({ text }: { text: string }) {
   );
 }
 
-/** A card on a session's first load: its title at once, still Sand blocks where the numbers will be. */
-function LoadingCard({ title, chart = false }: { title: string; chart?: boolean }) {
-  return (
-    <section className="card card-loading" aria-busy="true" aria-label={title}>
-      <h2 className={chart ? 'caps' : 'card-title'}>{title}</h2>
-      <span className="block" style={{ width: '42%', height: chart ? 34 : 22 }} />
-      <span className="block" style={{ flex: '1 1 auto', minHeight: 40 }} />
-      {!chart && <span className="block" style={{ width: '64%', height: 18 }} />}
-    </section>
-  );
-}
-
-/**
- * W2-States, Couldn't load: the card that failed says so and the rest of Home stays. No cat, because it
- * holds data. Moni tries again when the window regains focus, and Try again does it now.
- */
+/** W2-States, Couldn't load: the card that failed says so in its place and the rest of Home stays. */
 function CardError({ title, what }: { title: string; what: string }) {
-  useEffect(() => {
-    const retry = () => void moniStore().enableStoreSync();
-    window.addEventListener('focus', retry);
-    return () => window.removeEventListener('focus', retry);
-  }, []);
   return (
-    <section className="card card-error" aria-label={title} role="alert">
+    <section className="card card-error" aria-label={title}>
       <h2 className="card-title">{title}</h2>
-      <div className="card-error-body">
-        <span className="tile-empty-icon">
-          <Glyph name="cloud-alert-outline" size={22} />
-        </span>
-        <b>Couldn&apos;t load {what}</b>
-        <span className="meta">The rest of Home is up to date.</span>
-        <button type="button" className="btn btn-sand press" onClick={() => void moniStore().enableStoreSync()}>
-          <Glyph name="refresh" size={18} />
-          Try again
-        </button>
-      </div>
+      <LoadError what={what} />
     </section>
   );
 }

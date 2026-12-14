@@ -1,8 +1,7 @@
-export { createRowGateway, type RowGateway, type Row, type RowResult, type ListResult } from './gateway';
+export { createRowGateway, type Row, type RowResult, type ListResult } from './gateway';
 export { memoryPersist, type FlagStore, type MoniPersist } from './persist';
 export {
   fetchAiConsent,
-  fetchOnboardingProgress,
   fetchProfilePreferences,
   adoptMainCurrency,
   moveDefaultWallet,
@@ -14,12 +13,12 @@ export {
 export {
   createMoniStore,
   type CreateMoniStoreOptions,
-  type GatedMigration,
   type MoniStore,
   type SignOutEffects,
 } from './store';
 export { applyWrites } from './apply';
-export { isNetworkError, type MoniSupabase } from './supabase';
+export { repairDebtMirrors } from './debt-repair';
+export { gotNoAnswer, type MoniSupabase } from './supabase';
 export {
   applyPlan,
   readStoreSnapshot,

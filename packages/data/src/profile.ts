@@ -114,12 +114,3 @@ export async function recordOnboardingStep(
   if (error) throw error;
   return onboardingProgressSchema.parse(data ?? {});
 }
-
-/** The signed-in account's onboarding record; `onboardingResumePoint` reads where to pick up. */
-export async function fetchOnboardingProgress(supabase: MoniSupabase): Promise<OnboardingProgress> {
-  const userId = await signedInUserId(supabase);
-  if (!userId) throw new Error('User ID required');
-  const { data, error } = await supabase.from('profiles').select('onboarding').eq('id', userId).single();
-  if (error) throw error;
-  return onboardingProgressSchema.parse(data?.onboarding ?? {});
-}

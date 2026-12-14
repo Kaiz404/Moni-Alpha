@@ -10,6 +10,10 @@ module.exports = defineConfig([
     ignores: ['dist/*'],
   },
   {
+    files: ['plugins/**/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+  },
+  {
     rules: {
       // Existing effect-driven sync and live-time UI intentionally use these
       // patterns. Keep dependency validation enabled; only disable the React
@@ -17,7 +21,14 @@ module.exports = defineConfig([
       'react-hooks/purity': 'off',
       'react-hooks/refs': 'off',
       'react-hooks/set-state-in-effect': 'off',
+      // TypeScript already checks namespace members; the rule cost ~13 s of a 33 s cold lint.
+      'import/namespace': 'off',
     },
+  },
+  {
+    // Tests require() after jest.mock/resetModules, and Sentry loads its SDK lazily so a failed load cannot crash startup.
+    files: ['**/__tests__/**', 'lib/observability/sentry.ts'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     files: ['app/**/*.{ts,tsx}', 'components/**/*.{ts,tsx}'],
@@ -31,7 +42,7 @@ module.exports = defineConfig([
               name: 'react-native',
               importNames: ['Text'],
               message:
-                "Import Text from '@/components/ui/text' so it renders in Funnel Display. scripts/codemods/text-to-v2.mjs rewrites the import and the font-* weight classes.",
+                "Import Text from '@/components/ui/text' so it renders in Funnel Display.",
             },
             {
               name: 'expo-haptics',

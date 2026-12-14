@@ -1,9 +1,8 @@
-import { syncState } from '@legendapp/state';
 import { useSelector } from '@legendapp/state/react';
 import { useNetworkState } from 'expo-network';
 
 import { Banner } from '@/components/ui/banner';
-import { transactions$ } from '@/lib/store';
+import { store } from '@/lib/store';
 import { syncBannerState } from '@/lib/store/sync-banner-state';
 import { tid, type Screen } from '@/lib/test-ids';
 
@@ -15,14 +14,9 @@ export function SyncBanner({
   className?: string;
 }) {
   const network = useNetworkState();
-  const failed = useSelector(() => {
-    const state = syncState(transactions$).get();
-    return state.error ? (state.numPendingSets ?? 0) : null;
-  });
-  const banner = syncBannerState(network, {
-    error: failed !== null,
-    pending: failed ?? 0,
-  });
+  const writes = useSelector(() => store.writes$.get());
+  const failedPull = useSelector(() => Object.values(store.refusedPulls$.get()).some(Boolean));
+  const banner = syncBannerState(network, { failedPull, ...writes });
   if (!banner) return null;
   if (banner.kind === 'offline') {
     return (
@@ -34,7 +28,7 @@ export function SyncBanner({
       />
     );
   }
-  const { pending } = banner;
+  const { pending, retry } = banner;
   return (
     <Banner
       tone="syncError"
@@ -44,12 +38,20 @@ export function SyncBanner({
           ? `Couldn't sync ${pending} ${pending === 1 ? 'change' : 'changes'}.`
           : "Couldn't sync."
       }
-      body="It's safe on this phone."
-      action={{
-        testID: tid(screen, 'sync', 'retry'),
-        label: 'Retry',
-        onPress: () => void syncState(transactions$).sync(),
-      }}
+      body={
+        retry
+          ? "It's safe on this phone."
+          : "It's safe on this phone. Moni tries again next time it opens."
+      }
+      action={
+        retry
+          ? {
+              testID: tid(screen, 'sync', 'retry'),
+              label: 'Retry',
+              onPress: () => void store.retryNow(),
+            }
+          : undefined
+      }
     />
   );
 }

@@ -1,6 +1,6 @@
 import { adoptMainCurrency, fetchProfilePreferences } from '@repo/data';
 
-import { adoptFirstWalletCurrency, entryWallets, readMainCurrency } from '../main-currency';
+import { adoptFirstWalletCurrency, readMainCurrency } from '../main-currency';
 
 const mockPreferences = { value: undefined as unknown, peek: () => mockPreferences.value, set: (next: unknown) => (mockPreferences.value = next) };
 const mockWallets = { value: {} as Record<string, unknown> };
@@ -48,21 +48,6 @@ describe('readMainCurrency', () => {
     mockPreferences.value = {};
     mockWallets.value = {};
     expect(readMainCurrency()).toBe('MYR');
-  });
-});
-
-describe('entryWallets', () => {
-  const yen = { id: 'yen', currency: 'JPY' };
-  const cash = { id: 'cash', currency: 'MYR' };
-  const wise = { id: 'wise', currency: 'USD' };
-
-  it('keeps to the main currency while a wallet is in it', () => {
-    expect(entryWallets([yen, cash, wise], 'MYR')).toEqual([cash]);
-  });
-
-  it('offers every wallet when none is in the main currency', () => {
-    expect(entryWallets([yen, wise], 'MYR')).toEqual([yen, wise]);
-    expect(entryWallets([], 'MYR')).toEqual([]);
   });
 });
 

@@ -10,7 +10,7 @@ import { router } from 'expo-router';
 import NewDebtScreen from '@/app/debt/new';
 import { SheetHost } from '@/components/ui/sheet/sheet-host';
 import { financeProjection$ } from '@/lib/finance/projection';
-import { EMPTY_FINANCE_PROJECTION } from '@repo/core';
+import { emptyProjection, type FinanceProjection } from '@repo/core';
 import { createDebt } from '@/lib/supabase/debts';
 import { showToast } from '@/lib/toast/toast-store';
 import { dismissSheet } from '@/lib/sheet/sheet-store';
@@ -63,8 +63,6 @@ jest.mock('@/lib/store', () => {
     merchantAliases$: observable({}),
     profilePreferences$: observable({ currency: 'MYR' }),
     recurringOverrides$: observable({}),
-    assertMigrated: () => {},
-    isMigrated: () => true,
   };
 });
 
@@ -100,7 +98,7 @@ function seed(...past: PastDebt[]) {
     note: null,
   });
   financeProjection$.set({
-    ...EMPTY_FINANCE_PROJECTION,
+    ...emptyProjection(),
     walletsById: { [MAYBANK]: financeWallet({ id: MAYBANK }) },
     debtsById: Object.fromEntries(
       past.map((debt) => [
@@ -124,7 +122,7 @@ function seed(...past: PastDebt[]) {
         ),
       ),
     ),
-  } as typeof EMPTY_FINANCE_PROJECTION);
+  } as FinanceProjection);
 }
 
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
@@ -304,7 +302,7 @@ describe('Record a debt', () => {
   });
 
   it('records with no wallet when the main currency has none', async () => {
-    financeProjection$.set(EMPTY_FINANCE_PROJECTION);
+    financeProjection$.set(emptyProjection());
     render(<NewDebtScreen />);
     fireEvent.changeText(screen.getByTestId('debts.new.person'), 'Hana');
     keys('5');

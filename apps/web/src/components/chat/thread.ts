@@ -3,8 +3,8 @@
 import { setShell } from '@/components/shell/shell-store';
 import type { ChatMessage } from '@/lib/chat-thread';
 
-export type MoniMessage = Extract<ChatMessage, { role: 'moni' }>;
-export type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+type MoniMessage = Extract<ChatMessage, { role: 'moni' }>;
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 const newId = () => crypto.randomUUID();
 const now = () => new Date().toISOString();

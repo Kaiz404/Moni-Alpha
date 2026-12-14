@@ -7,24 +7,26 @@ import {
   formatMoney,
   formatSignedMoney,
   merchantName,
-  parseBalanceInput,
+  parseTypedAmount,
   planCheckIn,
   planWalletDelete,
   planWalletEdit,
   transactionRow,
   waitingLine,
   walletColour,
+  walletInk,
   walletTint,
   WALLET_TYPES,
   type FinanceWallet,
 } from '@repo/core';
+import type { MinorAmount } from '@repo/types';
 import { moveDefaultWallet } from '@repo/data';
-import { minorToNumber } from '@repo/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { PhoneField } from '@/components/home/home-field';
+import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { SidePanel } from '@/components/ledger/side-panel';
@@ -32,8 +34,12 @@ import { FromTo } from '@/components/ledger/from-to';
 import { TxnRow } from '@/components/ledger/txn-row';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
+import { useShellApi } from '@/components/shell/shell-context';
+import { Block } from '@/components/states/skeleton';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { rowDay } from '@/lib/ledger/format';
+import { ScreenLoadError } from '@/components/states/load-error';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
@@ -58,18 +64,15 @@ function Frame({ actions, children }: { actions?: React.ReactNode; children: Rea
 export function WalletScreen({ id }: { id: string }) {
   const ledger = useLedger();
   const wallet = ledger.wallets.find((item) => item.id === id);
-  if (!ledger.loaded) {
+  const state = loadState(ledger, ['wallets', 'transactions'], false);
+  if (state === 'failed') {
     return (
       <Frame>
-        <div className="ledger" aria-busy="true">
-          <div className="ledger-main">
-            <div className="card skeleton" style={{ height: 160 }} />
-            <div className="card skeleton" style={{ height: 300 }} />
-          </div>
-        </div>
+        <ScreenLoadError label="Wallet" what="this wallet" />
       </Frame>
     );
   }
+  if (state === 'loading') return <WalletBlocks ledger={ledger} />;
   if (!wallet) {
     return (
       <Frame>
@@ -89,9 +92,84 @@ export function WalletScreen({ id }: { id: string }) {
   return <WalletLoaded ledger={ledger} wallet={wallet} />;
 }
 
+/**
+ * A wallet's first load (W2-States): Delete and Edit amount wait disabled, Edit wallet opens its pane once the row lands, the hero waits on the card ground until
+ * the wallet's own colour is known, the chart draws its grid and dates, and the transactions wait in blocks.
+ */
+function WalletBlocks({ ledger }: { ledger: Ledger }) {
+  const [, setParams] = useQueryParams();
+  return (
+    <Frame
+      actions={
+        <>
+          <button type="button" className="btn btn-out press" onClick={() => setParams({ edit: 'wallet' }, 'push')}>
+            <Glyph name="pencil-outline" size={18} />
+            Edit wallet
+          </button>
+          <button type="button" className="round-btn press" aria-label="Delete wallet" disabled>
+            <Glyph name="delete-outline" size={20} />
+          </button>
+        </>
+      }
+    >
+      <div className="ledger" data-screen="wallet" aria-busy="true">
+        <div className="ledger-main">
+          <section className="wallet-hero" data-wait aria-label="Wallet">
+            <div className="wallet-hero-top">
+              <Block shape="box" w={48} h={48} style={{ borderRadius: 14 }} />
+              <span className="row-text">
+                <span className="wallet-hero-name">
+                  <Block w={150} h={18} />
+                </span>
+                <span className="meta">
+                  <Block w={110} h={12} />
+                </span>
+              </span>
+            </div>
+            <div className="wallet-hero-balance">
+              <span className="balance-total num">
+                <Block w={170} h={30} />
+              </span>
+              <button type="button" className="btn wallet-hero-edit press" disabled>
+                <Glyph name="pencil-outline" size={18} />
+                Edit amount
+              </button>
+            </div>
+          </section>
+          <BalanceCard ledger={ledger} index={null} series="total" currency={ledger.currency} label="Balance" head={<span className="caps">Balance</span>} />
+          <section className="card wallet-transactions" aria-label="Transactions">
+            <div className="section-head">
+              <h2 className="card-title">Transactions</h2>
+            </div>
+            <div className="wallet-txns">
+              {[132, 96, 148, 110, 124].map((width, index) => (
+                <span key={index} className="txn-row">
+                  <Block shape="circle" h={42} />
+                  <span className="row-text">
+                    <span className="row-title">
+                      <Block w={width} h={14} />
+                    </span>
+                    <span className="row-meta">
+                      <Block w={width + 30} h={12} />
+                    </span>
+                  </span>
+                  <span className="num txn-amount">
+                    <Block w={72} h={15} />
+                  </span>
+                </span>
+              ))}
+            </div>
+          </section>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
 function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWallet }) {
   const { balances, transactions, now, calendar, projection, userId, walletNames, aliases, currency } = ledger;
   const router = useRouter();
+  const { run } = useShellApi();
   const [params, setParams] = useQueryParams();
   const editing = params.get('edit') === 'wallet';
   const close = useStepBack(editing, () => setParams({ edit: null }));
@@ -105,7 +183,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const [amount, setAmount] = useState<string | null>(params.get('edit') === 'balance' ? '' : null);
   const [confirming, setConfirming] = useState(false);
   const [page, setPage] = useState(1);
-  const balanceMinor = balances[wallet.id] ?? 0;
+  const balanceMinor = balances[wallet.id] ?? (0 as MinorAmount);
   const own = useMemo(() => transactions.filter((transaction) => transaction.walletId === wallet.id || transaction.transferToWalletId === wallet.id), [transactions, wallet.id]);
   const index = useMemo(
     () => balanceIndex({ now, calendar, wallets: [{ id: wallet.id, balanceMinor: Number(balanceMinor), createdAt: wallet.createdAt }], transactions: own }),
@@ -119,7 +197,8 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const deleteCount = transactions.filter((transaction) => transaction.walletId === wallet.id).length;
   /** The wallet's own colour, as its Home card wears it: the page's band (#177 decision 5). While
    * Edit wallet is open the band wears the unsaved colour and finish, so a pick shows before Save. */
-  const tint = `var(--color-${walletTint(editing ? draft.colourId : wallet.cardStyleId, editing ? draft.type : wallet.type)})`;
+  const tintName = walletTint(editing ? draft.colourId : wallet.cardStyleId, editing ? draft.type : wallet.type);
+  const tint = `var(--color-${tintName})`;
   const finish = editing ? draft.finish : wallet.finish;
 
   const amountRef = useRef<HTMLInputElement>(null);
@@ -128,9 +207,9 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   }, [amount]);
 
   const saveAmount = () => {
-    const typed = parseBalanceInput(amount ?? '');
+    const typed = parseTypedAmount(amount ?? '', wallet.currency, { signed: true, allowZero: true });
     if (typed === null) return;
-    const correction = correctBalance({ balance: minorToNumber(balanceMinor) }, typed);
+    const correction = correctBalance(balanceMinor, typed);
     const saved = commit(
       planCheckIn(wallet.id, correction, projection, planContext(userId)),
       correction ? `Correction ${formatSignedMoney(correction.type, correction.amountMinor, wallet.currency)} added` : 'Balance checked',
@@ -195,10 +274,10 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
 
   return (
     <Frame actions={actions}>
-      <PhoneField tint={tint} finish={finish} />
+      <PhoneField tint={tint} ink={walletInk(tintName)} finish={finish} />
       <div className="ledger" data-screen="wallet">
         <div className="ledger-main">
-          <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint, '--finish-colour': tint } as CSSProperties} data-on-field>
+          <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint, '--wallet-ink': `var(--color-${walletInk(tintName)})`, '--finish-colour': tint } as CSSProperties} data-on-field>
             <FinishLayer finish={finish} blobs="hero" />
             <div className="wallet-hero-top">
               <WalletBadge wallet={wallet} size={48} radius={14}>
@@ -239,7 +318,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
                 <button type="button" className="btn btn-sand press" onClick={() => setAmount(null)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-ink press" disabled={parseBalanceInput(amount) === null}>
+                <button type="submit" className="btn btn-ink press" disabled={parseTypedAmount(amount, wallet.currency, { signed: true, allowZero: true }) === null}>
                   Save
                 </button>
                 <p className="meta wallet-note">
@@ -282,14 +361,23 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
               )}
             </div>
             {own.length === 0 ? (
-              <p className="meta wallet-none">Nothing in this wallet yet. Add spending with + or tell Moni.</p>
+              <div className="tile-empty wallet-none">
+                <span className="tile-empty-icon">
+                  <Icon name="receipt-text" size={20} />
+                </span>
+                <strong>Nothing in this wallet yet</strong>
+                <button type="button" className="btn btn-ink press" onClick={() => run({ kind: 'add', mode: 'type', walletId: wallet.id })}>
+                  <Icon name="plus" size={20} />
+                  Add spending
+                </button>
+              </div>
             ) : (
               <>
                 <div className="wallet-txns">
                   {shown.map((transaction) => {
                     const row = transactionRow({ ...transaction, merchant: merchantName(transaction.merchant, aliases) }, { categoriesById: projection.categoriesById, walletNames });
                     const day = rowDay(row.date, now, calendar);
-                    return <TxnRow key={row.id} row={row} href={`/activity/${row.id}`} meta={row.kind === 'transfer' ? <FromTo from={row.wallet} to={row.toWallet} /> : `${day}, ${row.category ?? 'No category'}`} />;
+                    return <TxnRow key={row.id} row={row} href={`/activity/${row.id}`} meta={row.kind === 'transfer' ? <FromTo from={row.wallet} to={row.toWallet} /> : row.debt && !row.category ? day : `${day}, ${row.category ?? 'No category'}`} />;
                   })}
                 </div>
                 {pages > 1 && (
@@ -312,7 +400,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
           </section>
         </div>
         <SidePanel name="wallet" label="Edit wallet" back={wallet.name} open={editing} onClose={close}>
-          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={close} balanceMinor={balanceMinor} alertsFrom={alertsFrom} linked={wallet} finishes={moniStore().isMigrated('wallet_finish')} />}
+          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={close} balanceMinor={balanceMinor} alertsFrom={alertsFrom} linked={wallet} />}
         </SidePanel>
       </div>
       {confirming && <ConfirmDeleteWallet name={wallet.name} count={deleteCount} onCancel={() => setConfirming(false)} onDelete={remove} />}

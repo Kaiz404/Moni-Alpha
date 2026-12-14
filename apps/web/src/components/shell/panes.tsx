@@ -1,6 +1,6 @@
 'use client';
 
-import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, notNow, turnOnFor, type FinanceWallet } from '@repo/core';
+import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, fitTypedAmount, notNow, parseTypedAmount, turnOnFor, walletChoices, type FinanceWallet } from '@repo/core';
 import { useValue } from '@legendapp/state/react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
@@ -11,7 +11,7 @@ import { Select, type SelectOption } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { useOnline } from '@/components/states/connection';
-import { ADD_COPY, editForm, formFromDraft, planAdd, readAmount, type AddForm, type AddKind, type AddMode } from '@/lib/add-entry';
+import { ADD_COPY, editForm, formFromDraft, planAdd, type AddForm, type AddKind, type AddMode } from '@/lib/add-entry';
 import { changeAiConsent, currentAiConsent, webAiClient } from '@/lib/ai';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
@@ -107,19 +107,17 @@ export function AddPane() {
   );
 }
 
-function mainWallets(ledger: Ledger): FinanceWallet[] {
-  return ledger.wallets.filter((wallet) => wallet.currency === ledger.currency);
-}
-
 /** The phone's Type it (V2A-CaptureType): Expense, Income or Transfer, the amount, then the details. */
 function TypeIt({ ledger }: { ledger: Ledger }) {
   const { run } = useShellApi();
   const { addForm: form } = useShell();
   const [creating, setCreating] = useState(false);
-  const wallets = mainWallets(ledger);
+  const wallets = walletChoices(ledger.wallets, ledger.currency);
   const walletId = form.walletId ?? (wallets.find((wallet) => wallet.id === ledger.defaultWalletId) ?? wallets[0])?.id ?? null;
   const wallet = wallets.find((each) => each.id === walletId) ?? null;
-  const toWallet = wallets.find((each) => each.id === form.toWalletId && each.id !== walletId) ?? null;
+  const currency = wallet?.currency ?? ledger.currency;
+  const toWallets = wallets.filter((each) => each.id !== walletId && each.currency === currency);
+  const toWallet = toWallets.find((each) => each.id === form.toWalletId) ?? null;
   const categoryType = form.kind === 'income' ? 'income' : 'expense';
   const categories = categoryChoices(ledger, categoryType);
   const category = categories.find((each) => each.id === form.categoryId) ?? null;
@@ -134,7 +132,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
     return guide.kind === 'step' && guide.step === 'first_entry';
   });
   const askCategory = guidedFirst && form.kind !== 'transfer' && !category;
-  const ready = readAmount(form.amount) !== null && wallet !== null && (form.kind !== 'transfer' || toWallet !== null) && !askCategory;
+  const ready = parseTypedAmount(form.amount, currency) !== null && wallet !== null && (form.kind !== 'transfer' || toWallet !== null) && !askCategory;
 
   const save = () => {
     if (!ready) return;
@@ -181,8 +179,8 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
         ))}
       </div>
       <label className="add-amount">
-        <span className="add-currency">{ledger.currency}</span>
-        <AmountInput currency={ledger.currency} aria-label="Amount" className="num" autoFocus value={form.amount} onValue={(amount) => setForm({ amount })} />
+        <span className="add-currency">{currency}</span>
+        <AmountInput currency={currency} aria-label="Amount" className="num" autoFocus value={form.amount} onValue={(amount) => setForm({ amount })} />
       </label>
       {form.evidence && (
         <p className="add-evidence">
@@ -226,7 +224,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
               wallet ? (ledger.walletNames[wallet.id] ?? wallet.name) : 'Pick a wallet',
               walletId,
               walletOptions(wallets),
-              (id) => setForm({ walletId: id }),
+              (id) => setForm({ walletId: id, amount: fitTypedAmount(form.amount, wallets.find((each) => each.id === id)?.currency ?? currency) }),
             )}
           </dd>
         </div>
@@ -239,7 +237,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
                 <Bubble mdi icon={toWallet?.icon} color={toWallet?.color} size={26} glyph={15} />,
                 toWallet ? (ledger.walletNames[toWallet.id] ?? toWallet.name) : 'Pick a wallet',
                 toWallet?.id ?? null,
-                walletOptions(wallets.filter((each) => each.id !== walletId)),
+                walletOptions(toWallets),
                 (id) => setForm({ toWalletId: id }),
               )}
             </dd>
@@ -301,7 +299,7 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
     setReading(true);
     const asked = getShell();
     const at = new Date();
-    const wallets = mainWallets(ledger);
+    const wallets = walletChoices(ledger.wallets, ledger.currency);
     const result = await webAiClient('add').extractFromText({
       text: sentence,
       wallets: wallets.map((wallet) => ({ id: wallet.id, name: wallet.name, type: wallet.type, currency: wallet.currency })),
@@ -316,7 +314,10 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
       { wallets, categories: Object.values(ledger.projection.categoriesById), history: ledger.transactions, defaultWalletId: ledger.defaultWalletId },
       at,
     );
-    if (draft.status === 'ok') return setShell({ addForm: formFromDraft(draft.draft, ledger.currency, ledger.calendar), addMode: 'type' });
+    if (draft.status === 'ok') {
+      const currency = wallets.find((wallet) => wallet.id === draft.draft.walletId)?.currency ?? ledger.currency;
+      return setShell({ addForm: formFromDraft(draft.draft, currency, ledger.calendar), addMode: 'type' });
+    }
     showToast({
       text: draft.status === 'unreadable' ? "Moni couldn't find an amount. Add one, or type it." : "Moni couldn't read it. Try again.",
       tone: 'error',

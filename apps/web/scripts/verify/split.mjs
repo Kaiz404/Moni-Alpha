@@ -40,8 +40,8 @@ export async function verifySplit(t) {
       const p = await ctx.newPage();
       await p.goto(`${base}/activity/${bill.id}`);
       const pane = p.getByRole('complementary', { name: 'Transaction' });
-      await pane.getByText('Source').waitFor({ timeout: 30_000 }).catch(() => {});
       const split = pane.getByRole('button', { name: 'Split', exact: true });
+      await split.waitFor({ timeout: 30_000 }).catch(() => {});
       check(`${where}: the expense's pane has Split`, await split.isVisible().catch(() => false));
       await split.click();
       const ways = p.getByRole('menu', { name: `Split ${money(total)}` });

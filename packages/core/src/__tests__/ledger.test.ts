@@ -6,7 +6,6 @@ import {
   countsAsIncome,
   countsAsSpending,
   debtBalance,
-  debtState,
   debtTotals,
   isFiled,
   debtStatus,
@@ -130,19 +129,9 @@ describe('a debt', () => {
     expect(repaymentMinor(rm(0), rm(0.5), 'JPY')).toBe(0);
   });
 
-  it('is open, due soon, then overdue as its due date nears and passes', () => {
-    expect(debtState(lent, '2026-10-30', '2026-10-14')).toBe('open');
-    expect(debtState(lent, '2026-10-21', '2026-10-14')).toBe('due_soon');
-    expect(debtState(lent, '2026-10-14', '2026-10-14')).toBe('due_soon');
-    expect(debtState(lent, '2026-10-13', '2026-10-14')).toBe('overdue');
-    expect(debtState(lent, null, '2026-10-14')).toBe('open');
-  });
-
   it('is settled when paid in full, and written off when the rest was let go', () => {
     const paid = [...lent, { kind: 'repayment' as const, amountMinor: rm(74.5) }];
     const forgiven = [...lent, { kind: 'write_off' as const, amountMinor: rm(74.5) }];
-    expect(debtState(paid, '2026-10-01', '2026-10-14')).toBe('settled');
-    expect(debtState(forgiven, '2026-10-01', '2026-10-14')).toBe('written_off');
     expect([debtStatus(lent), debtStatus(paid), debtStatus(forgiven)]).toEqual([
       'open',
       'settled',

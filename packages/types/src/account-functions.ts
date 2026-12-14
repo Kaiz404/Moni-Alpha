@@ -29,10 +29,6 @@ export const qrApproveRequestSchema = z.object({
 export const qrApproveCheckResponseSchema = z.object({ browser: z.string().min(1) });
 export const qrApproveResponseSchema = z.object({ ok: z.literal(true) });
 
-export type FunctionError = z.infer<typeof functionErrorSchema>;
-export type DeleteAccountResponse = z.infer<typeof deleteAccountResponseSchema>;
 export type QrStartResponse = z.infer<typeof qrStartResponseSchema>;
 export type QrPollResponse = z.infer<typeof qrPollResponseSchema>;
 export type QrApproveRequest = z.infer<typeof qrApproveRequestSchema>;
-export type QrApproveCheckResponse = z.infer<typeof qrApproveCheckResponseSchema>;
-export type QrApproveResponse = z.infer<typeof qrApproveResponseSchema>;

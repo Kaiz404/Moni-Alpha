@@ -1,15 +1,18 @@
 import { useValue } from '@legendapp/state/react';
 import {
+  canSplitBill,
   amountDraft,
   amountPlaceholder,
   currencyDecimals,
   currencySymbol,
   dateLabel,
   fitTypedAmount,
+  parseTypedAmount,
   definitionOf,
   extrasMinor,
   formatMoney,
   holdersOf,
+  methodLine,
   itemsMinor,
   amountsLeft,
   merchantName,
@@ -27,7 +30,7 @@ import {
   type SplitMethod,
   type SplitPreview,
 } from '@repo/core';
-import { decimalToMinor, ME, type SplitDefinition } from '@repo/types';
+import { ME, type SplitDefinition } from '@repo/types';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, TextInput, View } from 'react-native';
@@ -39,6 +42,7 @@ import { ItemSheet, WhoSheet, type Candidate, type ItemPick } from '@/components
 import { Button } from '@/components/ui/button';
 import { NotFound } from '@/components/ui/empty-tile';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { LayoutView } from '@/components/ui/layout-view';
 import { ListCard } from '@/components/ui/list-card';
 import { listSettle } from '@/components/ui/list-motion';
 import { Page, PageActions, PageScroll } from '@/components/ui/page';
@@ -56,12 +60,12 @@ import { categoriesForUser$ } from '@/lib/finance/selectors';
 import { saveImageLocally } from '@/lib/receipts/images';
 import { pickReceiptImage, readReceiptFor, useReceiptReading, type ReceiptWay } from '@/lib/receipts/read-receipt';
 import { keepScannedReceipt } from '@/lib/receipts/upload-queue';
-import { liveSplitOf, splittable } from '@/lib/split/splittable';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
+import { liveSplitOf } from '@/lib/split/live-split';
 import { editSplit, recordSplit } from '@/lib/supabase/splits';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 const METHODS = [
   { value: 'evenly', label: 'Evenly' },
@@ -92,7 +96,7 @@ export default function SplitScreen() {
   const userId = user?.id ?? null;
   const { ids, draft } = useBillIds();
   const bills = useValue(() => ids.map((id) => financeProjection$.transactionsById[id].get() ?? null));
-  const ready = bills.every((bill): bill is FinanceTransaction => bill !== null && splittable(bill, userId));
+  const ready = bills.every((bill): bill is FinanceTransaction => bill !== null && canSplitBill(bill, userId));
   const sameCurrency = ready && bills.every((bill) => bill.currency === bills[0]!.currency);
   if (!ready || !sameCurrency || bills.length === 0)
     return (
@@ -118,16 +122,6 @@ export default function SplitScreen() {
 
 function asBill(transaction: FinanceTransaction): SplitBill {
   return { id: transaction.id, totalMinor: transaction.amountMinor, receipt: receiptDetails(transaction) };
-}
-
-/** A C4 row's second line: how this bill is shared. */
-function methodLine(bill: BillDraft, draft: SplitDraft): string {
-  if (bill.method === 'amounts') return 'By amounts';
-  if (bill.method === 'items') return 'By items';
-  const keys = holdersOf(bill.evenly, draft);
-  const people = draft.people.filter((person) => keys.includes(person.key));
-  if (people.length === 2) return `Evenly, ${people[0]!.name} and ${people[1]!.name}`;
-  return `Evenly, ${people.length} ${people.length === 1 ? 'person' : 'people'}`;
 }
 
 function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; draft: SplitDefinition | null }) {
@@ -377,7 +371,7 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
 
 function useBillTitle(transaction: FinanceTransaction, userId: string | null) {
   const categories = useValue(categoriesForUser$(userId));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const category = categories.find((each) => each.id === transaction.categoryId) ?? null;
   return {
     title: merchantName(transaction.merchant, aliases) ?? transaction.description ?? category?.name ?? 'Transaction',
@@ -616,11 +610,8 @@ function AmountField({ testID, name, value, currency, onChange }: { testID: Retu
         onChangeText={(typed) => {
           const next = fitTypedAmount(typed, currency);
           setText(next);
-          try {
-            onChange(next.trim() ? decimalToMinor(next.replace(/,/g, '')) : 0);
-          } catch {
-            // A half-typed amount keeps the last one that parsed.
-          }
+          const minor = next.trim() ? parseTypedAmount(next, currency, { allowZero: true }) : 0;
+          if (minor !== null) onChange(minor);
         }}
         keyboardType={currencyDecimals(currency) === 0 ? 'number-pad' : 'decimal-pad'}
         maxLength={12}
@@ -988,7 +979,7 @@ function Totals({ draft, preview }: { draft: SplitDraft; preview: SplitPreview }
   const others = draft.people.filter((person) => person.key !== ME);
   if (others.length === 0) return null;
   return (
-    <Animated.View layout={listSettle}>
+    <LayoutView layout={listSettle}>
       <ListCard settles>
         {others.map((person) => (
           <ShareRow
@@ -1000,6 +991,6 @@ function Totals({ draft, preview }: { draft: SplitDraft; preview: SplitPreview }
           />
         ))}
       </ListCard>
-    </Animated.View>
+    </LayoutView>
   );
 }

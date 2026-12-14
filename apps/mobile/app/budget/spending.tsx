@@ -5,7 +5,9 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { useBudgetData, type BudgetData } from '@/components/budget/use-budget';
-import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
+import {
+  useTransactionHold,
+} from '@/components/transaction/use-transaction-hold';
 import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
@@ -13,8 +15,8 @@ import { TintBubble } from '@/components/ui/transaction-row';
 import { usePageNumber } from '@/lib/finance/paged';
 import { tid } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
-import type { RowLookups } from '@repo/core';
 import {
+  type RowLookups,
   NO_CATEGORY_NAME,
   readSpendingParams,
   spendingChange,
@@ -75,8 +77,8 @@ function Spending({
   const hold = useTransactionHold('budget');
   const [page, setPage] = usePageNumber(JSON.stringify([month, scope]));
   const rows = useMemo(
-    () => spendingRows(scope, month, transactions, currency, aliases, deviceCalendar),
-    [scope, month, transactions, currency, aliases],
+    () => spendingRows(scope, month, transactions, aliases, deviceCalendar),
+    [scope, month, transactions, aliases],
   );
   const change = useMemo(
     () => spendingChange(scope, month, now, transactions, currency, aliases, deviceCalendar),
@@ -109,7 +111,7 @@ function Spending({
   ]
     .filter(Boolean)
     .join(', ');
-  const total = formatMoney(totalMinor(rows), currency);
+  const total = formatMoney(totalMinor(rows, currency), currency);
 
   const turnPage = (next: number) => {
     setPage(next);

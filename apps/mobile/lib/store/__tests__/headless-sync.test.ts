@@ -13,7 +13,7 @@ const mockServer = {
 function mockQuery(table: string, op: string) {
   const rows = mockServer.tables.get(table);
   const result = mockServer.offline
-    ? { data: null, error: { message: 'TypeError: Network request failed' } }
+    ? { data: null, status: 0, error: { message: 'Error: fetch failed: java.net.UnknownHostException: Unable to resolve host' } }
     : rows
     ? { data: op === 'probe' ? rows.slice(0, 1) : rows, error: null }
     : {
@@ -22,6 +22,7 @@ function mockQuery(table: string, op: string) {
           code: 'PGRST205',
           message: `Could not find the table 'public.${table}' in the schema cache`,
         },
+        status: 404,
       };
   mockServer.calls.push(`${op} ${table}`);
   let from = 0;
@@ -38,6 +39,7 @@ function mockQuery(table: string, op: string) {
       return mockQuery(table, 'probe');
     },
     select: () => query,
+    abortSignal: () => query,
     then: (resolve: any, reject: any) =>
       Promise.resolve(result.data ? { ...result, data: result.data.slice(from) } : result).then(
         resolve,
@@ -93,6 +95,10 @@ describe('waiting for Supabase to accept a capture', () => {
     authReady$.set(true);
   });
 
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('is true once the insert lands', async () => {
     mockServer.tables.set('transactions', []);
     await enableStoreSync({ fullReset: true });
@@ -102,12 +108,13 @@ describe('waiting for Supabase to accept a capture', () => {
     expect(mockServer.tables.get('transactions')?.map((r) => r.id)).toEqual(['accepted-row']);
   });
 
-  it('is false for a row a full pull dropped before it uploaded', async () => {
+  it('is true for a row written just before a full pull, which keeps it', async () => {
     mockServer.tables.set('transactions', []);
-    transactions$['dropped-row'].set(row('dropped-row'));
+    transactions$['kept-row'].set(row('kept-row'));
     await enableStoreSync({ fullReset: true });
 
-    expect(await saved('dropped-row')).toBe(false);
+    expect(await saved('kept-row', 1000)).toBe(true);
+    expect(mockServer.tables.get('transactions')?.map((r) => r.id)).toEqual(['kept-row']);
   });
 
   it('holds a headless write until the pull the app runs as it opens has finished', async () => {
@@ -124,20 +131,24 @@ describe('waiting for Supabase to accept a capture', () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     mockServer.tables.set('transactions', []);
     await enableStoreSync({ fullReset: true });
+    // Legend-State's retry waits a real second, then doubles; this clock runs it without the wait.
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask'] });
     mockServer.calls.length = 0;
     mockServer.offline = true;
     transactions$['offline-row'].set(row('offline-row'));
-    await settle();
+    await jest.advanceTimersByTimeAsync(100);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
 
     mockServer.offline = false;
-    expect(await saved('offline-row', 3_000)).toBe(true);
+    const landed = saved('offline-row', 3_000);
+    await jest.advanceTimersByTimeAsync(3_000);
+    expect(await landed).toBe(true);
     expect(mockServer.tables.get('transactions')?.map((r) => r.id)).toEqual(['offline-row']);
 
     mockServer.tables.delete('transactions');
     mockServer.calls.length = 0;
     transactions$['refused-once'].set(row('refused-once'));
-    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    await jest.advanceTimersByTimeAsync(2_500);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
     errors.mockRestore();
   });

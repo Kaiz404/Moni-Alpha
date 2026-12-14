@@ -93,8 +93,8 @@ describe('CategoryRing', () => {
   it('leads with the month total and the budget', () => {
     render(renderRing());
     expect(screen.getByTestId('budget.spend-ring.total')).toHaveTextContent('RM1,116.20');
-    expect(screen.getByText('of RM1,800')).toBeTruthy();
-    expect(screen.getByLabelText('Spent in October, RM1,116.20 of RM1,800')).toBeTruthy();
+    expect(screen.getByText('of RM1,800.00')).toBeTruthy();
+    expect(screen.getByLabelText('Spent in October, RM1,116.20 of RM1,800.00')).toBeTruthy();
   });
 
   it('says spent with no budget', () => {
@@ -106,8 +106,8 @@ describe('CategoryRing', () => {
   it('says what is over, in the words of the rule, with the arcs still drawn', () => {
     render(renderRing({ total: 191620 }));
     expect(screen.getByTestId('budget.spend-ring.total')).toHaveTextContent('RM1,916.20');
-    expect(screen.getByText('RM116 over')).toBeTruthy();
-    expect(screen.queryByText('of RM1,800')).toBeNull();
+    expect(screen.getByText('RM116.20 over')).toBeTruthy();
+    expect(screen.queryByText('of RM1,800.00')).toBeNull();
     expect(screen.getByTestId('budget.slice.food-dining')).toBeTruthy();
   });
 
@@ -199,13 +199,12 @@ describe('CategoryRing', () => {
         currency="MYR"
         month="2026-10"
         of="budgets"
-        wholeAmounts
         centre={null}
       />,
     );
     activate('budget.slice.food-dining');
     expect(screen.getByTestId('budget.edit.ring.selected')).toHaveTextContent(
-      'RM600Food & Dining75% of budgets',
+      'RM600.00Food & Dining75% of budgets',
     );
   });
 });

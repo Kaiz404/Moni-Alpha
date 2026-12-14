@@ -5,7 +5,7 @@ import type { MerchantAlias } from '@repo/types';
 export type MerchantFilter = 'all' | 'toName' | 'named';
 export type MerchantSort = 'payments' | 'name';
 
-export const MERCHANTS_PER_PAGE = 25;
+const MERCHANTS_PER_PAGE = 25;
 
 /** The payments behind each merchant key, as the phone's merchant list reads them. */
 export function merchantTable(
@@ -32,7 +32,7 @@ export function merchantTable(
   );
 }
 
-export type MerchantPage = {
+type MerchantPage = {
   rows: MerchantEntry[];
   counts: Record<MerchantFilter, number>;
   total: number;

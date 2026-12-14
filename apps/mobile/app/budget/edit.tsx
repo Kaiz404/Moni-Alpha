@@ -125,8 +125,7 @@ export default function EditBudgetsScreen() {
   );
   const liveTotal =
     total === null && editing !== fieldOf(TOTAL) ? sum : live(TOTAL);
-  const whole = (value: number) =>
-    formatMoney(value * 100, currency, { whole: true });
+  const money = (value: number) => formatMoney(value * 100, currency);
   const spent = (id: string) =>
     formatMoney(spentByCategory[id] ?? 0, currency);
   const counted = rows.filter(
@@ -158,8 +157,8 @@ export default function EditBudgetsScreen() {
   const status = total === null
     ? { text: 'in budgets', over: false }
     : liveTotal >= sum
-      ? { text: `${whole(liveTotal - sum)} for everything else`, over: false }
-      : { text: `${whole(sum - liveTotal)} more in budgets`, over: true };
+      ? { text: `${money(liveTotal - sum)} for everything else`, over: false }
+      : { text: `${money(sum - liveTotal)} more in budgets`, over: true };
 
   const dropIfUnset = (id: string) => {
     if (caps[id] !== 0) return;
@@ -234,7 +233,7 @@ export default function EditBudgetsScreen() {
                 variant="meta"
                 className="text-muted"
               >
-                {`${whole(sum)} in budgets`}
+                {`${money(sum)} in budgets`}
               </Text>
             }
             onDraftChange={setTypedMinor}
@@ -248,16 +247,14 @@ export default function EditBudgetsScreen() {
                   currency={currency}
                   month={deviceCalendar.monthKey(data.now)}
                   of="budgets"
-                  wholeAmounts
                   centre={
                     <View className="items-center">
                       {editable(
                         <RingAmount
-                          text={whole(liveTotal)}
-                          whole
+                          text={money(liveTotal)}
                           width={TOTAL_WIDTH}
                         />,
-                        { accessibilityLabel: `Monthly total ${whole(liveTotal)}. Edit` },
+                        { accessibilityLabel: `Monthly total ${money(liveTotal)}. Edit` },
                       )}
                       <Text
                         testID={tid('budget', 'edit', 'status')}
@@ -315,10 +312,10 @@ export default function EditBudgetsScreen() {
                           className={typed !== null && leftMinor < 0 ? 'text-over' : 'text-muted'}
                         >
                           {typed === null
-                            ? `Type an amount above ${whole(0)}.`
+                            ? `Type an amount above ${money(0)}.`
                             : leftMinor >= 0
-                              ? `${formatMoney(leftMinor, currency, { whole: true })} left this month`
-                              : `${formatMoney(-leftMinor, currency, { whole: true })} over this month`}
+                              ? `${formatMoney(leftMinor, currency)} left this month`
+                              : `${formatMoney(-leftMinor, currency)} over this month`}
                         </Text>
                       );
                     }}
@@ -352,7 +349,7 @@ export default function EditBudgetsScreen() {
                               className="text-muted"
                               numberOfLines={1}
                             >
-                              {`${was !== undefined && was !== cap ? `Was ${whole(was)}, ` : ''}${spent(category.id)} spent`}
+                              {`${was !== undefined && was !== cap ? `Was ${money(was)}, ` : ''}${spent(category.id)} spent`}
                             </Text>
                           </View>
                           {editor
@@ -363,10 +360,10 @@ export default function EditBudgetsScreen() {
                                   className="text-foreground"
                                   style={{ fontVariant: ['tabular-nums'] }}
                                 >
-                                  {whole(cap)}
+                                  {money(cap)}
                                 </Text>,
                                 {
-                                  accessibilityLabel: `Edit ${category.name} budget, ${whole(cap)}`,
+                                  accessibilityLabel: `Edit ${category.name} budget, ${money(cap)}`,
                                 },
                               )}
                         </View>

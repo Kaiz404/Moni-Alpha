@@ -23,7 +23,7 @@ import { budgetTable } from '@/lib/budget-view';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 
 /** Months of history the category pane draws, this one included. */
-export const HISTORY_MONTHS = 6;
+const HISTORY_MONTHS = 6;
 
 /** Merchants the category pane names before folding the rest into "2 more places" (W3-BudgetCategory). */
 const PANE_MERCHANTS = 5;

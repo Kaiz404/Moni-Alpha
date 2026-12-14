@@ -25,8 +25,7 @@ export function SessionDialog() {
     setBusy(false);
     if (failed) return setError(statusMessage(authErrorStatus('signIn', failed.message)));
     setShell({ overlay: 'none' });
-    store.authReady$.set(true);
-    void store.enableStoreSync();
+    void store.startSync();
   }
 
   async function google() {

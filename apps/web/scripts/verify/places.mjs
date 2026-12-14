@@ -81,7 +81,7 @@ export async function verifyPlaces(t) {
     return { ok: test(rows), rows };
   }
   const ready = async (p) => {
-    await p.locator('[data-screen="places"]').waitFor({ timeout: 20_000 });
+    await p.locator('[data-screen="places"]:not([aria-busy])').waitFor({ timeout: 20_000 });
     await p.locator('.map-pin-big[data-shown]').first().waitFor({ timeout: 10_000 });
   };
   const scrolls = (p) => p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
@@ -495,6 +495,7 @@ export async function verifyPlaces(t) {
   const home = await pinned({ viewport: { width: 1440, height: 900 }, storageState: storage });
   const h = await home.newPage();
   await open(h, '/home');
+  await h.locator('.home[data-loaded]').waitFor({ timeout: 20_000 });
   const tile = h.locator('section[aria-label="Where you spend"] .mini-map');
   await tile.waitFor({ timeout: 20_000 });
   const tileState = {

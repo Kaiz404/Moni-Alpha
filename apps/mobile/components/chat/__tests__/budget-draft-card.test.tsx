@@ -33,7 +33,7 @@ const draft = (patch: Partial<Draft>): Draft => ({
   into: 'save',
   amountMinor: 45000,
   note: 'Near your usual.',
-  average: 'You averaged RM420 over 3 months',
+  average: 'You averaged RM420.00 over 3 months',
   ...patch,
 });
 
@@ -54,14 +54,14 @@ describe("Moni's suggested budget in chat", () => {
   it('shows the amount, the average and Moni\'s note, and Set budget saves it', async () => {
     appendMessage(draft({}));
     const refresh = renderStored();
-    expect(screen.getByText('RM450 a month')).toBeTruthy();
-    expect(screen.getByText('You averaged RM420 over 3 months')).toBeTruthy();
+    expect(screen.getByText('RM450.00 a month')).toBeTruthy();
+    expect(screen.getByText('You averaged RM420.00 over 3 months')).toBeTruthy();
     expect(screen.getByText('Near your usual.')).toBeTruthy();
 
     fireEvent.press(screen.getByText('Set budget'));
     await waitFor(() => expect(upsertCategoryBudget).toHaveBeenCalledWith('food', 'MYR', 45000));
     refresh();
-    expect(screen.getByText('Food & Dining set to RM450')).toBeTruthy();
+    expect(screen.getByText('Food & Dining set to RM450.00')).toBeTruthy();
   });
 
   it('hands the amount to Edit budgets instead of saving when asked from there', () => {

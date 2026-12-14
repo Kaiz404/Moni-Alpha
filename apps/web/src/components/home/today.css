@@ -194,3 +194,7 @@ html[data-layout='phone'] .today-field {
   height: 52px;
   margin-top: 6px;
 }
+
+.today-row-sk {
+  gap: 8px;
+}

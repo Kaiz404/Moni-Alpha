@@ -8,7 +8,7 @@ import { reviewHref } from './review-view';
  */
 export type Destination = 'home' | 'activity' | 'budget' | 'debts' | 'wallets' | 'places' | 'review' | 'settings';
 
-export type NavItem = {
+type NavItem = {
   key: Destination;
   label: string;
   href: string;

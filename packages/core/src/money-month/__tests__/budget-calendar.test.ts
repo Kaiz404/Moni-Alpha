@@ -215,8 +215,8 @@ describe('calendarDayLine', () => {
   const tiles = november(sen(110), [spend(noonKL('2026-11-11'), 440.7, 'shop')]);
 
   it('says how far the day is from the pace', () => {
-    expect(calendarDayLine(tileOn(tiles, '2026-11-11'), 5, sen(110), MYR)).toBe('5 payments, RM330.70 over RM110 a day');
-    expect(calendarDayLine(tileOn(tiles, '2026-11-11'), 1, sen(500), MYR)).toBe('1 payment, RM59.30 under RM500 a day');
+    expect(calendarDayLine(tileOn(tiles, '2026-11-11'), 5, sen(110), MYR)).toBe('5 payments, RM330.70 over RM110.00 a day');
+    expect(calendarDayLine(tileOn(tiles, '2026-11-11'), 1, sen(500), MYR)).toBe('1 payment, RM59.30 under RM500.00 a day');
   });
 
   it('says Nothing spent, Due, or just the count without a pace', () => {

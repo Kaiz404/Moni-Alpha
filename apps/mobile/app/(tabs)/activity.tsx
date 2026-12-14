@@ -1,5 +1,4 @@
-import { syncState } from '@legendapp/state';
-import { useSelector, useValue } from '@legendapp/state/react';
+import { useValue } from '@legendapp/state/react';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, View } from 'react-native';
@@ -11,61 +10,59 @@ import { ReviewStrip } from '@/components/activity/review-strip';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { setTabBarTakeover } from '@/components/nav/tab-bar-takeover';
 import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { HEADER_CONTROL_SCALE, Text } from '@/components/ui/text';
 import { chooseSplit } from '@/lib/split/open-split';
-import { splittable } from '@/lib/split/splittable';
+import { LoadErrorTile } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
 import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { usePageNumber } from '@/lib/finance/paged';
 import { categoriesForUser$, pendingProposals$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
 import { pickActivityRange } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
-import { transactions$ as transactionTable$ } from '@/lib/store';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
+import { useLoadState } from '@/lib/store/load-state';
 import { tid } from '@/lib/test-ids';
-import type { RowLookups } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
 import {
+  canSplitBill,
   ACTIVITY_KIND_LABELS,
   allTimeRange,
   filterActivity,
   withinRange,
   type ActivityKind,
   type ActivityRange,
-  merchantName,
   rangeLabel,
   type FinanceTransaction,
   formatMoney,
+  walletChoices,
+  sumInCurrency,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
+import { withMerchantNames, rowLookups } from '@/lib/finance/named-rows';
 
 export default function ActivityScreen() {
   const scroll = useRef<ScrollView>(null);
   useScrollToTop(scroll);
-  const { user } = useAuth();
+  const userId = useUserId();
   const reduceMotion = useReducedMotion();
   const contentTop = usePageContentTop();
   const clearance = useTabBarClearance();
-  const userId = user?.id ?? null;
   const currency = useMainCurrency();
   const all = useValue(transactions$({ userId }));
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId));
   const proposals = useValue(pendingProposals$(userId));
-  const aliases = useValue(() =>
-    userId ? listMerchantAliases(userId) : [],
-  );
-  const loaded = useSelector(
-    () => syncState(transactionTable$).get().isPersistLoaded,
-  );
+  const aliases = useMerchantAliases(userId);
+  const loadState = useLoadState(['wallets', 'transactions']);
   const [selected, setSelected] = useState<string[] | null>(null);
-  const pickable = (transaction: FinanceTransaction) => splittable(transaction, userId) && !transaction.splitId;
+  // A split keeps one currency and its total reads in the main one.
+  const pickable = (transaction: FinanceTransaction) =>
+    canSplitBill(transaction, userId) && !transaction.splitId && transaction.currency === currency;
   const hold = useTransactionHold('activity', (transaction) =>
     setSelected(pickable(transaction) ? [transaction.id] : []),
   );
@@ -77,38 +74,11 @@ export default function ActivityScreen() {
   const listTop = useRef(0);
   const now = new Date();
 
-  const lookups = useMemo<RowLookups>(
-    () => ({
-      categoriesById: Object.fromEntries(
-        categories.map((category) => [category.id, category]),
-      ),
-      walletNames: compactWalletNames(wallets),
-    }),
-    [categories, wallets],
-  );
-  const named = useMemo(
-    () =>
-      all.map((transaction) =>
-        transaction.merchant
-          ? {
-              ...transaction,
-              merchant: merchantName(transaction.merchant, aliases),
-            }
-          : transaction,
-      ),
-    [all, aliases],
-  );
-  const inCurrency = useMemo(
-    () => named.filter((transaction) => transaction.currency === currency),
-    [named, currency],
-  );
-  const mainWallets = wallets.filter((wallet) => wallet.currency === currency);
+  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
+  const named = useMemo(() => withMerchantNames(all, aliases), [all, aliases]);
   const shownWalletIds = useMemo(
-    () =>
-      walletIds.filter((id) =>
-        wallets.some((wallet) => wallet.id === id && wallet.currency === currency),
-      ),
-    [walletIds, wallets, currency],
+    () => walletIds.filter((id) => wallets.some((wallet) => wallet.id === id)),
+    [walletIds, wallets],
   );
   const walletLabel =
     shownWalletIds.length === 0
@@ -121,21 +91,18 @@ export default function ActivityScreen() {
       filterActivity(named, {
         query: searched,
         walletIds: shownWalletIds,
-        mainCurrency: currency,
         kind,
         categoryNames: Object.fromEntries(
           categories.map((category) => [category.id, category.name]),
         ),
       }),
-    [named, searched, shownWalletIds, currency, kind, categories],
+    [named, searched, shownWalletIds, kind, categories],
   );
   const listed = useMemo(() => withinRange(matching, range, deviceCalendar), [matching, range]);
   const [page, setPage] = usePageNumber(
-    JSON.stringify([searched, shownWalletIds, kind, range, currency]),
+    JSON.stringify([searched, shownWalletIds, kind, range]),
   );
-  const reviewTotal = proposals
-    .filter((proposal) => proposal.currency === currency)
-    .reduce((sum, proposal) => sum + Number(proposal.amountMinor ?? 0), 0);
+  const reviewTotal = sumInCurrency(proposals, currency);
 
   const pickKind = async () => {
     const picked = await openSheet({ kind: 'activityKind', selected: kind });
@@ -146,7 +113,7 @@ export default function ActivityScreen() {
     const picked = await openSheet({
       kind: 'wallets',
       title: 'Show wallets',
-      wallets: mainWallets.map((wallet) => ({
+      wallets: walletChoices(wallets, currency).map((wallet) => ({
         id: wallet.id,
         name: wallet.name,
         currency: wallet.currency,
@@ -180,7 +147,7 @@ export default function ActivityScreen() {
         });
 
   const pickRange = async () => {
-    const picked = await pickActivityRange(range, allTimeRange(inCurrency, new Date(), deviceCalendar));
+    const picked = await pickActivityRange(range, allTimeRange(named, new Date(), deviceCalendar));
     if (picked) setRange(picked.range);
   };
 
@@ -192,7 +159,7 @@ export default function ActivityScreen() {
       ),
     [selected, all],
   );
-  const canSelect = loaded && inCurrency.some(pickable);
+  const canSelect = named.some(pickable);
 
   useFocusEffect(
     useCallback(() => {
@@ -269,7 +236,7 @@ export default function ActivityScreen() {
         contentContainerClassName="gap-3 px-screen"
         contentContainerStyle={{ paddingBottom: clearance }}
       >
-        {loaded && inCurrency.length > 0 ? (
+        {loadState === 'loading' || named.length > 0 ? (
           <SearchField
             compact
             testID={tid('activity', 'search')}
@@ -279,10 +246,12 @@ export default function ActivityScreen() {
             onChangeText={setQuery}
           />
         ) : null}
-        <SyncBanner screen="activity" />
-        {!loaded ? (
+        {loadState === 'failed' ? null : <SyncBanner screen="activity" />}
+        {loadState === 'failed' ? (
+          <LoadErrorTile screen="activity" what="your spending" />
+        ) : loadState === 'loading' ? (
           <Skeleton rows={4} />
-        ) : inCurrency.length === 0 ? (
+        ) : named.length === 0 ? (
           <EmptyTile
             mood="neutral"
             title="No spending yet"
@@ -370,10 +339,16 @@ function HeaderCapsule({ testID, label, onPress }: { testID: ReturnType<typeof t
       accessibilityLabel={label}
       onPress={onPress}
       radius={{ rest: 22, pressed: 16 }}
+      hitSlop={2}
       pressedClassName="bg-hairline"
       className="h-11 items-center justify-center bg-card px-[18px]"
     >
-      <Text className="text-[15px] leading-[21px] font-display-semibold text-foreground">{label}</Text>
+      <Text
+        maxFontSizeMultiplier={HEADER_CONTROL_SCALE}
+        className="text-[15px] leading-[21px] font-display-semibold text-foreground"
+      >
+        {label}
+      </Text>
     </Press>
   );
 }

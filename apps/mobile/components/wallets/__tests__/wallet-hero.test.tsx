@@ -1,5 +1,7 @@
 import 'react-native-gesture-handler/jestSetup';
 import type { Observable } from '@legendapp/state';
+import { darkColors, lightColors, type ColorRole } from '@repo/design';
+import { WALLET_COLOURS } from '@repo/core';
 import { decimalToMinor } from '@repo/types';
 import {
   act,
@@ -48,8 +50,6 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return {
-    assertMigrated: jest.fn(),
-    isMigrated: () => false,
     wallets$: observable({
       cash: {
         id: 'cash',
@@ -154,4 +154,38 @@ describe('WalletHero balance correction', () => {
       '2026-09-04T02:00:00.000Z',
     );
   });
+});
+
+function luminance(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+
+function contrast(a: string, b: string) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+}
+
+describe('WalletHero text on its band', () => {
+  it.each(WALLET_COLOURS.map((colour) => [colour.label, colour] as const))(
+    'reads at 4.5:1 or more on a %s wallet in light and dark',
+    (_label, colour) => {
+      render(
+        <WalletHero
+          wallet={{ ...cash, cardStyleId: colour.id }}
+          balanceMinor={decimalToMinor('63.60')}
+          link={noLink}
+          openBalance={false}
+        />,
+      );
+      const role = (screen.getByTestId('wallet.name').props.className as string).replace('text-', '') as ColorRole;
+      for (const palette of [lightColors, darkColors]) {
+        expect(contrast(palette[role], palette[colour.tint])).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
 });

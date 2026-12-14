@@ -28,7 +28,7 @@ export function WaysSheet({
       size="fit"
       title={request.title}
     >
-      {request.message ? <Text className="text-[15px] leading-[21px] text-ink-2">{request.message}</Text> : null}
+      {request.message ? <Text className="mb-3 text-[15px] leading-[21px] text-ink-2">{request.message}</Text> : null}
       <RiseInGroup
         delay={120}
         stagger={50}

@@ -38,56 +38,31 @@ async function settle() {
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setTimeout(resolve, 20));
 }
 
-async function eventually(check: () => boolean, timeoutMs = 3_000) {
-  const deadline = Date.now() + timeoutMs;
-  while (!check() && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 50));
-}
-
 beforeAll(() => {
   store.all.forEach((obs$) => observe(() => obs$.get()));
   store.authReady$.set(true);
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-describe('a synced table whose migration is not on the server yet', () => {
-  it('stays quiet until a probe finds the table, then syncs it', async () => {
+describe('the auto-add rules table', () => {
+  it('pulls and saves like every other table, with no probe first', async () => {
     const errors = vi.spyOn(console, 'error');
-    for (const table of ['wallets', 'transactions', 'proposed_transactions']) server.tables.set(table, []);
-    await store.enableStoreSync({ fullReset: true });
-    await settle();
-
-    expect(callsFor('auto_add_rules')).toEqual(['probe auto_add_rules']);
-    expect(callsFor('merchant_aliases')).toEqual(['probe merchant_aliases']);
-    expect(server.calls).toContain('list wallets 0-999');
-    expect(store.wallets$.peek()).toEqual({});
-    expect(errors).not.toHaveBeenCalled();
-    expect(() => store.assertMigrated('review_later_and_auto_add_rules')).toThrow('needs a server update');
-    expect(store.isMigrated('review_later_and_auto_add_rules')).toBe(false);
-
+    for (const table of ['wallets', 'transactions', 'proposed_transactions', 'merchant_aliases', 'user_category_prefs', 'splits']) {
+      server.tables.set(table, []);
+    }
     server.tables.set('auto_add_rules', [RULE]);
-    server.calls.length = 0;
     await store.enableStoreSync({ fullReset: true });
     await settle();
-    expect(store.isMigrated('review_later_and_auto_add_rules')).toBe(true);
+    expect(Object.keys(store.autoAddRules$.peek() ?? {})).toEqual(['rule-1']);
+
     store.autoAddRules$['rule-2']!.set({ ...RULE, id: 'rule-2', created_at: undefined, updated_at: undefined });
     await settle();
-
-    const ruleCalls = callsFor('auto_add_rules');
-    expect(new Set(ruleCalls)).toEqual(
-      new Set(['probe auto_add_rules', 'subscribe auto_add_rules', 'list auto_add_rules', 'insert auto_add_rules']),
-    );
-    expect(ruleCalls[0]).toBe('probe auto_add_rules');
-    expect(ruleCalls.at(-1)).toBe('insert auto_add_rules');
-    expect(callsFor('merchant_aliases')).toEqual(['probe merchant_aliases']);
     expect(server.tables.get('auto_add_rules')?.map((rule) => rule.id)).toEqual(['rule-1', 'rule-2']);
-
-    server.calls.length = 0;
-    await store.enableStoreSync({ fullReset: true });
-    await settle();
-    expect(server.calls).not.toContain('probe auto_add_rules');
+    expect(server.calls.filter((call) => call.startsWith('probe'))).toEqual([]);
     expect(errors).not.toHaveBeenCalled();
   });
 });
@@ -97,20 +72,22 @@ describe('a write', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     server.tables.set('transactions', []);
     await store.enableStoreSync({ fullReset: true });
+    // Legend-State's retry waits a real second, then doubles; this clock runs it without the wait.
+    vi.useFakeTimers();
     server.calls.length = 0;
     server.offline = true;
     transaction$('offline-row').set(row('offline-row'));
-    await settle();
+    await vi.advanceTimersByTimeAsync(100);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
 
     server.offline = false;
-    await eventually(() => server.tables.get('transactions')?.length === 1);
+    await vi.advanceTimersByTimeAsync(3_000);
     expect(server.tables.get('transactions')?.map((saved) => saved.id)).toEqual(['offline-row']);
 
     server.tables.delete('transactions');
     server.calls.length = 0;
     transaction$('refused-once').set(row('refused-once'));
-    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    await vi.advanceTimersByTimeAsync(2_500);
     expect(callsFor('transactions')).toEqual(['insert transactions']);
   });
 
@@ -153,7 +130,7 @@ describe('signing out', () => {
       return { error: null };
     });
     transaction$('kept-until-sign-out').set(row('kept-until-sign-out'));
-    persist.flags.set('table-found:auto_add_rules', true);
+    persist.flags.set('held-account', 'user-1');
 
     await store.signOutEverywhere({
       beforeClear: () => void order.push(`before ${store.authReady$.peek()}`),
@@ -161,6 +138,6 @@ describe('signing out', () => {
     });
 
     expect(order).toEqual(['before false', 'after 0', 'signOut']);
-    expect(persist.flags.getBoolean('table-found:auto_add_rules')).toBeUndefined();
+    expect(persist.flags.getString('held-account')).toBeUndefined();
   });
 });

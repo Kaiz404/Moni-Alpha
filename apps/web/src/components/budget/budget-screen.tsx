@@ -28,9 +28,9 @@ import { legacyColor, type MinorAmount } from '@repo/types';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
-import { MonthField } from '@/components/controls/date-picker';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { Page } from '@/components/shell/page';
+import { ScreenLoadError } from '@/components/states/load-error';
 import { useShellApi } from '@/components/shell/shell-context';
 import { showToast } from '@/components/shell/shell-store';
 import { useLayout } from '@/components/shell/use-layout';
@@ -40,11 +40,14 @@ import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param
 import { useScreenKeys } from '@/lib/screen-keys';
 import { parseBudgetDraft, type BudgetLine } from '@/lib/budget-view';
 import { applyPlan, budgetRowsNow, commit, planContext } from '@/lib/ledger/commit';
+import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
 import { saveMonthlyTotal } from '@/lib/budget-save';
 import { startBudgetAsk } from '@/components/chat/budget-ask';
+import { BudgetBlocks, BudgetGridHead } from './budget-blocks';
 import { BudgetEditor, type BudgetEdit } from './budget-editor';
 import { CategoryPane } from './category-pane';
+import { MonthNav, ViewSwitch } from './month-nav';
 import { SpendRing } from './spend-ring';
 import { useBudget, type BudgetData } from './use-budget';
 import '@/components/ledger/ledger.css';
@@ -53,18 +56,15 @@ import './budget.css';
 
 export function BudgetScreen() {
   const ledger = useLedger();
-  if (!ledger.loaded) {
+  const state = loadState(ledger, ['transactions'], false);
+  if (state === 'failed') {
     return (
       <Page title="Budget" phone="tab">
-        <div className="ledger" aria-busy="true">
-          <div className="ledger-main">
-            <div className="card skeleton" style={{ height: 236 }} />
-            <div className="card skeleton" style={{ height: 420 }} />
-          </div>
-        </div>
+        <ScreenLoadError label="Budget" what="your budget" />
       </Page>
     );
   }
+  if (state === 'loading') return <BudgetBlocks ledger={ledger} />;
   return <BudgetLoaded ledger={ledger} />;
 }
 
@@ -124,7 +124,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
 
   const save = () => {
     if (!edit) return;
-    const amountMinor = parseBudgetDraft(edit.draft);
+    const amountMinor = parseBudgetDraft(edit.draft, currency);
     const line = lines.find((item) => item.categoryId === edit.categoryId);
     if (amountMinor === undefined || !line) {
       showToast({ text: 'Type a whole amount, like 120', tone: 'error' });
@@ -137,7 +137,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
     const text =
       amountMinor === null
         ? `${line.name} budget cleared`
-        : `${line.name} budget saved: ${formatMoney(amountMinor, currency, { whole: true })}`;
+        : `${line.name} budget saved: ${formatMoney(amountMinor, currency)}`;
     if (writeBudgets([{ categoryId: line.categoryId, currency, amountMinor }], text)) setEdit(null);
   };
 
@@ -149,7 +149,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
   };
   const saveTotal = () => {
     if (totalDraft === null) return;
-    const totalMinor = parseBudgetDraft(totalDraft);
+    const totalMinor = parseBudgetDraft(totalDraft, currency);
     if (totalMinor === undefined) {
       showToast({ text: 'Type a whole amount, like 1800', tone: 'error' });
       return;
@@ -159,7 +159,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
     void saveMonthlyTotal(totalMinor).then((kept) => {
       if (!kept) return;
       showToast({
-        text: totalMinor === null ? 'Monthly total cleared' : `Monthly total saved: ${formatMoney(totalMinor, currency, { whole: true })}`,
+        text: totalMinor === null ? 'Monthly total cleared' : `Monthly total saved: ${formatMoney(totalMinor, currency)}`,
         tone: 'done',
         undo: () => void saveMonthlyTotal(savedTotal),
       });
@@ -215,39 +215,8 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
     setEdit(null);
     setParams({ month: next === current ? null : next });
   };
-  const monthNav = (
-    <div className="month-nav">
-      <button type="button" className="round-btn" aria-label={monthName(shiftMonth(month, -1))} onClick={() => setMonth(shiftMonth(month, -1))}>
-        <Glyph name="chevron-left" />
-      </button>
-      <MonthField
-        label="Month"
-        className="chip press"
-        value={month}
-        first={data.firstMonth < month ? data.firstMonth : month}
-        last={current}
-        onChange={setMonth}
-      />
-      <button
-        type="button"
-        className="round-btn"
-        aria-label={monthName(shiftMonth(month, 1))}
-        disabled={month >= current}
-        onClick={() => setMonth(shiftMonth(month, 1))}
-      >
-        <Glyph name="chevron-right" />
-      </button>
-    </div>
-  );
-  const viewSwitch = (
-    <div className="seg-tabs" role="radiogroup" aria-label="Budget view">
-      {(['month', 'calendar'] as const).map((value) => (
-        <button key={value} type="button" role="radio" aria-checked={view === value} onClick={() => setParams({ view: value === 'month' ? null : value })}>
-          {value === 'month' ? 'Month' : 'Calendar'}
-        </button>
-      ))}
-    </div>
-  );
+  const monthNav = <MonthNav month={month} first={data.firstMonth} current={current} onChange={setMonth} />;
+  const viewSwitch = <ViewSwitch view={view} onChange={(value) => setParams({ view: value === 'month' ? null : value })} />;
 
   const paneEditing = Boolean(edit && selected && edit.categoryId === selected.categoryId && edit.at === 'pane');
   const payments = selected ? data.monthSpend(selected.categoryId) : [];
@@ -374,24 +343,24 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
 
 function RingCard({ data, currency, onPick }: { data: BudgetData; currency: string; onPick: (categoryId: string) => void }) {
   const { money } = data;
+  const amount = (minor: number) => formatMoney(minor, currency);
   const left = money.left;
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
   let headline: ReactNode;
   let sub: string | null = null;
   if (left) {
     const after = setAsideLabel(left, currency);
     const days = `${left.daysLeft} ${left.daysLeft === 1 ? 'day' : 'days'}`;
     if (left.leftMinor < 0) {
-      headline = `${whole(-left.leftMinor)} over`;
+      headline = `${amount(-left.leftMinor)} over`;
       sub = after ? `${after.charAt(0).toUpperCase()}${after.slice(1)}` : null;
     } else {
-      headline = `${whole(left.leftMinor)} left`;
+      headline = `${amount(left.leftMinor)} left`;
       sub = `for ${days}${after ? ` ${after}` : ''}`;
     }
   } else if (money.budgetMinor !== null) {
     const under = money.budgetMinor - money.spentMinor;
-    headline = under >= 0 ? `${whole(under)} under` : `${whole(-under)} over`;
-    sub = `the ${whole(money.budgetMinor)} budget`;
+    headline = under >= 0 ? `${amount(under)} under` : `${amount(-under)} over`;
+    sub = `the ${amount(money.budgetMinor)} budget`;
   } else {
     headline = formatMoney(money.spentMinor, currency);
     sub = 'spent';
@@ -458,8 +427,6 @@ function BillsCard({ data, ledger }: { data: BudgetData; ledger: Ledger }) {
   );
 }
 
-const GRID_LABEL = ['Category', 'Spent', 'Budget', 'Left', '', 'Last month', ''];
-
 function BudgetGrid({
   data,
   currency,
@@ -520,9 +487,9 @@ function BudgetGrid({
                 event.stopPropagation();
                 onEdit(line);
               }}
-              aria-label={`${line.name} budget, ${formatMoney(line.budgetMinor, currency, { whole: true })}, edit`}
+              aria-label={`${line.name} budget, ${formatMoney(line.budgetMinor, currency)}, edit`}
             >
-              {formatMoney(line.budgetMinor, currency, { whole: true })}
+              {formatMoney(line.budgetMinor, currency)}
             </button>
           ) : editable ? (
             <button
@@ -568,13 +535,7 @@ function BudgetGrid({
   };
   return (
     <div className="budget-grid" role="grid" aria-label={`Budgets by category, ${monthName(data.month)}`}>
-      <div className="grid-head budget-row" role="row">
-        {GRID_LABEL.map((label, index) => (
-          <span key={index} role="columnheader" className="caps" data-col={['name', 'spent', 'budget', 'left', 'bar', 'last', 'more'][index]}>
-            {label}
-          </span>
-        ))}
-      </div>
+      <BudgetGridHead />
       {table.budgeted.map(row)}
       {table.unbudgeted.length > 0 && (
         <div role="row" className="grid-section">
@@ -585,7 +546,7 @@ function BudgetGrid({
       <div className="grid-total budget-row" role="row" data-testid="budget-total">
         <span className="row-text">
           <b>Total</b>
-          <span className="num">{formatMoney(table.inCategoriesMinor, currency, { whole: true })} of it in categories</span>
+          <span className="num">{formatMoney(table.inCategoriesMinor, currency)} of it in categories</span>
         </span>
         <span className="num" data-col="spent">
           {money(table.spentMinor)}
@@ -599,12 +560,12 @@ function BudgetGrid({
               className="bcell num"
               data-testid="budget-monthly-total"
               onClick={total.onEdit}
-              aria-label={`Monthly total, ${table.budgetMinor === null ? 'not set' : formatMoney(table.budgetMinor, currency, { whole: true })}, edit`}
+              aria-label={`Monthly total, ${table.budgetMinor === null ? 'not set' : formatMoney(table.budgetMinor, currency)}, edit`}
             >
-              {table.budgetMinor === null ? 'Set' : formatMoney(table.budgetMinor, currency, { whole: true })}
+              {table.budgetMinor === null ? 'Set' : formatMoney(table.budgetMinor, currency)}
             </button>
           ) : (
-            <span className="num">{table.budgetMinor === null ? '' : formatMoney(table.budgetMinor, currency, { whole: true })}</span>
+            <span className="num">{table.budgetMinor === null ? '' : formatMoney(table.budgetMinor, currency)}</span>
           )}
         </span>
         <span data-col="left" />
@@ -622,7 +583,7 @@ function NoBudgets({ data, currency, onStart }: { data: BudgetData; currency: st
   const past = data.months.filter((item) => item.month < data.month).slice(0, 3);
   const line =
     past.length === 3
-      ? `You spent about ${formatMoney(past.reduce((sum, item) => sum + item.spentMinor, 0) / 3, currency, { whole: true })} a month from ${monthName(past[2]!.month)} to ${monthName(past[0]!.month)}. Set budgets and Moni starts each category from there.`
+      ? `You spent about ${formatMoney(past.reduce((sum, item) => sum + item.spentMinor, 0) / 3, currency)} a month from ${monthName(past[2]!.month)} to ${monthName(past[0]!.month)}. Set budgets and Moni starts each category from there.`
       : 'Set budgets and Moni starts each category from what you spend.';
   return (
     <div className="budgets-empty empty">

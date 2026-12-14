@@ -11,6 +11,7 @@ export default [
         process: "readonly",
         document: "readonly",
         getComputedStyle: "readonly",
+        matchMedia: "readonly",
         innerWidth: "readonly",
         innerHeight: "readonly",
         requestAnimationFrame: "readonly",

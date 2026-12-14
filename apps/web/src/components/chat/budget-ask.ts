@@ -21,7 +21,7 @@ import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { append, replace } from './thread';
 
-export type OpenBudgetStep = Extract<ChatMessage, { kind: 'budget_pick' | 'budget_question' }>;
+type OpenBudgetStep = Extract<ChatMessage, { kind: 'budget_pick' | 'budget_question' }>;
 
 /** The pick or question still waiting for the user: only while it is the thread's last message. */
 export function openBudgetStep(chat: readonly ChatMessage[]): OpenBudgetStep | null {

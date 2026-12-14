@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
-import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { DayGroup } from '@/components/activity/day-group';
+import { LayoutView } from '@/components/ui/layout-view';
 import { ListItemMotion, listSettle } from '@/components/ui/list-motion';
 import type { HoldAnchor } from '@/components/ui/hold-menu';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
@@ -10,11 +11,14 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TransactionRow } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { pageOf, type Page } from '@/lib/finance/paged';
+import { PAGE_SIZE } from '@/lib/finance/paged';
 import { tid, type Screen, type TestId } from '@/lib/test-ids';
 import { type TransactionRowData } from '@/lib/transactions/row';
-import { transactionRow, type RowLookups } from '@repo/core';
 import {
+  pageOf,
+  type Page,
+  transactionRow,
+  type RowLookups,
   groupActivityDays,
   type ActivityDay,
   type FinanceTransaction,
@@ -162,13 +166,13 @@ export function PagedTransactions({
   /** In select mode: each row's tick, or null for a row that can't be picked. Rows then toggle on tap. */
   selectedFor?: (transaction: FinanceTransaction) => boolean | null;
 }) {
-  const current = useMemo(() => pageOf(transactions, page), [transactions, page]);
+  const current = useMemo(() => pageOf(transactions, page, PAGE_SIZE), [transactions, page]);
   const totals = useMemo(() => {
     const byDay = new Map<string, string>();
-    for (const day of groupActivityDays(transactions, deviceCalendar)) byDay.set(day.key, dayTotal(day, currency));
+    for (const day of groupActivityDays(transactions, deviceCalendar, currency)) byDay.set(day.key, dayTotal(day, currency));
     return byDay;
   }, [transactions, currency]);
-  const days = useMemo(() => groupActivityDays(current.rows, deviceCalendar), [current.rows]);
+  const days = useMemo(() => groupActivityDays(current.rows, deviceCalendar, currency), [current.rows, currency]);
   return (
     <View className="gap-3.5">
       {/* Turning the page swaps every row at once, so the old rows leave without animating. */}
@@ -201,13 +205,13 @@ export function PagedTransactions({
             </DayGroup>
           </ListItemMotion>
         ))}
-        <Animated.View layout={listSettle}>
+        <LayoutView layout={listSettle}>
           <Pager
             screen={screen}
             page={current}
             onPage={onPage}
           />
-        </Animated.View>
+        </LayoutView>
       </LayoutAnimationConfig>
     </View>
   );

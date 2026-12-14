@@ -422,7 +422,7 @@ export default function BillScreen() {
               value={bill.amountMinor}
               hint={(value) =>
                 value === null
-                  ? `Type an amount above ${formatMoney(0, bill.currency, { whole: true })}.`
+                  ? `Type an amount above ${formatMoney(0, bill.currency)}.`
                   : `From ${dateLabel(nextDue, deviceCalendar.dayKey(now))} on. Past payments stay as they were.`
               }
               onSave={(expectedAmountMinor) =>

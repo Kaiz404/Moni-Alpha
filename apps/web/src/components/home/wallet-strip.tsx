@@ -1,9 +1,10 @@
 'use client';
 
-import { compactWalletNames, formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletTint, type WalletGroup } from '@repo/core';
+import { formatMoney, moveWallet, planWalletOrder, reorderSlot, walletGroups, walletInk, walletTint, type WalletGroup } from '@repo/core';
 import Link from 'next/link';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type CSSProperties, type PointerEvent } from 'react';
 import { Glyph } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { FinishLayer } from '@/components/wallets/wallet-finish';
 import { typeIcon } from '@/components/wallets/wallet-form';
@@ -25,7 +26,6 @@ type Press = { id: string; currency: string; pointer: number; x: number; y: numb
 export function WalletStrip({ ledger }: { ledger: Ledger }) {
   const { wallets, balances, currency, projection } = ledger;
   const groups = walletGroups(wallets, balances, currency);
-  const names = compactWalletNames(wallets);
   const scroller = useRef<HTMLDivElement>(null);
   const press = useRef<Press | null>(null);
   const dragged = useRef(false);
@@ -162,7 +162,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                     aria-label={`${wallet.name}, ${balance}`}
                     aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight"
                     title="Drag, or Alt and an arrow, to move"
-                    style={{ transform: `translateX(${x}px)`, background: `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`, '--finish-colour': `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})` } as CSSProperties}
+                    style={{ transform: `translateX(${x}px)`, background: `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})`, color: `var(--color-${walletInk(walletTint(wallet.cardStyleId, wallet.type))})`, '--finish-colour': `var(--color-${walletTint(wallet.cardStyleId, wallet.type)})` } as CSSProperties}
                     {...handlers(group, wallet.id)}
                   >
                     <FinishLayer finish={wallet.finish} />
@@ -172,7 +172,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                           <Glyph name={typeIcon(wallet.type)} size={16} />
                         </span>
                       </WalletBadge>
-                      <span className="wallet-card-name">{names[wallet.id] ?? wallet.name}</span>
+                      <span className="wallet-card-name">{wallet.name}</span>
                     </span>
                     <span className="wallet-card-balance num">{balance}</span>
                   </Link>
@@ -183,6 +183,27 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
         );
       })}
       <Link href="/home?new=wallet" scroll={false} className="wallet-card-new press" data-glow="home.new-wallet">
+        <span className="wallet-card-new-plus">
+          <Glyph name="plus" size={20} />
+        </span>
+        New wallet
+      </Link>
+    </div>
+  );
+}
+
+/** The strip before the first pull: three wallet-sized blocks and New wallet, so nothing under it moves when the wallets land. */
+export function WalletStripBlocks() {
+  const cards = (tone?: 'field') => [0, 1, 2].map((index) => <Block key={index} w={148} h={96} shape="card" tone={tone} style={{ borderRadius: 22 }} />);
+  return (
+    <div className="wallet-strip" role="group" aria-label="Wallets" aria-busy="true">
+      <span className="wallet-strip-sk" data-only="sidebar rail rail-one-column">
+        {cards()}
+      </span>
+      <span className="wallet-strip-sk" data-only="phone">
+        {cards('field')}
+      </span>
+      <Link href="/home?new=wallet" scroll={false} className="wallet-card-new press">
         <span className="wallet-card-new-plus">
           <Glyph name="plus" size={20} />
         </span>

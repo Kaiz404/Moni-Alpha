@@ -62,7 +62,7 @@ describe('WalletStrip', () => {
 
   it('shows each wallet in its own currency, then New wallet', () => {
     renderStrip();
-    expect(screen.getByText('Maybank')).toBeTruthy();
+    expect(screen.getByText('Maybank Savings')).toBeTruthy();
     expect(screen.getByLabelText('Maybank Savings, RM2,281.80')).toBeTruthy();
     expect(screen.getByLabelText("Touch 'n Go, RM86.40")).toBeTruthy();
     expect(screen.getByLabelText('Wise USD, US$120.00')).toBeTruthy();

@@ -5,10 +5,10 @@
  */
 export type LayoutKind = 'phone' | 'rail-one-column' | 'rail' | 'sidebar';
 
-export const PHONE_MAX_WIDTH = 700;
-export const ONE_COLUMN_MAX_WIDTH = 1024;
-export const RAIL_MAX_WIDTH = 1360;
-export const PHONE_MAX_HEIGHT = 500;
+const PHONE_MAX_WIDTH = 700;
+const ONE_COLUMN_MAX_WIDTH = 1024;
+const RAIL_MAX_WIDTH = 1360;
+const PHONE_MAX_HEIGHT = 500;
 
 /**
  * What a layout becomes while the user has folded the sidebar (#91). Only the sidebar folds; narrower
@@ -43,7 +43,7 @@ export const LAYOUT_QUERIES: Record<LayoutKind, string> = {
 };
 
 /** Where the page's content starts from the left edge, in px, beside the sidebar or rail. */
-export const CONTENT_LEFT: Record<LayoutKind, number> = {
+const CONTENT_LEFT: Record<LayoutKind, number> = {
   phone: 0,
   'rail-one-column': 120,
   rail: 120,

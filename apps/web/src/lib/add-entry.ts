@@ -8,9 +8,10 @@ import {
   type LedgerView,
   type PlanContext,
   type Planned,
+  parseTypedAmount,
   type ReadDraft,
 } from '@repo/core';
-import { createTransactionSchema, decimalToMinor, type MinorAmount } from '@repo/types';
+import { createTransactionSchema } from '@repo/types';
 
 /**
  * Add a transaction on the web (#93): the chooser, then Type it (the phone's manual page) or Ask Moni
@@ -58,16 +59,6 @@ export const ADD_COPY: Record<AddKind, { tab: string; save: string; wallet: stri
   transfer: { tab: 'Transfer', save: 'Add transfer', wallet: 'From', added: 'Transfer added' },
 };
 
-/** The typed amount in minor units, or null while it is empty, unreadable or not above zero. */
-export function readAmount(text: string): MinorAmount | null {
-  try {
-    const minor = decimalToMinor(text.replaceAll(',', '').trim());
-    return minor > 0 ? minor : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Moni's read of a sentence as the Type it form, for the user to check before Add. */
 export function formFromDraft(draft: ReadDraft, currency: string, calendar: Calendar): AddForm {
   return {
@@ -104,9 +95,11 @@ export function planAdd(
   ctx: PlanContext,
   now: Date,
 ): Planned<{ id: string }> {
-  const amountMinor = readAmount(form.amount);
-  if (amountMinor === null) return refused('Enter an amount above zero.');
   if (!form.walletId) return { kind: 'needsInput', field: 'wallet' };
+  const wallet = view.walletsById[form.walletId];
+  if (!wallet) return refused('Wallet not found');
+  const amountMinor = parseTypedAmount(form.amount, wallet.currency);
+  if (amountMinor === null) return refused('Enter an amount above zero.');
   const source = form.evidence === null ? 'manual' : 'moni';
   const transactionDate = addedAt(form, calendar, now);
   const note = form.note.trim() || null;

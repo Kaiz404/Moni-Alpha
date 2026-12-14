@@ -6,8 +6,8 @@ import { editWalletDraft, endRename, newWalletDraft, WalletForm, walletToCreate,
 const none = () => {};
 const touchNGo: WalletDraft = { name: 'Touch N Go', type: 'ewallet', currency: 'MYR', balance: '', colourId: 'violet-dusk', finish: 'holo' };
 
-function form(props: { editing: boolean; draft: WalletDraft; alertsFrom?: string | null; finishes?: boolean }) {
-  return renderToStaticMarkup(<WalletForm finishes {...props} onDraft={none} onSave={none} onClose={none} balanceMinor={9396} />);
+function form(props: { editing: boolean; draft: WalletDraft; alertsFrom?: string | null }) {
+  return renderToStaticMarkup(<WalletForm {...props} onDraft={none} onSave={none} onClose={none} balanceMinor={9396} />);
 }
 
 const count = (html: string, text: string) => html.split(text).length - 1;
@@ -68,13 +68,12 @@ describe('New wallet', () => {
     expect(html).toContain('aria-label="Currency: MYR');
   });
 
-  it('offers a finish row under Colour once the server keeps one', () => {
+  it('offers a finish row under Colour', () => {
     expect(html.indexOf('>Finish<')).toBeGreaterThan(html.indexOf('>Colour<'));
-    expect(form({ editing: false, draft: newWalletDraft('MYR'), finishes: false })).not.toContain('>Finish<');
   });
 
   it('creates the wallet in the finish picked', () => {
-    const ctx = { userId: 'me', now: '2026-12-07T00:00:00.000Z', newId: () => 'new', isMigrated: () => true };
+    const ctx = { userId: 'me', now: '2026-12-07T00:00:00.000Z', newId: () => 'new' };
     const plan = planWalletCreate(walletToCreate({ ...newWalletDraft('MYR'), name: ' Holiday ', balance: '12.50', finish: 'grain' }), ctx);
     expect(plan.kind === 'writes' && plan.writes.insert?.[0]?.row).toMatchObject({ name: 'Holiday', initial_balance: '12.50', finish: 'grain', card_style_id: 'citrus-pop' });
   });

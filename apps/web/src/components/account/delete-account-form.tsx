@@ -12,7 +12,7 @@ import { deleteAccount } from '@/lib/account-functions';
 import { confirmsDeletion, DELETED, deletionFailure } from '@/lib/delete-account';
 import './account.css';
 
-export const DONE_PATH = '/delete-account/done';
+const DONE_PATH = '/delete-account/done';
 
 /** W2-Parts' list of what goes, on the public page the Play listing links to. */
 export function WhatIsDeleted() {
@@ -36,7 +36,7 @@ export function WhatIsDeleted() {
 export const FOR_GOOD = "It goes at once and can't be undone. Copies in Moni's backups are gone within 7 days.";
 
 /** The one line the Settings dialog says about what goes, as the phone's sheet does. */
-export const WHAT_GOES = 'Everything Moni keeps for you goes for good, on every device.';
+const WHAT_GOES = 'Everything Moni keeps for you goes for good, on every device.';
 
 /** Cancel leaves for a page on the public site, or closes the dialog in Settings. */
 type Cancel = { href: string } | { close: () => void };

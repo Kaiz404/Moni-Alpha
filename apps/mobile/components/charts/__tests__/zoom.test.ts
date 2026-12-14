@@ -1,7 +1,6 @@
-import { areaPath, barBox, barTop, barsPath, linePath } from '@/components/charts/zoom';
+import { areaPath, linePath } from '@/components/charts/zoom';
 
 const line = { left: 54, right: 310, top: 44, base: 142 };
-const bars = { left: 54, right: 310, top: 44, base: 141.2 };
 const values = (...list: number[]) => Float64Array.from(list);
 
 describe('linePath', () => {
@@ -42,31 +41,5 @@ describe('linePath', () => {
 
   it('spans the plot with a lone day', () => {
     expect(linePath(values(500), 0, 0, 0, 1000, 0, line, 1).d).toBe('M54,93 L310,93');
-  });
-});
-
-describe('bars', () => {
-  it('centres a bar on its days and fits its width between 3 and 12', () => {
-    expect(barBox(1, 1, 0, 3, bars)).toEqual({ centre: 182, width: 12 });
-    const month = barBox(0, 0, 0, 30, bars);
-    expect(month.centre).toBeCloseTo(58.27, 2);
-    expect(month.width).toBeCloseTo(6.53, 2);
-    expect(barBox(0, 0, 0, 365, bars).width).toBe(3);
-  });
-
-  it('tops the highest bar on the top gridline and keeps an empty day 4 tall', () => {
-    expect(barTop(100, 100, bars, 1)).toBeCloseTo(44, 5);
-    expect(barTop(0, 100, bars, 1)).toBeCloseTo(137.2, 5);
-    expect(barTop(100, 100, bars, 0.5)).toBeCloseTo(92.25, 5);
-  });
-
-  it('draws only the buckets in the viewport, and only the part above even pace for Coral', () => {
-    const [starts, sums] = [values(0, 1, 2), values(0, 50, 100)];
-    const count = (d: string) => d.split('Z').length - 1;
-    expect(count(barsPath(starts, starts, sums, 0, 3, 100, bars, 1, 1, null))).toBe(3);
-    expect(count(barsPath(starts, starts, sums, 1, 3, 100, bars, 1, 1, null))).toBe(2);
-    const coral = barsPath(starts, starts, sums, 0, 3, 100, bars, 1, 1, 60);
-    expect(count(coral)).toBe(1);
-    expect(coral).toContain('V76.9');
   });
 });

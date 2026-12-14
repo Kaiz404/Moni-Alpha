@@ -1,7 +1,7 @@
-import { internal, observable, observe, syncState, when, type Observable } from '@legendapp/state';
+import { internal, observable, observe, syncState, when, type Observable, type ObservableParam } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
-import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet } from '@repo/core';
+import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet, type FirstPull } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
@@ -23,28 +23,10 @@ type FeedParams = {
   update: (params: { value: Row[]; mode?: 'merge' }) => void;
 };
 
-const RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
-
-/**
- * Migrations the operator can push after the build that needs them, each with a table it creates.
- * Finding that table proves the whole migration ran.
- */
-const GATED_MIGRATIONS = {
-  review_later_and_auto_add_rules: 'auto_add_rules',
-  merchant_aliases_and_wallet_location: 'merchant_aliases',
-  flat_categories: 'user_category_prefs',
-  splits: 'splits',
-} as const;
-/** Migrations that only add columns, each with one column that proves it ran. */
-const GATED_COLUMNS = {
-  recurring_override_bills: 'recurring_overrides.skip_period',
-  review_history: 'proposed_transactions.reviewed_at',
-  capture_pairing: 'proposed_transactions.pairing',
-  transaction_place_ids: 'transactions.place_id',
-  proposal_receipts: 'proposed_transactions.receipt',
-  wallet_finish: 'wallets.finish',
-} as const;
-export type GatedMigration = keyof typeof GATED_MIGRATIONS | keyof typeof GATED_COLUMNS;
+/** Legend-State's retry of a pull that got no answer. A write's retry is `row-sync.ts`'s. */
+const PULL_RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
+/** Whose rows the device holds, kept beside them. */
+const HELD_ACCOUNT = 'held-account';
 
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
@@ -55,9 +37,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The server's own test for `signed_up`: an account made in the last day. */
 const isNewAccount = (user: { created_at?: string } | undefined) =>
   !!user?.created_at && Date.now() - Date.parse(user.created_at) < DAY_MS;
-
-const TABLE_FOUND_KEY_PREFIX = 'table-found:';
-const SYNC_CREATE_REPAIR_KEY = 'legend-sync-create-repair-v1';
 
 /** What signing out does on one platform besides clearing the store, such as the phone's capture queue. */
 export type SignOutEffects = {
@@ -86,16 +65,16 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    */
   const onboardingSent = new Set<OnboardingStep>();
   let onboardingQueue: Promise<unknown> = Promise.resolve();
-  // Bumped by clearStore, so a mark still queued when one account signs out never lands on the next.
-  let onboardingAccount = 0;
+  // Bumped by clearStore, so a mark or write still queued when one account signs out never lands on the next.
+  let accountNumber = 0;
   function markOnboarding(step: 'signed_up' | 'wallet_made' | 'first_entry'): void {
     if (onboardingSent.has(step)) return;
     onboardingSent.add(step);
-    const account = onboardingAccount;
+    const account = accountNumber;
     onboardingQueue = onboardingQueue
-      .then(() => (account === onboardingAccount ? recordOnboardingStep(supabase, platform, step) : undefined))
+      .then(() => (account === accountNumber ? recordOnboardingStep(supabase, platform, step) : undefined))
       .catch(() => {
-        if (account === onboardingAccount) onboardingSent.delete(step);
+        if (account === accountNumber) onboardingSent.delete(step);
       });
   }
   const persistOptions = { plugin: persist.plugin, retrySync: true as const };
@@ -104,19 +83,29 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   const authReady$ = observable(false);
   const waitForAuth = () => authReady$.get();
 
-  /** Stops Legend-State retrying a write Supabase refused rather than one that never arrived. */
+  /** `row-sync.ts` has tried the write until it landed or was refused, so Legend-State's own retry is called off. */
   function failWrite(params: WriteParams, failed: Failure, source: string, input: unknown): never {
-    if (!failed.retryable) params.cancelRetry = true;
+    params.cancelRetry = true;
     params.onError(new Error(failed.message), { setParams: params, source, type: 'set', retry: params, input });
     throw new Error(failed.message);
   }
 
-  const rowSync = createRowSync();
+  const reauth = () => void supabase.auth.refreshSession().catch(() => {});
+  const rowSync = createRowSync({ account: () => accountNumber, reauth });
+  /** Tables whose last pull got no answer and is trying again on its own, which Legend-State's state never shows. */
+  const unanswered$ = observable<Partial<Record<SyncedTable, boolean>>>({});
+  /**
+   * Tables whose last pull Supabase refused. Legend-State's error can't say so: a refused write sets it
+   * too, and it stays after the next pull lands.
+   */
+  const refusedPulls$ = observable<Partial<Record<SyncedTable, boolean>>>({});
+  /** Tables a pull has landed for since this account's rows came onto the device. */
+  const pulled$ = observable<Partial<Record<SyncedTable, boolean>>>({});
 
   // The row is copied as it is now: Legend-State hands over the live object, which later edits change.
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'create', () => gateway.createOrRevive(table, row));
+    const result = await rowSync.send(table, row, 'create', (signal) => gateway.createOrRevive(table, row, signal));
     if (!result.ok) return failWrite(params, result, 'create', input);
     const step = ONBOARDING_STEP_OF_CREATE[table];
     if (step) markOnboarding(step);
@@ -125,13 +114,47 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   const update = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
     const row = { ...input };
-    const result = await rowSync.send(table, row, 'update', () => gateway.update(table, row));
-    return result.ok ? result.row : failWrite(params, result, 'update', input);
+    const result = await rowSync.send(table, row, 'update', (signal) => gateway.update(table, row, signal));
+    if (!result.ok) return failWrite(params, result, 'update', input);
+    return result.row;
   };
 
+  /** Tables whose next pull reads every row and leaves the device holding what the server holds. */
+  const fullPulls = new Set<SyncedTable>();
+
+  /**
+   * What a full pull hands Legend-State: the server's rows, and a deleted mark for each row the device
+   * held when the pull began that the server no longer holds. Legend-State's own reset empties the
+   * table first, which also drops a row this device made that has not landed yet, and with it the
+   * write. So a row is never marked while a write to it is pending, nor when one landed during the
+   * pull (the pull may have read the table before it), nor when the row came in during the pull.
+   */
+  function leavingOnlyServerRows(table: SyncedTable, heldBefore: string[], landed: Set<string>, rows: Row[]): Row[] {
+    const pending = Object.keys(syncState(tables[table]).peek().getPendingChanges?.() ?? {}).map((path) => path.split('/')[0]);
+    const kept = new Set([...rows.map((row) => String(row.id)), ...pending, ...landed]);
+    const gone = heldBefore.filter((id) => !kept.has(id));
+    return [...rows, ...gone.map((id) => ({ id, deleted: true }))];
+  }
+
+  const fullList = async (table: SyncedTable) => {
+    const heldBefore = Object.keys((tables[table].peek() as Record<string, unknown> | undefined) ?? {});
+    const seq = rowSync.seq();
+    const result = await gateway.list(table, undefined, rowSync.woken());
+    if (!result.ok) return result;
+    fullPulls.delete(table);
+    return { ok: true as const, rows: leavingOnlyServerRows(table, heldBefore, rowSync.landedSince(table, seq), result.rows) };
+  };
+
+  // `wake` (Retry, the network or the app coming back) drops a pull still waiting, as it does a write.
   const list = (table: SyncedTable) => async (params: ListParams) => {
-    const result = await gateway.list(table, params.lastSync);
-    if (result.ok) return result.rows;
+    const result = await (fullPulls.has(table) ? fullList(table) : gateway.list(table, params.lastSync, rowSync.woken()));
+    unanswered$[table].set(!result.ok && result.retryable);
+    refusedPulls$[table].set(!result.ok && !result.retryable);
+    if (result.ok) {
+      pulled$[table].set(true);
+      return result.rows;
+    }
+    if (result.reauth) reauth();
     // Thrown, so Legend-State's retry runs it again.
     if (result.retryable) throw new Error(result.message);
     params.cancelRetry = true;
@@ -152,7 +175,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
         }
         const version = payload.new;
         const id = String(version.id);
-        if (rowSync.isNewer(`${table}/${id}`, version, params.value$.peek()?.[id])) {
+        if (rowSync.isNewer(table, version, params.value$.peek()?.[id])) {
           params.update({ value: [version], mode: 'merge' });
         }
       })
@@ -160,7 +183,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     return () => void channel.unsubscribe();
   };
 
-  function syncTable<T extends SyncedTable>(table: T, gate?: Observable<boolean>): Record<string, StoredRow<T>> {
+  function syncTable<T extends SyncedTable>(table: T): Record<string, StoredRow<T>> {
     // Inferring the row type from the client's schema over a union of tables never finishes; StoredRow names it.
     const sync = syncedCrud as unknown as (props: object) => Record<string, StoredRow<T>>;
     return sync({
@@ -175,50 +198,11 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       fieldDeleted: 'deleted',
       updatePartial: false,
       generateId: uuid,
-      retry: RETRY,
+      retry: PULL_RETRY,
       persist: { name: table, ...persistOptions },
-      waitFor: gate ?? waitForAuth,
-      waitForSet: gate ? () => gate : waitForAuth,
+      waitFor: waitForAuth,
+      waitForSet: waitForAuth,
     });
-  }
-
-  const migrationFound$ = observable<Partial<Record<GatedMigration, boolean>>>({});
-
-  /** For a writer that has an older way to save while its migration is not pushed yet. */
-  function isMigrated(migration: GatedMigration): boolean {
-    return migrationFound$[migration].peek() === true;
-  }
-
-  /**
-   * Writers check this first: a row written while its table is gated never reaches the server and
-   * is gone once the gate opens.
-   */
-  function assertMigrated(migration: GatedMigration): void {
-    if (!isMigrated(migration)) {
-      throw new Error('Moni needs a server update before it can save this. Try again later.');
-    }
-  }
-
-  function syncTableOnceMigrated<M extends keyof typeof GATED_MIGRATIONS>(migration: M) {
-    const ready$ = observable(() => authReady$.get() && migrationFound$[migration].get() === true);
-    return syncTable(GATED_MIGRATIONS[migration], ready$);
-  }
-
-  async function probeGatedMigrations(): Promise<void> {
-    await Promise.all(
-      Object.entries({ ...GATED_MIGRATIONS, ...GATED_COLUMNS }).map(async ([migration, probe]) => {
-        const found$ = migrationFound$[migration as GatedMigration];
-        if (found$.peek()) return;
-        const key = TABLE_FOUND_KEY_PREFIX + probe;
-        if (!persist.flags.getBoolean(key)) {
-          const [table, column = 'id'] = probe.split('.') as [SyncedTable, string?];
-          const { error } = await supabase.from(table).select(column).limit(1);
-          if (error) return;
-          persist.flags.set(key, true);
-        }
-        found$.set(true);
-      }),
-    );
   }
 
   const tables = {
@@ -232,10 +216,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     debt_activities: observable(syncTable('debt_activities')),
     proposed_transactions: observable(syncTable('proposed_transactions')),
     recurring_overrides: observable(syncTable('recurring_overrides')),
-    auto_add_rules: observable(syncTableOnceMigrated('review_later_and_auto_add_rules')),
-    merchant_aliases: observable(syncTableOnceMigrated('merchant_aliases_and_wallet_location')),
-    user_category_prefs: observable(syncTableOnceMigrated('flat_categories')),
-    splits: observable(syncTableOnceMigrated('splits')),
+    auto_add_rules: observable(syncTable('auto_add_rules')),
+    merchant_aliases: observable(syncTable('merchant_aliases')),
+    user_category_prefs: observable(syncTable('user_category_prefs')),
+    splits: observable(syncTable('splits')),
   } satisfies Record<SyncedTable, Observable<unknown>>;
 
   const profilePreferences$ = observable<UserPreferences | undefined>(
@@ -246,10 +230,16 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     }),
   );
 
+  let aiConsentEdits = 0;
   /** The user's choice about Moni's AI (`ai_consents`). Undefined until the first fetch lands. */
-  const aiConsent$ = observable<AiConsent | undefined>(
+  const aiConsent$: Observable<AiConsent | undefined> = observable<AiConsent | undefined>(
     synced({
-      get: () => fetchAiConsent(supabase),
+      // A pull that started before the user's last change answers what the server held then; it keeps the change.
+      get: async () => {
+        const edits = aiConsentEdits;
+        const fetched = await fetchAiConsent(supabase);
+        return edits === aiConsentEdits ? fetched : aiConsent$.peek();
+      },
       persist: { name: 'ai_consent', ...persistOptions },
       waitFor: waitForAuth,
     }),
@@ -258,55 +248,81 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each table's row type differs; callers that walk them all only sync or clear.
   const all: Observable<any>[] = [...Object.values(tables), profilePreferences$, aiConsent$];
 
-  /**
-   * Legend-State treats rows with `created_at` as updates. Older app versions set timestamps
-   * locally, so those rows never INSERTed: re-queue them once as creates.
-   */
-  function requeueLocalCreates(obs$: (typeof all)[number]): void {
-    const snapshot = obs$.peek() as Record<string, Row> | null;
-    if (!snapshot || typeof snapshot !== 'object') return;
-    for (const id of Object.keys(snapshot)) {
-      const row = snapshot[id];
-      if (!row || typeof row !== 'object' || row.deleted || !row.created_at) continue;
-      const payload = { ...row };
-      delete payload.created_at;
-      delete payload.updated_at;
-      obs$[id].delete();
-      obs$[id].set(payload);
-    }
-  }
-
-  function runOneTimeCreateRepair(): void {
-    if (persist.flags.getBoolean(SYNC_CREATE_REPAIR_KEY)) return;
-    for (const obs$ of all) requeueLocalCreates(obs$);
-    persist.flags.set(SYNC_CREATE_REPAIR_KEY, true);
-  }
-
   let syncing: Promise<void> | null = null;
 
   /**
-   * Resolves once the pull in flight, if any, has finished. A full pull replaces each table, so a
-   * row written while it runs can vanish before it uploads.
+   * Resolves once the pull in flight, if any, has finished, for work that needs the server's rows
+   * first.
    */
   function whenStoreSynced(): Promise<void> {
     return syncing ?? Promise.resolve();
   }
 
+  /** Where a table's first pull of this session stands, read so an observer follows it (see `loadStateOf`). */
+  function firstPull(table: SyncedTable): FirstPull {
+    if (syncState(tables[table]).isLoaded.get()) return 'landed';
+    if (refusedPulls$[table].get()) return 'refused';
+    return unanswered$[table].get() ? 'unanswered' : 'out';
+  }
+
+  /**
+   * Resolves true once a pull of each table has landed for the account signed in now, or false when
+   * that account's rows leave the device first. A pull with no answer or a refused one never counts,
+   * and Legend-State's own sync resolves before its pull lands, so this is the wait for the server's rows.
+   */
+  function whenPulled(wanted: readonly SyncedTable[]): Promise<boolean> {
+    const account = accountNumber;
+    return when(() => accountNumber !== account || wanted.every((table) => pulled$[table].get())).then(() => account === accountNumber);
+  }
+
+  /**
+   * A user is signed in: lets sync run and pulls. A session that ended without Sign out (a revoked
+   * token) leaves its rows on the device, unsent ones included, so when the device holds another
+   * account's, the platform's sign-out clean-up runs and the store is cleared first. Sync stays off
+   * until then, so nothing of that account is shown or sent under this one.
+   */
+  async function startSync(options: { fullReset?: boolean } = {}, effects: Pick<SignOutEffects, 'beforeClear'> = {}): Promise<void> {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user.id;
+    if (!userId) return;
+    const held = persist.flags.getString(HELD_ACCOUNT);
+    if (held && held !== userId) {
+      authReady$.set(false);
+      await effects.beforeClear?.();
+      await clearStore();
+    }
+    persist.flags.set(HELD_ACCOUNT, userId);
+    authReady$.set(true);
+    return enableStoreSync(options);
+  }
+
   async function pullAll(options: { fullReset?: boolean }): Promise<void> {
     if (!authReady$.get()) return;
-    runOneTimeCreateRepair();
-    await probeGatedMigrations();
-    for (const obs$ of all) {
+    /** Turns one observable's sync on and says whether its next pull reads everything. */
+    const opened = async (obs$: ObservableParam): Promise<boolean> => {
       const state$ = syncState(obs$);
       state$.assign({ isSyncEnabled: true, isPersistEnabled: true, error: undefined });
       await when(state$.isPersistLoaded);
-      const needsFullPull = (options.fullReset ?? false) || !state$.isLoaded.peek();
-      await state$.get().sync?.({ resetLastSync: needsFullPull });
-      // Legend-State leaves lastSync unset after an empty pull; still mark success for the UI.
-      if (!state$.lastSync.peek() && !state$.error.peek()) state$.lastSync.set(Date.now());
+      return (options.fullReset ?? false) || !state$.isLoaded.peek();
+    };
+    // A table's full pull is `list`'s work. Legend-State's reset is for the two single values, which
+    // hold no rows to lose. Neither stamps lastSync from the device's clock: a fast one would skip rows
+    // the server stamps before it.
+    for (const table of Object.keys(tables) as SyncedTable[]) {
+      if (await opened(tables[table])) fullPulls.add(table);
+      await syncState(tables[table]).get().sync?.();
+    }
+    for (const single$ of [profilePreferences$, aiConsent$]) {
+      await syncState(single$).get().sync?.({ resetLastSync: await opened(single$) });
     }
     await markStepsOnServer();
     keepFirstWalletCurrency();
+  }
+
+  /** The user's Retry: drops what is stuck, sends every waiting write now, and pulls again. */
+  function retryNow(): Promise<void> {
+    rowSync.wake();
+    return enableStoreSync();
   }
 
   let stopKeepingCurrency: (() => void) | null = null;
@@ -342,7 +358,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
    * update, which marks nothing.
    */
   async function markStepsOnServer(): Promise<void> {
-    const account = onboardingAccount;
+    const account = accountNumber;
     const { data } = await supabase.auth.getSession();
     if (!isNewAccount(data.session?.user)) return;
     markOnboarding('signed_up');
@@ -352,12 +368,12 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     await Promise.all(
       unsent.map(async ([table, step]) => {
         const { data: rows } = await supabase.from(table).select('id').limit(1);
-        if (rows?.length && account === onboardingAccount) markOnboarding(step);
+        if (rows?.length && account === accountNumber) markOnboarding(step);
       }),
     );
   }
 
-  /** Turn sync on and pull from Supabase, after sign-in or when the tables become observed. */
+  /** Pulls from Supabase again. Sign-in goes through `startSync`. */
   function enableStoreSync(options: { fullReset?: boolean } = {}): Promise<void> {
     const run = pullAll(options).finally(() => {
       if (syncing === run) syncing = null;
@@ -386,8 +402,12 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     persist.flags.clearAll();
     stopKeepingCurrency?.();
     stopKeepingCurrency = null;
-    onboardingAccount += 1;
+    accountNumber += 1;
     onboardingSent.clear();
+    rowSync.reset();
+    unanswered$.set({});
+    refusedPulls$.set({});
+    pulled$.set({});
   }
 
   /**
@@ -436,11 +456,28 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     splits$: tables.splits,
     profilePreferences$,
     aiConsent$,
+    /**
+     * Rows whose write has failed and not landed since: `waiting` ones are still being tried, `refused`
+     * ones Supabase turned down, which no retry in this session sends. A successful pull resets neither.
+     */
+    writes$: rowSync.writes$,
+    onWriteRefused: rowSync.onRefused,
+    /** The network or the app is back: drops every request still out and sends each waiting write now. */
+    wake: rowSync.wake,
+    unanswered$,
+    refusedPulls$,
+    firstPull,
+    retryNow,
+    /** Moves the AI choice at once, before the server has it; only a pull started after this reads the server again. */
+    setAiConsent: (consent: AiConsent) => {
+      aiConsentEdits += 1;
+      aiConsent$.set(consent);
+    },
+    startSync,
     enableStoreSync,
     whenStoreSynced,
+    whenPulled,
     clearStore,
-    isMigrated,
-    assertMigrated,
     watchSession,
     signOutEverywhere,
     /** Records an onboarding step on this store's platform; see `recordOnboardingStep`. */

@@ -17,7 +17,6 @@ jest.mock('@/lib/store', () => {
     transactions$: observable({}),
     proposedTransactions$: observable({}),
     autoAddRules$: observable({}),
-    isMigrated: () => true,
   };
 });
 
@@ -39,7 +38,7 @@ describe('transaction source', () => {
   });
 
   it('marks a balance correction and keeps it out of analysis', async () => {
-    const created = await createBalanceCorrection('w1', correctBalance({ balance: 50 }, 42)!);
+    const created = await createBalanceCorrection('w1', correctBalance(5000 as MinorAmount, 4200 as MinorAmount)!);
     expect(created).toMatchObject({
       type: 'expense',
       amountMinor: 800,

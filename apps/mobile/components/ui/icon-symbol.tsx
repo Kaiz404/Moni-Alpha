@@ -40,11 +40,21 @@ type IconSymbolProps = SharedIconSymbolProps & {
   family?: IconSymbolFamily;
 };
 
+/** A glyph is a decoration: a Press's label holds its words only, so TalkBack never reads the icon font's character. */
+const HIDDEN = {
+  accessible: false,
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const;
+
 const FontAwesomeIcon = FontAwesome6 as ComponentType<{
   name: FontAwesomeIconName;
   size: number;
   color: ColorValue;
   style?: StyleProp<TextStyle>;
+  accessible?: boolean;
+  accessibilityElementsHidden?: boolean;
+  importantForAccessibility?: 'no-hide-descendants';
   iconStyle?: 'regular' | 'solid' | 'brand';
 }>;
 
@@ -68,6 +78,7 @@ export function IconSymbol({
           size={size}
           name={name as IoniconName}
           style={style}
+          {...HIDDEN}
         />
       );
     case 'feather':
@@ -77,6 +88,7 @@ export function IconSymbol({
           size={size}
           name={name as FeatherIconName}
           style={style}
+          {...HIDDEN}
         />
       );
     case 'font-awesome-6':
@@ -87,6 +99,7 @@ export function IconSymbol({
           name={name as FontAwesomeIconName}
           style={style}
           iconStyle={fontAwesomeStyle}
+          {...HIDDEN}
         />
       );
     default:
@@ -96,6 +109,7 @@ export function IconSymbol({
           size={size}
           name={name as MaterialDesignIconName}
           style={style}
+          {...HIDDEN}
         />
       );
   }

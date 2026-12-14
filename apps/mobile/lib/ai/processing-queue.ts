@@ -1,9 +1,12 @@
-import type { AiUse } from '@repo/types';
+import { type AiUse, type RawNotification } from '@repo/types';
 import { createMMKV } from 'react-native-mmkv';
-import type { RawNotification } from '@repo/types';
 import type { LocationSnapshot } from '@/lib/location/location-snapshot';
 import { markCaptureStatus } from '@/lib/notifications/capture-status';
-import { captureSpan, currentRuntime, type CaptureRanIn } from '@/lib/observability/capture-span';
+import {
+  captureSpan,
+  currentRuntime,
+  type CaptureRanIn,
+} from '@/lib/observability/capture-span';
 import { reportCaptureSpan } from '@/lib/observability/sentry';
 
 const storage = createMMKV({ id: 'moni-processing' });

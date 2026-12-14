@@ -1,15 +1,18 @@
-import { useSelector, useValue } from '@legendapp/state/react';
+import { useValue } from '@legendapp/state/react';
 import { router } from 'expo-router';
 
 import { ListSection } from '@/components/ui/list-card';
 import { TransactionRow } from '@/components/ui/transaction-row';
-import { useAuth } from '@/lib/auth/auth-context';
-import { merchantName } from '@repo/core';
-import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
+import { useUserId } from '@/lib/auth/use-user-id';
+import { merchantName, transactionRow } from '@repo/core';
+import {
+  categoriesForUser$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
-import { transactionRow } from '@repo/core';
-import { compactWalletNames } from '@repo/core';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
+import { rowLookups } from '@/lib/finance/named-rows';
 
 /** How far back "Added for you" looks for rows Moni added without asking. */
 const WINDOW_DAYS = 7;
@@ -19,12 +22,11 @@ const WINDOW_DAYS = 7;
  * about similar), so they stay in sight next to the captures that wait.
  */
 export function AddedForYou() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const transactions = useValue(transactions$({ userId }));
   const wallets = useValue(walletsForUser$(userId));
   const categories = useValue(categoriesForUser$(userId)) ?? [];
-  const aliases = useSelector(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
 
   const since = Date.now() - WINDOW_DAYS * 86_400_000;
   const added = transactions
@@ -32,10 +34,7 @@ export function AddedForYou() {
     .sort((a, b) => b.transactionDate.localeCompare(a.transactionDate));
   if (!added.length) return null;
 
-  const lookups = {
-    categoriesById: Object.fromEntries(categories.map((c) => [c.id, c])),
-    walletNames: compactWalletNames(wallets),
-  };
+  const lookups = rowLookups(categories, wallets);
   return (
     <ListSection label="Added for you">
       {added.map((transaction) => (

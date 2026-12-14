@@ -1,6 +1,15 @@
-import type { StoredRow } from '@repo/core';
+import {
+  type StoredRow,
+  nextWalletOrder,
+  planWalletCreate,
+  planWalletDelete,
+  planWalletEdit,
+  planWalletOrder,
+  toFinanceWallet,
+  type WalletEdit,
+} from '@repo/core';
 import { syncState } from '@legendapp/state';
-import { assertMigrated, wallets$ } from '@/lib/store';
+import { wallets$ } from '@/lib/store';
 import { getRecordValues, isActive, patchRow } from '@/lib/store/helpers';
 import { commit, ledgerView, planContext } from '@/lib/store/writes';
 import { getUserId } from '@/lib/supabase/client';
@@ -8,9 +17,12 @@ import { getWalletBalances } from '@/lib/supabase/balances';
 import { recordSourceLinked } from '@/lib/notifications/capture-health';
 import { clearDefaultWalletIfDeleted } from '@/lib/wallets/default-wallet';
 import { DEFAULT_WALLET_CARD_STYLE_ID } from '@/constants/wallet-card-styles';
-import type { CreateWallet, UpdateWallet, MinorAmount } from '@repo/types';
-import { decimalToMinor, minorToDecimal } from '@repo/types';
-import { nextWalletOrder, planWalletCreate, planWalletDelete, planWalletEdit, planWalletOrder, toFinanceWallet, type WalletEdit } from '@repo/core';
+import {
+  type CreateWallet,
+  type UpdateWallet,
+  type MinorAmount,
+  minorToDecimal,
+} from '@repo/types';
 
 type WalletRow = StoredRow<'wallets'>;
 
@@ -47,19 +59,6 @@ export async function getWallets() {
   const balances = await getWalletBalances(walletIds);
 
   return wallets.flatMap((w) => walletView(w, balances[w.id]) ?? []);
-}
-
-export async function getWalletById(id: string) {
-  const userId = await getUserId();
-  if (!userId) throw new Error('User ID required');
-
-  const w = getRecordValues<WalletRow>(wallets$).find(
-    (row) => row.id === id && row.user_id === userId,
-  );
-  if (!w) return null;
-
-  const balances = await getWalletBalances([w.id]);
-  return walletView(w, balances[w.id]);
 }
 
 export async function createWallet(data: CreateWallet) {
@@ -103,8 +102,6 @@ export async function updateWallet(id: string, data: UpdateWallet) {
   }
   if (data.balanceConfirmedAt !== undefined) patch.balance_confirmed_at = data.balanceConfirmedAt;
   if (data.recordLocation !== undefined) {
-    // Before the migration, an unknown column would fail every later sync of this wallet row.
-    assertMigrated('merchant_aliases_and_wallet_location');
     patch.record_location = data.recordLocation;
   }
 

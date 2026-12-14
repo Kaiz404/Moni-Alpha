@@ -49,8 +49,8 @@ export type PageHeader =
       titleTag?: ReactNode;
       trailing?: ReactNode;
       onBack?: () => void;
-      /** The header sits on a wallet's coloured band: filled back button, Ink title in both themes. */
-      onBand?: boolean;
+      /** The header sits on a wallet's coloured band: filled back button, and the title in the band's ink. */
+      onBand?: 'on-category' | 'foreground';
     }
   | {
       kind: 'task';
@@ -240,6 +240,7 @@ function HeaderRow(props: PageProps) {
             onPress={props.onAvatarPress}
             accessibilityLabel="Profile and settings"
             radius={{ rest: 16, pressed: 12 }}
+            hitSlop={2}
             className="h-11 w-11"
           >
             <UserAvatar
@@ -277,6 +278,7 @@ function HeaderRow(props: PageProps) {
             className="flex-1 text-foreground"
             accessibilityRole="header"
             numberOfLines={1}
+            adjustsFontSizeToFit
           >
             {props.title}
           </Text>
@@ -318,8 +320,8 @@ function HeaderRow(props: PageProps) {
     // falls through
     case 'pushed': {
       const back = props.kind === 'pushed';
-      const onBand = props.kind === 'pushed' && props.onBand;
-      const titleColor = onBand ? 'text-on-category' : 'text-foreground';
+      const onBand = props.kind === 'pushed' && props.onBand !== undefined;
+      const titleColor = props.kind === 'pushed' && props.onBand === 'on-category' ? 'text-on-category' : 'text-foreground';
       const leave =
         (back ? props.onBack : props.onClose) ??
         (() => router.back());

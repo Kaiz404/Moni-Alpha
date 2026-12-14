@@ -84,9 +84,10 @@ describe('list scope params', () => {
 });
 
 describe('scopedRows', () => {
-  it('keeps one category in one month in the main currency, newest first', () => {
-    expect(ids({ kind: 'category', categoryId: 'salary', month: '2026-10' })).toEqual(['oct-salary']);
+  it('keeps one category in one month in every currency, newest first', () => {
+    expect(ids({ kind: 'category', categoryId: 'salary', month: '2026-10' })).toEqual(['usd-salary', 'oct-salary']);
     expect(ids({ kind: 'category', categoryId: 'salary', month: null })).toEqual([
+      'usd-salary',
       'oct-salary',
       'sep-salary',
     ]);
@@ -105,7 +106,7 @@ describe('scopedRows', () => {
 
   it("files a month's rows by the calendar's zone", () => {
     const LA = createCalendar('America/Los_Angeles');
-    expect(ids({ kind: 'category', categoryId: 'salary', month: '2026-10' }, LA)).toEqual([]);
+    expect(ids({ kind: 'category', categoryId: 'salary', month: '2026-10' }, LA)).toEqual(['usd-salary']);
     expect(ids({ kind: 'category', categoryId: 'salary', month: '2026-09' }, LA)).toEqual([
       'oct-salary',
       'sep-salary',

@@ -46,13 +46,3 @@ export async function adoptFirstWalletCurrency(currency: string): Promise<void> 
     profilePreferences$.set(previous);
   }
 }
-
-/**
- * The wallets a new entry can come from: those in the main currency, or every wallet when none is
- * in it, so an account whose wallets are all in another currency can still add. The entry then
- * takes its wallet's currency.
- */
-export function entryWallets<W extends { currency: string }>(wallets: readonly W[], mainCurrency: string): W[] {
-  const inMain = wallets.filter((wallet) => wallet.currency === mainCurrency);
-  return inMain.length > 0 ? inMain : [...wallets];
-}

@@ -4,6 +4,7 @@ import { formatMoney, placeByDay, type Place, type PlaceDay } from '@repo/core';
 import { legacyColor } from '@repo/types';
 import { useMemo, type CSSProperties } from 'react';
 import { Bubble } from '@/components/ledger/glyph';
+import { Block } from '@/components/states/skeleton';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { projectionCategory } from './place-map';
 
@@ -16,10 +17,12 @@ type GridProps = {
   litId: string | null;
   onPick: (id: string) => void;
   onHover: (id: string | null) => void;
+  /** The first load: the axis draws, the places wait in blocks. */
+  waiting?: boolean;
 };
 
 /** Day by day: a row per place, a column per day, a dot sized by what was spent there that day. */
-export function DayGrid({ ledger, places, days, rangeLabel, emptyLine, litId, onPick, onHover }: GridProps) {
+export function DayGrid({ ledger, places, days, rangeLabel, emptyLine, litId, onPick, onHover, waiting = false }: GridProps) {
   const { currency, calendar } = ledger;
   const totals = useMemo(() => places.map((place) => placeByDay(place, calendar)), [places, calendar]);
   const max = Math.max(1, ...totals.flatMap((byDay) => Object.values(byDay).map((day) => day.totalMinor)));
@@ -27,7 +30,7 @@ export function DayGrid({ ledger, places, days, rangeLabel, emptyLine, litId, on
   const crowded = days.length > 31;
   const columns = { '--days': days.length } as CSSProperties;
   return (
-    <section aria-label="Day by day" className="card day-grid-card" data-only="sidebar rail rail-one-column">
+    <section aria-label="Day by day" className="card day-grid-card" data-only="sidebar rail rail-one-column" data-waiting={waiting || undefined}>
       <div className="card-head">
         <h2 className="card-title">Day by day</h2>
         <span className="meta">Weekends shaded, {rangeLabel}</span>
@@ -84,7 +87,22 @@ export function DayGrid({ ledger, places, days, rangeLabel, emptyLine, litId, on
             </button>
           );
         })}
-        {places.length === 0 && <p className="meta day-empty">{emptyLine}</p>}
+        {waiting &&
+          [128, 96, 112, 84].map((width, row) => (
+            <span key={row} className="day-row">
+              <span className="day-name">
+                <Block shape="circle" h={24} />
+                <Block w={width} h={13} />
+              </span>
+              <span className="day-cell">
+                <Block h={8} />
+              </span>
+              <span className="num day-amount">
+                <Block w={64} h={13} style={{ marginLeft: 'auto' }} />
+              </span>
+            </span>
+          ))}
+        {!waiting && places.length === 0 && <p className="meta day-empty">{emptyLine}</p>}
       </div>
     </section>
   );

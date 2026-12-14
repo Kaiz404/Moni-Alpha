@@ -1,25 +1,27 @@
 'use client';
 
-import { dateLabel, turnOnFor, UNASKED, type AiConsent, type ConsentChange } from '@repo/core';
+import { clockTime, dateLabel, turnOnFor, UNASKED, type AiConsent, type ConsentChange } from '@repo/core';
 import type { AiUse } from '@repo/types';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { AskMoniMark } from '@/components/brand';
 import { showToast } from '@/components/shell/shell-store';
 import { changeAiConsent, useAiConsent, useAiConsentSettled } from '@/lib/ai';
-import { clockTime } from '@/lib/ledger/format';
+import { Block } from '@/components/states/skeleton';
 import { useLedger } from '@/lib/ledger/use-ledger';
-import { Mdi, SETTINGS_ICONS } from './mdi';
+import { Icon } from '@/components/icon';
 
 /** The phone's words (Profile › Moni's AI), with W2-Parts' icons. */
 const USES: { use: AiUse; icon: ReactNode; title: string; meta?: string }[] = [
-  { use: 'alerts', icon: <Mdi path={SETTINGS_ICONS.alerts} />, title: 'Payment alerts from the apps you link', meta: 'One-time codes never leave your phone.' },
-  { use: 'add', icon: <Mdi path={SETTINGS_ICONS.add} />, title: 'What you say in Add', meta: 'Voice is turned into text on your phone when it can be.' },
-  { use: 'receipts', icon: <Mdi path={SETTINGS_ICONS.receipts} />, title: 'Receipt photos you scan' },
+  { use: 'alerts', icon: <Icon name="bell-outline" size={20} />, title: 'Payment alerts from the apps you link', meta: 'One-time codes never leave your phone.' },
+  { use: 'add', icon: <Icon name="keyboard-outline" size={20} />, title: 'What you say in Add', meta: 'Voice is turned into text on your phone when it can be.' },
+  { use: 'receipts', icon: <Icon name="camera-outline" size={20} />, title: 'Receipt photos you scan' },
   { use: 'chat', icon: <AskMoniMark size={22} id="ai-use-chat" />, title: 'What you send in Moni chat', meta: 'With the figures and transactions it looks up, at most 20 at a time.' },
 ];
 
-function Switch({ label, on, disabled, onChange }: { label: string; on: boolean; disabled?: boolean; onChange: (next: boolean) => void }) {
+/** Before the consent rows pull, a switch's place holds a block: an off switch would claim the user said no (M4). */
+function Switch({ label, on, settled, disabled, onChange }: { label: string; on: boolean; settled: boolean; disabled?: boolean; onChange: (next: boolean) => void }) {
+  if (!settled) return <Block w={44} h={26} />;
   return (
     <button
       type="button"
@@ -48,7 +50,7 @@ export function AiSection() {
     : consent.kind === 'unasked'
       ? 'Off. Nothing goes to AI.'
       : mounted
-        ? `Turned ${consent.on ? 'on' : 'off'} by you on ${dateLabel(calendar.dayKey(consent.at), calendar.dayKey(now))}, ${clockTime(consent.at, calendar.zone)}`
+        ? `Turned ${consent.on ? 'on' : 'off'} by you on ${dateLabel(calendar.dayKey(consent.at), calendar.dayKey(now))}, ${clockTime(consent.at, calendar)}`
         : '';
 
   const change = (next: ConsentChange) => {
@@ -70,13 +72,13 @@ export function AiSection() {
               Let Moni use AI
             </span>
             <span className="set-row-meta" data-testid="ai-master-meta">
-              {master}
+              {settled ? master : <Block w={220} h={12} style={{ marginBlock: 3 }} />}
             </span>
           </span>
           <Switch
             label="Let Moni use AI"
             on={on}
-            disabled={!settled}
+            settled={settled}
             onChange={(next) => change(next && consent.kind === 'unasked' ? turnOnFor(consent, 'chat') : { all: next })}
           />
         </div>
@@ -96,7 +98,8 @@ export function AiSection() {
               <Switch
                 label={row.title}
                 on={consent.kind === 'answered' && consent.uses[row.use]}
-                disabled={!settled || !on}
+                settled={settled}
+                disabled={!on}
                 onChange={(next) => change({ [row.use]: next })}
               />
             </div>

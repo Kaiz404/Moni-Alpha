@@ -48,17 +48,14 @@ jest.mock('@/lib/store', () => {
   return {
     ...tables,
     authReady$: observable(false),
-    store: { all: Object.values(tables) },
-    enableStoreSync: jest.fn(async () => {}),
+    store: { all: Object.values(tables), startSync: jest.fn(async () => {}) },
     whenStoreSynced: async () => {},
-    assertMigrated: () => {},
-    isMigrated: () => true,
   };
 });
 
 type Rows = Observable<Record<string, Record<string, unknown>>>;
 const store = jest.requireMock('@/lib/store') as Record<string, Rows> & {
-  enableStoreSync: jest.Mock;
+  store: { startSync: jest.Mock };
 };
 const notifications = jest.requireMock('expo-notifications') as Record<string, jest.Mock>;
 
@@ -162,7 +159,7 @@ describe('review notification', () => {
     ]);
     await tap('approve', { kind: 'review', proposalId: 'p1' });
 
-    expect(store.enableStoreSync).toHaveBeenCalled();
+    expect(store.store.startSync).toHaveBeenCalled();
     expect(ledger()).toEqual([
       expect.objectContaining({ merchant: 'GRAB', amount: '12.00', wallet_id: MAYBANK }),
     ]);

@@ -10,7 +10,7 @@ jest.mock('@/lib/store', () => {
     'wallets$', 'transactions$', 'categories$', 'tags$', 'transactionTags$', 'categoryBudgets$', 'debts$',
     'debtActivities$', 'proposedTransactions$', 'recurringOverrides$', 'autoAddRules$', 'merchantAliases$',
   ];
-  return { ...Object.fromEntries(tables.map((name) => [name, observable({})])), isMigrated: () => true };
+  return { ...Object.fromEntries(tables.map((name) => [name, observable({})])) };
 });
 
 const { merchantAliases$ } = jest.requireMock('@/lib/store') as {

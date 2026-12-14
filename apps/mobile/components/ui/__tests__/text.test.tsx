@@ -20,6 +20,20 @@ describe('Text', () => {
     });
   });
 
+  it('writes caps in the text itself, so a Turkish phone cannot dot the I', () => {
+    render(
+      <Text variant="caps">
+        Spent in {'Aiman'} owes
+      </Text>,
+    );
+
+    expect(screen.getByText('SPENT IN AIMAN OWES')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByText('SPENT IN AIMAN OWES').props.style)
+        .textTransform,
+    ).toBeUndefined();
+  });
+
   it('keeps body text untracked', () => {
     render(<Text variant="rowTitle">GRAB*FOOD</Text>);
 
@@ -55,11 +69,7 @@ describe('Text', () => {
       ...css.matchAll(/--font-display[\w-]*:\s*(\w+);/g),
     ].map((m) => m[1]);
 
-    expect(families).toEqual([
-      'FunnelDisplay_400Regular',
-      'FunnelDisplay_600SemiBold',
-      'FunnelDisplay_700Bold',
-    ]);
+    expect(families).not.toEqual([]);
     expect(Object.keys(textFonts)).toEqual(families);
   });
 

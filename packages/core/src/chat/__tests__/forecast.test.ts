@@ -3,7 +3,8 @@ import { decimalToMinor } from '@repo/types';
 
 import { detectRecurring, pickPayday, type FactsTransaction } from '../../money-month/recurring';
 import { walletsNeedingConfirmation } from '../confirmation';
-import { backtestForecast, forecastCurrency, type FactsWallet } from '../forecast';
+import { forecastCurrency, type FactsWallet } from '../forecast';
+import { backtestForecast } from './backtest';
 import { BANK, DAY_MS, EWALLET, KL, kl, salariedLedger, tx, wallet } from './synthetic-ledger';
 
 const NOW = kl(2026, 9, 12, 10);

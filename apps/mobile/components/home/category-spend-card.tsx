@@ -26,6 +26,7 @@ import { useUniwind } from 'uniwind';
 import { scrubPoints, useChartScrub } from '@/components/charts/scrub';
 import type { Frame } from '@/components/charts/zoom';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
@@ -41,6 +42,7 @@ import { PeriodMenu } from './period-menu';
 const FADE = 0.28;
 const ROW_HEIGHT = 34;
 const LIST_MOST = 6;
+const RESIZE = LinearTransition.duration(180);
 /** The bars never zoom, so the scrub's viewport is the plot's own pixels. */
 const PIXELS: Frame = { left: 0, right: 1, top: 0, base: 0 };
 const FONT = fontFaces.display.expo;
@@ -335,8 +337,8 @@ function Breakdown({
   const shown = expanded ? foldSlices(amounts, Infinity) : folded.filter((slice) => slice.kind === 'category');
   const spacer = other ? <View className="w-5" /> : null;
   return (
-    <Animated.View
-      layout={LinearTransition.duration(180)}
+    <LayoutView
+      layout={RESIZE}
       style={{ minHeight: 37 + Math.max(rowsMost * ROW_HEIGHT, 40) }}
     >
       <View className="flex-row items-center gap-2.5 border-t border-hairline pt-1">
@@ -378,9 +380,9 @@ function Breakdown({
           {shown.map((slice) => {
             const look = categoryLook(slice, categoriesById, tokens);
             return (
-              <Animated.View
+              <LayoutView
                 key={look.key}
-                layout={LinearTransition.duration(180)}
+                layout={RESIZE}
                 entering={FadeIn.duration(150)}
                 exiting={FadeOut.duration(120)}
               >
@@ -391,7 +393,7 @@ function Breakdown({
                   amount={formatMoney(slice.amountMinor, currency)}
                   tail={spacer}
                 />
-              </Animated.View>
+              </LayoutView>
             );
           })}
           {other && !expanded ? (
@@ -438,7 +440,7 @@ function Breakdown({
           ) : null}
         </>
       )}
-    </Animated.View>
+    </LayoutView>
   );
 }
 

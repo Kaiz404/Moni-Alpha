@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import Animated, {
+import {
   Easing,
   FadeOut,
   LinearTransition,
@@ -9,6 +9,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { springs } from '@repo/design';
+
+import { LayoutView } from '@/components/ui/layout-view';
 
 const EXIT_MS = 160;
 const EXIT = { duration: EXIT_MS, easing: Easing.bezier(0.23, 1, 0.32, 1) };
@@ -40,11 +42,11 @@ const rowFadeOut = FadeOut.duration(EXIT_MS).reduceMotion(ReduceMotion.Never);
 export function ListItemMotion({ children }: { children: ReactNode }) {
   const reduceMotion = useReducedMotion();
   return (
-    <Animated.View
+    <LayoutView
       exiting={reduceMotion ? rowFadeOut : rowExit}
       layout={listSettle}
     >
       {children}
-    </Animated.View>
+    </LayoutView>
   );
 }

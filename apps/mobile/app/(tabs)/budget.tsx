@@ -229,7 +229,6 @@ function MonthView({
       ? `You spent about ${formatMoney(
           history.reduce((sum, item) => sum + item.spentMinor, 0) / 3,
           currency,
-          { whole: true },
         )} a month from ${monthName(history[2].month)} to ${monthName(history[0].month)}. Set budgets and Moni starts each category from there.`
       : "Set one to see what's left as you spend.";
   const firstExpense = budget.isCurrent && budget.spentMinor === 0;

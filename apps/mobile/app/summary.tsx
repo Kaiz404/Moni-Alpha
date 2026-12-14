@@ -17,7 +17,7 @@ import { Text } from '@/components/ui/text';
 import { TintBubble, TransactionRow } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openWithAi } from '@/lib/ai/consent/use-ai-gate';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
@@ -41,6 +41,7 @@ import {
   formatMoney,
   guessAmount,
   habitGuesses,
+  headerDate,
   periodDays,
   totalOf,
   transactionRow,
@@ -49,16 +50,11 @@ import {
   type FinanceTransaction,
   type HabitGuess,
   type RowLookups,
+  sumInCurrency,
 } from '@repo/core';
 
 const FIELD_GAP = 22;
 const DOTS = 7;
-
-/** "Wednesday, 14 Oct". */
-function longDate(date: Date): string {
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB', options).format(date);
-  return `${part({ weekday: 'long' })}, ${part({ day: 'numeric' })} ${part({ month: 'short' })}`;
-}
 
 /**
  * Today's summary (OB-C3, OB-C4): what the evening notification opens. Today's rings and Moni's
@@ -66,8 +62,7 @@ function longDate(date: Date): string {
  * Opening it counts the day.
  */
 export default function SummaryScreen() {
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const tokens = useThemeTokens();
   const currency = useMainCurrency();
   const data = useBudgetData();
@@ -120,7 +115,7 @@ export default function SummaryScreen() {
       headerScrolls
       screen="summary"
       kind="task"
-      title={longDate(now)}
+      title={headerDate(now, deviceCalendar)}
       onField={{ overline: 'Today' }}
       trailing={
         <View
@@ -232,7 +227,7 @@ function Caught({
   proposals: readonly FinanceProposal[];
 }) {
   const auto = transactions.filter((t) => t.autoAdded && deviceCalendar.dayKey(t.createdAt) === today);
-  const waitingMinor = proposals.filter((p) => p.currency === currency).reduce((sum, p) => sum + Number(p.amountMinor ?? 0), 0);
+  const waitingMinor = sumInCurrency(proposals, currency);
   return (
     <View className="gap-3">
       <View className="flex-row items-center justify-between px-1">

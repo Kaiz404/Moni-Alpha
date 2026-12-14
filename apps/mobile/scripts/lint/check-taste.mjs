@@ -173,6 +173,16 @@ export const RULES = [
       return tag === 'input' && NATIVE_INPUT_TYPES.has(jsxAttr(node, 'type'));
     },
   },
+  {
+    rule: 'raw layout transition',
+    apps: ['mobile'],
+    reason:
+      "a layout= transition goes on LayoutView, never an Animated view: with Android's animations off Reanimated 4.5 never mounts its last frame, and rows draw on top of each other (#240)",
+    test: (node, _app, file) =>
+      /^Animated[.A-Z]/.test(jsxTag(node) ?? '') &&
+      attrExpression(node, 'layout') !== null &&
+      file !== 'apps/mobile/components/ui/layout-view.tsx',
+  },
 ];
 
 export function tasteHits(file, source, app) {

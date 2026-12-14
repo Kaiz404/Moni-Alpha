@@ -5,7 +5,9 @@ describe('decimalToMinor', () => {
   it.each([
     ['23.40', 2340],
     [23.4, 2340],
+    ['0.1', 10],
     ['1.005', 'throws'],
+    [1.005, 'throws'],
     ['-5', -500],
     [null, 0],
   ] as const)('%s becomes %s', (input, expected) => {

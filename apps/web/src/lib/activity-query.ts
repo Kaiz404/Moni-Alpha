@@ -1,4 +1,5 @@
 import { formatMoney, monthName, textCell, valueCell, type ActivityKind } from '@repo/core';
+import { minorToNumber } from '@repo/types';
 import { SOURCE_LABELS } from './ledger/format';
 
 /**
@@ -10,7 +11,6 @@ export type SortKey = (typeof SORT_KEYS)[number];
 export const SOURCE_KEYS = ['manual', 'voice', 'moni', 'notification', 'camera', 'auto'] as const;
 export type SourceFilter = (typeof SOURCE_KEYS)[number];
 export const BUILT_IN_VIEWS = ['all', 'check', 'auto'] as const;
-export type BuiltInView = (typeof BUILT_IN_VIEWS)[number];
 
 export const PAGE_SIZE = 25;
 
@@ -112,11 +112,6 @@ export function filtersOf(query: ActivityQuery): ActivityFilters {
   const { from, to, kind, wallets, categories, sources, min, max, q } = query;
   return { from, to, kind, wallets, categories, sources, min, max, q };
 }
-
-export function sameFilters(a: ActivityFilters, b: ActivityFilters): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
 /** One Activity row with what filtering and sorting read; built from the read model by the screen. */
 export type ActivityItem = {
   id: string;
@@ -133,15 +128,18 @@ export type ActivityItem = {
   wallet: string;
   source: Exclude<SourceFilter, 'auto'>;
   auto: boolean;
-  /** Minor units, positive. */
+  /** Minor units, positive, in `currency`: the user's share of a split bill, as the row shows it and spending counts it. */
   amountMinor: number;
+  currency: string;
   hasPlace: boolean;
   notes: string | null;
+  /** Money lent, borrowed or paid back: it has no category by design (#239). */
+  debt: boolean;
 };
 
-/** What "To check" asks about: spending with no category, or with no place to show on the map. */
-export function checkReason(item: Pick<ActivityItem, 'kind' | 'categoryId' | 'hasPlace'>): 'No category' | 'No place' | null {
-  if (item.kind !== 'expense') return null;
+/** What "To check" asks about: spending with no category, or with no place to show on the map. A debt is neither. */
+export function checkReason(item: Pick<ActivityItem, 'kind' | 'categoryId' | 'hasPlace' | 'debt'>): 'No category' | 'No place' | null {
+  if (item.kind !== 'expense' || item.debt) return null;
   if (!item.categoryId) return 'No category';
   return item.hasPlace ? null : 'No place';
 }
@@ -155,7 +153,7 @@ function matches(item: ActivityItem, filters: ActivityFilters, range: { from: st
     return false;
   if (filters.categories.length && !(item.categoryId && filters.categories.includes(item.categoryId))) return false;
   if (filters.sources.length && !filters.sources.some((source) => (source === 'auto' ? item.auto : item.source === source))) return false;
-  const amount = item.amountMinor / 100;
+  const amount = minorToNumber(item.amountMinor);
   if (filters.min !== null && amount < filters.min) return false;
   if (filters.max !== null && amount > filters.max) return false;
   const words = filters.q
@@ -198,17 +196,6 @@ export function selectActivity(
       const right = value(b);
       return (left < right ? -1 : left > right ? 1 : 0) * direction || b.at.localeCompare(a.at);
     });
-}
-
-export type ActivityPage<T> = { rows: T[]; page: number; pages: number; first: number; last: number; total: number };
-
-/** Numbered pages of 25 (W2-Activity); a page past the end shows the last one. */
-export function pageOf<T>(rows: readonly T[], page: number, size = PAGE_SIZE): ActivityPage<T> {
-  const pages = Math.max(1, Math.ceil(rows.length / size));
-  const current = Math.min(Math.max(1, page), pages);
-  const start = (current - 1) * size;
-  const shown = rows.slice(start, start + size);
-  return { rows: shown, page: current, pages, first: shown.length ? start + 1 : 0, last: start + shown.length, total: rows.length };
 }
 
 /** A sort header's click: the same column flips, another starts descending. */
@@ -274,10 +261,10 @@ export function noMatchLine(
  * Only spending moves the month's total, so the line names it when there is some.
  */
 export function deleteWords(
-  items: readonly Pick<ActivityItem, 'kind' | 'amountMinor' | 'day'>[],
+  items: readonly Pick<ActivityItem, 'kind' | 'amountMinor' | 'currency' | 'day'>[],
   currency: string,
 ): { title: string; line: string; action: string } {
-  const spent = items.filter((item) => item.kind === 'expense');
+  const spent = items.filter((item) => item.kind === 'expense' && item.currency === currency);
   const total = formatMoney(spent.reduce((sum, item) => sum + item.amountMinor, 0), currency);
   const months = [...new Set(spent.map((item) => item.day.slice(0, 7)))];
   const whose = months.length === 1 ? `${monthName(months[0]!)}'s spending` : 'your spending';
@@ -296,9 +283,9 @@ export function deleteWords(
 }
 
 /** The Ink bar's CSV: the ticked rows, spending as a negative amount. */
-export function activityCsv(rows: readonly Pick<ActivityItem, 'day' | 'title' | 'category' | 'wallet' | 'source' | 'kind' | 'amountMinor'>[]): string {
+export function activityCsv(rows: readonly Pick<ActivityItem, 'day' | 'title' | 'category' | 'wallet' | 'source' | 'kind' | 'amountMinor' | 'currency'>[]): string {
   return [
-    'Date,Merchant,Category,Wallet,Source,Amount',
+    'Date,Merchant,Category,Wallet,Source,Amount,Currency',
     ...rows.map((item) =>
       [
         textCell(item.day),
@@ -306,7 +293,8 @@ export function activityCsv(rows: readonly Pick<ActivityItem, 'day' | 'title' | 
         textCell(item.category),
         textCell(item.wallet),
         textCell(SOURCE_LABELS[item.source]),
-        valueCell(String((item.kind === 'expense' ? -item.amountMinor : item.amountMinor) / 100)),
+        valueCell(String(minorToNumber(item.kind === 'expense' ? -item.amountMinor : item.amountMinor))),
+        textCell(item.currency),
       ].join(','),
     ),
   ].join('\n');

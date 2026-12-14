@@ -14,17 +14,17 @@ type LedgerCard = Exclude<AnswerCard, { kind: 'captures' }>;
 
 /** The phone's card title, shown when the model gave no caption. */
 function titleFor(card: LedgerCard, categoryName: string, currency: string, today: string): string {
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const money = (minor: number) => formatMoney(minor, currency);
   switch (card.kind) {
     case 'category_spend':
-      if (card.budget === null) return `${whole(card.spent)} on ${categoryName} this month`;
+      if (card.budget === null) return `${money(card.spent)} on ${categoryName} this month`;
       return card.spent > card.budget
-        ? `${whole(card.spent)} on ${categoryName}, ${whole(card.spent - card.budget)} over`
-        : `${whole(card.spent)} on ${categoryName}, ${whole(card.budget - card.spent)} left`;
+        ? `${money(card.spent)} on ${categoryName}, ${money(card.spent - card.budget)} over`
+        : `${money(card.spent)} on ${categoryName}, ${money(card.budget - card.spent)} left`;
     case 'budget_progress':
       return card.left < 0
-        ? `${whole(-card.left)} over this month`
-        : `${whole(card.left)} left for ${card.daysLeft} ${card.daysLeft === 1 ? 'day' : 'days'}`;
+        ? `${money(-card.left)} over this month`
+        : `${money(card.left)} left for ${card.daysLeft} ${card.daysLeft === 1 ? 'day' : 'days'}`;
     case 'bill_due':
       return `${card.name} takes ${formatMoney(card.amount, currency)} ${dueWhen(card.dueDate, today)}`;
   }
@@ -62,7 +62,7 @@ function WeekChart({ card, ledger, today }: { card: Extract<LedgerCard, { kind: 
         className="week-plot"
         role="img"
         aria-label={`${name} by week: ${weeks.map((week) => `${week.label} ${formatMoney(week.spentMinor, ledger.currency)}`).join(', ')}${
-          paceMinor === null ? '' : `, against an even pace of ${formatMoney(paceMinor, ledger.currency, { whole: true })} a week`
+          paceMinor === null ? '' : `, against an even pace of ${formatMoney(paceMinor, ledger.currency)} a week`
         }.`}
         onPointerLeave={() => setTip(null)}
       >
@@ -74,7 +74,7 @@ function WeekChart({ card, ledger, today }: { card: Extract<LedgerCard, { kind: 
           ))}
           {paceMinor !== null && (
             <span className="week-pace" style={{ bottom: pct(paceMinor) }}>
-              <span className="week-pace-label num">Even pace {formatMoney(paceMinor, ledger.currency, { whole: true })}</span>
+              <span className="week-pace-label num">Even pace {formatMoney(paceMinor, ledger.currency)}</span>
             </span>
           )}
         </div>

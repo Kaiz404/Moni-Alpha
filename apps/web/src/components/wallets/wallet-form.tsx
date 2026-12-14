@@ -1,6 +1,6 @@
 'use client';
 
-import { fitTypedAmount, currencySymbol, formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
+import { fitTypedAmount, parseTypedAmount, currencySymbol, formatMoney, PICKABLE_WALLET_COLOURS, pickedWalletColour, WALLET_COLOURS, WALLET_TYPES, walletColour, walletTint, type FinanceWallet } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, walletFinishes, walletFinishIds, type WalletFinish } from '@repo/design';
 import type { CreateWallet, MinorAmount, WalletType } from '@repo/types';
 import { Radio, RadioGroup } from '@ui-sdk/react/radio';
@@ -8,7 +8,7 @@ import { useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { Select } from '@/components/controls/select';
 import { Glyph } from '@/components/ledger/glyph';
-import { currencyChoices, parseBalance } from '@/lib/currencies';
+import { currencyChoices } from '@/lib/currencies';
 import { WalletBadge } from './wallet-badge';
 import { FinishLayer } from './wallet-finish';
 
@@ -31,6 +31,8 @@ export function editWalletDraft(wallet: FinanceWallet): WalletDraft {
   };
 }
 
+const startingBalance = (draft: WalletDraft) => parseTypedAmount(draft.balance || '0', draft.currency, { signed: true, allowZero: true });
+
 /** New wallet's Create wallet: the wallet as typed, with the colour and finish it wears. */
 export function walletToCreate(draft: WalletDraft): CreateWallet {
   const colour = walletColour(draft.colourId);
@@ -38,7 +40,7 @@ export function walletToCreate(draft: WalletDraft): CreateWallet {
     name: draft.name.trim(),
     type: draft.type,
     currency: draft.currency,
-    initialBalanceMinor: parseBalance(draft.balance) ?? (0 as MinorAmount),
+    initialBalanceMinor: startingBalance(draft) ?? (0 as MinorAmount),
     color: colour.hex,
     icon: typeIcon(draft.type),
     cardStyleId: colour.id,
@@ -47,7 +49,7 @@ export function walletToCreate(draft: WalletDraft): CreateWallet {
 }
 
 /** A wallet name's longest, on the card and on the phone. */
-export const WALLET_NAME_MAX = 30;
+const WALLET_NAME_MAX = 30;
 
 /** The name a key leaves when renaming on the card: Enter keeps the typed one, Escape puts back the one from before, other keys go on typing (null). */
 export function endRename(key: string, typed: string, before: string): string | null {
@@ -76,7 +78,6 @@ export function WalletForm({
   balanceMinor,
   alertsFrom,
   linked,
-  finishes = false,
 }: {
   editing: boolean;
   draft: WalletDraft;
@@ -89,16 +90,11 @@ export function WalletForm({
   alertsFrom?: string | null;
   /** Edit wallet: the wallet as saved, whose linked app's icon is its badge. */
   linked?: { userId: string; notificationPackage: string | null };
-  /** New wallet and Edit wallet offer a finish once the server keeps one. */
-  finishes?: boolean;
 }) {
   const set = (patch: Partial<WalletDraft>) => onDraft({ ...draft, ...patch });
-  const choices = useMemo(() => {
-    const codes = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : ['MYR', 'USD', 'EUR', 'GBP', 'SGD', 'AUD'];
-    return currencyChoices(codes);
-  }, []);
+  const choices = useMemo(currencyChoices, []);
   const name = draft.name.trim();
-  const balanceOk = editing || parseBalance(draft.balance) !== null;
+  const balanceOk = editing || startingBalance(draft) !== null;
   const ready = Boolean(name) && balanceOk;
   const tint = `var(--color-${walletTint(draft.colourId, draft.type)})`;
   const typeLabel = WALLET_TYPES.find((option) => option.value === draft.type)?.label ?? 'Wallet';
@@ -224,29 +220,27 @@ export function WalletForm({
           ))}
         </div>
       </div>
-      {finishes && (
-        <div className="wallet-pick">
-          <span id="wallet-finish-label" className="caps">
-            Finish
-          </span>
-          <RadioGroup
-            aria-labelledby="wallet-finish-label"
-            className="wallet-rail wallet-finishes"
-            value={draft.finish}
-            onValueChange={(next) => next && set({ finish: next as WalletFinish })}
-            style={{ '--finish-colour': tint } as CSSProperties}
-          >
-            {walletFinishIds.map((id) => (
-              <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">
-                <span className="wallet-finish-swatch">
-                  <FinishLayer finish={id} />
-                </span>
-                <span className="wallet-finish-name">{walletFinishes[id].name}</span>
-              </Radio>
-            ))}
-          </RadioGroup>
-        </div>
-      )}
+      <div className="wallet-pick">
+        <span id="wallet-finish-label" className="caps">
+          Finish
+        </span>
+        <RadioGroup
+          aria-labelledby="wallet-finish-label"
+          className="wallet-rail wallet-finishes"
+          value={draft.finish}
+          onValueChange={(next) => next && set({ finish: next as WalletFinish })}
+          style={{ '--finish-colour': tint } as CSSProperties}
+        >
+          {walletFinishIds.map((id) => (
+            <Radio key={id} value={id} aria-label={walletFinishes[id].name} className="wallet-finish-option press">
+              <span className="wallet-finish-swatch">
+                <FinishLayer finish={id} />
+              </span>
+              <span className="wallet-finish-name">{walletFinishes[id].name}</span>
+            </Radio>
+          ))}
+        </RadioGroup>
+      </div>
       {editing && (
         <>
           <p className="meta wallet-note">

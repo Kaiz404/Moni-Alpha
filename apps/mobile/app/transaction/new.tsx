@@ -1,8 +1,8 @@
 import { useValue } from '@legendapp/state/react';
 import { createTransactionSchema, type MinorAmount } from '@repo/types';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, Keyboard, View } from 'react-native';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { Alert, Keyboard } from 'react-native';
 
 import { AmountPage } from '@/components/amount/amount-page';
 import { TextTile } from '@/components/amount/text-tile';
@@ -18,7 +18,7 @@ import { PickerField } from '@/components/ui/picker-field';
 import { Segmented } from '@/components/ui/segmented';
 import { TintBubble } from '@/components/ui/transaction-row';
 import type { LedgerEntry } from '@/lib/ai/duplicates';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { readAmount, type AmountSentence } from '@/lib/amount/amount-input';
 import { amountSentence } from '@/lib/capture/amount-sentence';
 import {
@@ -36,15 +36,19 @@ import {
   duplicateCopy,
   findTypedDuplicate,
 } from '@/lib/capture/type-duplicate';
-import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
-import { budgetProgress$, categoriesForUser$, recentExpenseCategories$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import { useMainCurrency } from '@/lib/finance/main-currency';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  recentExpenseCategories$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { approve, toggleOn } from '@/lib/haptics';
 import { recordMissedTransaction } from '@/lib/notifications/capture-health';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { openSheet, type WalletOption } from '@/lib/sheet/sheet-store';
-import { isMigrated } from '@/lib/store';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
 import { getLedgerEntries } from '@/lib/supabase/proposed-transactions';
 import {
@@ -59,13 +63,20 @@ import {
 } from '@/lib/transactions/prefetch-location';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import { proposalRow } from '@/lib/transactions/row';
-import { guessCategory, transactionRow } from '@repo/core';
+import {
+  guessCategory,
+  transactionRow,
+  compactWalletNames,
+  type FinanceWallet,
+  dayLabel,
+  parseDayKey,
+  walletChoices,
+} from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
-import { compactWalletNames } from '@repo/core';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
 import { resolveDefaultWalletId } from '@/lib/wallets/default-wallet';
-import { type FinanceWallet, dayLabel, parseDayKey } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type Kind = 'expense' | 'income' | 'transfer';
 
@@ -98,10 +109,9 @@ function walletOption(wallet: FinanceWallet): WalletOption {
 
 /** V2A-CaptureType: Type it, the amount page for a new expense, income or transfer. */
 export default function TypeItScreen() {
-  const { user } = useAuth();
+  const userId = useUserId();
   const guide = useGuide();
   const firstEntry = guide.kind === 'step' && guide.step === 'first_entry';
-  const userId = user?.id ?? null;
   const mainCurrency = useMainCurrency();
   const params = useLocalSearchParams<{
     walletId?: string | string[];
@@ -143,13 +153,11 @@ export default function TypeItScreen() {
   const recentCategories = useValue(recentExpenseCategories$(userId));
   const budgetProgress = useValue(budgetProgress$(userId, timezone));
   const transactions = useValue(transactions$({ userId }));
-  const aliases = useValue(() =>
-    userId ? listMerchantAliases(userId) : [],
-  );
+  const aliases = useMerchantAliases(userId);
   const budgetData = useBudgetData();
   const budgetMonth = useBudgetMonth(budgetData, deviceCalendar.monthKey(budgetData.now));
 
-  const wallets = useMemo(() => entryWallets(allWallets, mainCurrency), [allWallets, mainCurrency]);
+  const wallets = useMemo(() => walletChoices(allWallets, mainCurrency), [allWallets, mainCurrency]);
   const categories = useMemo(
     () =>
       allCategories.filter(
@@ -232,7 +240,7 @@ export default function TypeItScreen() {
         incomeThisMonthMinor,
       });
     }
-    if (amount.minor === 0 && budgetMonth.left && budgetMonth.words.leftLine) {
+    if (amount.minor === 0 && currency === mainCurrency && budgetMonth.left && budgetMonth.words.leftLine) {
       return {
         text: budgetMonth.words.leftLine,
         tone: budgetMonth.left.leftMinor < 0 ? 'over' : 'plain',
@@ -257,11 +265,13 @@ export default function TypeItScreen() {
   }, [
     amount.minor,
     budgetMonth.left,
+    budgetMonth.words.leftLine,
     budgetProgress,
     category,
     date,
     kind,
     currency,
+    mainCurrency,
     transactions,
   ]);
 
@@ -441,11 +451,7 @@ export default function TypeItScreen() {
           categoryId: category?.id ?? null,
           merchant: note.trim() || null,
           transactionDate,
-          ...locationColumns(
-            { place, here, phoneAllowed },
-            note,
-            isMigrated('transaction_place_ids'),
-          ),
+          ...locationColumns({ place, here, phoneAllowed }, note),
         });
         if (!parsed.success) {
           Alert.alert(
@@ -507,11 +513,12 @@ export default function TypeItScreen() {
   // A new user's first entry with no category lands on Home as a grey "Transaction".
   const asksCategory = firstEntry && kind !== 'transfer' && !category;
   // Save was the tap that asked, so the pick finishes it once the category is in place.
+  const saveAfterPick = useEffectEvent(() => void save({ checkRepeat: true }));
   useEffect(() => {
     if (!saveOnPick || !category) return;
     setSaveOnPick(false);
-    void save({ checkRepeat: true });
-  }, [saveOnPick, category, save]);
+    saveAfterPick();
+  }, [saveOnPick, category]);
 
   return (
     <>

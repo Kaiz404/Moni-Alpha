@@ -13,7 +13,6 @@ import { Text } from '@/components/ui/text';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { transactionById$ } from '@/lib/finance/selectors';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { readAmount } from '@/lib/amount/amount-input';
 import { addBill } from '@/lib/supabase/recurring-overrides';
 import { tid } from '@/lib/test-ids';
@@ -32,6 +31,7 @@ import {
 } from '@repo/core';
 import type { CurrencyCode } from '@repo/types';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type Often = 'monthly' | 'once';
 
@@ -71,7 +71,7 @@ export default function NewBillScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   const { user } = useAuth();
   const tx = useValue(transactionById$(from ?? ''));
-  const aliases = useValue(() => (user?.id ? listMerchantAliases(user.id) : []));
+  const aliases = useMerchantAliases(user?.id ?? null);
   const prefill = tx ? prefillFrom(tx, merchantName(tx.merchant, aliases) ?? tx.merchant ?? '') : null;
   return (
     <BillForm

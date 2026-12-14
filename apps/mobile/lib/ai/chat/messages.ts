@@ -1,10 +1,13 @@
-import type { ChatHistoryMessage } from '@repo/types';
+import {
+  type ChatHistoryMessage,
+  type SplitDefinition,
+  type SplitShares,
+} from '@repo/types';
 import { createMMKV } from 'react-native-mmkv';
 
 import type { SoftTint } from '@/components/chat/ink-card';
 
 import type { AnswerCard, BudgetAsk, CategoryDraft, MoniTurn, SuggestTarget } from '@repo/core';
-import type { SplitDefinition, SplitShares } from '@repo/types';
 import { threadDay, todayThreadDay } from './sessions';
 
 const storage = createMMKV({ id: 'moni-chat' });

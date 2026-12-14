@@ -2,6 +2,7 @@ import { changeAiConsent } from '@/lib/ai/consent/state';
 import { readNotificationListenerPermission } from '@/lib/notifications/permission';
 import { markGuideStep } from '@/lib/onboarding/guide-store';
 import { openSheet } from '@/lib/sheet/sheet-store';
+import { updateWallet } from '@/lib/supabase/wallets';
 
 import { continueAlerts } from '../alerts-step';
 
@@ -39,11 +40,15 @@ it('records no AI consent when the user taps Not now on notification access', as
   expect(markGuideStep).not.toHaveBeenCalled();
 });
 
-it('records no AI consent when the user backs out of picking the app', async () => {
+it('records no AI consent and links no app when the user backs out of picking the app', async () => {
   jest.mocked(openSheet).mockResolvedValue(null);
 
   await continueAlerts('wallet-1', { notificationPackage: null, notificationAppLabel: null, notificationAccountHint: null });
 
+  expect(jest.mocked(openSheet).mock.calls).toEqual([
+    [{ kind: 'notificationApp', selected: null, selectedLabel: null, walletId: 'wallet-1' }],
+  ]);
+  expect(updateWallet).not.toHaveBeenCalled();
   expect(changeAiConsent).not.toHaveBeenCalled();
 });
 

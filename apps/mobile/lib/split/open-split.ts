@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 
 import { agentChatOn } from '@/lib/ai/chat/agent-context';
 import { openSheet } from '@/lib/sheet/sheet-store';
-import { isMigrated } from '@/lib/store';
 
 /**
  * Split's two ways (S02, C1): tell Moni who had what in the chat with the bills attached, or split
@@ -12,12 +11,12 @@ import { isMigrated } from '@/lib/store';
  */
 export async function chooseSplit(billIds: readonly string[], totalMinor: number, currency: string): Promise<boolean> {
   const [first] = billIds;
-  if (!first || !isMigrated('splits')) return false;
+  if (!first) return false;
   const way = agentChatOn()
     ? await openSheet({
         kind: 'ways',
         title: `Split ${formatMoney(totalMinor, currency)}`,
-        message: 'Moni keeps your share and records who owes you.',
+        message: 'Moni records who owes you.',
         ways: [
           { id: 'moni', label: 'Tell Moni who had what', icon: 'moni' },
           { id: 'self', label: 'Split it yourself', icon: 'account-group-outline' },

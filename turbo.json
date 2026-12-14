@@ -28,22 +28,15 @@
     },
     "test": {
       "env": [
-        "TZ"
+        "TZ",
+        "MONI_LIVE_TESTS"
       ],
       "passThroughEnv": [
         "MEASURE"
       ]
     },
-    "lint": {
-      "dependsOn": [
-        "^lint"
-      ]
-    },
-    "check-types": {
-      "dependsOn": [
-        "^check-types"
-      ]
-    },
+    "lint": {},
+    "check-types": {},
     "dev": {
       "cache": false,
       "persistent": true

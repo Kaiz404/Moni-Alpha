@@ -98,7 +98,7 @@ export function staticMapUrl({
 }
 
 /** The Static Maps API's largest `size` side, before `scale`. */
-export const STATIC_MAX = 640;
+const STATIC_MAX = 640;
 
 /**
  * The image to ask for so it covers a `width` × `height` tile: sides rounded up to `step` (fewer distinct

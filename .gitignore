@@ -38,3 +38,7 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+
+# Local tool state
+.expo/
+.claude/settings.local.json

@@ -41,7 +41,7 @@ export const guide$ = computed<GuideNow>(() => {
  * first read is out (only an account the server counted as new waits on it), and until "You're all set"
  * has played, so the cards come back after the celebration rather than under it.
  */
-export const guideHolds$ = computed(() => guide$.get().kind !== 'off' || moment$.get()?.kind === 'finished');
+const guideHolds$ = computed(() => guide$.get().kind !== 'off' || moment$.get()?.kind === 'finished');
 
 /**
  * Whether Home holds its cards, from the server's seed until this tab has loaded the guide, so the

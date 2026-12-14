@@ -18,8 +18,11 @@ import {
   type FinanceProposal,
   type FinanceTransaction,
   type ReviewEdits,
+  clockTime,
+  parseTypedAmount,
+  walletChoices,
 } from '@repo/core';
-import { decimalToMinor, type MinorAmount, type TransactionType } from '@repo/types';
+import type { TransactionType } from '@repo/types';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
 import { AmountInput } from '@/components/controls/amount-input';
@@ -28,7 +31,7 @@ import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { ReceiptPhotoButton } from '@/components/receipt/receipt-row';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
-import { captureSource, clockTime } from '@/lib/ledger/format';
+import { captureSource } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { useReceiptPhoto } from '@/lib/receipt-photo';
 import { captureName } from '@/lib/review-view';
@@ -106,7 +109,7 @@ export function CapturePane({
   const suggested = next.categoryId || type === 'transfer' ? [] : suggestedCategories(ledger, captureClues({ ...next, type }));
   const at = capture.transactionDate ?? capture.createdAt;
   const ago = daysAgo(calendar.dayKey(capture.notificationReceivedAt ?? at), calendar.dayKey(now));
-  const whenAt = (time: string) => `${dayLabel(calendar.dayKey(time), calendar.dayKey(now))} at ${clockTime(time, calendar.zone)}`;
+  const whenAt = (time: string) => `${dayLabel(calendar.dayKey(time), calendar.dayKey(now))} at ${clockTime(time, calendar)}`;
   const pill = reviewStatus({
     hasWallet: Boolean(next.walletId),
     paired: Boolean(capture.pairing),
@@ -150,13 +153,9 @@ export function CapturePane({
   const saveEdit = () => {
     if (editing === 'merchant' && draft.trim()) set({ merchant: draft.trim() });
     if (editing === 'amount' && draft !== amountDraft(next.amountMinor ?? 0, capture.currency)) {
-      try {
-        const minor = decimalToMinor(draft.replaceAll(',', ''));
-        if (minor > 0) set({ amountMinor: minor as MinorAmount });
-        else return;
-      } catch {
-        return;
-      }
+      const minor = parseTypedAmount(draft, capture.currency);
+      if (minor === null) return;
+      set({ amountMinor: minor });
     }
     setEditing(null);
   };
@@ -216,7 +215,7 @@ export function CapturePane({
     </div>
   );
   const walletOptions = (skip?: string | null) =>
-    sameCurrency.filter((each) => each.id !== skip).map((each) => ({ value: each.id, label: each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={28} glyph={15} /> }));
+    walletChoices(wallets, ledger.currency, skip ? { lockedTo: wallet?.currency, exclude: skip } : {}).map((each) => ({ value: each.id, label: each.name, lead: <Bubble mdi icon={each.icon} color={each.color} size={28} glyph={15} /> }));
 
   return (
     <section className="capture-card" aria-label="Capture" data-capture={capture.id}>

@@ -1,7 +1,6 @@
 import { useValue } from '@legendapp/state/react';
 import { View } from 'react-native';
 
-import { SIDE_WORDS } from '@/components/debts/debt-words';
 import {
   IconSymbol,
   type IconSymbolName,
@@ -20,6 +19,7 @@ import {
   type FinanceDebtActivity,
   dayLabel,
   formatMoney,
+  SIDE_WORDS,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 

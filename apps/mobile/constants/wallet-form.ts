@@ -3,11 +3,11 @@ import type { WalletType } from '@repo/types';
 
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 
-export const WALLET_TYPE_OPTIONS = WALLET_TYPES satisfies ReadonlyArray<{
+export const WALLET_TYPE_OPTIONS = WALLET_TYPES satisfies readonly {
   value: string;
   label: string;
   icon: IconSymbolName;
-}>;
+}[];
 
 export type WalletKind = (typeof WALLET_TYPE_OPTIONS)[number]['value'];
 
@@ -42,13 +42,3 @@ export function resolveWalletIcon(
   }
   return DEFAULT_WALLET_ICON;
 }
-
-/** Per-wallet accent swatches (user-chosen; not brand theme tokens). */
-export const WALLET_ACCENT_COLORS = [
-  '#059669',
-  '#0d9488',
-  '#0284c7',
-  '#7c3aed',
-  '#db2777',
-  '#d97706',
-];

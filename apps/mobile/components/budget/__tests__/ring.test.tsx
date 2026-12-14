@@ -37,10 +37,10 @@ function renderRing(spent: number, budget: number | null) {
 describe('Ring', () => {
   it('says RM20 over and sweeps the whole ring when RM140 is spent of RM120', () => {
     const { ring, onPress } = renderRing(140, 120);
-    expect(screen.getByText('RM20')).toBeTruthy();
+    expect(screen.getByText('RM20.00')).toBeTruthy();
     expect(screen.getByText('over')).toBeTruthy();
     expect(ring.props.accessibilityLabel).toBe(
-      'Transport, RM140.00 of RM120, RM20 over',
+      'Transport, RM140.00 of RM120.00, RM20.00 over',
     );
     expect(ring.props.accessibilityValue.now).toBe(100);
     fireEvent.press(ring);
@@ -49,7 +49,7 @@ describe('Ring', () => {
 
   it('sweeps spent over budget and says what is left, rounded down', () => {
     const { ring } = renderRing(349.8, 450);
-    expect(screen.getByText('RM100')).toBeTruthy();
+    expect(screen.getByText('RM100.20')).toBeTruthy();
     expect(screen.getByText('left')).toBeTruthy();
     expect(ring.props.accessibilityValue.now).toBe(78);
   });

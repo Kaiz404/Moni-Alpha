@@ -19,7 +19,11 @@ import { NotFound } from '@/components/ui/empty-tile';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { AskMoniButton } from '@/components/budget/ask-moni-button';
-import { InPlaceField, InPlaceGroup, type Saved } from '@/components/ui/in-place-field';
+import {
+  InPlaceField,
+  InPlaceGroup,
+  type Saved,
+} from '@/components/ui/in-place-field';
 import { ListCard } from '@/components/ui/list-card';
 import { Page, PageScroll } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
@@ -38,18 +42,21 @@ import {
   merchantKey,
   monthSpend,
   topMerchants,
-  merchantName,
   currencySymbol,
   dayLabel,
   daysInMonth,
   formatMoney,
   isMonthKey,
   monthName,
+  transactionRow,
 } from '@repo/core';
 import { PLAN_LIMIT_MINOR } from '@/lib/finance/money';
 import { pendingProposals$ } from '@/lib/finance/selectors';
 import { openSheet } from '@/lib/sheet/sheet-store';
-import { forgetMerchantName, nameMerchant } from '@/lib/supabase/merchant-aliases';
+import {
+  forgetMerchantName,
+  nameMerchant,
+} from '@/lib/supabase/merchant-aliases';
 import {
   deleteCategoryBudget,
   upsertCategoryBudget,
@@ -58,8 +65,8 @@ import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import { proposalRow } from '@/lib/transactions/row';
-import { transactionRow } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { withMerchantNames } from '@/lib/finance/named-rows';
 
 const SHOWN_ROWS = 5;
 
@@ -94,16 +101,9 @@ export default function CategoryBudgetScreen() {
 
   const spend = useMemo(
     () =>
-      monthSpend(
-        data.transactions,
-        month,
-        currency,
-        deviceCalendar,
-        params.categoryId,
-      ).map((transaction) =>
-        transaction.merchant
-          ? { ...transaction, merchant: merchantName(transaction.merchant, data.aliases) }
-          : transaction,
+      withMerchantNames(
+        monthSpend(data.transactions, month, currency, deviceCalendar, params.categoryId),
+        data.aliases,
       ),
     [data.transactions, data.aliases, month, currency, params.categoryId],
   );
@@ -187,7 +187,7 @@ export default function CategoryBudgetScreen() {
     if (typedMinor === before) return;
     await upsertCategoryBudget(category.id, currency, typedMinor);
     return {
-      text: `${category.name} budget is ${formatMoney(typedMinor, currency, { whole: true })} from ${monthName(deviceCalendar.monthKey(now))}`,
+      text: `${category.name} budget is ${formatMoney(typedMinor, currency)} from ${monthName(deviceCalendar.monthKey(now))}`,
       undo: () =>
         void (before === null
           ? deleteCategoryBudget(category.id, currency)
@@ -273,7 +273,7 @@ export default function CategoryBudgetScreen() {
             />
             {budgetMinor !== null ? (
               <Text className="mb-1 text-[17px] leading-[22px] font-display-semibold text-ink-2">
-                {`of ${formatMoney(budgetMinor, currency, { whole: true })}`}
+                {`of ${formatMoney(budgetMinor, currency)}`}
               </Text>
             ) : null}
           </View>
@@ -282,7 +282,7 @@ export default function CategoryBudgetScreen() {
               <View
                 accessible
                 accessibilityRole="progressbar"
-                accessibilityLabel={`${formatMoney(spentMinor, currency)} of ${formatMoney(budgetMinor ?? 0, currency, { whole: true })}, ${note.label}`}
+                accessibilityLabel={`${formatMoney(spentMinor, currency)} of ${formatMoney(budgetMinor ?? 0, currency)}, ${note.label}`}
                 className="h-3 overflow-hidden rounded-full bg-track"
               >
                 <View
@@ -324,11 +324,11 @@ export default function CategoryBudgetScreen() {
                 spentMinor={spentMinor}
                 budgetMinor={typedMinor}
                 currency={currency}
-                title={`Spent ${formatMoney(spentMinor, currency)} of ${formatMoney(typedMinor, currency, { whole: true })}`}
+                title={`Spent ${formatMoney(spentMinor, currency)} of ${formatMoney(typedMinor, currency)}`}
               />
             ) : (
               <Text className="pl-1 text-[13px] leading-[18px] text-muted">
-                {`Type an amount above ${formatMoney(0, currency, { whole: true })}.`}
+                {`Type an amount above ${formatMoney(0, currency)}.`}
               </Text>
             )
           }
@@ -351,12 +351,12 @@ export default function CategoryBudgetScreen() {
                         className="text-[20px] leading-6 font-display-bold text-foreground"
                         style={{ fontVariant: ['tabular-nums'] }}
                       >
-                        {formatMoney(budgetMinor, currency, { whole: true })}
+                        {formatMoney(budgetMinor, currency)}
                       </Text>
                     </View>,
                     {
                       className: 'min-h-11 flex-row items-center gap-1.5',
-                      accessibilityLabel: `Monthly budget ${formatMoney(budgetMinor, currency, { whole: true })}. Edit`,
+                      accessibilityLabel: `Monthly budget ${formatMoney(budgetMinor, currency)}. Edit`,
                     },
                   )}
               </View>

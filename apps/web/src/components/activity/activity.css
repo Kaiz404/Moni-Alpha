@@ -801,8 +801,12 @@ html[data-layout='phone'] .icon-round-line {
   gap: 12px;
 }
 
+.to-review-row {
+  display: flex;
+  height: 44px;
+}
+
 .to-review {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -947,26 +951,24 @@ html[data-layout='phone'] :is(.kind-chip, .pencil, .field-chip)::before {
 }
 
 /* W2-States, Activity's first load: block rows take the real rows' space, so the pager doesn't move. */
-.activity-loading {
+.td-end {
   display: flex;
-  flex-direction: column;
-  padding: 8px 0;
+  justify-content: flex-end;
 }
 
-.activity-loading-row {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) 120px;
-  gap: 24px;
-  align-items: center;
-  height: 52px;
-  padding: 0 22px;
+.row-text-loading {
+  gap: 8px;
 }
 
-.activity-loading-row .block {
-  height: 14px;
-  border-radius: 8px;
-  background: var(--color-sand-light);
-  animation: fade-in 180ms ease 300ms both;
+/* The loaded name line (with its pencil) and date line stand 52 tall, the amount line 46. */
+.pane-titles-loading {
+  min-height: 52px;
+  justify-content: center;
+  gap: 8px;
+}
+
+.pane-amount-loading {
+  height: 46px;
 }
 
 /* ---------- Make it a bill (#153) ---------- */

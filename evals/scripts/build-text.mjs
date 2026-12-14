@@ -123,7 +123,7 @@ for (const [split, rowId, want, tags] of lazyRows) {
 }
 
 // ---------------------------------------------------------------------------
-// moni-bench: the text cases from apps/backend/internal/extract/bench_test.go, wallets mapped to MY.
+// moni-bench: the text cases from the former backend bench, wallets mapped to MY.
 // ---------------------------------------------------------------------------
 const bench = [
   ['cash-food', 'nasi lemak ayam rm8.50 paid cash', ok(8.5, 'expense', { walletId: 'w-my-cash' })],

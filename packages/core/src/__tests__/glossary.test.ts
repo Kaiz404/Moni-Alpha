@@ -6,9 +6,14 @@ import type { ChartRange } from '../chart-range';
 import {
   amountDraft,
   amountPlaceholder,
+  axisMoney,
   chartTicks,
+  clockTime,
+  clockWords,
   currencyDecimals,
   fitTypedAmount,
+  parseTypedAmount,
+  typedDecimal,
   dateLabel,
   dayHeading,
   dayLabel,
@@ -17,6 +22,7 @@ import {
   dueWords,
   formatMoney,
   formatSignedMoney,
+  headerDate,
   monthName,
   monthShort,
 } from '../glossary';
@@ -24,8 +30,8 @@ import {
 const rm = (ringgit: number) => Math.round(ringgit * 100) as MinorAmount;
 
 describe('amount fields', () => {
-  it('types yen, won and dong with no decimals and ringgit with two', () => {
-    expect(['JPY', 'KRW', 'VND', 'MYR', 'usd', 'KWD', 'IDR', 'HUF'].map(currencyDecimals)).toEqual([0, 0, 0, 2, 2, 2, 2, 2]);
+  it('types yen, won, dong and pesos with no decimals and ringgit with two', () => {
+    expect(['JPY', 'KRW', 'VND', 'clp', 'MYR', 'usd', 'KWD', 'IDR', 'HUF'].map(currencyDecimals)).toEqual([0, 0, 0, 0, 2, 2, 2, 2, 2]);
   });
 
   it('shows a placeholder with the currency’s decimals', () => {
@@ -33,10 +39,36 @@ describe('amount fields', () => {
     expect(amountPlaceholder('MYR')).toBe('0.00');
   });
 
-  it('cuts what is typed after the point in yen only', () => {
-    expect(fitTypedAmount('1234.5', 'JPY')).toBe('1234');
-    expect(fitTypedAmount('1,234.', 'KRW')).toBe('1,234');
+  it('keeps the point but drops what is typed after it in yen only, so 1234567.89 never reads 12,345,679', () => {
+    let typed = '';
+    for (const key of '1234567.89') typed = fitTypedAmount(typed + key, 'JPY');
+    expect(typed).toBe('1234567.');
+    expect(fitTypedAmount('1,234.', 'KRW')).toBe('1,234.');
     expect(fitTypedAmount('1234.5', 'MYR')).toBe('1234.5');
+  });
+
+  it('reads a decimal comma, and a comma before three digits as grouping', () => {
+    expect(typedDecimal('99,5')).toBe('99.5');
+    expect(typedDecimal('99,50')).toBe('99.50');
+    expect(typedDecimal('1,234')).toBe('1234');
+    expect(typedDecimal('1,234.50')).toBe('1234.50');
+    expect(typedDecimal('1.234,50')).toBe('1234.50');
+    expect(typedDecimal('−12.')).toBe('-12');
+    expect(typedDecimal('.5')).toBe('0.5');
+    expect(typedDecimal('99,')).toBe('99');
+    expect(typedDecimal('99,', { partial: true })).toBe('99.');
+    expect(typedDecimal('')).toBe('');
+    expect(typedDecimal('1.2.3')).toBe('1.2.3');
+  });
+
+  it('reads typed text as minor units, refusing more decimals than the currency has', () => {
+    expect(['60', '1,116.20', '99,5', '.5', '12.', '', 'abc', '12.345', '0', '−15.50'].map((text) => parseTypedAmount(text, 'MYR'))).toEqual([
+      6000, 111620, 9950, 50, 1200, null, null, null, null, null,
+    ]);
+    expect(['1,280', '1234.', '12.50', '1,5'].map((text) => parseTypedAmount(text, 'JPY'))).toEqual([128000, 123400, null, null]);
+    expect(parseTypedAmount('−15.50', 'MYR', { signed: true })).toBe(-1550);
+    expect(parseTypedAmount('0', 'MYR', { allowZero: true })).toBe(0);
+    expect([parseTypedAmount('99999', 'MYR', { max: 10_000_000 }), parseTypedAmount('100000', 'MYR', { max: 10_000_000 })]).toEqual([9999900, null]);
   });
 
   it('writes a stored amount as the field’s text', () => {
@@ -59,7 +91,7 @@ describe('formatMoney', () => {
   });
 
   it('rounds forward-looking amounts down to whole ringgit', () => {
-    expect(formatMoney(rm(100.99), 'MYR', { whole: true })).toBe('RM100');
+    expect(axisMoney(rm(100.99), 'MYR')).toBe('RM100');
   });
 
   it('marks negatives with U+2212', () => {
@@ -69,7 +101,7 @@ describe('formatMoney', () => {
   it('drops the sign when the amount rounds to zero', () => {
     expect(formatMoney(-40, 'JPY')).toBe('¥0');
     expect(formatMoney(-0.4, 'MYR')).toBe('RM0.00');
-    expect(formatMoney(rm(-0.5), 'MYR', { whole: true })).toBe('RM0');
+    expect(axisMoney(rm(-0.5), 'MYR')).toBe('RM0');
   });
 
   it('names the country of a dollar and keeps every other currency in its own symbol', () => {
@@ -79,6 +111,14 @@ describe('formatMoney', () => {
     expect(formatMoney(rm(1200), 'HKD')).toBe('HK$1,200.00');
     expect(formatMoney(rm(80), 'EUR')).toBe('€80.00');
     expect(formatMoney(rm(80), 'IDR')).toBe('Rp80.00');
+    expect(formatMoney(rm(1234567.5), 'TRY')).toBe('₺1,234,567.50');
+    expect(formatMoney(rm(99), 'RUB')).toBe('₽99.00');
+  });
+
+  it('puts a space after a code that stands in for a symbol', () => {
+    expect(formatMoney(rm(1234), 'CHF')).toBe('CHF 1,234.00');
+    expect(formatMoney(rm(-50), 'SEK')).toBe('−SEK 50.00');
+    expect(formatMoney(rm(5), 'XYZ')).toBe('XYZ 5.00');
   });
 
   it('writes yen, won and dong with no decimals', () => {
@@ -254,5 +294,29 @@ describe('chartTicks', () => {
       { day: 2, label: 'Sep' },
       { day: 32, label: 'Oct' },
     ]);
+  });
+});
+
+describe('headerDate', () => {
+  it('writes the weekday in full and the month short, on the day of the calendar zone', () => {
+    const at = new Date('2026-10-13T20:00:00Z');
+    expect(headerDate(at, { zone: 'Asia/Kuala_Lumpur' })).toBe('Wednesday, 14 Oct');
+    expect(headerDate(at, { zone: 'UTC' })).toBe('Tuesday, 13 Oct');
+  });
+});
+
+describe('clock times', () => {
+  const at = '2026-12-12T00:05:00Z';
+  it('reads one instant on each calendar', () => {
+    expect(clockTime(at, createCalendar('UTC'))).toBe('12:05 am');
+    expect(clockTime(at, createCalendar('Asia/Kuala_Lumpur'))).toBe('8:05 am');
+    expect(clockTime('', createCalendar('UTC'))).toBe('');
+    expect(clockTime('2026-12-12T04:00:00Z', createCalendar('Asia/Kuala_Lumpur'))).toBe('12:00 pm');
+    expect(clockTime(new Date('2026-12-12T14:30:00Z'), createCalendar('UTC'))).toBe('2:30 pm');
+  });
+  it('words a stored hour and minute', () => {
+    expect(clockWords(21, 0)).toBe('9:00 pm');
+    expect(clockWords(0, 0)).toBe('12:00 am');
+    expect(clockWords(12, 41)).toBe('12:41 pm');
   });
 });

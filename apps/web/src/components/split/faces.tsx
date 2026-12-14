@@ -3,7 +3,7 @@ import { ME, type SplitPerson } from '@repo/types';
 /** Me in Lemon, then each person in the next pastel, as the boards draw them. */
 const FACES = ['lilac', 'mint', 'peach', 'sky', 'coral', 'aqua'] as const;
 
-export function faceColor(people: readonly SplitPerson[], key: string): string {
+function faceColor(people: readonly SplitPerson[], key: string): string {
   if (key === ME) return 'var(--color-lemon)';
   const at = Math.max(0, people.findIndex((person) => person.key === key) - 1);
   return `var(--color-${FACES[at % FACES.length]})`;

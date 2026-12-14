@@ -3,20 +3,17 @@ import { describe, expect, it } from 'vitest';
 
 import { projectFinance, type RawTable } from '../../read-model/projection';
 import { applyToTables, type MemoryTables } from '../memory';
-import { planReopen, planReview, type ReviewContext, type ReviewView } from '../review';
-import type { StoredRow } from '../types';
+import { planReopen, planReview, type ReviewView } from '../review';
+import type { PlanContext, StoredRow } from '../types';
 
 const NOW = '2026-12-06T10:00:00.000Z';
 const LATER = '2026-12-06T10:01:00.000Z';
 const ALERT = '00000000-0000-4000-8000-0000000000a1';
 
-const ctx = (): ReviewContext => ({
+const ctx = (): PlanContext => ({
   userId: 'kai',
   now: NOW,
   newId: () => '00000000-0000-4000-8000-000000000001',
-  isMigrated: () => true,
-  reviewHistory: true,
-  autoAddRules: true,
 });
 
 const RECEIPT: ReceiptDetails = receiptDetailsSchema.parse({

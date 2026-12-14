@@ -7,7 +7,10 @@ import { TextTile } from '@/components/amount/text-tile';
 import { MoniGlyph } from '@/components/brand/mascot';
 import { WalletBubble } from '@/components/ui/field-bubble';
 import { LocationField } from '@/components/capture/location-field';
-import { useReceiptFlight, type WindowFrame } from '@/components/capture/receipt-flight';
+import {
+  useReceiptFlight,
+  type WindowFrame,
+} from '@/components/capture/receipt-flight';
 import { HEADER_H, ReceiptPhoto } from '@/components/capture/receipt-photo';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,7 +24,7 @@ import { PickerField } from '@/components/ui/picker-field';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import type {
   CaptureDraft,
   CaptureQuote,
@@ -34,26 +37,32 @@ import {
   savedLocation,
 } from '@/lib/capture/entry-place';
 import { spokenAmount } from '@/lib/capture/spoken-amount';
-import { entryWallets, useMainCurrency } from '@/lib/finance/main-currency';
-import { budgetProgress$, categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import { useMainCurrency } from '@/lib/finance/main-currency';
+import {
+  budgetProgress$,
+  categoriesForUser$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { toCategoryTiles } from '@/lib/sheet/category-tiles';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { ensureFinanceTimezone } from '@/lib/supabase/profile';
 import { tid, type TestId } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import type { EntryLocation } from '@/lib/transactions/prefetch-location';
-import { compactWalletNames } from '@repo/core';
 import {
+  compactWalletNames,
   currencySymbol,
   dayLabel,
   formatMoney,
   formatSignedMoney,
   moneySign,
   parseDayKey,
+  walletChoices,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type CaptureResultProps = {
   quote: CaptureQuote;
@@ -89,19 +98,18 @@ export function CaptureResult({
 }: CaptureResultProps) {
   const reduceMotion = useReducedMotion();
   const flight = useReceiptFlight(quote.source === 'camera' ? quote.imageUri : null, receiptFrom);
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const tokens = useThemeTokens();
   const mainCurrency = useMainCurrency();
   const [editing, setEditing] = useState<TestId | null>(null);
   const read = useRef(draft).current;
   const allWallets = useValue(walletsForUser$(userId));
-  const wallets = entryWallets(allWallets, mainCurrency);
+  const wallets = walletChoices(allWallets, mainCurrency);
   const categories = useValue(categoriesForUser$(userId)).filter(
     (category) => category.isActive && category.type === draft.kind,
   );
   const transactions = useValue(transactions$({ userId }));
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const [timezone, setTimezone] = useState('UTC');
   const progress = useValue(budgetProgress$(userId, timezone));
 
@@ -135,7 +143,7 @@ export function CaptureResult({
       ? null
       : left < 0
         ? {
-            text: `Puts ${category.name} ${formatMoney(-left, currency, { whole: true })} over`,
+            text: `Puts ${category.name} ${formatMoney(-left, currency)} over`,
             over: true,
           }
         : {

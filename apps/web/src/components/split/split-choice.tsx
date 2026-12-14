@@ -33,7 +33,7 @@ export function SplitChoice({
   return (
     <Floating anchor={anchor} role="menu" label={title} side={side} className="split-pop split-choice" onClose={onClose}>
       <h3 className="split-pop-title">{title}</h3>
-      <p className="meta split-choice-line">Moni keeps your share and records who owes you.</p>
+      <p className="meta split-choice-line">Moni records who owes you.</p>
       <button type="button" role="menuitem" className="popover-row" onClick={() => pick(() => askMoniAbout(billIds))}>
         <Cat size={34} ground="deep" tile id="split-choice-moni" />
         <span className="popover-row-text">Tell Moni who had what</span>

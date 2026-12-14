@@ -179,7 +179,7 @@ export function friendlyFailure(reason: string): string {
   return "Moni couldn't answer that. Try asking another way.";
 }
 
-export type ViewNames = {
+type ViewNames = {
   category: (id: string) => string | undefined;
   row: (id: string) => string | undefined;
 };

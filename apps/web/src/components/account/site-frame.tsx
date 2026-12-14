@@ -17,7 +17,6 @@ export function SiteFrame({ children }: { children: ReactNode }) {
         <nav className="site-links" aria-label="Moni">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
-          <Link href="/help">Help</Link>
         </nav>
       </header>
       <main className="site-body">{children}</main>

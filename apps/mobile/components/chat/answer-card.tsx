@@ -9,13 +9,9 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import type { AnswerCard as Card, BillLine } from '@repo/core';
-import type { ChatMessage } from '@/lib/ai/chat/messages';
-import { useAuth } from '@/lib/auth/auth-context';
-import { useMainCurrency } from '@/lib/finance/main-currency';
-import { financeProjection$ } from '@/lib/finance/projection';
-import { transactions$ } from '@/lib/finance/selectors';
 import {
+  type AnswerCard as Card,
+  type BillLine,
   debtPhrase,
   countsAsSpending,
   dateLabel,
@@ -29,6 +25,11 @@ import {
   parseDayKey,
   shortDate,
 } from '@repo/core';
+import type { ChatMessage } from '@/lib/ai/chat/messages';
+import { useAuth } from '@/lib/auth/auth-context';
+import { useMainCurrency } from '@/lib/finance/main-currency';
+import { financeProjection$ } from '@/lib/finance/projection';
+import { transactions$ } from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
 
 import { CapturesCard } from './captures-card';
@@ -69,7 +70,7 @@ function useMonthDaily(createdAt: string, currency: string, categoryId: string |
 /** Spent of budget on an Ink card: Sand track, Ink 2 fill, or full Coral and "RMx over". */
 function Bar({ spent, budget, currency }: { spent: number; budget: number; currency: string }) {
   const over = spent > budget;
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const money = (minor: number) => formatMoney(minor, currency);
   return (
     <View className="gap-1.5">
       <View className="flex-row justify-between">
@@ -77,13 +78,13 @@ function Bar({ spent, budget, currency }: { spent: number; budget: number; curre
           variant="meta"
           className={onMoniCard.body}
         >
-          {`${whole(spent)} of ${whole(budget)}`}
+          {`${money(spent)} of ${money(budget)}`}
         </Text>
         <Text
           variant="meta"
           className={`font-display-bold ${over ? 'text-coral' : onMoniCard.body}`}
         >
-          {over ? `${whole(spent - budget)} over` : `${whole(budget - spent)} left`}
+          {over ? `${money(spent - budget)} over` : `${money(budget - spent)} left`}
         </Text>
       </View>
       <View className="h-2 overflow-hidden rounded-full bg-sand">
@@ -195,7 +196,7 @@ function BillTimeline({
                 'biggest',
                 x(biggest.day),
                 BASE_Y - height(biggest.amount) - 20,
-                `${biggest.name} ${formatMoney(biggest.amount, currency, { whole: true })}`,
+                `${biggest.name} ${formatMoney(biggest.amount, currency)}`,
                 false,
               )
             : null}
@@ -290,7 +291,6 @@ function LedgerAnswer({
     categoryId ? (financeProjection$.categoriesById[categoryId].name.get() ?? 'This category') : '',
   );
   const daily = useMonthDaily(message.createdAt, currency, categoryId);
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
   const asked = new Date(message.createdAt);
   const openBudget = () => router.dismissTo('/budget');
 
@@ -426,7 +426,7 @@ function LedgerAnswer({
     switch (answer.kind) {
       case 'category_spend':
         return answer.budget !== null && answer.spent > answer.budget
-          ? `Budget shows ${name} as over until ${monthEndLabel(deviceCalendar.dayKey(at))}. If ${whole(answer.budget)} is too tight, change it there.`
+          ? `Budget shows ${name} as over until ${monthEndLabel(deviceCalendar.dayKey(at))}. If ${formatMoney(answer.budget, money)} is too tight, change it there.`
           : null;
       case 'budget_progress':
         return null;
@@ -444,17 +444,17 @@ function LedgerAnswer({
 }
 
 function titleFor(card: LedgerCard, categoryName: string, currency: string, asked: Date): string {
-  const whole = (minor: number) => formatMoney(minor, currency, { whole: true });
+  const money = (minor: number) => formatMoney(minor, currency);
   switch (card.kind) {
     case 'category_spend':
-      if (card.budget === null) return `${whole(card.spent)} on ${categoryName} this month`;
+      if (card.budget === null) return `${money(card.spent)} on ${categoryName} this month`;
       return card.spent > card.budget
-        ? `${whole(card.spent)} on ${categoryName}, ${whole(card.spent - card.budget)} over`
-        : `${whole(card.spent)} on ${categoryName}, ${whole(card.budget - card.spent)} left`;
+        ? `${money(card.spent)} on ${categoryName}, ${money(card.spent - card.budget)} over`
+        : `${money(card.spent)} on ${categoryName}, ${money(card.budget - card.spent)} left`;
     case 'budget_progress':
       return card.left < 0
-        ? `${whole(-card.left)} over this month`
-        : `${whole(card.left)} left for ${card.daysLeft} ${card.daysLeft === 1 ? 'day' : 'days'}`;
+        ? `${money(-card.left)} over this month`
+        : `${money(card.left)} left for ${card.daysLeft} ${card.daysLeft === 1 ? 'day' : 'days'}`;
     case 'bill_due':
       return `${card.name} takes ${formatMoney(card.amount, currency)} ${dueWhen(card.dueDate, deviceCalendar.dayKey(asked))}`;
   }

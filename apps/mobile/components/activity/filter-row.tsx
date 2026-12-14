@@ -2,6 +2,7 @@ import { ScrollView } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -33,7 +34,7 @@ export function FilterTrigger({
   const tokens = useThemeTokens();
   const ink = active ? tokens.primaryForeground : tokens.foreground;
   return (
-    <Animated.View layout={RESIZE}>
+    <LayoutView layout={RESIZE}>
       <Press
         testID={testID}
         accessibilityLabel={`${name}, ${label}`}
@@ -62,7 +63,7 @@ export function FilterTrigger({
           color={ink}
         />
       </Press>
-    </Animated.View>
+    </LayoutView>
   );
 }
 
@@ -108,7 +109,7 @@ export function FilterRow({
         onPress={onRange}
       />
       {rangeActive ? (
-        <Animated.View
+        <LayoutView
           entering={LABEL_IN}
           exiting={CLEAR_OUT}
           layout={RESIZE}
@@ -127,7 +128,7 @@ export function FilterRow({
               color={tokens.foreground}
             />
           </Press>
-        </Animated.View>
+        </LayoutView>
       ) : null}
       <FilterTrigger
         testID={tid('activity', 'filter', 'type')}

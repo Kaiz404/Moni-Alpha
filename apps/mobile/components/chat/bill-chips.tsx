@@ -1,27 +1,29 @@
 import { useValue } from '@legendapp/state/react';
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { splitBill } from '@/lib/ai/chat/split-card';
-import { useAuth } from '@/lib/auth/auth-context';
+import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
-import { listMerchantAliases } from '@/lib/supabase/merchant-aliases';
 import { tid } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
 import { formatMoney } from '@repo/core';
 
 import { SoftBubble } from './ink-card';
+import { useMerchantAliases } from '@/hooks/use-user-lists';
+
+const RESIZE = LinearTransition.duration(200);
 
 function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
   const tokens = useThemeTokens();
-  const { user } = useAuth();
-  const userId = user?.id ?? null;
+  const userId = useUserId();
   const tx = useValue(() => financeProjection$.transactionsById[id].get());
-  const aliases = useValue(() => (userId ? listMerchantAliases(userId) : []));
+  const aliases = useMerchantAliases(userId);
   const category = useValue(() =>
     tx?.categoryId ? (financeProjection$.categoriesById[tx.categoryId].get() ?? null) : null,
   );
@@ -29,10 +31,10 @@ function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
   const bill = splitBill(tx, aliases);
   const amount = formatMoney(bill.amountMinor, tx.currency);
   return (
-    <Animated.View
+    <LayoutView
       entering={FadeIn.duration(180)}
       exiting={FadeOut.duration(140)}
-      layout={LinearTransition.duration(200)}
+      layout={RESIZE}
       className="max-w-full flex-row items-center gap-2 self-start rounded-full bg-card py-1 pl-1 pr-1"
     >
       <SoftBubble
@@ -72,7 +74,7 @@ function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
           color={tokens.ink2}
         />
       </Press>
-    </Animated.View>
+    </LayoutView>
   );
 }
 

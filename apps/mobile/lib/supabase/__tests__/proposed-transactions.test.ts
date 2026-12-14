@@ -23,15 +23,12 @@ jest.mock('@/lib/store', () => {
     transactions$: observable({}),
     proposedTransactions$: observable({}),
     autoAddRules$: observable({}),
-    assertMigrated: () => {},
-    isMigrated: jest.fn(() => true),
   };
 });
 
-const { proposedTransactions$, transactions$, isMigrated } = jest.requireMock('@/lib/store') as {
+const { proposedTransactions$, transactions$ } = jest.requireMock('@/lib/store') as {
   proposedTransactions$: Observable<Record<string, Record<string, unknown>>>;
   transactions$: Observable<Record<string, Record<string, unknown>>>;
-  isMigrated: jest.Mock;
 };
 const { markCaptureStatus } = jest.requireMock('@/lib/notifications/capture-status') as {
   markCaptureStatus: jest.Mock;
@@ -100,20 +97,6 @@ describe('Not mine', () => {
       transaction_id: null,
       deleted: false,
     });
-    expect(listAwaitingReview()).toEqual([]);
-  });
-
-  it('soft-deletes the row as before while the review_history migration is not pushed', async () => {
-    isMigrated.mockReturnValueOnce(false);
-    seed('p2', {});
-    const statuses: unknown[] = [];
-    const stop = proposedTransactions$.p2.status.onChange(({ value }) => statuses.push(value));
-
-    await reject('p2');
-    stop();
-
-    expect(statuses).toEqual(['rejected']);
-    expect(proposedTransactions$.peek().p2).toMatchObject({ status: 'rejected', deleted: true });
     expect(listAwaitingReview()).toEqual([]);
   });
 

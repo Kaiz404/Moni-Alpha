@@ -17,14 +17,14 @@ export function BudgetDraftCard({ message, ledger }: { message: BudgetDraftMessa
   const [draft, setDraft] = useState(String(Math.floor(message.amountMinor / 100)));
   const [busy, setBusy] = useState(false);
   const name = suggestTargetName(message.target);
-  const typed = parseBudgetDraft(draft);
+  const typed = parseBudgetDraft(draft, ledger.currency);
 
   if (message.done)
     return (
       <div className="chat-card draft-settled motion-rise" data-state="done">
         <Glyph name="check-circle" size={20} className="draft-done-icon" />
         <span className="draft-settled-text">
-          {name} set to {formatMoney(message.amountMinor, ledger.currency, { whole: true })}
+          {name} set to {formatMoney(message.amountMinor, ledger.currency)}
         </span>
       </div>
     );

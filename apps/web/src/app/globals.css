@@ -80,7 +80,7 @@ button {
 
 
 /* Every segment's label sits in the middle of its segment; buttons otherwise inherit the page's left alignment. */
-:is(.pseg, .seg, .seg-tabs, .toggle, .add-modes, .add-kinds, .phone-kinds, .auth-modes, .mn-seg, .order-seg, .view-tabs, [role='tablist']) > :is(button, a) {
+:is(.pseg, .seg, .seg-tabs, .toggle, .add-modes, .add-kinds, .phone-kinds, .mn-seg, .order-seg, .view-tabs, [role='tablist']) > :is(button, a) {
   text-align: center;
   justify-content: center;
 }
@@ -420,6 +420,32 @@ textarea::placeholder {
   appearance: none;
 }
 
+/* The error line's slot: its height opens and closes, so what sits under it glides (#248). */
+.field-error-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-value) var(--ease-value),
+    opacity 120ms ease-out;
+}
+
+.field-error-slot[data-open] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.field-error-slot > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .field-error-slot {
+    transition: none;
+  }
+}
+
 .field-error {
   display: flex;
   gap: 6px;
@@ -555,5 +581,70 @@ textarea::placeholder {
   .motion-slide,
   .page-enter {
     animation: fade-in 180ms ease both !important;
+  }
+}
+
+/*
+ * W2-States: loading blocks appear 300 ms into a first load. One soft band of the Shimmer colour crosses the
+ * screen each pass; the background is fixed to the viewport, so every block on the page shows the same band.
+ */
+.sk {
+  --sk-band: var(--color-shimmer);
+  display: block;
+  flex: none;
+  max-width: 100%;
+  border-radius: 9999px;
+  background-color: var(--color-sand-light);
+  background-image: linear-gradient(100deg, transparent 15%, var(--sk-band) 50%, transparent 85%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-size: 45vw 100vh;
+  background-position: -45vw 0;
+  animation:
+    fade-in 180ms ease 300ms both,
+    sk-shimmer var(--duration-shimmer) cubic-bezier(0.45, 0, 0.55, 1) 300ms infinite;
+}
+
+@keyframes sk-shimmer {
+  from {
+    background-position: -45vw 0;
+  }
+  to {
+    background-position: 100vw 0;
+  }
+}
+
+.sk[data-shape='card'] {
+  border-radius: var(--radius-card);
+}
+
+.sk[data-shape='box'] {
+  border-radius: 12px;
+}
+
+.sk[data-tone='field'] {
+  --sk-band: color-mix(in srgb, var(--color-on-field) 12%, transparent);
+  background-color: color-mix(in srgb, var(--color-on-field) 14%, transparent);
+}
+
+.sk[data-tone='text'] {
+  --sk-band: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 4px;
+  background-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+/* A slot something only sometimes fills (Grow): empty, it takes no room and no gap. */
+.grow-slot {
+  flex: none;
+}
+
+.grow-slot:has(> :empty) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    background-image: none;
+    animation: fade-in 180ms ease 300ms both;
   }
 }
