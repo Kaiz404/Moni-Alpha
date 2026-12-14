@@ -12,7 +12,7 @@ export function AskBox({ onPress }: { onPress: () => void }) {
   return (
     <Press
       testID={tid('home', 'ask-box')}
-      accessibilityLabel="Ask Moni. Ask or add a transaction"
+      accessibilityLabel="Ask Moni. Ask or add anything"
       onPress={onPress}
       className="h-12 flex-row items-center gap-2.5 rounded-full border-[1.5px] border-hairline bg-card px-4"
     >
@@ -26,7 +26,7 @@ export function AskBox({ onPress }: { onPress: () => void }) {
         variant="body"
         className="flex-1 text-ink-2"
       >
-        Ask or add a transaction
+        Ask or add anything
       </Text>
     </Press>
   );
