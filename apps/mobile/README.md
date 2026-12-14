@@ -1,6 +1,6 @@
 # Moni — mobile app
 
-Primary Moni client: Expo SDK 57 + expo-router, offline-first via Legend-State observables synced directly to Supabase (MMKV persistence).
+Primary Moni client: Expo SDK 58 + expo-router, offline-first via Legend-State observables synced directly to Supabase (MMKV persistence).
 
 ## Develop
 
@@ -125,6 +125,7 @@ apps/mobile/scripts/device/with-device.sh -- apps/mobile/scripts/device/install.
 
 - `--preview` builds `com.monicat.android` as a release from `.env` only (worktree, then main checkout) on the real AI, then re-signs it with `apksigner` using the EAS keystore named in `~/.config/moni/signing/signing.properties` (override with `MONI_SIGNING`). The daily app was first installed from an EAS build, so only that key can update it in place. It exits 5 when the file is missing; see `docs/SETUP.md`. The key ends in `-preview`.
 - `--release-aab` is the Google Play upload: the same app and env as `--preview`, built with `bundleRelease` for `arm64-v8a`, `armeabi-v7a` and `x86_64`, its debug signature removed with `zip -d` and replaced by the upload key with `jarsigner` (override with `MONI_JARSIGNER`). It writes `app-release.aab` under a key ending in `-release-aab` and prints `versionCode <n>`, the minutes since 2026-01-01 UTC (override with `MONI_VERSION_CODE`), passed to Gradle as `moniVersionCode`, which `plugins/with-version-code-property.js` writes into `defaultConfig`; a property, so a new code changes neither the native fingerprint nor prebuild. Release it with `scripts/release/android.sh`, below.
+- Every release build (the e2e APK, `--preview`, `--release-aab`) is shrunk by R8, on by default since SDK 58. Code a library creates by reflection needs a keep rule in `app.json` › `expo-build-properties` › `android.extraProguardRules`, or the app crashes at launch with a `NoSuchMethodException` or `ClassNotFoundException`; WorkManager's Room database is the one kept today. After a native dependency change, run a release build on a phone before shipping it.
 - `install.sh --preview <key>` installs only `com.monicat.android`, with `install -r` and no `-d`, clear, uninstall, or permission grants, so the app keeps its data. It records the key in `/data/local/tmp/moni-preview.sha`, which the `moni-issues` skill reads for an issue's build.
 
 To release to Google Play, from a clean checkout whose HEAD is on `origin/main`:
