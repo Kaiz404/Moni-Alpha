@@ -52,6 +52,55 @@ jobs:
         if: always()
         run: jq -r '.tasks[] | "\(.execution.endTime - .execution.startTime | . / 1000 | floor)s \(.taskId)"' .turbo/runs/*.json | sort -rn | head -12
 
+  # Publishes the PR's JS as an EAS Update on branch pr-<n> and comments a QR code that opens it in the
+  # Moni E2E dev client (build-apk.sh --dev) with no Metro. Only for branches of this repository: a
+  # fork's PR must never run with EXPO_TOKEN.
+  pr-preview:
+    name: PR preview
+    needs: gate
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    # The runtime fingerprint covers the resolved app config, so these must equal the values the dev
+    # client was built with (apps/mobile/.env), or the dev client refuses the update.
+    env:
+      APP_VARIANT: e2e
+      ANDROID_GOOGLE_MAPS_API_KEY: ${{ secrets.ANDROID_GOOGLE_MAPS_API_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      EXPO_PUBLIC_AI_API_URL: ${{ vars.EXPO_PUBLIC_AI_API_URL }}
+      EXPO_PUBLIC_REVENUECAT_API_KEY: ${{ vars.EXPO_PUBLIC_REVENUECAT_API_KEY }}
+      PR: ${{ github.event.pull_request.number }}
+      TITLE: ${{ github.event.pull_request.title }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 28.3.1
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: pnpm install --frozen-lockfile
+      - name: Publish pr-${{ github.event.pull_request.number }}
+        working-directory: apps/mobile
+        run: |
+          eas update --branch "pr-$PR" --platform android --environment development \
+            --message "PR #$PR: $TITLE" --json --non-interactive >update.json
+          node ../../scripts/release/ota.mjs published update.json
+      - name: Comment the QR code
+        working-directory: apps/mobile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          body=$(node ../../scripts/release/ota.mjs preview-comment update.json "$(node -p 'require("./app.json").expo.extra.eas.projectId')" "${GITHUB_SHA:0:8}")
+          gh pr comment "$PR" --edit-last --create-if-none --body "$body"
+
   # Prebuild and assembleDebug take 17 to 28 minutes and catch only native breakage the release build
   # also catches, so they run on a release tag or by hand rather than on every push.
   android-debug:
