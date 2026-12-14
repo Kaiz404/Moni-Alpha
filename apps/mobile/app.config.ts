@@ -13,6 +13,18 @@ function googleIosUrlScheme(): string | undefined {
   return `com.googleusercontent.apps.${clientPrefix}`;
 }
 
+type UpdateChannel = 'production' | 'preview' | 'e2e';
+
+// The EAS Update channel this build asks for. build-apk.sh sets MONI_UPDATE_CHANNEL for the daily app's
+// builds (preview, and production for Play); a build without one, such as CI's debug APK, never updates.
+function updateChannel(env: NodeJS.ProcessEnv): UpdateChannel | null {
+  if (env.APP_VARIANT === 'e2e') return 'e2e';
+  const channel = env.MONI_UPDATE_CHANNEL?.trim();
+  if (!channel) return null;
+  if (channel === 'production' || channel === 'preview') return channel;
+  throw new Error(`MONI_UPDATE_CHANNEL must be production or preview, not "${channel}"`);
+}
+
 const daily = appJson.expo as ExpoConfig;
 const e2eId = 'com.monicat.android.e2e';
 // The e2e build installs beside the daily app, so it needs its own package and
@@ -29,6 +41,8 @@ const base: ExpoConfig =
       }
     : daily;
 const sentry = sentryBuild(process.env);
+const channel = updateChannel(process.env);
+const projectId = (daily.extra as { eas: { projectId: string } }).eas.projectId;
 const iosUrlScheme = googleIosUrlScheme();
 const androidGoogleMapsApiKey = process.env.ANDROID_GOOGLE_MAPS_API_KEY?.trim();
 const iosGoogleMapsApiKey = process.env.IOS_GOOGLE_MAPS_API_KEY?.trim();
@@ -55,6 +69,15 @@ export default {
   expo: {
     ...base,
     extra: { ...base.extra, ...(sentry ? { sentry: sentry.runtime } : {}) },
+    runtimeVersion: { policy: 'fingerprint' },
+    // Checked at launch in the background and run from the next launch, so the first open never waits.
+    updates: {
+      url: `https://u.expo.dev/${projectId}`,
+      enabled: channel !== null,
+      requestHeaders: channel ? { 'expo-channel-name': channel } : {},
+      checkAutomatically: 'ON_LOAD',
+      fallbackToCacheTimeout: 0,
+    },
     plugins: [
       ...basePluginsWithoutGoogleMaps,
       googleMapsPlugin,

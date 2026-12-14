@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Releases this checkout's HEAD to Google Play's internal track: gate, a fresh signed AAB built in the
-# build worktree, signature and manifest checks, upload with release notes, an annotated
-# android/v<versionName>+<versionCode> tag, and the Sentry release check. --dry-run stops before the
-# upload, the tag and the push.
+# build worktree, signature and manifest checks, upload with release notes, the AAB's embedded JS
+# bundle to EAS Update (so updates reach fresh installs as small patches), an annotated
+# android/v<versionName>+<versionCode> tag that records the build's EAS Update runtime for ota.sh,
+# and the Sentry release check. --dry-run stops before the uploads, the tag and the push.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$here/../../apps/mobile/scripts/device/env.sh"
@@ -84,6 +85,15 @@ built_code=$(node -e 'console.log(require(process.argv[1]).versionCode)' "$build
 [[ $package == com.monicat.android ]] || die "the AAB is $package, not com.monicat.android"
 [[ $version_code == "$built_code" ]] || die "the AAB's versionCode $version_code is not the built $built_code"
 echo "signed by the upload key $upload_sha1; $package $version_name ($version_code)"
+embedded=$(mktemp -d)
+trap 'rm -rf "$embedded"' EXIT
+unzip -q -j "$aab" base/assets/index.android.bundle base/assets/app.manifest base/assets/fingerprint -d "$embedded" ||
+  die "$aab has no embedded bundle, app.manifest and fingerprint; is expo-updates installed?"
+runtime=$(cat "$embedded/fingerprint")
+# ota.sh recomputes the runtime from a checkout, so it must reach the same value the build embedded.
+[[ $("$here/runtime.sh" "$build_dir/apps/mobile" production) == "$runtime" ]] ||
+  die "the AAB's runtime $runtime differs from runtime.sh's; the build env and the publish env disagree"
+echo "EAS Update runtime $runtime"
 
 tag=android/v$version_name+$version_code
 previous=$(git tag -l 'android/*' --merged "$sha" --sort=-creatordate | head -n 1)
@@ -105,8 +115,12 @@ else
   step "upload to $track"
   play_status=$(node "$here/play.mjs" upload --aab "$aab" --track "$track" --notes "$notes" | tee /dev/stderr | tail -n 1)
   step "tag $tag"
-  git tag -a "$tag" -m "$tag" -m "$notes" "$sha"
+  git tag -a "$tag" -m "$tag" -m "$(node "$here/ota.mjs" runtime-line "$runtime")" -m "$notes" "$sha"
   git push -q origin "refs/tags/$tag"
+  step "embedded bundle to EAS Update"
+  (cd "$build_dir/apps/mobile" && npx --yes eas-cli@28.3.1 update:embedded:upload --platform android \
+    --bundle "$embedded/index.android.bundle" --manifest "$embedded/app.manifest" --channel production \
+    --non-interactive) || echo "warning: the embedded bundle upload failed; fresh installs download whole updates until the next release" >&2
 fi
 
 step "Sentry source maps for $sentry_release"
@@ -139,3 +153,4 @@ echo "versionCode  $version_code ($version_name) from ${sha:0:8}"
 echo "tag          $tag$($dry_run && echo ' (not created, dry run)')"
 echo "play         $play_status"
 echo "sentry       $sentry_release, dist $version_code, source maps $sentry_state"
+echo "runtime      $runtime (ota.sh ships JS to this build until the fingerprint changes)"

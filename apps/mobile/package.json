@@ -76,6 +76,7 @@
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-task-manager": "~58.0.15",
+    "expo-updates": "~58.0.23",
     "expo-web-browser": "~58.1.0",
     "moni-android-apps": "file:./modules/moni-android-apps",
     "moni-document-scanner": "file:./modules/moni-document-scanner",

@@ -63,11 +63,18 @@ if [[ $env_flag == --preview && ! -f $signing ]]; then
 fi
 # shellcheck disable=SC2086
 source "$here/app-env.sh" "$mobile" "$main_checkout" $env_flag
+# app.config.ts sends this as expo-channel-name, so each build asks EAS Update for its own channel's
+# updates; the e2e variant always uses the e2e channel.
+case $build_mode in
+  preview) export MONI_UPDATE_CHANNEL=preview ;;
+  release-aab) export MONI_UPDATE_CHANNEL=production ;;
+  *) unset MONI_UPDATE_CHANNEL ;;
+esac
 e2e_now=${EXPO_PUBLIC_E2E_NOW:-}
 # Maestro outlasts a 4 s toast: it waits up to 9 s for the screen to settle around each tap while one
 # shows, so an e2e build keeps them 30 s. Set it empty for a build a person tries.
 [[ $env_flag == --preview ]] || export EXPO_PUBLIC_E2E_TOAST_MS=${EXPO_PUBLIC_E2E_TOAST_MS-30000}
-env_hash=$(printf '%s\n' "APP_VARIANT=${APP_VARIANT:-}" "EXPO_PUBLIC_AI_API_URL=$EXPO_PUBLIC_AI_API_URL" "EXPO_PUBLIC_E2E_NOW=$e2e_now" "EXPO_PUBLIC_E2E_TOAST_MS=${EXPO_PUBLIC_E2E_TOAST_MS:-}" "${env_assignments[@]}" | sort | sha256sum | cut -c1-16)
+env_hash=$(printf '%s\n' "APP_VARIANT=${APP_VARIANT:-}" "MONI_UPDATE_CHANNEL=${MONI_UPDATE_CHANNEL:-}" "EXPO_PUBLIC_AI_API_URL=$EXPO_PUBLIC_AI_API_URL" "EXPO_PUBLIC_E2E_NOW=$e2e_now" "EXPO_PUBLIC_E2E_TOAST_MS=${EXPO_PUBLIC_E2E_TOAST_MS:-}" "${env_assignments[@]}" | sort | sha256sum | cut -c1-16)
 
 inputs=(apps/mobile packages package.json pnpm-lock.yaml pnpm-workspace.yaml)
 sha=$(git -C "$root" rev-parse HEAD)

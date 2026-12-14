@@ -119,7 +119,7 @@ scripts/release/android.sh --dry-run    # everything but the upload, the tag and
 scripts/release/android.sh              # [--track <id>] [--notes <text>]
 ```
 
-It checks out the commit in the build worktree `~/projects/moni-build` (`MONI_BUILD_DIR`; created when missing, refused when dirty), runs `gate.sh` there, builds a fresh AAB with `build-apk.sh --release-aab`, checks that `jarsigner` verifies it, that its only signer is the upload key from `signing.properties`, and that its manifest is `com.monicat.android` with the built versionCode, then uploads it with release notes. The notes default to the `feat`, `fix` and `perf` commit subjects since the previous `android/*` tag, cut at whole lines to Play's 500 characters. Last, it pushes an annotated tag `android/v<versionName>+<versionCode>` and checks that Sentry holds the build's source maps for release `com.monicat.android@<versionName>+<versionCode>`, dist `<versionCode>` (an artifact bundle; Sentry creates the release itself only at the first event), with `SENTRY_AUTH_TOKEN` from `apps/mobile/.env`, warning when they are missing or Sentry is unreachable. Until the app's first release is rolled out in Play Console, Play accepts only drafts: `play.mjs` then sends the release as a draft and says to roll it out there once.
+It checks out the commit in the build worktree `~/projects/moni-build` (`MONI_BUILD_DIR`; created when missing, refused when dirty), runs `gate.sh` there, builds a fresh AAB with `build-apk.sh --release-aab`, checks that `jarsigner` verifies it, that its only signer is the upload key from `signing.properties`, and that its manifest is `com.monicat.android` with the built versionCode, then uploads it with release notes. The notes default to the `feat`, `fix` and `perf` commit subjects since the previous `android/*` tag, cut at whole lines to Play's 500 characters. Last, it pushes an annotated tag `android/v<versionName>+<versionCode>` and checks that Sentry holds the build's source maps for release `com.monicat.android@<versionName>+<versionCode>`, dist `<versionCode>` (an artifact bundle; Sentry creates the release itself only at the first event), with `SENTRY_AUTH_TOKEN` from `apps/mobile/.env`, warning when they are missing or Sentry is unreachable. It also writes the build's EAS Update runtime into the tag, as a `runtime <fingerprint>` line that `ota.sh` reads, and uploads the bundle's embedded JS to EAS Update with `eas update:embedded:upload`, so an update reaches a fresh install as a small patch. Until the app's first release is rolled out in Play Console, Play accepts only drafts: `play.mjs` then sends the release as a draft and says to roll it out there once.
 
 After internal, move the same versionCodes on without a new upload. Track ids are `internal`, `alpha` (the first closed testing track), `beta`, `production`, or a custom closed track's id from `status`:
 
@@ -132,6 +132,32 @@ node scripts/release/play.mjs resume --track production
 ```
 
 Widen a production rollout only after a day with no new crash in Sentry for that release (5%, 20%, 50%, 100%; `docs/research/cicd-release-2026-12.md`).
+
+### Over-the-air updates
+
+EAS Update ships JavaScript to installed builds without Play. Each build asks one channel for updates: `production` is the Play build, `preview` is the daily app from `build-apk.sh --preview`, and `e2e` is Moni E2E. The app checks at launch in the background and runs a new update from the next launch, so a tester gets a fix on their second open. A native change still needs a Play release: a new native module, a config plugin, a native setting in `app.json`, or an SDK upgrade.
+
+Sign in once with `eas login` as `kaiz404`, or set `EXPO_TOKEN`. The three channels exist; `eas channel:create <name>` makes a missing one.
+
+To ship a fix, run this from a clean checkout whose HEAD is on `origin/main`:
+
+```bash
+scripts/release/ota.sh --message "fix: wallet names wrap"                     # production, the Play build
+scripts/release/ota.sh --channel preview --message "fix: wallet names wrap"   # the daily app
+```
+
+`ota.sh` resolves the runtime, the fingerprint of the native project and its config. For `production`, it compares that runtime with the one recorded in the newest `android/v*` tag. If they differ, it stops with `this needs a Play release`; release with `scripts/release/android.sh` instead. Otherwise it runs the gate, publishes, and uploads the update's source maps to Sentry.
+
+To roll back:
+
+```bash
+scripts/release/ota.sh --rollback                         # back to the JS inside the testers' Play build
+scripts/release/ota.sh --rollback --to <update group id>  # back to an earlier good update
+```
+
+A rollback reaches each tester on the same schedule as an update: fetched at one launch, running from the next.
+
+The account is on the Free plan: 1,000 monthly active users of updates, with no overage, at $0. A user counts once in a billing cycle when their install downloads at least one update. Past 1,000, the other installs get no updates until the next cycle and keep running the code they have. Check the count at expo.dev › kaiz404 › Usage. Move to Starter ($19 a month for 3,000, then $0.005 each) when a month passes about 800. Code signing needs the Production plan, so updates are not signed.
 
 ### `apps/web/.env`
 
