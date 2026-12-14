@@ -83,7 +83,7 @@ fi
 
 [[ -z $e2e_now ]] || key=$key-clock
 [[ $build_mode == e2e ]] || key=$key-$build_mode
-[[ $abis == arm64-v8a ]] || key=$key-${abis//,/-}
+[[ $abis == arm64-v8a || $build_mode == release-aab ]] || key=$key-${abis//,/-}
 cache=${MONI_APK_CACHE:-$HOME/.cache/moni-apk}
 out=$cache/$key
 if [[ -f $out/$artifact ]] && grep -q "\"envHash\": \"$env_hash\"" "$out/build.json" 2>/dev/null; then
