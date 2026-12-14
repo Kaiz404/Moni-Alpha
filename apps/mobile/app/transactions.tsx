@@ -1,14 +1,21 @@
 import { useValue } from '@legendapp/state/react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import {
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
 import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
 import { HeaderIconButton } from '@/components/ui/header-icon-button';
-import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import {
+  Page,
+  PageScroll,
+  usePageContentTop,
+} from '@/components/ui/page';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -19,10 +26,17 @@ import {
   type ListScope,
 } from '@repo/core';
 import { usePageNumber } from '@/lib/finance/paged';
-import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  categoriesForUser$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { tid } from '@/lib/test-ids';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
-import { withMerchantNames, rowLookups } from '@/lib/finance/named-rows';
+import {
+  withMerchantNames,
+  rowLookups,
+} from '@/lib/finance/named-rows';
 
 /**
  * `/transactions`: a detail page's See all, pushed under it so Back returns there. The bill,
@@ -57,7 +71,13 @@ export default function TransactionsScreen() {
   );
 }
 
-function ScopedList({ title, scope }: { title: string; scope: ListScope }) {
+function ScopedList({
+  title,
+  scope,
+}: {
+  title: string;
+  scope: ListScope;
+}) {
   const userId = useUserId();
   const all = useValue(transactions$({ userId }));
   const wallets = useValue(walletsForUser$(userId));
@@ -65,27 +85,45 @@ function ScopedList({ title, scope }: { title: string; scope: ListScope }) {
   const aliases = useMerchantAliases(userId);
   const mainCurrency = useMainCurrency();
   const now = new Date();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const listY = useRef(0);
   const reduceMotion = useReducedMotion();
   const contentTop = usePageContentTop();
   const hold = useTransactionHold('list');
   const [page, setPage] = usePageNumber(JSON.stringify(scope));
   const { rows, currency } = useMemo(
-    () => scopedRows(scope, all, mainCurrency, new Date(), deviceCalendar),
+    () =>
+      scopedRows(
+        scope,
+        all,
+        mainCurrency,
+        new Date(),
+        deviceCalendar,
+      ),
     [scope, all, mainCurrency],
   );
-  const named = useMemo(() => withMerchantNames(rows, aliases), [rows, aliases]);
-  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
+  const named = useMemo(
+    () => withMerchantNames(rows, aliases),
+    [rows, aliases],
+  );
+  const lookups = useMemo(
+    () => rowLookups(categories, wallets),
+    [categories, wallets],
+  );
   const owned =
     scope.kind === 'category'
       ? categories.find(
-          (category) => category.id === scope.categoryId && category.userId === userId,
+          (category) =>
+            category.id === scope.categoryId &&
+            category.userId === userId,
         )
       : null;
   const turnPage = (next: number) => {
     setPage(next);
-    scroll.current?.scrollTo({ y: contentTop + listY.current, animated: !reduceMotion });
+    scroll.current?.scrollTo({
+      y: contentTop + listY.current,
+      animated: !reduceMotion,
+    });
   };
 
   return (
@@ -94,7 +132,11 @@ function ScopedList({ title, scope }: { title: string; scope: ListScope }) {
       screen="list"
       kind="pushed"
       title={title}
-      subtitle={rows.length === 1 ? '1 transaction' : `${rows.length} transactions`}
+      subtitle={
+        rows.length === 1
+          ? '1 transaction'
+          : `${rows.length} transactions`
+      }
       trailing={
         owned ? (
           <HeaderIconButton
@@ -102,7 +144,10 @@ function ScopedList({ title, scope }: { title: string; scope: ListScope }) {
             icon="pencil-outline"
             accessibilityLabel={`Edit ${owned.name}`}
             onPress={() =>
-              router.push({ pathname: '/categories/form', params: { id: owned.id } })
+              router.push({
+                pathname: '/categories/form',
+                params: { id: owned.id },
+              })
             }
           />
         ) : undefined

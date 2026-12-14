@@ -1,15 +1,23 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import {
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { PagedTransactions } from '@/components/activity/paged-transactions';
-import { useBudgetData, type BudgetData } from '@/components/budget/use-budget';
 import {
-  useTransactionHold,
-} from '@/components/transaction/use-transaction-hold';
+  useBudgetData,
+  type BudgetData,
+} from '@/components/budget/use-budget';
+import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
 import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
-import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import {
+  Page,
+  PageScroll,
+  usePageContentTop,
+} from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { usePageNumber } from '@/lib/finance/paged';
@@ -36,7 +44,10 @@ import { deviceCalendar } from '@/lib/dates/device-calendar';
 export default function SpendingScreen() {
   const params = useLocalSearchParams<SpendingParams>();
   const data = useBudgetData();
-  const link = readSpendingParams(params, deviceCalendar.monthKey(data.now));
+  const link = readSpendingParams(
+    params,
+    deviceCalendar.monthKey(data.now),
+  );
   if (!link)
     return (
       <Page
@@ -69,24 +80,51 @@ function Spending({
   month: MonthKey;
   data: BudgetData;
 }) {
-  const { transactions, currency, aliases, now, everyCategory, walletNames } = data;
-  const scroll = useRef<ScrollView>(null);
+  const {
+    transactions,
+    currency,
+    aliases,
+    now,
+    everyCategory,
+    walletNames,
+  } = data;
+  const scroll = useRef<ScrollViewInstance>(null);
   const listY = useRef(0);
   const reduceMotion = useReducedMotion();
   const contentTop = usePageContentTop();
   const hold = useTransactionHold('budget');
-  const [page, setPage] = usePageNumber(JSON.stringify([month, scope]));
+  const [page, setPage] = usePageNumber(
+    JSON.stringify([month, scope]),
+  );
   const rows = useMemo(
-    () => spendingRows(scope, month, transactions, aliases, deviceCalendar),
+    () =>
+      spendingRows(
+        scope,
+        month,
+        transactions,
+        aliases,
+        deviceCalendar,
+      ),
     [scope, month, transactions, aliases],
   );
   const change = useMemo(
-    () => spendingChange(scope, month, now, transactions, currency, aliases, deviceCalendar),
+    () =>
+      spendingChange(
+        scope,
+        month,
+        now,
+        transactions,
+        currency,
+        aliases,
+        deviceCalendar,
+      ),
     [scope, month, now, transactions, currency, aliases],
   );
   const lookups = useMemo<RowLookups>(
     () => ({
-      categoriesById: Object.fromEntries(everyCategory.map((item) => [item.id, item])),
+      categoriesById: Object.fromEntries(
+        everyCategory.map((item) => [item.id, item]),
+      ),
       walletNames,
     }),
     [everyCategory, walletNames],
@@ -94,19 +132,30 @@ function Spending({
 
   const categoryOf = (id: string | null | undefined) =>
     id ? lookups.categoriesById[id] : undefined;
-  const category = categoryOf(scope.kind === 'category' ? scope.categoryId : rows[0]?.categoryId);
+  const category = categoryOf(
+    scope.kind === 'category'
+      ? scope.categoryId
+      : rows[0]?.categoryId,
+  );
   const title =
     scope.kind === 'category'
       ? (category?.name ?? NO_CATEGORY_NAME)
       : scope.kind === 'merchant'
         ? scope.name
-        : dateLabel(parseDayKey(scope.day) ?? deviceCalendar.dayKey(now), deviceCalendar.dayKey(now));
+        : dateLabel(
+            parseDayKey(scope.day) ?? deviceCalendar.dayKey(now),
+            deviceCalendar.dayKey(now),
+          );
   const year = month.slice(0, 4);
   const monthLabel =
-    year === deviceCalendar.monthKey(now).slice(0, 4) ? monthName(month) : `${monthName(month)} ${year}`;
+    year === deviceCalendar.monthKey(now).slice(0, 4)
+      ? monthName(month)
+      : `${monthName(month)} ${year}`;
   const meta = [
     scope.kind === 'day' ? null : monthLabel,
-    scope.kind === 'merchant' ? categoryOf(scope.categoryId)?.name : null,
+    scope.kind === 'merchant'
+      ? categoryOf(scope.categoryId)?.name
+      : null,
     rows.length === 1 ? '1 payment' : `${rows.length} payments`,
   ]
     .filter(Boolean)
@@ -115,7 +164,10 @@ function Spending({
 
   const turnPage = (next: number) => {
     setPage(next);
-    scroll.current?.scrollTo({ y: contentTop + listY.current, animated: !reduceMotion });
+    scroll.current?.scrollTo({
+      y: contentTop + listY.current,
+      animated: !reduceMotion,
+    });
   };
 
   return (
@@ -135,7 +187,10 @@ function Spending({
           <View className="flex-row items-center gap-3.5">
             {scope.kind === 'day' ? null : (
               <TintBubble
-                icon={resolveTransactionIcon(category?.icon ?? null, 'expense')}
+                icon={resolveTransactionIcon(
+                  category?.icon ?? null,
+                  'expense',
+                )}
                 color={category?.color ?? null}
               />
             )}

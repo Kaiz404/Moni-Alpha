@@ -1,4 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import { FlatList } from 'react-native';
 
 import ChatScreen from '@/app/chat';
@@ -22,7 +27,11 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 jest.mock('expo-speech-recognition', () => ({
-  ExpoSpeechRecognitionModule: { start: jest.fn(), stop: jest.fn(), abort: jest.fn() },
+  ExpoSpeechRecognitionModule: {
+    start: jest.fn(),
+    stop: jest.fn(),
+    abort: jest.fn(),
+  },
   useSpeechRecognitionEvent: jest.fn(),
 }));
 jest.mock('@/lib/auth/auth-context', () => ({
@@ -32,13 +41,22 @@ jest.mock('@/lib/ai/chat/orchestrator', () => ({
   handleQuickReply: jest.fn(),
   sendChatMessage: jest.fn(),
 }));
-jest.mock('@/lib/ai/chat/answer-snapshot', () => ({ peekAnswerSnapshot: jest.fn(() => ({ currency: 'MYR', categories: [] })) }));
-jest.mock('@/lib/ai/chat/noticed', () => ({ noticedItems: () => [] }));
+jest.mock('@/lib/ai/chat/answer-snapshot', () => ({
+  peekAnswerSnapshot: jest.fn(() => ({
+    currency: 'MYR',
+    categories: [],
+  })),
+}));
+jest.mock('@/lib/ai/chat/noticed', () => ({
+  noticedItems: () => [],
+}));
 jest.mock('@/lib/finance/selectors', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return { pendingProposals$: () => observable([]) };
 });
-jest.mock('@/lib/receipts/scan-receipt', () => ({ scanAndNormalizeReceipt: jest.fn() }));
+jest.mock('@/lib/receipts/scan-receipt', () => ({
+  scanAndNormalizeReceipt: jest.fn(),
+}));
 jest.mock('@/lib/haptics', () => ({ holdCommit: jest.fn() }));
 jest.mock('@/modules/moni-android-apps', () => ({
   __esModule: true,
@@ -46,20 +64,39 @@ jest.mock('@/modules/moni-android-apps', () => ({
 }));
 
 describe('Moni chat thread', () => {
-  it('scrolls by the measured content height, so the newest card clears the composer', () => {
-    const scrollToOffset = jest.spyOn(FlatList.prototype, 'scrollToOffset');
-    render(<ChatScreen />);
-    const list = screen.UNSAFE_getByType(FlatList);
+  it('scrolls by the measured content height, so the newest card clears the composer', async () => {
+    const scrollToOffset = jest.spyOn(
+      FlatList.prototype,
+      'scrollToOffset',
+    );
+    await render(<ChatScreen />);
+    const [list] = screen.container.queryAll(
+      (node) => node.type === 'RCTScrollView',
+    );
 
-    act(() => {
-      fireEvent(list, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } } });
-      fireEvent(list, 'contentSizeChange', 390, 1500);
+    await act(async () => {
+      await fireEvent(list, 'layout', {
+        nativeEvent: {
+          layout: { x: 0, y: 0, width: 390, height: 400 },
+        },
+      });
+      await fireEvent(list, 'contentSizeChange', 390, 1500);
     });
-    expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 1100, animated: true });
+    expect(scrollToOffset).toHaveBeenLastCalledWith({
+      offset: 1100,
+      animated: true,
+    });
 
-    act(() => {
-      fireEvent(list, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 700 } } });
+    await act(async () => {
+      await fireEvent(list, 'layout', {
+        nativeEvent: {
+          layout: { x: 0, y: 0, width: 390, height: 700 },
+        },
+      });
     });
-    expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 800, animated: false });
+    expect(scrollToOffset).toHaveBeenLastCalledWith({
+      offset: 800,
+      animated: false,
+    });
   });
 });

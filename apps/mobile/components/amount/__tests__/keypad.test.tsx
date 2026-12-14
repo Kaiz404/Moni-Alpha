@@ -1,4 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import { Keypad } from '@/components/amount/keypad';
 import { keypadTap } from '@/lib/haptics';
@@ -12,16 +16,16 @@ jest.mock('react-native-reanimated', () => ({
 }));
 jest.mock('@/lib/haptics', () => ({ keypadTap: jest.fn() }));
 
-function press(name: string) {
-  fireEvent.press(screen.getByTestId(`capture.key.${name}`));
+async function press(name: string) {
+  await fireEvent.press(screen.getByTestId(`capture.key.${name}`));
 }
 
 beforeEach(() => jest.mocked(keypadTap).mockClear());
 
 describe('Keypad', () => {
-  it('passes each key that changes the amount, with Keyboard_Tap', () => {
+  it('passes each key that changes the amount, with Keyboard_Tap', async () => {
     const onKey = jest.fn();
-    render(
+    await render(
       <Keypad
         screen="capture"
         typed="12"
@@ -30,17 +34,17 @@ describe('Keypad', () => {
       />,
     );
 
-    press('3');
-    press('point');
-    press('back');
+    await press('3');
+    await press('point');
+    await press('back');
 
     expect(onKey.mock.calls).toEqual([['3'], ['.'], ['back']]);
     expect(keypadTap).toHaveBeenCalledTimes(3);
   });
 
-  it('ignores a third decimal and a second point, without a haptic', () => {
+  it('ignores a third decimal and a second point, without a haptic', async () => {
     const onKey = jest.fn();
-    render(
+    await render(
       <Keypad
         screen="capture"
         typed="12.50"
@@ -49,8 +53,8 @@ describe('Keypad', () => {
       />,
     );
 
-    press('3');
-    press('point');
+    await press('3');
+    await press('point');
 
     expect(onKey).not.toHaveBeenCalled();
     expect(keypadTap).not.toHaveBeenCalled();
@@ -59,9 +63,9 @@ describe('Keypad', () => {
     ).toMatchObject({ disabled: true });
   });
 
-  it('has no point key in yen', () => {
+  it('has no point key in yen', async () => {
     const onKey = jest.fn();
-    render(
+    await render(
       <Keypad
         screen="capture"
         typed="1234"

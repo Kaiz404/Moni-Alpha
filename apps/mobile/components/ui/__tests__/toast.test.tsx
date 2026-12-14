@@ -26,10 +26,10 @@ jest.mock('uniwind', () => ({
 }));
 
 describe('ToastHost', () => {
-  afterEach(() => act(() => dismissToast()));
+  afterEach(async () => await act(() => dismissToast()));
 
-  it('reads out the message and Undo, but not the time-left bar', () => {
-    render(
+  it('reads out the message and Undo, but not the time-left bar', async () => {
+    await render(
       <SafeAreaProvider
         initialMetrics={{
           frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -39,7 +39,9 @@ describe('ToastHost', () => {
         <ToastHost />
       </SafeAreaProvider>,
     );
-    act(() => showToast({ text: 'Counted once', undo: () => {} }));
+    await act(() =>
+      showToast({ text: 'Counted once', undo: () => {} }),
+    );
 
     expect(screen.getByText('Counted once')).toBeTruthy();
     expect(

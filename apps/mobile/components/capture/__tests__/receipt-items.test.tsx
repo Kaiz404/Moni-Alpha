@@ -31,7 +31,9 @@ jest.mock('@/lib/store', () => {
     recurringOverrides$: observable({}),
   };
 });
-jest.mock('expo-router', () => ({ router: { dismissTo: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { dismissTo: jest.fn(), back: jest.fn() },
+}));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   useUniwind: () => ({ theme: 'light' }),
@@ -61,7 +63,11 @@ const checkPage = (itemCount: number | null) =>
       draft={{ ...draft, itemCount }}
       here={{ status: 'none' }}
       onEdit={jest.fn()}
-      again={{ label: 'Retake', icon: 'camera-retake-outline', onPress: jest.fn() }}
+      again={{
+        label: 'Retake',
+        icon: 'camera-retake-outline',
+        onPress: jest.fn(),
+      }}
       onApprove={jest.fn()}
       approving={false}
     />,
@@ -79,34 +85,45 @@ describe('the receipt item count', () => {
   beforeEach(() => financeProjection$.set(emptyProjection()));
 
   it('leaves the check page without a Receipt meta line', async () => {
-    checkPage(6);
-    expect(await screen.findByLabelText('The scanned receipt')).toBeTruthy();
+    await checkPage(6);
+    expect(
+      await screen.findByLabelText('The scanned receipt'),
+    ).toBeTruthy();
     expect(screen.queryByText(/^Receipt/)).toBeNull();
   });
 
-  it('leaves the Added page to the category, with no row repeating the entry', () => {
-    addedPage();
+  it('leaves the Added page to the category, with no row repeating the entry', async () => {
+    await addedPage();
     expect(screen.getByText('Added to Groceries')).toBeTruthy();
     expect(screen.queryByText(/Cash/)).toBeNull();
   });
-
 });
 
 describe('the cat on the capture pages', () => {
-  it('is the happy cat that says it was added', () => {
-    addedPage();
+  it('is the happy cat that says it was added', async () => {
+    await addedPage();
     expect(screen.getByLabelText('Moni, happy')).toBeTruthy();
   });
 
-  it('thinks beside the receipt while Moni reads it', () => {
-    render(<CaptureReading quote={{ source: 'camera', imageUri: 'file:///receipt.jpg' }} />);
+  it('thinks beside the receipt while Moni reads it', async () => {
+    await render(
+      <CaptureReading
+        quote={{ source: 'camera', imageUri: 'file:///receipt.jpg' }}
+      />,
+    );
     expect(screen.getByLabelText('The scanned receipt')).toBeTruthy();
     expect(screen.getByLabelText('Moni, thinking')).toBeTruthy();
   });
 
-  it('thinks over the words heard while Moni reads them', () => {
-    render(<CaptureReading quote={{ source: 'voice', text: 'nasi lemak eight ringgit' }} />);
-    expect(screen.getByLabelText('nasi lemak eight ringgit')).toBeTruthy();
+  it('thinks over the words heard while Moni reads them', async () => {
+    await render(
+      <CaptureReading
+        quote={{ source: 'voice', text: 'nasi lemak eight ringgit' }}
+      />,
+    );
+    expect(
+      screen.getByLabelText('nasi lemak eight ringgit'),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Moni, thinking')).toBeTruthy();
   });
 });

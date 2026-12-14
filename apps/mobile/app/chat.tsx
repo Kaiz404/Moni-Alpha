@@ -206,7 +206,7 @@ const Thread = memo(function Thread({ messages, day, folded, onQuickReply, onNot
               </Press>
             ) : null}
           </View>
-        ) : null
+        ) : undefined
       }
       ItemSeparatorComponent={ThreadGap}
       renderItem={renderItem}

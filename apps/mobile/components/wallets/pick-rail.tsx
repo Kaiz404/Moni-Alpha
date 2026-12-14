@@ -1,5 +1,9 @@
 import { Children, useRef, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import {
+  ScrollView,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import { Text } from '@/components/ui/text';
 
@@ -21,7 +25,7 @@ export function PickRail({
   gap: number;
   children: ReactNode;
 }) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const shown = useRef(false);
   return (
     <View className="gap-1.5">
@@ -39,7 +43,11 @@ export function PickRail({
         showsHorizontalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         style={{ marginHorizontal: -INSET }}
-        contentContainerStyle={{ gap, paddingHorizontal: INSET, paddingVertical: 4 }}
+        contentContainerStyle={{
+          gap,
+          paddingHorizontal: INSET,
+          paddingVertical: 4,
+        }}
       >
         {Children.map(children, (child, index) => (
           <View
@@ -48,7 +56,13 @@ export function PickRail({
                 ? (event) => {
                     if (shown.current) return;
                     shown.current = true;
-                    scroll.current?.scrollTo({ x: Math.max(0, event.nativeEvent.layout.x - INSET), animated: false });
+                    scroll.current?.scrollTo({
+                      x: Math.max(
+                        0,
+                        event.nativeEvent.layout.x - INSET,
+                      ),
+                      animated: false,
+                    });
                   }
                 : undefined
             }

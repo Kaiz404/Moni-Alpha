@@ -9,19 +9,32 @@ jest.mock('uniwind', () => ({
   useUniwind: () => ({ theme: 'light' }),
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({
+    top: 48,
+    bottom: 24,
+    left: 0,
+    right: 0,
+  }),
 }));
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual<object>('react-native-reanimated/mock'),
   useReducedMotion: () => false,
-  useAnimatedKeyboard: () => ({ height: { get: () => 0 }, state: { get: () => 0 } }),
+  useAnimatedKeyboard: () => ({
+    height: { get: () => 0 },
+    state: { get: () => 0 },
+  }),
 }));
 
-const sheet = { open: true, onDismiss: jest.fn(), onPick: jest.fn(), startPage: 0 };
+const sheet = {
+  open: true,
+  onDismiss: jest.fn(),
+  onPick: jest.fn(),
+  startPage: 0,
+};
 
 describe('GridPickerSheet', () => {
-  it('names the year of Choose month when every month is in one year, with no arrows', () => {
-    render(
+  it('names the year of Choose month when every month is in one year, with no arrows', async () => {
+    await render(
       <GridPickerSheet
         {...sheet}
         title="Choose month"

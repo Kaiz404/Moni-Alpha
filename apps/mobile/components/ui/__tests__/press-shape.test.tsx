@@ -3,9 +3,9 @@ import {
   render,
   screen,
 } from '@testing-library/react-native';
-import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { StyleSheet, View } from 'react-native';
 import { withSpring } from 'react-native-reanimated';
+import type { JsonNode } from 'test-renderer';
 
 import { ListCard, ListSection } from '@/components/ui/list-card';
 import { Press } from '@/components/ui/press';
@@ -32,7 +32,7 @@ const CHIP = tid('home', 'ask-box');
 
 function fills(): string[] {
   const found: string[] = [];
-  const walk = (node: ReactTestRendererJSON | string | null) => {
+  const walk = (node: JsonNode | null) => {
     if (node === null || typeof node === 'string') return;
     const className = node.props.className as string | undefined;
     if (className?.startsWith('absolute inset-0')) {
@@ -53,21 +53,26 @@ function pressedScale(testID: string): number {
 }
 
 describe('Press feedback follows the pressed shape', () => {
-  it('draws no fill on a Press with no corners and no row around it', () => {
-    render(<Press testID={ROW} pressedClassName="bg-hairline" />);
+  it('draws no fill on a Press with no corners and no row around it', async () => {
+    await render(
+      <Press
+        testID={ROW}
+        pressedClassName="bg-hairline"
+      />,
+    );
     expect(fills()).toEqual([]);
     expect(pressedScale(ROW)).toBe(0.97);
   });
 
-  it('fills a Press that has its own corners, from a class or from radius', () => {
-    const { rerender } = render(
+  it('fills a Press that has its own corners, from a class or from radius', async () => {
+    const { rerender } = await render(
       <Press
         testID={ROW}
         className="h-11 rounded-full"
       />,
     );
     expect(fills()).toEqual(['bg-sand-light']);
-    rerender(
+    await rerender(
       <Press
         testID={ROW}
         pressedClassName="bg-hairline"
@@ -77,8 +82,8 @@ describe('Press feedback follows the pressed shape', () => {
     expect(fills()).toEqual(['bg-hairline']);
   });
 
-  it('makes a cornerless Press in a ListCard a flush row that does not scale', () => {
-    render(
+  it('makes a cornerless Press in a ListCard a flush row that does not scale', async () => {
+    await render(
       <ListCard>
         <Press testID={ROW} />
       </ListCard>,
@@ -87,8 +92,8 @@ describe('Press feedback follows the pressed shape', () => {
     expect(pressedScale(ROW)).toBe(1);
   });
 
-  it('gives the rows of a ListSection the same feedback, through the row wrappers', () => {
-    render(
+  it('gives the rows of a ListSection the same feedback, through the row wrappers', async () => {
+    await render(
       <ListSection label="Today">
         <View>
           <Press testID={ROW} />
@@ -99,8 +104,8 @@ describe('Press feedback follows the pressed shape', () => {
     expect(pressedScale(ROW)).toBe(1);
   });
 
-  it('leaves a rounded chip inside a card row squishing on its own shape', () => {
-    render(
+  it('leaves a rounded chip inside a card row squishing on its own shape', async () => {
+    await render(
       <ListCard>
         <View>
           <Press
@@ -114,8 +119,8 @@ describe('Press feedback follows the pressed shape', () => {
     expect(pressedScale(CHIP)).toBe(0.97);
   });
 
-  it('does not treat a Press nested inside a row as another row', () => {
-    render(
+  it('does not treat a Press nested inside a row as another row', async () => {
+    await render(
       <ListCard>
         <Press testID={ROW}>
           <Press testID={CHIP}>
@@ -129,8 +134,8 @@ describe('Press feedback follows the pressed shape', () => {
     expect(pressedScale(CHIP)).toBe(0.97);
   });
 
-  it('lets the card reach its rows: no vertical padding, and it clips', () => {
-    render(
+  it('lets the card reach its rows: no vertical padding, and it clips', async () => {
+    await render(
       <ListCard>
         <Press testID={ROW} />
       </ListCard>,
@@ -148,8 +153,8 @@ describe('Segmented', () => {
     { value: 'dark', label: 'Dark' },
   ] as const;
 
-  it('shows nothing square while a segment is held', () => {
-    render(
+  it('shows nothing square while a segment is held', async () => {
+    await render(
       <Segmented
         screen="profile"
         name="appearance"
@@ -159,14 +164,16 @@ describe('Segmented', () => {
         onChange={jest.fn()}
       />,
     );
-    expect(fills().filter((fill) => fill !== 'bg-transparent')).toEqual([]);
+    expect(
+      fills().filter((fill) => fill !== 'bg-transparent'),
+    ).toEqual([]);
   });
 
-  it('starts the pill before the owner of the value does its work', () => {
+  it('starts the pill before the owner of the value does its work', async () => {
     const springs = withSpring as unknown as jest.Mock;
     springs.mockClear();
     let targetAtChange: unknown;
-    render(
+    await render(
       <Segmented
         screen="profile"
         name="appearance"
@@ -178,11 +185,13 @@ describe('Segmented', () => {
         }}
       />,
     );
-    fireEvent.press(screen.getByTestId('profile.appearance.dark'));
+    await fireEvent.press(
+      screen.getByTestId('profile.appearance.dark'),
+    );
     expect(targetAtChange).toBe(1);
   });
 
-  it('follows a value changed from outside, once', () => {
+  it('follows a value changed from outside, once', async () => {
     const springs = withSpring as unknown as jest.Mock;
     const segmented = (value: 'light' | 'dark') => (
       <Segmented
@@ -194,10 +203,10 @@ describe('Segmented', () => {
         onChange={jest.fn()}
       />
     );
-    const { rerender } = render(segmented('light'));
+    const { rerender } = await render(segmented('light'));
     springs.mockClear();
-    rerender(segmented('dark'));
-    rerender(segmented('dark'));
+    await rerender(segmented('dark'));
+    await rerender(segmented('dark'));
     expect(springs.mock.calls.map((call) => call[0])).toEqual([1]);
   });
 });

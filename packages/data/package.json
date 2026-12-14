@@ -13,7 +13,7 @@
   "peerDependencies": {
     "@legendapp/state": "3.0.0-beta.47",
     "@supabase/supabase-js": "^2.47.10",
-    "react": "19.2.3"
+    "react": "19.3.0"
   },
   "scripts": {
     "check-types": "tsc --noEmit",
@@ -26,7 +26,7 @@
     "@repo/typescript-config": "workspace:*",
     "@supabase/supabase-js": "^2.47.10",
     "eslint": "^9.39.1",
-    "react": "19.2.3",
+    "react": "19.3.0",
     "typescript": "5.9.2",
     "vitest": "^3.2.4"
   }

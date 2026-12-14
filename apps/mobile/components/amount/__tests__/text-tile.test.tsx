@@ -9,8 +9,8 @@ jest.mock('uniwind', () => ({
 }));
 
 describe('TextTile', () => {
-  it('sets its input on the same 15/20 line as the picker value beside it, unpadded on Android', () => {
-    render(
+  it('sets its input on the same 15/20 line as the picker value beside it, unpadded on Android', async () => {
+    await render(
       <>
         <TextTile
           testID="budget.bill-new.name"

@@ -1,15 +1,27 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import { AutoAddRules } from '@/components/review/auto-add-rules';
 import { deleteAutoAddRule } from '@/lib/supabase/auto-add-rules';
 import { showToast } from '@/lib/toast/toast-store';
 
-jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
+jest.mock('@/lib/auth/auth-context', () => ({
+  useAuth: () => ({ user: { id: 'user-1' } }),
+}));
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
-  return { categories$: observable({ 'cat-subs': { name: 'Subscriptions' } }) };
+  return {
+    categories$: observable({
+      'cat-subs': { name: 'Subscriptions' },
+    }),
+  };
 });
-jest.mock('@/lib/supabase/merchant-aliases', () => ({ listMerchantAliases: () => [] }));
+jest.mock('@/lib/supabase/merchant-aliases', () => ({
+  listMerchantAliases: () => [],
+}));
 jest.mock('@/lib/supabase/auto-add-rules', () => ({
   listAutoAddRules: () => [
     {
@@ -27,18 +39,28 @@ jest.mock('@/lib/supabase/auto-add-rules', () => ({
   createAutoAddRule: jest.fn(async () => {}),
   deleteAutoAddRule: jest.fn(),
 }));
-jest.mock('@/components/capture-sources/linked-app-row', () => ({ AppBubble: () => null }));
-jest.mock('@/lib/toast/toast-store', () => ({ showToast: jest.fn() }));
+jest.mock('@/components/capture-sources/linked-app-row', () => ({
+  AppBubble: () => null,
+}));
+jest.mock('@/lib/toast/toast-store', () => ({
+  showToast: jest.fn(),
+}));
 
 describe('AutoAddRules', () => {
-  it('says what each rule does and Ask again deletes it', () => {
-    render(<AutoAddRules />);
+  it('says what each rule does and Ask again deletes it', async () => {
+    await render(<AutoAddRules />);
     expect(screen.getByText("DON'T ASK ABOUT SIMILAR")).toBeTruthy();
     expect(screen.getByText('Spotify')).toBeTruthy();
-    expect(screen.getByText('Adds to Subscriptions without asking')).toBeTruthy();
+    expect(
+      screen.getByText('Adds to Subscriptions without asking'),
+    ).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId('review.rule.spotify.ask-again'));
+    await fireEvent.press(
+      screen.getByTestId('review.rule.spotify.ask-again'),
+    );
     expect(deleteAutoAddRule).toHaveBeenCalledWith('rule-1');
-    expect(jest.mocked(showToast).mock.calls[0]?.[0].text).toBe('Moni will ask about Spotify again');
+    expect(jest.mocked(showToast).mock.calls[0]?.[0].text).toBe(
+      'Moni will ask about Spotify again',
+    );
   });
 });

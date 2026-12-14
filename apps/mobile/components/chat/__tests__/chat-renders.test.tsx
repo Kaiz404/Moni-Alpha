@@ -1,7 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import ChatScreen from '@/app/chat';
-import { appendMessage, deleteThread, type ChatMessage } from '@/lib/ai/chat/messages';
+import {
+  appendMessage,
+  deleteThread,
+  type ChatMessage,
+} from '@/lib/ai/chat/messages';
 import { todayThreadDay } from '@/lib/ai/chat/sessions';
 
 const bubbleTimes: string[] = [];
@@ -30,7 +39,11 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 jest.mock('expo-speech-recognition', () => ({
-  ExpoSpeechRecognitionModule: { start: jest.fn(), stop: jest.fn(), abort: jest.fn() },
+  ExpoSpeechRecognitionModule: {
+    start: jest.fn(),
+    stop: jest.fn(),
+    abort: jest.fn(),
+  },
   useSpeechRecognitionEvent: jest.fn(),
 }));
 jest.mock('@/lib/auth/auth-context', () => ({
@@ -40,13 +53,22 @@ jest.mock('@/lib/ai/chat/orchestrator', () => ({
   handleQuickReply: jest.fn(),
   sendChatMessage: jest.fn(),
 }));
-jest.mock('@/lib/ai/chat/answer-snapshot', () => ({ peekAnswerSnapshot: jest.fn(() => ({ currency: 'MYR', categories: [] })) }));
-jest.mock('@/lib/ai/chat/noticed', () => ({ noticedItems: () => [] }));
+jest.mock('@/lib/ai/chat/answer-snapshot', () => ({
+  peekAnswerSnapshot: jest.fn(() => ({
+    currency: 'MYR',
+    categories: [],
+  })),
+}));
+jest.mock('@/lib/ai/chat/noticed', () => ({
+  noticedItems: () => [],
+}));
 jest.mock('@/lib/finance/selectors', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return { pendingProposals$: () => observable([]) };
 });
-jest.mock('@/lib/receipts/scan-receipt', () => ({ scanAndNormalizeReceipt: jest.fn() }));
+jest.mock('@/lib/receipts/scan-receipt', () => ({
+  scanAndNormalizeReceipt: jest.fn(),
+}));
 jest.mock('@/lib/haptics', () => ({ holdCommit: jest.fn() }));
 jest.mock('@/modules/moni-android-apps', () => ({
   __esModule: true,
@@ -79,22 +101,26 @@ describe('Moni chat rendering', () => {
   });
   afterAll(() => deleteThread(day));
 
-  it('typing re-renders no bubble in the thread', () => {
-    render(<ChatScreen />);
+  it('typing re-renders no bubble in the thread', async () => {
+    await render(<ChatScreen />);
     expect(bubbleRenders(thread)).toBe(8);
     bubbleTimes.length = 0;
 
-    for (const text of ['h', 'ho', 'how', 'how m', 'how much']) fireEvent.changeText(screen.getByTestId('chat.input'), text);
+    for (const text of ['h', 'ho', 'how', 'how m', 'how much'])
+      await fireEvent.changeText(
+        screen.getByTestId('chat.input'),
+        text,
+      );
 
     expect(bubbleRenders(thread)).toBe(0);
   });
 
-  it('a new message renders only its own bubble', () => {
-    render(<ChatScreen />);
+  it('a new message renders only its own bubble', async () => {
+    await render(<ChatScreen />);
     bubbleTimes.length = 0;
     const next = said(9);
 
-    act(() => {
+    await act(() => {
       appendMessage(next);
     });
 

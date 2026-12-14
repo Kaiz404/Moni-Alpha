@@ -44,13 +44,19 @@ describe('Home look', () => {
 
     expect(getHomeLook()).toEqual({ theme: 'berry', background: 'stars' });
     applyStoredHomeTheme();
-    expect(update).toHaveBeenCalledWith('light', expect.objectContaining({ '--color-field-top': '#8e3158', '--color-mint-key': '#f4a7c3' }));
-    expect(update).toHaveBeenCalledWith('dark', expect.objectContaining({ '--color-field-top': '#682140', '--color-mint-key': '#f08fb4' }));
+    expect(update).toHaveBeenCalledWith(
+      'light',
+      expect.objectContaining({ '--color-field-top': '#8e3158', '--color-mint-key': '#f4a7c3' }),
+    );
+    expect(update).toHaveBeenCalledWith(
+      'dark',
+      expect.objectContaining({ '--color-field-top': '#682140', '--color-mint-key': '#f08fb4' }),
+    );
   });
 
-  it('tells readers when the pick changes', () => {
-    const { result } = renderHook(() => useHomeLook());
-    act(() => setHomeBackground('aurora'));
+  it('tells readers when the pick changes', async () => {
+    const { result } = await renderHook(() => useHomeLook());
+    await act(() => setHomeBackground('aurora'));
     expect(result.current).toEqual({ theme: 'mint', background: 'aurora' });
   });
 });

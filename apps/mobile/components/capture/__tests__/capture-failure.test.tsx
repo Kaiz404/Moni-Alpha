@@ -1,7 +1,21 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react-native';
 
-import type { CaptureQuote, ReadResult } from '@/lib/capture/capture-stage';
-import { enqueue, getAll, pruneCompleted, resumeInterrupted } from '@/lib/ai/processing-queue';
+import type {
+  CaptureQuote,
+  ReadResult,
+} from '@/lib/capture/capture-stage';
+import {
+  enqueue,
+  getAll,
+  pruneCompleted,
+  resumeInterrupted,
+} from '@/lib/ai/processing-queue';
 import { approveCapture } from '@/lib/capture/approve-capture';
 import { savedLocation } from '@/lib/capture/entry-place';
 
@@ -9,7 +23,9 @@ import { CaptureFailed } from '../scan-stages';
 import { useCaptureFlow } from '../use-capture-flow';
 
 const mockRead = jest.fn<Promise<ReadResult>, [CaptureQuote]>();
-const mockSaveImage = jest.fn(async (_uri: string) => 'file:///documents/receipts/kept.jpg');
+const mockSaveImage = jest.fn(
+  async (_uri: string) => 'file:///documents/receipts/kept.jpg',
+);
 const mockDelete = jest.fn();
 const mockStart = jest.fn(async () => {});
 const mockReplace = jest.fn();
@@ -32,15 +48,23 @@ jest.mock('react-native-mmkv', () => {
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
   getForegroundPermissionsAsync: async () => ({ status: 'granted' }),
-  getCurrentPositionAsync: async () => ({ coords: { latitude: 3.13, longitude: 101.671 } }),
-  reverseGeocodeAsync: async () => [{ name: 'Jalan Telawi 3', city: 'Kuala Lumpur' }],
+  getCurrentPositionAsync: async () => ({
+    coords: { latitude: 3.13, longitude: 101.671 },
+  }),
+  reverseGeocodeAsync: async () => [
+    { name: 'Jalan Telawi 3', city: 'Kuala Lumpur' },
+  ],
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'held-1' }));
 jest.mock('expo-file-system', () => ({
   File: jest.fn().mockImplementation(() => ({ delete: mockDelete })),
 }));
 jest.mock('expo-router', () => ({
-  router: { replace: (...args: unknown[]) => mockReplace(...args), back: () => mockBack(), dismissTo: jest.fn() },
+  router: {
+    replace: (...args: unknown[]) => mockReplace(...args),
+    back: () => mockBack(),
+    dismissTo: jest.fn(),
+  },
 }));
 jest.mock('@/lib/capture/read-capture', () => ({
   readCapture: (quote: CaptureQuote) => mockRead(quote),
@@ -51,20 +75,30 @@ jest.mock('@/lib/receipts/images', () => ({
 jest.mock('@/lib/ai/queue-processor', () => ({
   processQueue: () => mockStart(),
 }));
-jest.mock('@/lib/receipts/upload-queue', () => ({ keepScannedReceipt: jest.fn() }));
+jest.mock('@/lib/receipts/upload-queue', () => ({
+  keepScannedReceipt: jest.fn(),
+}));
 jest.mock('@/lib/capture/approve-capture', () => ({
   approveCapture: jest.fn(async () => ({ id: 'saved' })),
 }));
-jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'kai' } }) }));
+jest.mock('@/lib/auth/auth-context', () => ({
+  useAuth: () => ({ user: { id: 'kai' } }),
+}));
 jest.mock('@/lib/finance/main-currency', () => ({
   ...jest.requireActual('@/lib/finance/main-currency'),
   useMainCurrency: () => 'MYR',
 }));
-jest.mock('@/lib/wallets/default-wallet', () => ({ getDefaultWalletId: () => null }));
+jest.mock('@/lib/wallets/default-wallet', () => ({
+  getDefaultWalletId: () => null,
+}));
 jest.mock('@/lib/finance/selectors', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   const empty = () => observable([]);
-  return { categoriesForUser$: empty, transactions$: empty, walletsForUser$: empty };
+  return {
+    categoriesForUser$: empty,
+    transactions$: empty,
+    walletsForUser$: empty,
+  };
 });
 jest.mock('@/lib/supabase/profile', () => ({
   ensureFinanceTimezone: () => Promise.resolve('Asia/Kuala_Lumpur'),
@@ -96,9 +130,18 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
-const VOICE: CaptureQuote = { source: 'voice', text: 'paid 12 ringgit at kedai abc' };
-const CAMERA: CaptureQuote = { source: 'camera', imageUri: 'file:///cache/scan.jpg' };
-const UNAVAILABLE: ReadResult = { status: 'unavailable', reason: 'AI backend error (503)' };
+const VOICE: CaptureQuote = {
+  source: 'voice',
+  text: 'paid 12 ringgit at kedai abc',
+};
+const CAMERA: CaptureQuote = {
+  source: 'camera',
+  imageUri: 'file:///cache/scan.jpg',
+};
+const UNAVAILABLE: ReadResult = {
+  status: 'unavailable',
+  reason: 'AI backend error (503)',
+};
 const DRAFT: ReadResult = {
   status: 'ok',
   draft: {
@@ -125,16 +168,28 @@ const queued = () =>
     id: item.id,
     status: item.status,
     type: item.type,
-    kept: item.type === 'text' ? item.text : item.type === 'image' ? item.imageUri : null,
+    kept:
+      item.type === 'text'
+        ? item.text
+        : item.type === 'image'
+          ? item.imageUri
+          : null,
   }));
 
-async function failedFlow(source: 'voice' | 'camera', quote: CaptureQuote) {
+async function failedFlow(
+  source: 'voice' | 'camera',
+  quote: CaptureQuote,
+) {
   mockRead.mockResolvedValueOnce(UNAVAILABLE);
-  const hook = renderHook(() => useCaptureFlow(source));
+  const hook = await renderHook(() => useCaptureFlow(source));
   await act(async () => {
     await hook.result.current.read(quote);
   });
-  expect(hook.result.current.stage).toMatchObject({ name: 'failed', failure: 'unavailable', quote });
+  expect(hook.result.current.stage).toMatchObject({
+    name: 'failed',
+    failure: 'unavailable',
+    quote,
+  });
   return hook;
 }
 
@@ -142,7 +197,12 @@ describe('Say it when Moni cannot be reached', () => {
   it('keeps the transcript in the queue, held while the page decides', async () => {
     await failedFlow('voice', VOICE);
     expect(queued()).toEqual([
-      { id: 'held-1', status: 'held', type: 'text', kept: 'paid 12 ringgit at kedai abc' },
+      {
+        id: 'held-1',
+        status: 'held',
+        type: 'text',
+        kept: 'paid 12 ringgit at kedai abc',
+      },
     ]);
     expect(mockStart).not.toHaveBeenCalled();
   });
@@ -154,16 +214,19 @@ describe('Say it when Moni cannot be reached', () => {
       await hook.result.current.reread();
     });
     expect(mockRead).toHaveBeenLastCalledWith(VOICE);
-    expect(hook.result.current.stage).toMatchObject({ name: 'result', quote: VOICE });
+    expect(hook.result.current.stage).toMatchObject({
+      name: 'result',
+      quote: VOICE,
+    });
     expect(queued()).toEqual([]);
   });
 
   it('a new capture in its place lets the held words go and starts over', async () => {
     const hook = await failedFlow('voice', VOICE);
-    act(() => hook.result.current.captureAgain());
+    await act(() => hook.result.current.captureAgain());
     expect(hook.result.current.stage).toEqual({ name: 'capture' });
     expect(queued()).toEqual([]);
-    hook.unmount();
+    await hook.unmount();
     expect(queued()).toEqual([]);
     expect(mockStart).not.toHaveBeenCalled();
   });
@@ -174,28 +237,34 @@ describe('Say it when Moni cannot be reached', () => {
     await act(async () => {
       await hook.result.current.reread();
     });
-    expect(hook.result.current.stage).toMatchObject({ name: 'failed', quote: VOICE });
+    expect(hook.result.current.stage).toMatchObject({
+      name: 'failed',
+      quote: VOICE,
+    });
     expect(queued()).toHaveLength(1);
   });
 
   it('Keep it for Review sends it to the queue and leaves the page', async () => {
     const hook = await failedFlow('voice', VOICE);
-    act(() => hook.result.current.keep());
-    expect(queued()[0]).toMatchObject({ status: 'pending', kept: 'paid 12 ringgit at kedai abc' });
+    await act(() => hook.result.current.keep());
+    expect(queued()[0]).toMatchObject({
+      status: 'pending',
+      kept: 'paid 12 ringgit at kedai abc',
+    });
     expect(mockStart).toHaveBeenCalledTimes(1);
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
   it('leaving the page any other way keeps it too', async () => {
     const hook = await failedFlow('voice', VOICE);
-    hook.unmount();
+    await hook.unmount();
     expect(queued()[0]).toMatchObject({ status: 'pending' });
     expect(mockStart).toHaveBeenCalledTimes(1);
   });
 
   it('Type it instead drops the copy, so the capture cannot arrive twice', async () => {
     const hook = await failedFlow('voice', VOICE);
-    act(() => hook.result.current.typeInstead());
+    await act(() => hook.result.current.typeInstead());
     expect(queued()).toEqual([]);
     expect(mockReplace).toHaveBeenCalledWith('/transaction/new');
   });
@@ -203,16 +272,25 @@ describe('Say it when Moni cannot be reached', () => {
   it('a kill on the failed page brings it back on the next start', async () => {
     await failedFlow('voice', VOICE);
     resumeInterrupted({ includeHeld: true });
-    expect(queued()[0]).toMatchObject({ status: 'pending', kept: 'paid 12 ringgit at kedai abc' });
+    expect(queued()[0]).toMatchObject({
+      status: 'pending',
+      kept: 'paid 12 ringgit at kedai abc',
+    });
   });
 
   it('an answer that is not a transaction stays terminal and keeps nothing', async () => {
-    mockRead.mockResolvedValueOnce({ status: 'unreadable', reason: "Moni couldn't find a total" });
-    const hook = renderHook(() => useCaptureFlow('voice'));
+    mockRead.mockResolvedValueOnce({
+      status: 'unreadable',
+      reason: "Moni couldn't find a total",
+    });
+    const hook = await renderHook(() => useCaptureFlow('voice'));
     await act(async () => {
       await hook.result.current.read(VOICE);
     });
-    expect(hook.result.current.stage).toMatchObject({ name: 'failed', failure: 'unreadable' });
+    expect(hook.result.current.stage).toMatchObject({
+      name: 'failed',
+      failure: 'unreadable',
+    });
     expect(queued()).toEqual([]);
   });
 });
@@ -220,9 +298,16 @@ describe('Say it when Moni cannot be reached', () => {
 describe('Scan a receipt when Moni cannot be reached', () => {
   it('moves the photo out of the cache before holding it', async () => {
     await failedFlow('camera', CAMERA);
-    expect(mockSaveImage).toHaveBeenCalledWith('file:///cache/scan.jpg');
+    expect(mockSaveImage).toHaveBeenCalledWith(
+      'file:///cache/scan.jpg',
+    );
     expect(queued()).toEqual([
-      { id: 'held-1', status: 'held', type: 'image', kept: 'file:///documents/receipts/kept.jpg' },
+      {
+        id: 'held-1',
+        status: 'held',
+        type: 'image',
+        kept: 'file:///documents/receipts/kept.jpg',
+      },
     ]);
   });
 
@@ -245,7 +330,7 @@ describe('Scan a receipt when Moni cannot be reached', () => {
       status: 'done',
     });
     const hook = await failedFlow('camera', CAMERA);
-    hook.unmount();
+    await hook.unmount();
     expect(queued()[1]).toEqual({
       id: 'held-1',
       status: 'pending',
@@ -257,11 +342,15 @@ describe('Scan a receipt when Moni cannot be reached', () => {
 });
 
 describe('the failed page', () => {
-  const handlers = () => ({ onRetry: jest.fn(), onKeep: jest.fn(), onTypeIt: jest.fn() });
+  const handlers = () => ({
+    onRetry: jest.fn(),
+    onKeep: jest.fn(),
+    onTypeIt: jest.fn(),
+  });
 
-  it('shows the words Moni kept and offers all three ways out', () => {
+  it('shows the words Moni kept and offers all three ways out', async () => {
     const on = handlers();
-    render(
+    await render(
       <CaptureFailed
         quote={VOICE}
         failure="unavailable"
@@ -269,20 +358,26 @@ describe('the failed page', () => {
         {...on}
       />,
     );
-    expect(screen.getByText('“paid 12 ringgit at kedai abc”')).toBeTruthy();
-    expect(screen.getByText("Moni can't read it right now")).toBeTruthy();
+    expect(
+      screen.getByText('“paid 12 ringgit at kedai abc”'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("Moni can't read it right now"),
+    ).toBeTruthy();
     expect(screen.getByText('Nothing was added.')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('capture.failed.retry'));
-    fireEvent.press(screen.getByTestId('capture.failed.keep'));
-    fireEvent.press(screen.getByTestId('capture.failed.type-it'));
+    await fireEvent.press(screen.getByTestId('capture.failed.retry'));
+    await fireEvent.press(screen.getByTestId('capture.failed.keep'));
+    await fireEvent.press(
+      screen.getByTestId('capture.failed.type-it'),
+    );
     expect(on.onRetry).toHaveBeenCalledTimes(1);
     expect(on.onKeep).toHaveBeenCalledTimes(1);
     expect(on.onTypeIt).toHaveBeenCalledTimes(1);
   });
 
-  it('offers no Review in onboarding, only Try again and Type it instead', () => {
+  it('offers no Review in onboarding, only Try again and Type it instead', async () => {
     const on = handlers();
-    render(
+    await render(
       <CaptureFailed
         quote={VOICE}
         failure="unavailable"
@@ -294,12 +389,14 @@ describe('the failed page', () => {
     expect(screen.queryByTestId('capture.failed.keep')).toBeNull();
     expect(screen.queryByText(/Review/)).toBeNull();
     expect(screen.getByText('Nothing was added.')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('capture.failed.type-it'));
+    await fireEvent.press(
+      screen.getByTestId('capture.failed.type-it'),
+    );
     expect(on.onTypeIt).toHaveBeenCalledTimes(1);
   });
 
-  it('has nothing to keep when Moni read it and found no amount', () => {
-    render(
+  it('has nothing to keep when Moni read it and found no amount', async () => {
+    await render(
       <CaptureFailed
         quote={CAMERA}
         failure="unreadable"
@@ -308,7 +405,9 @@ describe('the failed page', () => {
       />,
     );
     expect(screen.queryByTestId('capture.failed.keep')).toBeNull();
-    expect(screen.getByText("Moni couldn't find a total")).toBeTruthy();
+    expect(
+      screen.getByText("Moni couldn't find a total"),
+    ).toBeTruthy();
     expect(screen.queryByLabelText(/^Moni(, \w+)?$/)).toBeNull();
   });
 });
@@ -316,7 +415,7 @@ describe('the failed page', () => {
 describe('the place saved on Approve', () => {
   async function checkPage() {
     mockRead.mockResolvedValueOnce(DRAFT);
-    const hook = renderHook(() => useCaptureFlow('voice'));
+    const hook = await renderHook(() => useCaptureFlow('voice'));
     await act(async () => {
       await hook.result.current.read(VOICE);
     });
@@ -326,7 +425,9 @@ describe('the place saved on Approve', () => {
   it("follows the phone's position by default", async () => {
     const hook = await checkPage();
     await act(async () => hook.result.current.approve());
-    expect(savedLocation(jest.mocked(approveCapture).mock.calls[0][2])).toEqual({
+    expect(
+      savedLocation(jest.mocked(approveCapture).mock.calls[0][2]),
+    ).toEqual({
       latitude: 3.13,
       longitude: 101.671,
       name: 'Jalan Telawi 3, Kuala Lumpur',
@@ -342,22 +443,29 @@ describe('the place saved on Approve', () => {
       name: 'Kedai ABC',
       coords: { source: 'own', placeId: null } as const,
     };
-    act(() =>
+    await act(() =>
       hook.result.current.dispatch({
         type: 'edit',
         patch: { place: { kind: 'chosen', place: shop } },
       }),
     );
     await act(async () => hook.result.current.approve());
-    expect(savedLocation(jest.mocked(approveCapture).mock.calls[0][2])).toEqual(shop);
+    expect(
+      savedLocation(jest.mocked(approveCapture).mock.calls[0][2]),
+    ).toEqual(shop);
   });
 
   it('saves none once turned off', async () => {
     const hook = await checkPage();
-    act(() =>
-      hook.result.current.dispatch({ type: 'edit', patch: { place: { kind: 'off' } } }),
+    await act(() =>
+      hook.result.current.dispatch({
+        type: 'edit',
+        patch: { place: { kind: 'off' } },
+      }),
     );
     await act(async () => hook.result.current.approve());
-    expect(savedLocation(jest.mocked(approveCapture).mock.calls[0][2])).toBeNull();
+    expect(
+      savedLocation(jest.mocked(approveCapture).mock.calls[0][2]),
+    ).toBeNull();
   });
 });

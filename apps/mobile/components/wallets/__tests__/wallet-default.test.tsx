@@ -1,4 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import { updateProfilePreferences } from '@repo/data';
 
@@ -11,9 +16,15 @@ jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   useUniwind: () => ({ theme: 'light' }),
 }));
-jest.mock('@/components/capture-sources/use-linked-apps', () => ({ useLinkedApps: jest.fn() }));
-jest.mock('@/lib/supabase/client', () => ({ supabase: { name: 'the phone client' } }));
-jest.mock('@/lib/supabase/profile', () => ({ getProfilePreferences: jest.fn(async () => ({})) }));
+jest.mock('@/components/capture-sources/use-linked-apps', () => ({
+  useLinkedApps: jest.fn(),
+}));
+jest.mock('@/lib/supabase/client', () => ({
+  supabase: { name: 'the phone client' },
+}));
+jest.mock('@/lib/supabase/profile', () => ({
+  getProfilePreferences: jest.fn(async () => ({})),
+}));
 jest.mock('@repo/data', () => ({
   ...jest.requireActual('@repo/data'),
   updateProfilePreferences: jest.fn(async () => {}),
@@ -21,25 +32,36 @@ jest.mock('@repo/data', () => ({
 
 describe('WalletDefault', () => {
   it('makes this wallet the default for captures and clears it again', async () => {
-    render(<WalletDefault wallet={financeWallet()} />);
+    await render(<WalletDefault wallet={financeWallet()} />);
     const toggle = screen.getByTestId('wallet.default');
     expect(toggle).not.toBeChecked();
 
-    await act(async () => fireEvent.press(toggle));
+    await act(async () => await fireEvent.press(toggle));
     expect(getDefaultWalletId()).toBe('maybank');
-    expect(updateProfilePreferences).toHaveBeenLastCalledWith(supabase, { default_wallet_id: 'maybank' });
+    expect(updateProfilePreferences).toHaveBeenLastCalledWith(
+      supabase,
+      { default_wallet_id: 'maybank' },
+    );
     expect(screen.getByTestId('wallet.default')).toBeChecked();
 
-    await act(async () => fireEvent.press(toggle));
+    await act(async () => await fireEvent.press(toggle));
     expect(getDefaultWalletId()).toBeNull();
-    expect(updateProfilePreferences).toHaveBeenLastCalledWith(supabase, { default_wallet_id: null });
+    expect(updateProfilePreferences).toHaveBeenLastCalledWith(
+      supabase,
+      { default_wallet_id: null },
+    );
   });
 
   it('keeps the old default when saving fails', async () => {
-    jest.mocked(updateProfilePreferences).mockRejectedValueOnce(new Error('offline'));
-    render(<WalletDefault wallet={financeWallet()} />);
+    jest
+      .mocked(updateProfilePreferences)
+      .mockRejectedValueOnce(new Error('offline'));
+    await render(<WalletDefault wallet={financeWallet()} />);
 
-    await act(async () => fireEvent.press(screen.getByTestId('wallet.default')));
+    await act(
+      async () =>
+        await fireEvent.press(screen.getByTestId('wallet.default')),
+    );
 
     expect(getDefaultWalletId()).toBeNull();
     expect(screen.getByTestId('wallet.default')).not.toBeChecked();

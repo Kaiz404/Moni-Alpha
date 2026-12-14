@@ -1,5 +1,10 @@
 import 'react-native-gesture-handler/jestSetup';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import {
@@ -14,7 +19,12 @@ jest.mock('uniwind', () => ({
   useUniwind: () => ({ theme: 'light' }),
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({
+    top: 48,
+    bottom: 24,
+    left: 0,
+    right: 0,
+  }),
 }));
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual<object>('react-native-reanimated/mock'),
@@ -28,8 +38,8 @@ jest.mock('react-native-reanimated', () => ({
 const TALLEST_PHONE = 1000;
 
 describe.each(['fit', 'large'] as const)('Sheet size %s', (size) => {
-  it('hangs Cream below its bottom edge, past any overshoot, out of the layout', () => {
-    render(
+  it('hangs Cream below its bottom edge, past any overshoot, out of the layout', async () => {
+    await render(
       <Sheet
         open
         onDismiss={jest.fn()}
@@ -46,15 +56,15 @@ describe.each(['fit', 'large'] as const)('Sheet size %s', (size) => {
     expect(bleed.bottom + bleed.height).toBeGreaterThan(0);
     // A drag rubber-bands towards the sheet's height, so a screen is the bound.
     expect(-bleed.bottom).toBeGreaterThanOrEqual(TALLEST_PHONE);
-    expect(screen.getByTestId('sheet.bleed').props.className).toContain(
-      'bg-canvas',
-    );
+    expect(
+      screen.getByTestId('sheet.bleed').props.className,
+    ).toContain('bg-canvas');
   });
 });
 
 describe('Sheet body drag', () => {
-  function renderList(onDismiss: () => void) {
-    render(
+  async function renderList(onDismiss: () => void) {
+    await render(
       <Sheet
         open
         onDismiss={onDismiss}
@@ -68,9 +78,13 @@ describe('Sheet body drag', () => {
       </Sheet>,
     );
     // The sheet measures 600 tall, as it would on the phone.
-    fireEvent(screen.getByTestId('sheet.bleed').parent!, 'layout', {
-      nativeEvent: { layout: { height: 600 } },
-    });
+    await fireEvent(
+      screen.getByTestId('sheet.bleed').parent!,
+      'layout',
+      {
+        nativeEvent: { layout: { height: 600 } },
+      },
+    );
   }
 
   const dragDown = () =>
@@ -90,33 +104,33 @@ describe('Sheet body drag', () => {
 
   it('closes when the list is already at its top and the finger pulls down', async () => {
     const onDismiss = jest.fn();
-    renderList(onDismiss);
+    await renderList(onDismiss);
     await dragDown();
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it('stays open when the drag starts with the list scrolled down', async () => {
     const onDismiss = jest.fn();
-    renderList(onDismiss);
-    scrollListTo(240);
+    await renderList(onDismiss);
+    await scrollListTo(240);
     await dragDown();
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it('closes on the next pull once the list is back at its top', async () => {
     const onDismiss = jest.fn();
-    renderList(onDismiss);
-    scrollListTo(240);
+    await renderList(onDismiss);
+    await scrollListTo(240);
     await dragDown();
-    scrollListTo(0);
+    await scrollListTo(0);
     await dragDown();
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('Sheet over a live page', () => {
-  it('draws no scrim, lets touches past it reach the page, and shows its controls in place of the title', () => {
-    render(
+  it('draws no scrim, lets touches past it reach the page, and shows its controls in place of the title', async () => {
+    await render(
       <Sheet
         open
         onDismiss={jest.fn()}
@@ -135,8 +149,8 @@ describe('Sheet over a live page', () => {
     expect(screen.root.props.pointerEvents).toBe('box-none');
   });
 
-  it('keeps the scrim and the title by default', () => {
-    render(
+  it('keeps the scrim and the title by default', async () => {
+    await render(
       <Sheet
         open
         onDismiss={jest.fn()}

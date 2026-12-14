@@ -35,14 +35,38 @@ jest.mock('react-native-mmkv', () => ({
 jest.mock('react-native-worklets', () =>
   require('react-native-worklets/src/mock'),
 );
+// Gesture Handler 3's GestureDetector throws without a GestureHandlerRootView above it, which app/_layout
+// provides; its older handlers skip that check under Jest, so a component test renders without the root.
+for (const built of [
+  'src/v3/detectors/useEnsureGestureHandlerRootView.ts',
+  'lib/module/v3/detectors/useEnsureGestureHandlerRootView.js',
+]) {
+  jest.mock(
+    require('node:path').join(
+      require.resolve('react-native-gesture-handler/package.json'),
+      '..',
+      built,
+    ),
+    () => ({
+      useEnsureGestureHandlerRootView: () => {},
+    }),
+  );
+}
 // The mock's useSharedValue makes a new value each render; a device keeps one for the component's life.
 jest.mock('react-native-reanimated', () => ({
   ...require('react-native-reanimated/mock'),
   useSharedValue: (init) =>
-    require('react').useState(() => require('react-native-reanimated/mock').useSharedValue(init))[0],
-  makeMutable: (init) => require('react-native-reanimated/mock').useSharedValue(init),
+    require('react').useState(() =>
+      require('react-native-reanimated/mock').useSharedValue(init),
+    )[0],
+  makeMutable: (init) =>
+    require('react-native-reanimated/mock').useSharedValue(init),
   useReducedMotion: () => false,
-  useFrameCallback: () => ({ setActive: () => {}, isActive: false, callbackId: -1 }),
+  useFrameCallback: () => ({
+    setActive: () => {},
+    isActive: false,
+    callbackId: -1,
+  }),
   LayoutAnimationConfig: ({ children }) => children,
 }));
 
@@ -56,7 +80,10 @@ jest.mock('expo-splash-screen', () => ({
 
 // expo-audio's player class extends a native object Jest doesn't have; a cue just plays nothing.
 jest.mock('expo-audio', () => ({
-  createAudioPlayer: () => ({ play: () => {}, seekTo: () => Promise.resolve() }),
+  createAudioPlayer: () => ({
+    play: () => {},
+    seekTo: () => Promise.resolve(),
+  }),
   setAudioModeAsync: () => Promise.resolve(),
 }));
 
@@ -66,7 +93,11 @@ jest.mock('react-native-maps', () => {
   const { createElement, forwardRef } = jest.requireActual('react');
   const nativeView = (name) =>
     forwardRef(function NativeMapView({ children, testID }, _ref) {
-      return createElement(View, { testID: testID ?? name }, children);
+      return createElement(
+        View,
+        { testID: testID ?? name },
+        children,
+      );
     });
   return {
     __esModule: true,
@@ -95,7 +126,8 @@ jest.mock('@shopify/react-native-skia', () => {
     Image: host('SkiaImage'),
     Line: host('SkiaLine'),
     LinearGradient: host('SkiaLinearGradient'),
-    Mask: ({ mask, children }) => createElement('SkiaMask', null, mask, children),
+    Mask: ({ mask, children }) =>
+      createElement('SkiaMask', null, mask, children),
     RadialGradient: host('SkiaRadialGradient'),
     Path: host('SkiaPath'),
     Rect: host('SkiaRect'),

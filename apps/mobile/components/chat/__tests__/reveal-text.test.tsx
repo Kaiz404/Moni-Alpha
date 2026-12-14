@@ -1,4 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import { RevealText, wordEnds } from '@/components/chat/reveal-text';
 import { isFresh, markFresh } from '@/lib/ai/chat/fresh-replies';
@@ -15,7 +20,8 @@ jest.mock('uniwind', () => ({
   withUniwind: <T,>(component: T) => component,
 }));
 
-const REPLY = 'You spent RM212.40 on Transport this month, mostly Grab rides.';
+const REPLY =
+  'You spent RM212.40 on Transport this month, mostly Grab rides.';
 
 function shownText(): string {
   return screen.getByTestId('reply').props.children as string;
@@ -27,9 +33,18 @@ type Rendered = ReturnType<typeof screen.toJSON>;
 function clamps(node: Rendered): unknown[] {
   if (!node) return [];
   if (Array.isArray(node)) return node.flatMap(clamps);
-  const animated = (node.props.jestAnimatedStyle as { value?: { height?: unknown } } | undefined)?.value;
+  const animated = (
+    node.props.jestAnimatedStyle as
+      | { value?: { height?: unknown } }
+      | undefined
+  )?.value;
   const own = animated?.height === undefined ? [] : [animated.height];
-  return [...own, ...(node.children ?? []).flatMap((child) => (typeof child === 'string' ? [] : clamps(child)))];
+  return [
+    ...own,
+    ...(node.children ?? []).flatMap((child) =>
+      typeof child === 'string' ? [] : clamps(child),
+    ),
+  ];
 }
 
 describe('RevealText', () => {
@@ -39,9 +54,9 @@ describe('RevealText', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('streams a fresh reply in word by word, whole words only, then shows all of it', () => {
+  it('streams a fresh reply in word by word, whole words only, then shows all of it', async () => {
     markFresh('fresh-1');
-    render(
+    await render(
       <RevealText
         messageId="fresh-1"
         text={REPLY}
@@ -51,22 +66,23 @@ describe('RevealText', () => {
     );
     expect(shownText()).toBe('You');
 
-    act(() => jest.advanceTimersByTime(200));
+    await act(() => jest.advanceTimersByTime(200));
     const partway = shownText();
     expect(REPLY.startsWith(partway)).toBe(true);
     expect(partway.length).toBeGreaterThan('You'.length);
     expect(partway.length).toBeLessThan(REPLY.length);
     expect(wordEnds(REPLY)).toContain(partway.length);
 
-    act(() => jest.advanceTimersByTime(2200));
+    await act(() => jest.advanceTimersByTime(2200));
     expect(shownText()).toBe(REPLY);
     expect(isFresh('fresh-1')).toBe(false);
   });
 
-  it('lets a settled reply grow past the height it measured while streaming', () => {
-    const wrapped = 'Most of your Transport this month went on Grab rides and petrol.';
+  it('lets a settled reply grow past the height it measured while streaming', async () => {
+    const wrapped =
+      'Most of your Transport this month went on Grab rides and petrol.';
     markFresh('fresh-3');
-    render(
+    await render(
       <RevealText
         messageId="fresh-3"
         text={wrapped}
@@ -76,17 +92,22 @@ describe('RevealText', () => {
     );
     const line = screen.getByTestId('reply').parent?.parent;
     if (!line) throw new Error('the reply has no box');
-    act(() => fireEvent(line, 'layout', { nativeEvent: { layout: { height: 24 } } }));
+    await act(
+      async () =>
+        await fireEvent(line, 'layout', {
+          nativeEvent: { layout: { height: 24 } },
+        }),
+    );
 
-    act(() => jest.advanceTimersByTime(5000));
+    await act(() => jest.advanceTimersByTime(5000));
     expect(shownText()).toBe(wrapped);
     expect(clamps(screen.toJSON())).toEqual([]);
   });
 
-  it('shows the whole reply at once under Reduce Motion', () => {
+  it('shows the whole reply at once under Reduce Motion', async () => {
     mockReduceMotion = true;
     markFresh('fresh-2');
-    render(
+    await render(
       <RevealText
         messageId="fresh-2"
         text={REPLY}
@@ -97,8 +118,8 @@ describe('RevealText', () => {
     expect(shownText()).toBe(REPLY);
   });
 
-  it('shows a reopened reply whole', () => {
-    render(
+  it('shows a reopened reply whole', async () => {
+    await render(
       <RevealText
         messageId="old-1"
         text={REPLY}

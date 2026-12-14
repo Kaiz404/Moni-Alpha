@@ -21,7 +21,7 @@ import {
   Gesture,
   GestureDetector,
   GestureHandlerRootView,
-  type PanGesture,
+  type LegacyPanGesture as PanGesture,
 } from 'react-native-gesture-handler';
 import Animated, {
   ReduceMotion,

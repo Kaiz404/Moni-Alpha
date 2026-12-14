@@ -1,20 +1,30 @@
 import { useValue } from '@legendapp/state/react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
-import { ScrollView, View } from 'react-native';
+import {
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { PagedTransactions } from '@/components/activity/paged-transactions';
 import { useNow } from '@/components/budget/use-budget';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
 import { EmptyTile, NotFound } from '@/components/ui/empty-tile';
-import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import {
+  Page,
+  PageScroll,
+  usePageContentTop,
+} from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import { useFieldBand } from '@/components/home/home-field';
 import { WalletBand } from '@/components/wallets/wallet-band';
 import { WalletBalanceChart } from '@/components/wallets/wallet-balance-chart';
 import { WalletHero } from '@/components/wallets/wallet-hero';
-import { GuideWalletAlerts, GuideWalletBar } from '@/components/onboarding/guide-wallet-alerts';
+import {
+  GuideWalletAlerts,
+  GuideWalletBar,
+} from '@/components/onboarding/guide-wallet-alerts';
 import { useGuideBar } from '@/components/onboarding/use-guide';
 import { GUIDE_BAR_SPACE } from '@/lib/onboarding/guide-bar';
 import { useGuide } from '@/lib/onboarding/guide-store';
@@ -25,11 +35,21 @@ import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { walletInk, walletTint } from '@repo/core';
 import { usePageNumber } from '@/lib/finance/paged';
-import { categoriesForUser$, pendingProposals$, transactions$, walletBalanceMinor$, walletById$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  categoriesForUser$,
+  pendingProposals$,
+  transactions$,
+  walletBalanceMinor$,
+  walletById$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { confirmDeleteWallet } from '@/lib/wallets/delete-wallet';
 import { useWalletAlertLink } from '@/lib/wallets/wallet-link';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
-import { withMerchantNames, rowLookups } from '@/lib/finance/named-rows';
+import {
+  withMerchantNames,
+  rowLookups,
+} from '@/lib/finance/named-rows';
 import { tid } from '@/lib/test-ids';
 
 /** The band's flat edge under the hero, and the month card under the edge. */
@@ -38,7 +58,12 @@ const CARD_UNDER_EDGE = 18;
 
 const WALLET_MENU = [
   { action: 'edit', label: 'Edit wallet', icon: 'cog-outline' },
-  { action: 'delete', label: 'Delete wallet', icon: 'trash-can-outline', destructive: true },
+  {
+    action: 'delete',
+    label: 'Delete wallet',
+    icon: 'trash-can-outline',
+    destructive: true,
+  },
 ] as const;
 
 /**
@@ -63,7 +88,10 @@ export default function WalletScreen() {
   const guideKind = useGuide().kind;
   const wasGuided = useRef(false);
   if (guidedNow) wasGuided.current = true;
-  const guided = guidedNow || (wasGuided.current && (guideKind === 'step' || guideKind === 'finishing'));
+  const guided =
+    guidedNow ||
+    (wasGuided.current &&
+      (guideKind === 'step' || guideKind === 'finishing'));
   const transactions = useValue(
     transactions$({ userId, walletId: id }),
   );
@@ -73,13 +101,16 @@ export default function WalletScreen() {
   const aliases = useMerchantAliases(userId);
   const now = useNow();
   const mainCurrency = useMainCurrency();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const listY = useRef(0);
   const reduceMotion = useReducedMotion();
   const contentTop = usePageContentTop();
   const hold = useTransactionHold('wallet');
   const tokens = useThemeTokens();
-  const tint = walletTint(wallet?.cardStyleId ?? null, wallet?.type ?? 'other');
+  const tint = walletTint(
+    wallet?.cardStyleId ?? null,
+    wallet?.type ?? 'other',
+  );
   const color = tokens[tint];
   const band = useFieldBand(
     EDGE_UNDER_HERO,
@@ -96,11 +127,20 @@ export default function WalletScreen() {
   const [page, setPage] = usePageNumber(id);
   const turnPage = (next: number) => {
     setPage(next);
-    scroll.current?.scrollTo({ y: contentTop + listY.current, animated: !reduceMotion });
+    scroll.current?.scrollTo({
+      y: contentTop + listY.current,
+      animated: !reduceMotion,
+    });
   };
-  const named = useMemo(() => withMerchantNames(transactions, aliases), [transactions, aliases]);
+  const named = useMemo(
+    () => withMerchantNames(transactions, aliases),
+    [transactions, aliases],
+  );
 
-  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
+  const lookups = useMemo(
+    () => rowLookups(categories, wallets),
+    [categories, wallets],
+  );
   const waiting = useMemo(
     () =>
       proposals.filter(
@@ -169,14 +209,18 @@ export default function WalletScreen() {
         ref={scroll}
         className="flex-1"
         contentContainerClassName="gap-3.5 px-5 pb-10"
-        contentContainerStyle={guided ? { paddingBottom: GUIDE_BAR_SPACE + 40 } : undefined}
+        contentContainerStyle={
+          guided ? { paddingBottom: GUIDE_BAR_SPACE + 40 } : undefined
+        }
         showsVerticalScrollIndicator={false}
         onScroll={band.onScroll}
         scrollEventThrottle={16}
       >
         <View
           onLayout={band.onBandLayout}
-          style={{ marginBottom: EDGE_UNDER_HERO + CARD_UNDER_EDGE - 14 }}
+          style={{
+            marginBottom: EDGE_UNDER_HERO + CARD_UNDER_EDGE - 14,
+          }}
         >
           <WalletHero
             key={wallet.id}
@@ -231,7 +275,10 @@ export default function WalletScreen() {
                     label: 'Add spending',
                     icon: 'plus',
                     onPress: () =>
-                      router.push({ pathname: '/transaction/new', params: { walletId: wallet.id } }),
+                      router.push({
+                        pathname: '/transaction/new',
+                        params: { walletId: wallet.id },
+                      }),
                   }}
                 />
               ) : (

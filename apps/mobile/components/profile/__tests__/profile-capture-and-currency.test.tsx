@@ -1,6 +1,11 @@
 import 'react-native-gesture-handler/jestSetup';
 
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
@@ -26,7 +31,12 @@ jest.mock('uniwind', () => ({
 }));
 jest.mock('@/lib/theme/reveal', () => ({ switchTheme: jest.fn() }));
 jest.mock('expo-router', () => ({
-  router: { dismissTo: jest.fn(), back: jest.fn(), push: jest.fn(), replace: jest.fn() },
+  router: {
+    dismissTo: jest.fn(),
+    back: jest.fn(),
+    push: jest.fn(),
+    replace: jest.fn(),
+  },
   useFocusEffect: (effect: () => void) => {
     const { useEffect } = jest.requireActual('react');
     useEffect(effect, [effect]);
@@ -36,16 +46,29 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('react-native-mmkv', () => ({
-  createMMKV: () => ({ set: () => {}, getString: () => undefined, remove: () => {} }),
+  createMMKV: () => ({
+    set: () => {},
+    getString: () => undefined,
+    remove: () => {},
+  }),
 }));
 jest.mock('@/lib/auth/auth-context', () => ({
   useAuth: () => ({
-    user: { id: 'u1', email: 'kai@example.com', user_metadata: {}, app_metadata: {} },
+    user: {
+      id: 'u1',
+      email: 'kai@example.com',
+      user_metadata: {},
+      app_metadata: {},
+    },
     signOut: jest.fn(),
   }),
 }));
-jest.mock('@/components/profile/export-data-row', () => ({ ExportDataRow: () => null }));
-jest.mock('@/components/profile/import-data-row', () => ({ ImportDataRow: () => null }));
+jest.mock('@/components/profile/export-data-row', () => ({
+  ExportDataRow: () => null,
+}));
+jest.mock('@/components/profile/import-data-row', () => ({
+  ImportDataRow: () => null,
+}));
 jest.mock('@/components/merchants/use-merchant-names', () => ({
   useMerchantNames: () => ({ toName: [], named: [] }),
 }));
@@ -55,8 +78,9 @@ jest.mock('@/lib/notifications/permission', () => ({
   readNotificationListenerPermission: jest.fn(),
   rebindListenerIfUnbound: jest.fn(() => false),
 }));
-jest.mock('@/lib/speech/speech-recognition', () => ({ prepareOfflineSpeechModel: jest.fn() }));
-
+jest.mock('@/lib/speech/speech-recognition', () => ({
+  prepareOfflineSpeechModel: jest.fn(),
+}));
 
 jest.mock('expo-location', () => ({
   getForegroundPermissionsAsync: async () => ({
@@ -67,7 +91,11 @@ jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
 }));
 jest.mock('expo-image-picker', () => ({
-  getCameraPermissionsAsync: async () => ({ granted: true, status: 'granted', canAskAgain: true }),
+  getCameraPermissionsAsync: async () => ({
+    granted: true,
+    status: 'granted',
+    canAskAgain: true,
+  }),
   requestCameraPermissionsAsync: jest.fn(),
 }));
 jest.mock('expo-speech-recognition', () => ({
@@ -82,18 +110,27 @@ jest.mock('expo-speech-recognition', () => ({
 }));
 
 const warningBubbles = () =>
-  screen.root.findAll(
+  screen.container.queryAll(
     (node) =>
       typeof node.props.className === 'string' &&
       node.props.className.includes('bg-attention-fill'),
-    { deep: false },
   );
 
-const OLD_ROWS = ['Bank notifications', 'Location', 'Camera', 'Microphone', 'Set up'];
+const OLD_ROWS = [
+  'Bank notifications',
+  'Location',
+  'Camera',
+  'Microphone',
+  'Set up',
+];
 
-async function showProfile(listener: 'authorized' | 'denied' | 'unavailable') {
-  jest.mocked(readNotificationListenerPermission).mockResolvedValue(listener);
-  render(<ProfileScreen />);
+async function showProfile(
+  listener: 'authorized' | 'denied' | 'unavailable',
+) {
+  jest
+    .mocked(readNotificationListenerPermission)
+    .mockResolvedValue(listener);
+  await render(<ProfileScreen />);
   await act(async () => {});
 }
 
@@ -109,9 +146,12 @@ describe('Profile, Capture sources', () => {
     expect(screen.getByText('Permissions')).toBeTruthy();
     expect(screen.queryByText('Notifications on')).toBeNull();
     expect(warningBubbles()).toHaveLength(0);
-    for (const old of OLD_ROWS) expect(screen.queryByText(old)).toBeNull();
+    for (const old of OLD_ROWS)
+      expect(screen.queryByText(old)).toBeNull();
 
-    fireEvent.press(screen.getByTestId('profile.row.capture-sources'));
+    await fireEvent.press(
+      screen.getByTestId('profile.row.capture-sources'),
+    );
     expect(router.push).toHaveBeenCalledWith('/capture-sources');
   });
 
@@ -135,9 +175,13 @@ describe('Profile, Main currency', () => {
     await showProfile('authorized');
     expect(screen.queryByText(NOTE)).toBeNull();
 
-    fireEvent.press(screen.getByTestId('profile.main-currency'));
+    await fireEvent.press(
+      screen.getByTestId('profile.main-currency'),
+    );
     expect(screen.getByText(NOTE)).toBeTruthy();
-    expect(screen.queryByText(/Only currencies you hold a wallet in/)).toBeNull();
+    expect(
+      screen.queryByText(/Only currencies you hold a wallet in/),
+    ).toBeNull();
   });
 });
 
@@ -148,16 +192,22 @@ describe('Profile, theme button', () => {
   });
 
   it('switches a light app to dark, and a dark one to light', async () => {
-    render(<ProfileScreen />);
+    await render(<ProfileScreen />);
     expect(screen.getByLabelText('Switch to dark mode')).toBeTruthy();
     const at = { nativeEvent: { pageX: 352, pageY: 70 } };
-    fireEvent.press(screen.getByTestId('profile.theme'), at);
-    expect(jest.mocked(switchTheme).mock.calls[0]).toEqual(['dark', { x: 352, y: 70 }]);
+    await fireEvent.press(screen.getByTestId('profile.theme'), at);
+    expect(jest.mocked(switchTheme).mock.calls[0]).toEqual([
+      'dark',
+      { x: 352, y: 70 },
+    ]);
 
     mockTheme = 'dark';
-    screen.rerender(<ProfileScreen />);
-    fireEvent.press(screen.getByTestId('profile.theme'), at);
-    expect(jest.mocked(switchTheme).mock.calls[1]).toEqual(['light', { x: 352, y: 70 }]);
+    await screen.rerender(<ProfileScreen />);
+    await fireEvent.press(screen.getByTestId('profile.theme'), at);
+    expect(jest.mocked(switchTheme).mock.calls[1]).toEqual([
+      'light',
+      { x: 352, y: 70 },
+    ]);
     await act(async () => {});
   });
 });

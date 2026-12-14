@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewInstance } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -14,17 +14,28 @@ import { tid } from '@/lib/test-ids';
 import { springs } from '@repo/design';
 
 /** A view's box in window coordinates, from `measureInWindow`. */
-export type WindowFrame = { x: number; y: number; width: number; height: number };
+export type WindowFrame = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
 
 /** Measures a view in the window once it lays out. */
-export function measureFrame(view: View | null, onFrame: (frame: WindowFrame) => void) {
+export function measureFrame(
+  view: ViewInstance | null,
+  onFrame: (frame: WindowFrame) => void,
+) {
   view?.measureInWindow((x, y, width, height) => {
     if (width > 0 && height > 0) onFrame({ x, y, width, height });
   });
 }
 
 /** The scanned receipt flies from where Moni read it into the check page's header, unless Reduce Motion is on. */
-export function receiptFlies(from: WindowFrame | null, reduceMotion: boolean): boolean {
+export function receiptFlies(
+  from: WindowFrame | null,
+  reduceMotion: boolean,
+): boolean {
   return from !== null && !reduceMotion;
 }
 
@@ -44,14 +55,17 @@ export type ReceiptFlight = {
  * header (#123). It springs on `sheet` from the old box to the new one, then fades over the
  * header photo so the photo's expand button arrives with it. A new target retargets the spring.
  */
-export function useReceiptFlight(uri: string | null, from: WindowFrame | null): ReceiptFlight {
+export function useReceiptFlight(
+  uri: string | null,
+  from: WindowFrame | null,
+): ReceiptFlight {
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<Phase>(() =>
     uri && receiptFlies(from, reduceMotion) ? 'flying' : 'done',
   );
   const [to, setTo] = useState<WindowFrame | null>(null);
   const [origin, setOrigin] = useState<WindowFrame | null>(null);
-  const root = useRef<View>(null);
+  const root = useRef<ViewInstance>(null);
 
   const stage = (page: ReactNode) => (
     <View

@@ -17,7 +17,13 @@ jest.mock('@/lib/store', () => ({
 jest.mock('@/components/ui/banner', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    Banner: ({ title, action }: { title: string; action?: { label: string } }) => (
+    Banner: ({
+      title,
+      action,
+    }: {
+      title: string;
+      action?: { label: string };
+    }) => (
       <>
         <Text>{title}</Text>
         {action && <Text>{action.label}</Text>}
@@ -25,19 +31,30 @@ jest.mock('@/components/ui/banner', () => {
     ),
   };
 });
-jest.mock('expo-network', () => ({ useNetworkState: () => ({ isConnected: true, isInternetReachable: true }) }));
+jest.mock('expo-network', () => ({
+  useNetworkState: () => ({
+    isConnected: true,
+    isInternetReachable: true,
+  }),
+}));
 
 describe('the sync banner', () => {
-  it('says it couldn’t sync when the wallets pull was refused on a phone with saved rows', () => {
-    mockStore.refusedPulls$.set({ transactions: false, wallets: true });
-    render(<SyncBanner screen="home" />);
+  it('says it couldn’t sync when the wallets pull was refused on a phone with saved rows', async () => {
+    mockStore.refusedPulls$.set({
+      transactions: false,
+      wallets: true,
+    });
+    await render(<SyncBanner screen="home" />);
     expect(screen.getByText("Couldn't sync.")).toBeTruthy();
     expect(screen.getByText('Retry')).toBeTruthy();
   });
 
-  it('stays away when every pull landed', () => {
-    mockStore.refusedPulls$.set({ transactions: false, wallets: false });
-    render(<SyncBanner screen="home" />);
+  it('stays away when every pull landed', async () => {
+    mockStore.refusedPulls$.set({
+      transactions: false,
+      wallets: false,
+    });
+    await render(<SyncBanner screen="home" />);
     expect(screen.queryByText("Couldn't sync.")).toBeNull();
   });
 });

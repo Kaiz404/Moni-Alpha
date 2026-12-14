@@ -13,7 +13,9 @@ import { dismissSheet, getOpenSheet } from '@/lib/sheet/sheet-store';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 const mockAi = { allowed: true };
-jest.mock('@/lib/ai/consent/state', () => ({ aiUseAllowedNow: async () => mockAi.allowed }));
+jest.mock('@/lib/ai/consent/state', () => ({
+  aiUseAllowedNow: async () => mockAi.allowed,
+}));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   useUniwind: () => ({ theme: 'light' }),
@@ -39,15 +41,15 @@ const flush = () =>
   act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 /** Returns the chooser's promise boxed, so awaiting the helper does not wait for a pick. */
-function openChooser() {
-  render(
+async function openChooser() {
+  await render(
     <>
       <SheetHost />
       <SheetHost layer="tabs" />
     </>,
   );
   let chosen!: Promise<void>;
-  act(() => {
+  await act(() => {
     chosen = openCaptureChooser();
   });
   return { chosen };
@@ -58,13 +60,13 @@ beforeEach(() => {
   mockAi.allowed = true;
 });
 afterEach(async () => {
-  act(() => dismissSheet());
+  await act(() => dismissSheet());
   await flush();
 });
 
 describe('capture chooser', () => {
-  it('lists the four ways to add a transaction, with the + as Close', () => {
-    openChooser();
+  it('lists the four ways to add a transaction, with the + as Close', async () => {
+    await openChooser();
 
     expect(screen.getByText('Add a transaction')).toBeTruthy();
     expect(
@@ -80,9 +82,9 @@ describe('capture chooser', () => {
     ).toBe('Close');
   });
 
-  it('renders in the tabs layer only, so pushed pages slide in above it', () => {
-    render(<SheetHost />);
-    act(() => {
+  it('renders in the tabs layer only, so pushed pages slide in above it', async () => {
+    await render(<SheetHost />);
+    await act(() => {
       void openCaptureChooser();
     });
 
@@ -90,9 +92,9 @@ describe('capture chooser', () => {
   });
 
   it('closes the sheet and pushes the listening page for Say it', async () => {
-    const { chosen } = openChooser();
+    const { chosen } = await openChooser();
 
-    fireEvent.press(screen.getByTestId('nav.chooser.say'));
+    await fireEvent.press(screen.getByTestId('nav.chooser.say'));
     await flush();
     await chosen;
 
@@ -102,9 +104,9 @@ describe('capture chooser', () => {
 
   it("puts the AI opt-in in front of Scan while Moni's AI is off for receipts, and it opens Scan after", async () => {
     mockAi.allowed = false;
-    const { chosen } = openChooser();
+    const { chosen } = await openChooser();
 
-    fireEvent.press(screen.getByTestId('nav.chooser.scan'));
+    await fireEvent.press(screen.getByTestId('nav.chooser.scan'));
     await flush();
     await chosen;
 
@@ -116,9 +118,9 @@ describe('capture chooser', () => {
   });
 
   it('pushes Moni chat for Ask Moni', async () => {
-    const { chosen } = openChooser();
+    const { chosen } = await openChooser();
 
-    fireEvent.press(screen.getByTestId('nav.chooser.ask'));
+    await fireEvent.press(screen.getByTestId('nav.chooser.ask'));
     await flush();
     await chosen;
 
@@ -129,9 +131,9 @@ describe('capture chooser', () => {
   });
 
   it('pushes nothing when the × closes it', async () => {
-    const { chosen } = openChooser();
+    const { chosen } = await openChooser();
 
-    fireEvent.press(screen.getByTestId('nav.chooser.close'));
+    await fireEvent.press(screen.getByTestId('nav.chooser.close'));
     await flush();
     await chosen;
 

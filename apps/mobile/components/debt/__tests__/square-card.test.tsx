@@ -8,10 +8,17 @@ jest.mock('uniwind', () => ({
   useUniwind: () => ({ theme: 'light' }),
   withUniwind: <T,>(component: T) => component,
 }));
-jest.mock('expo-router', () => ({ router: { back: jest.fn(), push: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { back: jest.fn(), push: jest.fn() },
+}));
 
 const line = {
-  debt: { id: 'ali', direction: 'owed_to_me', counterpartyName: 'Ali', currency: 'MYR' },
+  debt: {
+    id: 'ali',
+    direction: 'owed_to_me',
+    counterpartyName: 'Ali',
+    currency: 'MYR',
+  },
   principalMinor: 5000,
   repaidMinor: 5000,
   balanceMinor: 0,
@@ -21,8 +28,8 @@ const line = {
 } as unknown as DebtLine;
 
 describe('SquareCard', () => {
-  it('leads the settled card with the celebrating cat', () => {
-    render(
+  it('leads the settled card with the celebrating cat', async () => {
+    await render(
       <SquareCard
         line={line}
         pop

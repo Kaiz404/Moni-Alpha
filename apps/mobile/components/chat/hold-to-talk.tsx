@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useWindowDimensions, View, type ViewStyle } from 'react-native';
-import { Gesture, GestureDetector, type ComposedGesture } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, type LegacyComposedGesture as ComposedGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   ReduceMotion,

@@ -1,6 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useReducer, useRef, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import {
+  ScrollView,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import { BAD_EMAIL } from '@repo/core';
 import Animated, {
   FadeIn,
@@ -51,7 +55,8 @@ export default function LoginScreen() {
   const { signIn, signUp, signInWithGoogle } = useAuth();
   const tokens = useThemeTokens();
   const params = useLocalSearchParams<{ mode?: string }>();
-  const emailOnly = params.mode === 'email' || params.mode === 'emailSignIn';
+  const emailOnly =
+    params.mode === 'email' || params.mode === 'emailSignIn';
   const [{ mode, status }, dispatch] = useReducer(
     loginReducer,
     params.mode === 'createAccount' || params.mode === 'email'
@@ -62,17 +67,19 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const creating = mode === 'createAccount';
   const busy = status.kind === 'busy';
   const wrong = status.kind === 'wrongDetails';
 
-  const edit = <T,>(set: (value: T) => void) => (value: T) => {
-    set(value);
-    dispatch({ type: 'edited' });
-  };
+  const edit =
+    <T,>(set: (value: T) => void) =>
+    (value: T) => {
+      set(value);
+      dispatch({ type: 'edited' });
+    };
 
   const submit = async () => {
     const problem = checkDetails(mode, { name, email, password });
@@ -130,9 +137,14 @@ export default function LoginScreen() {
     dispatch({ type: 'signedIn' });
   };
 
-  const title = creating ? 'Create your Moni account' : 'Welcome back';
+  const title = creating
+    ? 'Create your Moni account'
+    : 'Welcome back';
   const header = emailOnly
-    ? ({ kind: 'pushed', title: creating ? 'Sign up with email' : 'Sign in with email' } as const)
+    ? ({
+        kind: 'pushed',
+        title: creating ? 'Sign up with email' : 'Sign in with email',
+      } as const)
     : ({ kind: 'bare' } as const);
 
   return (

@@ -9,45 +9,46 @@ import { NOW, daysAgo, expense, financeWallet, projection } from './balance-fixt
 
 jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'user_1' } }) }));
 
-const ids = () => renderHook(useBalanceConfirmation).result.current.wallets.map((w) => w.wallet.id);
+const ids = async () =>
+  (await renderHook(useBalanceConfirmation)).result.current.wallets.map((w) => w.wallet.id);
 
 describe('useBalanceConfirmation', () => {
   beforeEach(() => jest.useFakeTimers({ now: NOW }));
   afterEach(() => jest.useRealTimers());
 
-  it('asks about a stale wallet once its currency has enough history', () => {
+  it('asks about a stale wallet once its currency has enough history', async () => {
     financeProjection$.set(
       projection([financeWallet(), financeWallet({ id: 'tng', balanceConfirmedAt: daysAgo(2) })]),
     );
-    expect(ids()).toEqual(['maybank']);
+    expect(await ids()).toEqual(['maybank']);
   });
 
-  it('stays quiet when confirming would not unlock a forecast yet', () => {
+  it('stays quiet when confirming would not unlock a forecast yet', async () => {
     financeProjection$.set(projection([financeWallet()], [expense('t1', daysAgo(20))]));
-    expect(ids()).toEqual([]);
+    expect(await ids()).toEqual([]);
   });
 
-  it('stays quiet when every balance is fresh', () => {
+  it('stays quiet when every balance is fresh', async () => {
     financeProjection$.set(projection([financeWallet({ balanceConfirmedAt: daysAgo(5) })]));
-    expect(ids()).toEqual([]);
+    expect(await ids()).toEqual([]);
   });
 
-  it('hides for seven days after "Not now", then asks again', () => {
+  it('hides for seven days after "Not now", then asks again', async () => {
     financeProjection$.set(projection([financeWallet()]));
-    const { result, rerender } = renderHook(useBalanceConfirmation);
+    const { result, rerender } = await renderHook(useBalanceConfirmation);
 
-    act(() => result.current.dismiss());
+    await act(() => result.current.dismiss());
     expect(result.current.wallets).toEqual([]);
     expect(preferencesMMKV.getString(BALANCE_CONFIRMATION_DISMISSED_KEY)).toBe(
       new Date(NOW.getTime() + 7 * 86_400_000).toISOString(),
     );
 
     jest.setSystemTime(NOW.getTime() + 7 * 86_400_000 - 1);
-    rerender({});
+    await rerender({});
     expect(result.current.wallets).toEqual([]);
 
     jest.setSystemTime(NOW.getTime() + 7 * 86_400_000);
-    rerender({});
+    await rerender({});
     expect(result.current.wallets.map((w) => w.wallet.id)).toEqual(['maybank']);
   });
 });

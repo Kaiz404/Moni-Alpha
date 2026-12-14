@@ -1,5 +1,9 @@
 import 'react-native-gesture-handler/jestSetup';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import { PermissionSheet } from '../permission-sheet';
 
@@ -22,10 +26,10 @@ jest.mock('react-native-safe-area-context', () => ({
 
 const frame = { open: true, onExited: () => {} };
 
-it('says what the microphone is for, and goes on only on Allow', () => {
+it('says what the microphone is for, and goes on only on Allow', async () => {
   const onAllow = jest.fn();
   const onDismiss = jest.fn();
-  render(
+  await render(
     <PermissionSheet
       {...frame}
       onDismiss={onDismiss}
@@ -36,19 +40,25 @@ it('says what the microphone is for, and goes on only on Allow', () => {
   );
 
   expect(screen.getByText('Moni needs the microphone')).toBeTruthy();
-  expect(screen.getByText('So you can say what you bought instead of typing it.')).toBeTruthy();
+  expect(
+    screen.getByText(
+      'So you can say what you bought instead of typing it.',
+    ),
+  ).toBeTruthy();
 
-  fireEvent.press(screen.getByTestId('sheet.permission.not-now'));
-  fireEvent.press(screen.getByTestId('sheet.scrim'));
+  await fireEvent.press(
+    screen.getByTestId('sheet.permission.not-now'),
+  );
+  await fireEvent.press(screen.getByTestId('sheet.scrim'));
   expect(onDismiss).toHaveBeenCalledTimes(2);
   expect(onAllow).not.toHaveBeenCalled();
 
-  fireEvent.press(screen.getByTestId('sheet.permission.allow'));
+  await fireEvent.press(screen.getByTestId('sheet.permission.allow'));
   expect(onAllow).toHaveBeenCalledTimes(1);
 });
 
-it('offers Open settings once Android stops asking', () => {
-  render(
+it('offers Open settings once Android stops asking', async () => {
+  await render(
     <PermissionSheet
       {...frame}
       onDismiss={() => {}}

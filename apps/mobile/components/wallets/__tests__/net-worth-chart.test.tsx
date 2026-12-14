@@ -27,7 +27,10 @@ import {
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
-jest.mock('@/lib/haptics', () => ({ scrubStep: jest.fn(), chartStep: jest.fn() }));
+jest.mock('@/lib/haptics', () => ({
+  scrubStep: jest.fn(),
+  chartStep: jest.fn(),
+}));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   useUniwind: () => ({ theme: 'light' }),
@@ -57,7 +60,10 @@ const cash = financeWallet({
 const moves = [
   expense('grab', on(10, 10), { amountMinor: money(4000) }),
   expense('kopi', on(10, 12), { amountMinor: money(1000) }),
-  expense('nasi', on(10, 12), { walletId: 'cash', amountMinor: money(500) }),
+  expense('nasi', on(10, 12), {
+    walletId: 'cash',
+    amountMinor: money(500),
+  }),
 ];
 
 function chart(
@@ -86,8 +92,8 @@ describe('NetWorthChart', () => {
   });
   afterEach(() => jest.mocked(Date.now).mockRestore());
 
-  it('shows the live number and thirty days by default, with no callout at rest', () => {
-    chart([maybank, cash]);
+  it('shows the live number and thirty days by default, with no callout at rest', async () => {
+    await chart([maybank, cash]);
     expect(
       screen.getByTestId('wallet.list.net-worth'),
     ).toHaveTextContent('RM2,500.00');
@@ -102,11 +108,11 @@ describe('NetWorthChart', () => {
     expect(screen.queryByText(/closing balance each day/)).toBeNull();
   });
 
-  it('dates the axis by the range: Mondays on 30D, quarters on 1Y, the month on 1M', () => {
+  it('dates the axis by the range: Mondays on 30D, quarters on 1Y, the month on 1M', async () => {
     jest.useFakeTimers();
-    chart([maybank, cash]);
-    fireEvent.press(screen.getByTestId('wallet.chart.1y'));
-    act(() => jest.advanceTimersByTime(150));
+    await chart([maybank, cash]);
+    await fireEvent.press(screen.getByTestId('wallet.chart.1y'));
+    await act(() => jest.advanceTimersByTime(150));
     expect(
       screen.getByTestId('wallet.chart.1y').props.accessibilityState
         .selected,
@@ -114,29 +120,42 @@ describe('NetWorthChart', () => {
     for (const quarter of ['Jan 2026', 'Apr', 'Jul', 'Oct'])
       expect(screen.getByText(quarter)).toBeTruthy();
     expect(screen.queryByText('21 Sep')).toBeNull();
-    fireEvent.press(screen.getByTestId('wallet.chart.1m'));
+    await fireEvent.press(screen.getByTestId('wallet.chart.1m'));
     expect(screen.getByText('1 Oct')).toHaveTextContent('1 Oct');
   });
 
   it('shows the callout while a finger is down, moving day by day and ticking on days a transaction moved a balance', async () => {
-    chart([maybank, cash], moves);
+    await chart([maybank, cash], moves);
     const touch = finger('wallet.chart');
     // 30 days over 256 px, about 8.8 px a day: 10 Oct at x 275, 12 Oct at 292, 13 Oct at 301, today at 310.
     await touch.down(275);
     expect(screen.getByText('Sat 10 Oct')).toBeTruthy();
-    expect(screen.getByTestId('wallet.chart.callout')).toHaveTextContent('RM2,410.00');
+    expect(
+      screen.getByTestId('wallet.chart.callout'),
+    ).toHaveTextContent('RM2,410.00');
     await touch.drag(275);
     await touch.move(284);
     expect(screen.getByText('Sun 11 Oct')).toBeTruthy();
-    expect(screen.getByTestId('wallet.chart.callout')).toHaveTextContent('RM2,410.00');
+    expect(
+      screen.getByTestId('wallet.chart.callout'),
+    ).toHaveTextContent('RM2,410.00');
     await touch.move(292);
     expect(screen.getByText('Mon 12 Oct')).toBeTruthy();
-    expect(screen.getByTestId('wallet.chart.callout')).toHaveTextContent('RM2,500.00');
+    expect(
+      screen.getByTestId('wallet.chart.callout'),
+    ).toHaveTextContent('RM2,500.00');
     await touch.move(301);
     expect(screen.getByText('Yesterday')).toBeTruthy();
-    expect(screen.getByTestId('wallet.chart.callout')).toHaveTextContent('RM2,500.00');
+    expect(
+      screen.getByTestId('wallet.chart.callout'),
+    ).toHaveTextContent('RM2,500.00');
     // Strong on landing (10 Oct) and on 12 Oct; light on quiet 11 Oct and yesterday.
-    expect(jest.mocked(chartStep).mock.calls).toEqual([[false], [true], [false], [true]]);
+    expect(jest.mocked(chartStep).mock.calls).toEqual([
+      [false],
+      [true],
+      [false],
+      [true],
+    ]);
     await touch.up(300);
     expect(screen.queryByTestId('wallet.chart.callout')).toBeNull();
     await touch.down(300);
@@ -147,8 +166,10 @@ describe('NetWorthChart', () => {
 
   for (const { value: range } of CHART_RANGES)
     it(`ticks once on touch and once per new point on ${range}`, async () => {
-      chart([maybank, cash], moves);
-      fireEvent.press(screen.getByTestId(`wallet.chart.${range}`));
+      await chart([maybank, cash], moves);
+      await fireEvent.press(
+        screen.getByTestId(`wallet.chart.${range}`),
+      );
       const touch = finger('wallet.chart');
       await touch.down(54);
       await touch.drag(54);
@@ -156,15 +177,23 @@ describe('NetWorthChart', () => {
       expect(chartStep).toHaveBeenCalledTimes(2);
     });
 
-  it('draws By wallet in each wallet list tint with no key, and reads the day a screen reader picks', () => {
-    chart([maybank, cash], moves);
-    fireEvent.press(screen.getByTestId('wallet.chart.by-wallet'));
+  it('draws By wallet in each wallet list tint with no key, and reads the day a screen reader picks', async () => {
+    await chart([maybank, cash], moves);
+    await fireEvent.press(
+      screen.getByTestId('wallet.chart.by-wallet'),
+    );
 
     expect(screen.queryByTestId('wallet.chart.key')).toBeNull();
-    const strokes = screen.UNSAFE_root.findAll(
-      (node) => node.props.strokeWidth === 3.5 && typeof node.props.color === 'string',
-    ).map((node) => node.props.color);
-    expect(new Set(strokes)).toEqual(new Set([lightThemeTokens.lemon, lightThemeTokens.mint]));
+    const strokes = screen.container
+      .queryAll(
+        (node) =>
+          node.props.strokeWidth === 3.5 &&
+          typeof node.props.color === 'string',
+      )
+      .map((node) => node.props.color);
+    expect(new Set(strokes)).toEqual(
+      new Set([lightThemeTokens.lemon, lightThemeTokens.mint]),
+    );
 
     const plot = screen.getByTestId('wallet.chart.plot');
     expect(plot.props.accessibilityValue.text).toBe(
@@ -173,7 +202,7 @@ describe('NetWorthChart', () => {
 
     const back = { nativeEvent: { actionName: 'decrement' } };
     for (let times = 0; times < 2; times++)
-      fireEvent(plot, 'accessibilityAction', back);
+      await fireEvent(plot, 'accessibilityAction', back);
     expect(plot.props.accessibilityValue.text).toBe(
       'Sat 10 Oct, Maybank RM2,410.00, Cash not yet',
     );
@@ -183,24 +212,24 @@ describe('NetWorthChart', () => {
     ).toHaveTextContent('RM2,500.00');
   });
 
-  it('returns the spoken day to today when the range changes', () => {
-    chart([maybank, cash], moves);
+  it('returns the spoken day to today when the range changes', async () => {
+    await chart([maybank, cash], moves);
     const plot = screen.getByTestId('wallet.chart.plot');
-    fireEvent(plot, 'accessibilityAction', {
+    await fireEvent(plot, 'accessibilityAction', {
       nativeEvent: { actionName: 'decrement' },
     });
     expect(plot.props.accessibilityValue.text).toBe(
       'Mon 12 Oct, RM2,500.00',
     );
-    fireEvent.press(screen.getByTestId('wallet.chart.90d'));
+    await fireEvent.press(screen.getByTestId('wallet.chart.90d'));
     expect(
       screen.getByTestId('wallet.chart.plot').props.accessibilityValue
         .text,
     ).toBe('Today, RM2,500.00');
   });
 
-  it('hides the toggle for a single wallet', () => {
-    chart([maybank]);
+  it('hides the toggle for a single wallet', async () => {
+    await chart([maybank]);
     expect(screen.queryByTestId('wallet.chart.by-wallet')).toBeNull();
     expect(
       screen.getByTestId('wallet.chart.plot').props
@@ -208,8 +237,8 @@ describe('NetWorthChart', () => {
     ).toContain('Net worth, ');
   });
 
-  it('draws no chart without a main-currency wallet', () => {
-    render(
+  it('draws no chart without a main-currency wallet', async () => {
+    await render(
       <NetWorthChart
         now={now}
         currency="MYR"
@@ -231,7 +260,9 @@ describe('netWorthTarget', () => {
   const index = balanceIndex({
     now,
     calendar: deviceCalendar,
-    wallets: [{ id: 'maybank', balanceMinor: 243180, createdAt: old }],
+    wallets: [
+      { id: 'maybank', balanceMinor: 243180, createdAt: old },
+    ],
     transactions: [
       {
         type: 'expense',
@@ -259,9 +290,13 @@ describe('netWorthTarget', () => {
     const { from, to, points } = target('1m');
     expect(to).toBe(index.days - 1);
     expect(to - from).toBe(13);
-    expect(Array.from(points.ids)).toEqual(Array.from({ length: 14 }, (_, k) => from + k));
+    expect(Array.from(points.ids)).toEqual(
+      Array.from({ length: 14 }, (_, k) => from + k),
+    );
     expect(Array.from(points.at)).toEqual(Array.from(points.ids));
-    expect(Array.from(points.ids).filter((_, i) => points.marks[i] === 1)).toEqual([to - 4]);
+    expect(
+      Array.from(points.ids).filter((_, i) => points.marks[i] === 1),
+    ).toEqual([to - 4]);
   });
 
   it('starts the axis near the lowest balance and says so', () => {
@@ -281,7 +316,9 @@ describe('netWorthTarget', () => {
     const flat = balanceIndex({
       now,
       calendar: deviceCalendar,
-      wallets: [{ id: 'maybank', balanceMinor: 243300, createdAt: old }],
+      wallets: [
+        { id: 'maybank', balanceMinor: 243300, createdAt: old },
+      ],
       transactions: [],
     });
     const { axis } = netWorthTarget({
@@ -292,14 +329,20 @@ describe('netWorthTarget', () => {
       names: { maybank: 'Maybank' },
       currency: 'MYR',
     });
-    expect(axis.map((row) => row.text)).toEqual(['RM2,500', 'RM2,450', 'RM2,400']);
+    expect(axis.map((row) => row.text)).toEqual([
+      'RM2,500',
+      'RM2,450',
+      'RM2,400',
+    ]);
   });
 
   it('steps a round amount that covers a balance going from below zero to RM3,000', () => {
     const climb = balanceIndex({
       now,
       calendar: deviceCalendar,
-      wallets: [{ id: 'maybank', balanceMinor: 300000, createdAt: old }],
+      wallets: [
+        { id: 'maybank', balanceMinor: 300000, createdAt: old },
+      ],
       transactions: [
         {
           type: 'income',
@@ -318,7 +361,11 @@ describe('netWorthTarget', () => {
       names: { maybank: 'Maybank' },
       currency: 'MYR',
     });
-    expect(axis.map((row) => row.text)).toEqual(['RM3,000', 'RM1,000', '−RM1,000']);
+    expect(axis.map((row) => row.text)).toEqual([
+      'RM3,000',
+      'RM1,000',
+      '−RM1,000',
+    ]);
   });
 
   it('dates a year by quarter and keeps the last day exact', () => {
@@ -337,7 +384,13 @@ describe('netWorthTarget', () => {
     const today = balanceIndex({
       now,
       calendar: deviceCalendar,
-      wallets: [{ id: 'maybank', balanceMinor: 243180, createdAt: on(10, 14) }],
+      wallets: [
+        {
+          id: 'maybank',
+          balanceMinor: 243180,
+          createdAt: on(10, 14),
+        },
+      ],
       transactions: [],
     });
     const single = netWorthTarget({
@@ -371,11 +424,9 @@ describe('netWorthTarget', () => {
       names: { maybank: 'Maybank', cash: 'Cash' },
       currency: 'MYR',
     });
-    expect(Array.from(later.byWallet.cash!.subarray(from, to + 1))).toEqual([
-      ...Array.from({ length: 12 }, () => NaN),
-      5000,
-      5000,
-    ]);
+    expect(
+      Array.from(later.byWallet.cash!.subarray(from, to + 1)),
+    ).toEqual([...Array.from({ length: 12 }, () => NaN), 5000, 5000]);
   });
 });
 
@@ -391,18 +442,39 @@ describe('netWorthScrubPoints', () => {
       transactions: moves,
     });
     const today = index.days - 1;
-    const { at, ids, marks } = netWorthScrubPoints(index, today - 29, today);
+    const { at, ids, marks } = netWorthScrubPoints(
+      index,
+      today - 29,
+      today,
+    );
     expect(ids.length).toBe(30);
     expect(Array.from(at)).toEqual(Array.from(ids));
-    expect(Array.from(ids).filter((_, i) => marks[i] === 1)).toEqual([today - 4, today - 2]);
+    expect(Array.from(ids).filter((_, i) => marks[i] === 1)).toEqual([
+      today - 4,
+      today - 2,
+    ]);
     const short = netWorthScrubPoints(index, today - 3, today);
-    expect(Array.from(short.ids)).toEqual([today - 3, today - 2, today - 1, today]);
+    expect(Array.from(short.ids)).toEqual([
+      today - 3,
+      today - 2,
+      today - 1,
+      today,
+    ]);
     expect(Array.from(short.marks)).toEqual([0, 1, 0, 0]);
   });
 });
 
 describe('walletLineStyles', () => {
-  const light = { sand: '#ece5d6', mint: '#6fd08c', lemon: '#f7cf3a', lilac: '#a98cf5', peach: '#ff9f66', coral: '#ff7f70', sky: '#62a8ee', aqua: '#4cc8ba' };
+  const light = {
+    sand: '#ece5d6',
+    mint: '#6fd08c',
+    lemon: '#f7cf3a',
+    lilac: '#a98cf5',
+    peach: '#ff9f66',
+    coral: '#ff7f70',
+    sky: '#62a8ee',
+    aqua: '#4cc8ba',
+  };
 
   it('draws each wallet in its list bubble tint and patterns wallets that share one', () => {
     expect(

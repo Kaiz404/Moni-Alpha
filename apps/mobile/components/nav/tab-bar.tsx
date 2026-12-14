@@ -96,7 +96,7 @@ export function useTabBarClearance() {
  * reaches up to the ring so Android delivers touches on the + (it drops
  * touches outside a parent's bounds), and so TalkBack reads the + third.
  */
-export function TabBar({ state, navigation }: BottomTabBarProps) {
+export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const tokens = useThemeTokens();
   const keyboardUp = useKeyboardUp();
@@ -128,13 +128,13 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
           pressedClassName="bg-on-tab-bar/12"
           className="h-14 items-center justify-center gap-0.5 rounded-full"
           onPress={() => {
-            const event = navigation.emit({
+            const event = emitter.emit({
               type: 'tabPress',
               target: route.key,
               canPreventDefault: true,
             });
             if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name, route.params);
+              navigateToTab(route.key);
             }
           }}
         >

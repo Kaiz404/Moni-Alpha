@@ -30,7 +30,10 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('@/lib/supabase/debts', () => ({
   createDebt: jest.fn(async () => ({ id: 'saved' })),
 }));
-jest.mock('@/lib/toast/toast-store', () => ({ showToast: jest.fn(), undoWindowMs: (ms: number) => ms }));
+jest.mock('@/lib/toast/toast-store', () => ({
+  showToast: jest.fn(),
+  undoWindowMs: (ms: number) => ms,
+}));
 jest.mock('@/lib/haptics', () => ({
   approve: jest.fn(),
   keypadTap: jest.fn(),
@@ -86,7 +89,10 @@ const AIMAN_OPEN: PastDebt = {
 };
 
 function seed(...past: PastDebt[]) {
-  const activity = (debt: PastDebt, kind: 'principal' | 'repayment') => ({
+  const activity = (
+    debt: PastDebt,
+    kind: 'principal' | 'repayment',
+  ) => ({
     id: `${kind}-${debt.id}`,
     userId: 'user_1',
     debtId: debt.id,
@@ -111,27 +117,31 @@ function seed(...past: PastDebt[]) {
           currency: 'MYR',
           dueDate: null,
           note: null,
-          status: debt.settled ? ('settled' as const) : ('open' as const),
+          status: debt.settled
+            ? ('settled' as const)
+            : ('open' as const),
         },
       ]),
     ),
     debtActivitiesById: Object.fromEntries(
       past.flatMap((debt) =>
-        (debt.settled ? (['principal', 'repayment'] as const) : (['principal'] as const)).map(
-          (kind) => [`${kind}-${debt.id}`, activity(debt, kind)],
-        ),
+        (debt.settled
+          ? (['principal', 'repayment'] as const)
+          : (['principal'] as const)
+        ).map((kind) => [`${kind}-${debt.id}`, activity(debt, kind)]),
       ),
     ),
   } as FinanceProjection);
 }
 
 const press = (id: string) => fireEvent.press(screen.getByTestId(id));
-const keys = (...digits: string[]) =>
-  digits.forEach((digit) => press(`debts.key.${digit}`));
+const keys = async (...digits: string[]) => {
+  for (const digit of digits) await press(`debts.key.${digit}`);
+};
 
 async function record() {
   await act(async () => {
-    press('debts.submit');
+    await press('debts.submit');
   });
 }
 
@@ -140,7 +150,7 @@ beforeEach(() => {
   seed();
 });
 
-afterEach(() => act(() => dismissSheet()));
+afterEach(async () => await act(() => dismissSheet()));
 
 const withSheets = () =>
   render(
@@ -157,17 +167,23 @@ const sheetRows = () =>
 
 describe('Record a debt', () => {
   it('records from a name and keys on the one page', async () => {
-    render(<NewDebtScreen />);
+    await render(<NewDebtScreen />);
     expect(screen.getByText('Add who and an amount')).toBeTruthy();
     expect(screen.queryByText('How much?')).toBeNull();
 
-    fireEvent.changeText(screen.getByTestId('debts.new.person'), ' Hana ');
+    await fireEvent.changeText(
+      screen.getByTestId('debts.new.person'),
+      ' Hana ',
+    );
     expect(screen.getByText('Add an amount')).toBeTruthy();
 
-    keys('5', '0');
+    await keys('5', '0');
     expect(screen.getByText('RM50')).toBeTruthy();
 
-    fireEvent.changeText(screen.getByTestId('debts.new.note'), ' Lunch ');
+    await fireEvent.changeText(
+      screen.getByTestId('debts.new.note'),
+      ' Lunch ',
+    );
     expect(screen.getByText('Record')).toBeTruthy();
     await record();
 
@@ -191,10 +207,13 @@ describe('Record a debt', () => {
     expect(jest.mocked(router.push).mock.calls).toEqual([]);
   });
 
-  it('keeps the name in its field, and the button a fixed Record on both sides', () => {
-    render(<NewDebtScreen />);
-    fireEvent.changeText(screen.getByTestId('debts.new.person'), 'Hana');
-    keys('5');
+  it('keeps the name in its field, and the button a fixed Record on both sides', async () => {
+    await render(<NewDebtScreen />);
+    await fireEvent.changeText(
+      screen.getByTestId('debts.new.person'),
+      'Hana',
+    );
+    await keys('5');
 
     expect(screen.getByText('They owe me')).toBeTruthy();
     expect(screen.getByText('I owe them')).toBeTruthy();
@@ -203,7 +222,7 @@ describe('Record a debt', () => {
     expect(screen.queryByTestId('debts.sentence')).toBeNull();
     expect(screen.queryAllByText(/Hana/)).toEqual([]);
 
-    press('debts.direction.i-owe');
+    await press('debts.direction.i-owe');
     expect(screen.getByText('They owe me')).toBeTruthy();
     expect(screen.getByText('I owe them')).toBeTruthy();
     expect(screen.getByText('Not used')).toBeTruthy();
@@ -212,25 +231,30 @@ describe('Record a debt', () => {
   });
 
   it('does nothing until who and an amount are both there', async () => {
-    render(<NewDebtScreen />);
-    keys('5');
+    await render(<NewDebtScreen />);
+    await keys('5');
     expect(screen.getByText('Add who and an amount')).toBeTruthy();
     await record();
     expect(jest.mocked(createDebt).mock.calls).toEqual([]);
   });
 
-  it('hides the people button when nobody is on that side', () => {
+  it('hides the people button when nobody is on that side', async () => {
     seed(AIMAN_OPEN);
-    render(<NewDebtScreen />);
+    await render(<NewDebtScreen />);
     expect(screen.getByTestId('debts.new.people')).toBeTruthy();
 
-    press('debts.direction.i-owe');
+    await press('debts.direction.i-owe');
     expect(screen.queryByTestId('debts.new.people')).toBeNull();
   });
 
   it('lists past people for the selected side, newest first, settled too, each name once', async () => {
     seed(
-      { id: 'd1', name: 'Bala', direction: 'owed_to_me', at: '2026-08-01T10:00:00.000Z' },
+      {
+        id: 'd1',
+        name: 'Bala',
+        direction: 'owed_to_me',
+        at: '2026-08-01T10:00:00.000Z',
+      },
       {
         id: 'd2',
         name: 'Hana',
@@ -238,19 +262,34 @@ describe('Record a debt', () => {
         at: '2026-10-05T10:00:00.000Z',
         settled: true,
       },
-      { id: 'd3', name: 'HANA ', direction: 'owed_to_me', at: '2026-07-01T10:00:00.000Z' },
-      { id: 'd4', name: 'Mei', direction: 'i_owe', at: '2026-10-20T10:00:00.000Z' },
-      { id: 'd5', name: 'Bala', direction: 'i_owe', at: '2026-06-01T10:00:00.000Z' },
+      {
+        id: 'd3',
+        name: 'HANA ',
+        direction: 'owed_to_me',
+        at: '2026-07-01T10:00:00.000Z',
+      },
+      {
+        id: 'd4',
+        name: 'Mei',
+        direction: 'i_owe',
+        at: '2026-10-20T10:00:00.000Z',
+      },
+      {
+        id: 'd5',
+        name: 'Bala',
+        direction: 'i_owe',
+        at: '2026-06-01T10:00:00.000Z',
+      },
       AIMAN_OPEN,
     );
-    withSheets();
+    await withSheets();
 
     await act(async () => press('debts.new.people'));
     expect(screen.getByText('People who owed you')).toBeTruthy();
     expect(sheetRows()).toEqual(['Hana', 'Aiman', 'Bala']);
     await act(async () => dismissSheet());
 
-    press('debts.direction.i-owe');
+    await press('debts.direction.i-owe');
     await act(async () => press('debts.new.people'));
     expect(screen.getByText('People you owed')).toBeTruthy();
     expect(sheetRows()).toEqual(['Mei', 'Bala']);
@@ -258,7 +297,7 @@ describe('Record a debt', () => {
 
   it('picking a past person fills the field, and records a debt of its own beside their open one', async () => {
     seed(AIMAN_OPEN);
-    withSheets();
+    await withSheets();
     expect(
       screen.getByLabelText('Choose from people who owed you'),
     ).toBeTruthy();
@@ -266,10 +305,12 @@ describe('Record a debt', () => {
     await act(async () => press('debts.new.people'));
     await act(async () => press('sheet.option.aiman'));
 
-    expect(screen.getByTestId('debts.new.person').props.value).toBe('Aiman');
+    expect(screen.getByTestId('debts.new.person').props.value).toBe(
+      'Aiman',
+    );
     expect(screen.queryByText(/already owes you/)).toBeNull();
 
-    keys('2', '5');
+    await keys('2', '5');
     await record();
 
     expect(jest.mocked(createDebt).mock.calls).toEqual([
@@ -292,22 +333,32 @@ describe('Record a debt', () => {
 
   it('marks the typed person in the drawer, whatever the case', async () => {
     seed(AIMAN_OPEN);
-    withSheets();
-    fireEvent.changeText(screen.getByTestId('debts.new.person'), 'aiman');
+    await withSheets();
+    await fireEvent.changeText(
+      screen.getByTestId('debts.new.person'),
+      'aiman',
+    );
 
     await act(async () => press('debts.new.people'));
     expect(
-      screen.getByTestId('sheet.option.aiman').props.accessibilityState,
+      screen.getByTestId('sheet.option.aiman').props
+        .accessibilityState,
     ).toMatchObject({ selected: true });
   });
 
   it('records with no wallet when the main currency has none', async () => {
     financeProjection$.set(emptyProjection());
-    render(<NewDebtScreen />);
-    fireEvent.changeText(screen.getByTestId('debts.new.person'), 'Hana');
-    keys('5');
+    await render(<NewDebtScreen />);
+    await fireEvent.changeText(
+      screen.getByTestId('debts.new.person'),
+      'Hana',
+    );
+    await keys('5');
     expect(screen.getByText('Not used')).toBeTruthy();
     await record();
-    expect(jest.mocked(createDebt).mock.calls[0]?.[0]).toMatchObject({ walletId: null, currency: 'MYR' });
+    expect(jest.mocked(createDebt).mock.calls[0]?.[0]).toMatchObject({
+      walletId: null,
+      currency: 'MYR',
+    });
   });
 });

@@ -1,5 +1,11 @@
 import { useRef, useState } from 'react';
-import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
+import {
+  Modal,
+  Pressable,
+  View,
+  useWindowDimensions,
+  type ViewInstance,
+} from 'react-native';
 import Animated, { FadeInUp, FadeOut } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -40,8 +46,20 @@ type Look = {
 };
 
 const LOOKS: Record<'field' | 'card', Look> = {
-  field: { height: 40, padding: { left: 16, right: 12 }, label: 'text-[15px] leading-[20px]', caret: 16, drop: 8 },
-  card: { height: 34, padding: { left: 14, right: 10 }, label: 'text-[14px] leading-[18px]', caret: 14, drop: 6 },
+  field: {
+    height: 40,
+    padding: { left: 16, right: 12 },
+    label: 'text-[15px] leading-[20px]',
+    caret: 16,
+    drop: 8,
+  },
+  card: {
+    height: 34,
+    padding: { left: 14, right: 10 },
+    label: 'text-[14px] leading-[18px]',
+    caret: 14,
+    drop: 6,
+  },
 };
 
 /**
@@ -64,12 +82,19 @@ export function PeriodMenu<P extends string>({
   const tokens = useThemeTokens();
   const look = LOOKS[tone];
   const window = useWindowDimensions();
-  const trigger = useRef<View>(null);
-  const [anchor, setAnchor] = useState<{ top: number; right: number } | null>(null);
-  const label = options.find((option) => option.value === value)?.label ?? '';
+  const trigger = useRef<ViewInstance>(null);
+  const [anchor, setAnchor] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
+  const label =
+    options.find((option) => option.value === value)?.label ?? '';
   const open = () =>
     trigger.current?.measureInWindow((x, y, width, height) =>
-      setAnchor({ top: y + height + look.drop, right: window.width - x - width }),
+      setAnchor({
+        top: y + height + look.drop,
+        right: window.width - x - width,
+      }),
     );
   const close = () => setAnchor(null);
   const pick = (next: P) => {
@@ -91,7 +116,10 @@ export function PeriodMenu<P extends string>({
           accessibilityLabel={`${label}, change period`}
           accessibilityState={{ expanded: anchor !== null }}
           onPress={open}
-          hitSlop={{ top: (TOUCH - look.height) / 2, bottom: (TOUCH - look.height) / 2 }}
+          hitSlop={{
+            top: (TOUCH - look.height) / 2,
+            bottom: (TOUCH - look.height) / 2,
+          }}
           radius={{ rest: look.height / 2, pressed: look.height / 2 }}
           pressedClassName={onField ? 'bg-transparent' : undefined}
           className="flex-row items-center"
@@ -100,10 +128,16 @@ export function PeriodMenu<P extends string>({
             gap: onField ? 6 : 4,
             paddingLeft: look.padding.left,
             paddingRight: look.padding.right,
-            backgroundColor: onField ? withAlpha(tokens.onField, anchor ? 0.22 : 0.12) : tokens.sand,
+            backgroundColor: onField
+              ? withAlpha(tokens.onField, anchor ? 0.22 : 0.12)
+              : tokens.sand,
           }}
         >
-          <Text className={`font-display-semibold ${look.label} ${onField ? 'text-on-field' : 'text-foreground'}`}>{label}</Text>
+          <Text
+            className={`font-display-semibold ${look.label} ${onField ? 'text-on-field' : 'text-foreground'}`}
+          >
+            {label}
+          </Text>
           <IconSymbol
             name="menu-down"
             size={look.caret}
@@ -144,7 +178,9 @@ export function PeriodMenu<P extends string>({
                     className="h-11 flex-row items-center justify-between pl-4 pr-3.5"
                     onPress={() => pick(option.value)}
                   >
-                    <Text className={`text-[15px] leading-[20px] text-foreground ${chosen ? 'font-display-bold' : 'font-display'}`}>
+                    <Text
+                      className={`text-[15px] leading-[20px] text-foreground ${chosen ? 'font-display-bold' : 'font-display'}`}
+                    >
                       {option.label}
                     </Text>
                     {chosen ? (

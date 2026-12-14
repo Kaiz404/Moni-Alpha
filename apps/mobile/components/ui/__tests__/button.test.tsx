@@ -16,9 +16,9 @@ jest.mock('@/lib/haptics', () => ({
 }));
 
 describe('Button', () => {
-  it('ignores presses while loading and shows the loading label', () => {
+  it('ignores presses while loading and shows the loading label', async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <Button
         testID={tid('txn', 'save')}
         label="Save expense"
@@ -28,16 +28,16 @@ describe('Button', () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId('txn.save'));
+    await fireEvent.press(screen.getByTestId('txn.save'));
 
     expect(onPress).not.toHaveBeenCalled();
     expect(screen.getByText('Saving')).toBeTruthy();
     expect(screen.queryByText('Save expense')).toBeNull();
   });
 
-  it('marks a disabled button disabled for accessibility and ignores presses', () => {
+  it('marks a disabled button disabled for accessibility and ignores presses', async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <Button
         testID={tid('txn', 'save')}
         label="Save expense"
@@ -47,16 +47,16 @@ describe('Button', () => {
     );
 
     const node = screen.getByTestId('txn.save');
-    fireEvent.press(node);
+    await fireEvent.press(node);
 
     expect(node.props.accessibilityState.disabled).toBe(true);
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('fires the Approve haptic with the press', () => {
+  it('fires the Approve haptic with the press', async () => {
     const { approve } = jest.requireMock('@/lib/haptics');
     const onPress = jest.fn();
-    render(
+    await render(
       <Button
         testID={tid('review', 'approve')}
         label="Approve"
@@ -65,7 +65,7 @@ describe('Button', () => {
       />,
     );
 
-    fireEvent.press(screen.getByTestId('review.approve'));
+    await fireEvent.press(screen.getByTestId('review.approve'));
 
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(approve).toHaveBeenCalledTimes(1);

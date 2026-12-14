@@ -1,14 +1,27 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import { createRef } from 'react';
 import { AppState } from 'react-native';
 import type { CurrencyCode, MinorAmount } from '@repo/types';
 
-import { categoryLedger, createCalendar, type FinanceCategory, type FinanceTransaction } from '@repo/core';
+import {
+  categoryLedger,
+  createCalendar,
+  type FinanceCategory,
+  type FinanceTransaction,
+} from '@repo/core';
 
 import { finger } from '@/components/charts/__tests__/scrub-fixture';
 import * as haptics from '@/lib/haptics';
 
-import { CategorySpendCard, type CategorySpendHandle } from '../category-spend-card';
+import {
+  CategorySpendCard,
+  type CategorySpendHandle,
+} from '../category-spend-card';
 
 let mockBlur: () => void = () => undefined;
 jest.mock('expo-router', () => {
@@ -20,7 +33,10 @@ jest.mock('expo-router', () => {
       }, [effect]),
   };
 });
-jest.mock('@/lib/haptics', () => ({ scrubStep: jest.fn(), chartStep: jest.fn() }));
+jest.mock('@/lib/haptics', () => ({
+  scrubStep: jest.fn(),
+  chartStep: jest.fn(),
+}));
 
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
@@ -32,17 +48,35 @@ const currency = 'MYR' as CurrencyCode;
 const now = new Date('2026-10-14T04:00:00Z');
 
 function category(id: string, name: string): FinanceCategory {
-  return { id, name, icon: 'food', color: '#FF7F70' } as FinanceCategory;
+  return {
+    id,
+    name,
+    icon: 'food',
+    color: '#FF7F70',
+  } as FinanceCategory;
 }
 
 const categories = Object.fromEntries(
-  ['food:Food', 'groceries:Groceries', 'shopping:Shopping', 'fun:Fun', 'health:Health', 'subs:Subscriptions', 'pets:Pets', 'gifts:Gifts'].map((pair) => {
+  [
+    'food:Food',
+    'groceries:Groceries',
+    'shopping:Shopping',
+    'fun:Fun',
+    'health:Health',
+    'subs:Subscriptions',
+    'pets:Pets',
+    'gifts:Gifts',
+  ].map((pair) => {
     const [id, name] = pair.split(':') as [string, string];
     return [id, category(id, name)];
   }),
 );
 
-function spend(day: string, amount: number, categoryId: string): FinanceTransaction {
+function spend(
+  day: string,
+  amount: number,
+  categoryId: string,
+): FinanceTransaction {
   return {
     id: `${day}-${categoryId}`,
     type: 'expense',
@@ -56,7 +90,10 @@ function spend(day: string, amount: number, categoryId: string): FinanceTransact
   } as FinanceTransaction;
 }
 
-function renderCard(transactions: FinanceTransaction[], ref = createRef<CategorySpendHandle>()) {
+function renderCard(
+  transactions: FinanceTransaction[],
+  ref = createRef<CategorySpendHandle>(),
+) {
   const ledger = categoryLedger({
     now,
     transactions,
@@ -75,41 +112,66 @@ function renderCard(transactions: FinanceTransaction[], ref = createRef<Category
 }
 
 describe('CategorySpendCard', () => {
-  it('opens on the whole 7 days, narrows to a tapped bar, and the x goes back', () => {
-    renderCard([spend('2026-10-10', 5820, 'groceries'), spend('2026-10-10', 2310, 'food'), spend('2026-10-14', 1000, 'food')]);
+  it('opens on the whole 7 days, narrows to a tapped bar, and the x goes back', async () => {
+    await renderCard([
+      spend('2026-10-10', 5820, 'groceries'),
+      spend('2026-10-10', 2310, 'food'),
+      spend('2026-10-14', 1000, 'food'),
+    ]);
     expect(screen.getByText('Last 7 days')).toBeTruthy();
     expect(screen.getByText('RM91.30')).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId('home.by-category.bar.2'));
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.bar.2'),
+    );
     expect(screen.getByText('Sat 10 Oct')).toBeTruthy();
     expect(screen.getByText('RM81.30')).toBeTruthy();
     expect(screen.getByText('72%')).toBeTruthy();
 
-    fireEvent.press(screen.getByTestId('home.by-category.clear'));
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.clear'),
+    );
     expect(screen.getByText('Last 7 days')).toBeTruthy();
     expect(screen.queryByTestId('home.by-category.clear')).toBeNull();
   });
 
-  it('a second tap on the picked bar goes back to the whole period', () => {
-    renderCard([spend('2026-10-10', 5820, 'groceries')]);
-    fireEvent.press(screen.getByTestId('home.by-category.bar.2'));
-    fireEvent.press(screen.getByTestId('home.by-category.bar.2'));
+  it('a second tap on the picked bar goes back to the whole period', async () => {
+    await renderCard([spend('2026-10-10', 5820, 'groceries')]);
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.bar.2'),
+    );
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.bar.2'),
+    );
     expect(screen.getByText('Last 7 days')).toBeTruthy();
   });
 
-  it('lists six categories whole, and past six the top five and Other, which opens in place', () => {
-    const eight = ['food', 'groceries', 'shopping', 'fun', 'health', 'subs', 'pets', 'gifts'].map((id, at) => spend('2026-10-13', 8000 - at * 500, id));
-    renderCard(eight);
+  it('lists six categories whole, and past six the top five and Other, which opens in place', async () => {
+    const eight = [
+      'food',
+      'groceries',
+      'shopping',
+      'fun',
+      'health',
+      'subs',
+      'pets',
+      'gifts',
+    ].map((id, at) => spend('2026-10-13', 8000 - at * 500, id));
+    await renderCard(eight);
     expect(screen.getByText('Other, 3 more')).toBeTruthy();
     expect(screen.queryByText('Gifts')).toBeNull();
-    fireEvent.press(screen.getByTestId('home.by-category.more'));
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.more'),
+    );
     expect(screen.getByText('Gifts')).toBeTruthy();
     expect(screen.getByText('Show less')).toBeTruthy();
   });
 
-  it('says Nothing spent for a picked day with nothing in it', () => {
-    renderCard([spend('2026-10-10', 5820, 'groceries')]);
-    fireEvent.press(screen.getByTestId('home.by-category.bar.6'));
+  it('says Nothing spent for a picked day with nothing in it', async () => {
+    await renderCard([spend('2026-10-10', 5820, 'groceries')]);
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.bar.6'),
+    );
     expect(screen.getByText('Today, Wed 14 Oct')).toBeTruthy();
     expect(screen.getByText('Nothing spent')).toBeTruthy();
   });
@@ -117,13 +179,18 @@ describe('CategorySpendCard', () => {
   describe('a drag', () => {
     // The plot is 314 wide: an axis of about 40, then seven slots of about 39.
     const slot = (bar: number) => 40 + 39 * bar + 20;
-    const spends = [spend('2026-10-10', 5820, 'groceries'), spend('2026-10-13', 2310, 'food')];
+    const spends = [
+      spend('2026-10-10', 5820, 'groceries'),
+      spend('2026-10-13', 2310, 'food'),
+    ];
     beforeEach(() => jest.clearAllMocks());
 
     it('moves the pick bar to bar with one tick a bar, and it outlasts the finger', async () => {
       let now = 1_000;
-      const clock = jest.spyOn(Date, 'now').mockImplementation(() => (now += 100));
-      renderCard(spends);
+      const clock = jest
+        .spyOn(Date, 'now')
+        .mockImplementation(() => (now += 100));
+      await renderCard(spends);
       const touch = finger('home.by-category');
       await touch.down(slot(2));
       expect(screen.getByText('Last 7 days')).toBeTruthy();
@@ -146,7 +213,7 @@ describe('CategorySpendCard', () => {
     });
 
     it('that turns out to be a scroll picks nothing', async () => {
-      renderCard(spends);
+      await renderCard(spends);
       const touch = finger('home.by-category');
       await touch.down(slot(2));
       await touch.scroll(slot(2));
@@ -156,54 +223,75 @@ describe('CategorySpendCard', () => {
   });
 
   describe('goes back to the whole period', () => {
-    const picked = () => {
+    const picked = async () => {
       const ref = createRef<CategorySpendHandle>();
-      renderCard([spend('2026-10-10', 5820, 'groceries')], ref);
-      fireEvent.press(screen.getByTestId('home.by-category.bar.2'));
+      await renderCard([spend('2026-10-10', 5820, 'groceries')], ref);
+      await fireEvent.press(
+        screen.getByTestId('home.by-category.bar.2'),
+      );
       expect(screen.getByText('Sat 10 Oct')).toBeTruthy();
       return ref;
     };
-    const whole = () => expect(screen.getByText('Last 7 days')).toBeTruthy();
+    const whole = () =>
+      expect(screen.getByText('Last 7 days')).toBeTruthy();
 
-    it('when the page scrolls', () => {
-      const ref = picked();
-      act(() => ref.current!.clear());
+    it('when the page scrolls', async () => {
+      const ref = await picked();
+      await act(() => ref.current!.clear());
       whole();
     });
-    it('when a finger lands elsewhere on the page, not when it lands on the card', () => {
-      const ref = picked();
-      fireEvent(screen.getByLabelText('Spent by category'), 'touchStart');
-      act(() => ref.current!.touched());
+    it('when a finger lands elsewhere on the page, not when it lands on the card', async () => {
+      const ref = await picked();
+      await fireEvent(
+        screen.getByLabelText('Spent by category'),
+        'touchStart',
+      );
+      await act(() => ref.current!.touched());
       expect(screen.getByText('Sat 10 Oct')).toBeTruthy();
-      act(() => ref.current!.touched());
+      await act(() => ref.current!.touched());
       whole();
     });
-    it('when Home loses focus', () => {
-      picked();
-      act(() => mockBlur());
+    it('when Home loses focus', async () => {
+      await picked();
+      await act(() => mockBlur());
       whole();
     });
-    it('when the app goes to the background', () => {
+    it('when the app goes to the background', async () => {
       const listen = jest.mocked(AppState.addEventListener);
-      picked();
-      const onChange = listen.mock.calls.at(-1)![1] as (state: string) => void;
-      act(() => onChange('background'));
+      await picked();
+      const onChange = listen.mock.calls.at(-1)![1] as (
+        state: string,
+      ) => void;
+      await act(() => onChange('background'));
       whole();
     });
   });
 
-  it("shows every category of the hero's period from its Other", () => {
+  it("shows every category of the hero's period from its Other", async () => {
     const ref = createRef<CategorySpendHandle>();
-    renderCard(
-      ['food', 'groceries', 'shopping', 'fun', 'health', 'subs', 'pets', 'gifts'].map((id, at) => spend('2026-10-14', 8000 - at * 500, id)),
+    await renderCard(
+      [
+        'food',
+        'groceries',
+        'shopping',
+        'fun',
+        'health',
+        'subs',
+        'pets',
+        'gifts',
+      ].map((id, at) => spend('2026-10-14', 8000 - at * 500, id)),
       ref,
     );
-    fireEvent.press(screen.getByTestId('home.by-category.bar.2'));
-    act(() => ref.current!.showAll('today'));
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.bar.2'),
+    );
+    await act(() => ref.current!.showAll('today'));
     expect(screen.getByTestId('home.by-category.bar.7')).toBeTruthy();
     expect(screen.queryByTestId('home.by-category.clear')).toBeNull();
     expect(screen.getByText('Gifts')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('home.by-category.less'));
+    await fireEvent.press(
+      screen.getByTestId('home.by-category.less'),
+    );
     expect(screen.getByText('Other, 3 more')).toBeTruthy();
   });
 });

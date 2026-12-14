@@ -33,47 +33,47 @@ afterEach(() => {
 });
 
 describe('when queued captures retry', () => {
-  it('retries when the app opens', () => {
+  it('retries when the app opens', async () => {
     appStateChanges();
-    renderHook(() => useCaptureRetry());
+    await renderHook(() => useCaptureRetry());
     expect(mockStart).toHaveBeenCalledTimes(1);
   });
 
-  it('retries when the app returns to the foreground, not when it leaves', () => {
+  it('retries when the app returns to the foreground, not when it leaves', async () => {
     const change = appStateChanges();
-    renderHook(() => useCaptureRetry());
+    await renderHook(() => useCaptureRetry());
     mockStart.mockClear();
 
-    act(() => change('background'));
+    await act(() => change('background'));
     expect(mockStart).not.toHaveBeenCalled();
-    act(() => change('active'));
+    await act(() => change('active'));
     expect(mockStart).toHaveBeenCalledTimes(1);
   });
 
-  it('retries when connectivity returns, and not while it stays the same', () => {
+  it('retries when connectivity returns, and not while it stays the same', async () => {
     appStateChanges();
     mockNetwork = { isConnected: false, isInternetReachable: false };
-    const hook = renderHook(() => useCaptureRetry());
+    const hook = await renderHook(() => useCaptureRetry());
     mockStart.mockClear();
 
-    hook.rerender({});
+    await hook.rerender({});
     expect(mockStart).not.toHaveBeenCalled();
 
     mockNetwork = { isConnected: true, isInternetReachable: true };
-    hook.rerender({});
+    await hook.rerender({});
     expect(mockStart).toHaveBeenCalledTimes(1);
 
-    hook.rerender({});
+    await hook.rerender({});
     expect(mockStart).toHaveBeenCalledTimes(1);
   });
 
-  it('reads an unknown network as online, so it does not retry on the first answer', () => {
+  it('reads an unknown network as online, so it does not retry on the first answer', async () => {
     appStateChanges();
-    const hook = renderHook(() => useCaptureRetry());
+    const hook = await renderHook(() => useCaptureRetry());
     mockStart.mockClear();
 
     mockNetwork = { isConnected: true, isInternetReachable: true };
-    hook.rerender({});
+    await hook.rerender({});
     expect(mockStart).not.toHaveBeenCalled();
   });
 });

@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ScrollView, View, type ScrollViewProps } from 'react-native';
+import { ScrollView, View, type ScrollViewInstance, type ScrollViewProps } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -164,7 +164,7 @@ const ScrollingHeader = createContext<{ header: ReactNode; backdrop: ReactNode }
  * the header alone. Content `onLayout` y values are relative to that content, so add
  * `usePageContentTop()` to scroll to one.
  */
-export const PageScroll = forwardRef<ScrollView, ScrollViewProps>(
+export const PageScroll = forwardRef<ScrollViewInstance, ScrollViewProps>(
   function PageScroll(
     { children, contentContainerClassName, className, scrollEnabled, ...rest },
     ref,

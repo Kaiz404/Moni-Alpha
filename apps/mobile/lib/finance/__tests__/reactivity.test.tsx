@@ -7,7 +7,7 @@ import { financeProjection$ } from '../projection';
 import type { FinanceProjection } from '@repo/core';
 import { walletBalanceMinor$, walletById$ } from '../selectors';
 
-it('does not rerender an unrelated fine-grained subscription', () => {
+it('does not rerender an unrelated fine-grained subscription', async () => {
   const walletBalance$ = observable(100);
   const unrelatedTransaction$ = observable(1);
   let renders = 0;
@@ -15,13 +15,13 @@ it('does not rerender an unrelated fine-grained subscription', () => {
     renders += 1;
     return <Text>{useValue(walletBalance$)}</Text>;
   }
-  render(<WalletBalance />);
+  await render(<WalletBalance />);
   expect(screen.getByText('100')).toBeTruthy();
   unrelatedTransaction$.set(2);
   expect(renders).toBe(1);
 });
 
-it('renders a keyed wallet projection selector without observing an unrelated transaction', () => {
+it('renders a keyed wallet projection selector without observing an unrelated transaction', async () => {
   const projection: FinanceProjection = {
     walletsById: {
       wallet_1: {
@@ -105,9 +105,9 @@ it('renders a keyed wallet projection selector without observing an unrelated tr
       </Text>
     );
   }
-  render(<WalletCard />);
+  await render(<WalletCard />);
   expect(screen.getByText('Cash: 1200')).toBeTruthy();
-  act(() => {
+  await act(() => {
     financeProjection$.transactionsById.transaction_other.amountMinor.set(
       decimalToMinor('6'),
     );

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { ScrollView, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { HoldMenu, type HoldAnchor } from '@/components/ui/hold-menu';
 import { Page, PageScroll } from '@/components/ui/page';
@@ -9,7 +9,12 @@ jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 48, bottom: 34, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({
+    top: 48,
+    bottom: 34,
+    left: 0,
+    right: 0,
+  }),
 }));
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual<object>('react-native-reanimated/mock'),
@@ -48,23 +53,25 @@ function Screen({ held }: { held: HoldAnchor | null }) {
 }
 
 const scrollEnabled = () =>
-  screen.UNSAFE_getByType(ScrollView).props.scrollEnabled as boolean;
+  screen.container.queryAll(
+    (node) => node.type === 'RCTScrollView',
+  )[0]!.props.scrollEnabled as boolean;
 
 describe('PageScroll under a hold menu', () => {
-  it('stops scrolling while the menu is open, so the list stays under the lifted row', () => {
-    render(<Screen held={null} />);
+  it('stops scrolling while the menu is open, so the list stays under the lifted row', async () => {
+    await render(<Screen held={null} />);
     expect(scrollEnabled()).toBe(true);
-    screen.rerender(<Screen held={anchor} />);
+    await screen.rerender(<Screen held={anchor} />);
     expect(scrollEnabled()).toBe(false);
-    screen.rerender(<Screen held={null} />);
+    await screen.rerender(<Screen held={null} />);
     expect(scrollEnabled()).toBe(true);
   });
 
-  it('draws the header inside the scroll, under the status-bar padding', () => {
-    render(<Screen held={null} />);
+  it('draws the header inside the scroll, under the status-bar padding', async () => {
+    await render(<Screen held={null} />);
     const title = screen.getByText('Activity');
     let node = title.parent;
-    while (node && node.type !== ScrollView) node = node.parent;
+    while (node && node.type !== 'RCTScrollView') node = node.parent;
     expect(node).not.toBeNull();
   });
 });

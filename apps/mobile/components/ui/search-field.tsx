@@ -1,5 +1,9 @@
 import type { Ref } from 'react';
-import { TextInput, View } from 'react-native';
+import {
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
@@ -29,7 +33,7 @@ export function SearchField({
   value: string;
   onChangeText: (text: string) => void;
   compact?: boolean;
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   onFocus?: () => void;
   onBlur?: () => void;
   /** The clear button's action instead of emptying the text, such as leaving search with its results kept. */
@@ -63,7 +67,9 @@ export function SearchField({
       {value ? (
         <Press
           testID={tid(testID, 'clear')}
-          accessibilityLabel={onClear ? 'Close search' : 'Clear search'}
+          accessibilityLabel={
+            onClear ? 'Close search' : 'Clear search'
+          }
           onPress={onClear ?? (() => onChangeText(''))}
           pressedClassName="bg-sand"
           className="h-10 w-10 items-center justify-center rounded-full"

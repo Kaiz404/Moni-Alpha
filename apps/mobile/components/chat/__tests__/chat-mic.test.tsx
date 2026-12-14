@@ -26,7 +26,11 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 jest.mock('expo-speech-recognition', () => ({
-  ExpoSpeechRecognitionModule: { start: jest.fn(), stop: jest.fn(), abort: jest.fn() },
+  ExpoSpeechRecognitionModule: {
+    start: jest.fn(),
+    stop: jest.fn(),
+    abort: jest.fn(),
+  },
   useSpeechRecognitionEvent: jest.fn(),
 }));
 jest.mock('@/lib/speech/speech-recognition', () => ({
@@ -42,13 +46,22 @@ jest.mock('@/lib/ai/chat/orchestrator', () => ({
   handleQuickReply: jest.fn(),
   sendChatMessage: jest.fn(),
 }));
-jest.mock('@/lib/ai/chat/answer-snapshot', () => ({ peekAnswerSnapshot: jest.fn(() => ({ currency: 'MYR', categories: [] })) }));
-jest.mock('@/lib/ai/chat/noticed', () => ({ noticedItems: () => [] }));
+jest.mock('@/lib/ai/chat/answer-snapshot', () => ({
+  peekAnswerSnapshot: jest.fn(() => ({
+    currency: 'MYR',
+    categories: [],
+  })),
+}));
+jest.mock('@/lib/ai/chat/noticed', () => ({
+  noticedItems: () => [],
+}));
 jest.mock('@/lib/finance/selectors', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return { pendingProposals$: () => observable([]) };
 });
-jest.mock('@/lib/receipts/scan-receipt', () => ({ scanAndNormalizeReceipt: jest.fn() }));
+jest.mock('@/lib/receipts/scan-receipt', () => ({
+  scanAndNormalizeReceipt: jest.fn(),
+}));
 jest.mock('@/lib/haptics', () => ({
   holdCommit: jest.fn(),
   thresholdOn: jest.fn(),
@@ -63,7 +76,12 @@ jest.mock('@/modules/moni-android-apps', () => ({
 const CAPSULE = 'Listening. Tap Done to send.';
 const start = jest.mocked(ExpoSpeechRecognitionModule.start);
 
-const change = (id: string, oldState: number, state: number, translationX = 0) =>
+const change = (
+  id: string,
+  oldState: number,
+  state: number,
+  translationX = 0,
+) =>
   DeviceEventEmitter.emit('onGestureHandlerStateChange', {
     handlerTag: getByGestureTestId(id).handlerTag,
     oldState,
@@ -106,8 +124,12 @@ async function letGo(translationX = 0) {
 }
 
 async function recogniserEnds() {
-  const { useSpeechRecognitionEvent } = jest.requireMock('expo-speech-recognition');
-  const handlers = useSpeechRecognitionEvent.mock.calls.filter(([name]: [string]) => name === 'end');
+  const { useSpeechRecognitionEvent } = jest.requireMock(
+    'expo-speech-recognition',
+  );
+  const handlers = useSpeechRecognitionEvent.mock.calls.filter(
+    ([name]: [string]) => name === 'end',
+  );
   await act(async () => handlers.at(-1)[1]());
 }
 
@@ -115,14 +137,14 @@ beforeEach(() => jest.clearAllMocks());
 
 describe('Moni chat mic', () => {
   it('a tap on a fresh page opens the listening capsule', async () => {
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     await tapMic();
     expect(start).toHaveBeenCalledTimes(1);
     expect(screen.getByText(CAPSULE)).toBeTruthy();
   });
 
   it('a tap still opens the capsule after an earlier hold', async () => {
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     await press();
     expect(start).toHaveBeenCalledTimes(1);
     await letGo();
@@ -135,7 +157,7 @@ describe('Moni chat mic', () => {
   });
 
   it('a finger gone before the permission answer starts nothing', async () => {
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     await act(async () => {
       change(HOLD, State.UNDETERMINED, State.BEGAN);
       change(HOLD, State.BEGAN, State.ACTIVE);
@@ -145,7 +167,7 @@ describe('Moni chat mic', () => {
   });
 
   it('letting go shows the composer, not the capsule, while the recogniser finishes', async () => {
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     await press();
     await letGo();
     expect(screen.queryByText(CAPSULE)).toBeNull();
@@ -154,14 +176,14 @@ describe('Moni chat mic', () => {
 
 describe('Moni chat cat', () => {
   it('rests beside the name, then listens while the mic is open', async () => {
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     expect(screen.getByLabelText('Moni')).toBeTruthy();
     await tapMic();
     expect(screen.getByLabelText('Moni, listening')).toBeTruthy();
     expect(screen.queryByLabelText('Moni')).toBeNull();
   });
 
-  it('thinks while a reply is on its way', () => {
+  it('thinks while a reply is on its way', async () => {
     appendMessage({
       id: 'status-1',
       role: 'assistant',
@@ -169,8 +191,10 @@ describe('Moni chat cat', () => {
       content: 'Reading your words',
       createdAt: new Date().toISOString(),
     });
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     expect(screen.getByLabelText('Moni, thinking')).toBeTruthy();
-    expect(screen.getByLabelText('Moni is thinking. Reading your words')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Moni is thinking. Reading your words'),
+    ).toBeTruthy();
   });
 });

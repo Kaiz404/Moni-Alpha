@@ -1,15 +1,32 @@
 import { useValue } from '@legendapp/state/react';
 import { router, useScrollToTop } from 'expo-router';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { RefreshControl, ScrollView, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  RefreshControl,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
+import Animated, {
+  FadeIn,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AskBox } from '@/components/home/ask-box';
 import { BillsStrip } from '@/components/home/bills-strip';
 import { useCaptureAlert } from '@/components/capture-sources/use-capture-alert';
 import { CaptureAlertCard } from '@/components/home/capture-alert-card';
-import { MapTeaser, useMonthPlaces } from '@/components/map/map-teaser';
+import {
+  MapTeaser,
+  useMonthPlaces,
+} from '@/components/map/map-teaser';
 import { CheckInCard } from '@/components/home/check-in-card';
 import { FreshStartCard } from '@/components/home/fresh-start-card';
 import { NetWorth } from '@/components/home/net-worth';
@@ -19,7 +36,10 @@ import {
   SetupTiles,
   type SetupStep,
 } from '@/components/home/setup-tiles';
-import { CategorySpendCard, type CategorySpendHandle } from '@/components/home/category-spend-card';
+import {
+  CategorySpendCard,
+  type CategorySpendHandle,
+} from '@/components/home/category-spend-card';
 import { categoryLook } from '@/components/home/category-look';
 import { useFieldBand } from '@/components/home/home-field';
 import { PeriodMenu } from '@/components/home/period-menu';
@@ -34,12 +54,23 @@ import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { LoadErrorTile } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
-import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import {
+  Page,
+  PageScroll,
+  usePageContentTop,
+} from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { Bone, SKELETON_DELAY_MS, SkeletonHandoff } from '@/components/ui/skeleton';
+import {
+  Bone,
+  SKELETON_DELAY_MS,
+  SkeletonHandoff,
+} from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
 import { useMainCurrency } from '@/lib/finance/main-currency';
-import { financeOverview$, pendingProposals$ } from '@/lib/finance/selectors';
+import {
+  financeOverview$,
+  pendingProposals$,
+} from '@/lib/finance/selectors';
 import { wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { useLoadState } from '@/lib/store/load-state';
@@ -100,7 +131,7 @@ export default function HomeScreen() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const clearance = useTabBarClearance();
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroll);
   const currency = useMainCurrency();
   const now = new Date();
@@ -108,8 +139,16 @@ export default function HomeScreen() {
   const overview = useValue(financeOverview$(userId));
   const budgetData = useBudgetData();
   // The Budget tab's own month model, so Home's "left" always matches it (D1).
-  const month = useBudgetMonth(budgetData, deviceCalendar.monthKey(budgetData.now));
-  const places = useMonthPlaces(budgetData.transactions, month.month, month.daysInMonth, currency);
+  const month = useBudgetMonth(
+    budgetData,
+    deviceCalendar.monthKey(budgetData.now),
+  );
+  const places = useMonthPlaces(
+    budgetData.transactions,
+    month.month,
+    month.daysInMonth,
+    currency,
+  );
   const proposals = useValue(pendingProposals$(userId));
   const aliases = useMerchantAliases(userId);
   const alertsLinked = useValue(() =>
@@ -132,7 +171,8 @@ export default function HomeScreen() {
   const appearance = useOpenSheet()?.kind === 'appearance';
   // Appearance covers the lower page, so the field it changes comes into view.
   useEffect(() => {
-    if (appearance) scroll.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    if (appearance)
+      scroll.current?.scrollTo({ y: 0, animated: !reduceMotion });
   }, [appearance, reduceMotion]);
   const byCategoryY = useRef(0);
   // The content starts 12 under the header row; the card lands 12 under the status bar.
@@ -145,7 +185,10 @@ export default function HomeScreen() {
       }),
     );
   };
-  const categoryIds = useMemo(() => Object.keys(overview.categoriesById), [overview.categoriesById]);
+  const categoryIds = useMemo(
+    () => Object.keys(overview.categoriesById),
+    [overview.categoriesById],
+  );
   const ledger = useMemo(
     () =>
       categoryLedger({
@@ -177,10 +220,16 @@ export default function HomeScreen() {
     .charAt(0)
     .toUpperCase();
   const groups = useMemo(
-    () => walletGroups(overview.wallets, overview.balancesByWallet, currency),
+    () =>
+      walletGroups(
+        overview.wallets,
+        overview.balancesByWallet,
+        currency,
+      ),
     [overview.wallets, overview.balancesByWallet, currency],
   );
-  const netWorthMinor = groups.find((group) => group.main)?.totalMinor ?? 0;
+  const netWorthMinor =
+    groups.find((group) => group.main)?.totalMinor ?? 0;
   const firstRun =
     overview.wallets.length === 0 &&
     overview.transactions.length === 0;
@@ -190,12 +239,10 @@ export default function HomeScreen() {
   const splashGone = useSplashGone();
   const recent = useMemo(
     () =>
-      overview.transactions
-        .slice(0, 3)
-        .map((transaction) => ({
-          ...transaction,
-          merchant: merchantName(transaction.merchant, aliases),
-        })),
+      overview.transactions.slice(0, 3).map((transaction) => ({
+        ...transaction,
+        merchant: merchantName(transaction.merchant, aliases),
+      })),
     [overview.transactions, aliases],
   );
   const lookups = useMemo<RowLookups>(
@@ -232,8 +279,12 @@ export default function HomeScreen() {
   // first read after sign-in can take seconds), Home shows its skeleton rather than half a page (#259).
   const guideKind = useGuide().kind;
   const guided = guideKind === 'step' || guideKind === 'finishing';
-  const newAccount = now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
-  const page = userId === null || guideKind === 'loading' ? 'loading' : loadState;
+  const newAccount =
+    now.getTime() - Date.parse(user?.created_at ?? '') < DAY_MS;
+  const page =
+    userId === null || guideKind === 'loading'
+      ? 'loading'
+      : loadState;
   // The finish moment keeps Home calm under it, so the blocks coming back never show through the bar.
   const finishing = useGuideMoment()?.kind === 'finished';
   const guideHolds = guided || finishing;
@@ -287,7 +338,11 @@ export default function HomeScreen() {
         fades={splashGone && !reduceMotion}
         skeleton={
           <PageScroll scrollEnabled={false}>
-            {newAccount ? <NewcomerSkeleton onBandLayout={field.onBandLayout} /> : <HomeSkeleton />}
+            {newAccount ? (
+              <NewcomerSkeleton onBandLayout={field.onBandLayout} />
+            ) : (
+              <HomeSkeleton />
+            )}
           </PageScroll>
         }
         onContentLayout={() => setContentLaidOut(true)}
@@ -298,7 +353,10 @@ export default function HomeScreen() {
               className="mt-1"
               onLayout={field.onBandLayout}
             >
-              <LoadErrorTile screen="home" what="your spending" />
+              <LoadErrorTile
+                screen="home"
+                what="your spending"
+              />
             </View>
           </PageScroll>
         ) : (
@@ -344,7 +402,10 @@ export default function HomeScreen() {
                     groups={groups}
                     balances={overview.balancesByWallet}
                     onOpen={(id) =>
-                      router.push({ pathname: '/wallet/[id]', params: { id } })
+                      router.push({
+                        pathname: '/wallet/[id]',
+                        params: { id },
+                      })
                     }
                     onAdd={() => router.push('/wallet/new')}
                     onReorder={reorderWallets}
@@ -354,7 +415,11 @@ export default function HomeScreen() {
                 ) : null}
               </View>
             </View>
-            <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
+            <View
+              style={{
+                height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24,
+              }}
+            />
             <SyncBanner screen="home" />
             {showSetup ? <SetupTiles steps={steps} /> : null}
             {guideHolds ? null : <FreshStartCard userId={userId} />}
@@ -438,7 +503,9 @@ export default function HomeScreen() {
                     onPress={() =>
                       router.push({
                         pathname: '/bill/[seriesKey]',
-                        params: { seriesKey: month.billsDue[0]!.seriesKey },
+                        params: {
+                          seriesKey: month.billsDue[0]!.seriesKey,
+                        },
                       })
                     }
                   />
@@ -455,7 +522,13 @@ export default function HomeScreen() {
 }
 
 /** Home's lower blocks fading in once the guide's finish moment has left the bar. */
-function CameBack({ when, children }: { when: boolean; children: ReactNode }) {
+function CameBack({
+  when,
+  children,
+}: {
+  when: boolean;
+  children: ReactNode;
+}) {
   if (!when) return <>{children}</>;
   return (
     <Animated.View
@@ -503,7 +576,11 @@ function HomeSkeleton() {
 }
 
 /** A first-day account loads into the newcomer's Home: the empty hero, the New wallet tile, Ask. */
-function NewcomerSkeleton({ onBandLayout }: { onBandLayout: (event: LayoutChangeEvent) => void }) {
+function NewcomerSkeleton({
+  onBandLayout,
+}: {
+  onBandLayout: (event: LayoutChangeEvent) => void;
+}) {
   const shown = useSkeletonShown();
   if (!shown) return null;
   return (
@@ -549,7 +626,9 @@ function NewcomerSkeleton({ onBandLayout }: { onBandLayout: (event: LayoutChange
           />
         </View>
       </View>
-      <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
+      <View
+        style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }}
+      />
       <View className="h-12 rounded-full bg-card" />
     </View>
   );

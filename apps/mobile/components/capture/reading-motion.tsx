@@ -1,7 +1,11 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import {
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import Animated, {
   Easing,
   useAnimatedReaction,
@@ -17,7 +21,10 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Mascot } from '@/components/brand/mascot';
-import { measureFrame, type WindowFrame } from '@/components/capture/receipt-flight';
+import {
+  measureFrame,
+  type WindowFrame,
+} from '@/components/capture/receipt-flight';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { springs } from '@repo/design';
@@ -29,8 +36,19 @@ function useBreath(duration: number, delay = 0): SharedValue<number> {
   const value = useSharedValue(0);
   useEffect(() => {
     if (reduceMotion) return;
-    const half = { duration: duration / 2, easing: Easing.inOut(Easing.sin) };
-    value.set(withDelay(delay, withRepeat(withSequence(withTiming(1, half), withTiming(0, half)), -1)));
+    const half = {
+      duration: duration / 2,
+      easing: Easing.inOut(Easing.sin),
+    };
+    value.set(
+      withDelay(
+        delay,
+        withRepeat(
+          withSequence(withTiming(1, half), withTiming(0, half)),
+          -1,
+        ),
+      ),
+    );
   }, [delay, duration, reduceMotion, value]);
   return value;
 }
@@ -41,7 +59,15 @@ function useLoop(duration: number): SharedValue<number> {
   const value = useSharedValue(0);
   useEffect(() => {
     if (reduceMotion) return;
-    value.set(withRepeat(withTiming(1, { duration, easing: Easing.inOut(Easing.cubic) }), -1));
+    value.set(
+      withRepeat(
+        withTiming(1, {
+          duration,
+          easing: Easing.inOut(Easing.cubic),
+        }),
+        -1,
+      ),
+    );
   }, [duration, reduceMotion, value]);
   return value;
 }
@@ -53,7 +79,9 @@ function ThinkingCat() {
   useEffect(() => {
     if (!reduceMotion) tilt.set(withSpring(5, springs.sheet));
   }, [reduceMotion, tilt]);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${tilt.get()}deg` }] }));
+  const style = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${tilt.get()}deg` }],
+  }));
   return (
     <Animated.View style={style}>
       <Mascot
@@ -75,7 +103,12 @@ function ReadingCat({ sweep }: { sweep: SharedValue<number> }) {
     () => sweep.get(),
     (now, before) => {
       if (before !== null && now < before - 0.5) {
-        hop.set(withSequence(withSpring(-12, springs.control), withSpring(0, springs.throw)));
+        hop.set(
+          withSequence(
+            withSpring(-12, springs.control),
+            withSpring(0, springs.throw),
+          ),
+        );
       }
     },
   );
@@ -109,10 +142,21 @@ const CORNERS = [
 ] as const;
 
 /** One Lilac viewfinder corner; `x`/`y` -1 is left/top, 1 is right/bottom. It eases out and back with `breath`. */
-function Corner({ x, y, breath }: { x: -1 | 1; y: -1 | 1; breath: SharedValue<number> }) {
+function Corner({
+  x,
+  y,
+  breath,
+}: {
+  x: -1 | 1;
+  y: -1 | 1;
+  breath: SharedValue<number>;
+}) {
   const tokens = useThemeTokens();
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: x * breath.get() * 5 }, { translateY: y * breath.get() * 5 }],
+    transform: [
+      { translateX: x * breath.get() * 5 },
+      { translateY: y * breath.get() * 5 },
+    ],
   }));
   const radius = 14;
   return (
@@ -123,8 +167,12 @@ function Corner({ x, y, breath }: { x: -1 | 1; y: -1 | 1; breath: SharedValue<nu
           width: CORNER,
           height: CORNER,
           borderColor: tokens.lilac,
-          ...(x < 0 ? { left: -CORNER_GAP, borderLeftWidth: 3 } : { right: -CORNER_GAP, borderRightWidth: 3 }),
-          ...(y < 0 ? { top: -CORNER_GAP, borderTopWidth: 3 } : { bottom: -CORNER_GAP, borderBottomWidth: 3 }),
+          ...(x < 0
+            ? { left: -CORNER_GAP, borderLeftWidth: 3 }
+            : { right: -CORNER_GAP, borderRightWidth: 3 }),
+          ...(y < 0
+            ? { top: -CORNER_GAP, borderTopWidth: 3 }
+            : { bottom: -CORNER_GAP, borderBottomWidth: 3 }),
           ...(y < 0
             ? x < 0
               ? { borderTopLeftRadius: radius }
@@ -151,16 +199,24 @@ export function ScanningReceipt({
   /** Where the receipt sits in the window, so the check page can carry it on from there. */
   onFrame?: (frame: WindowFrame) => void;
 }) {
-  const receipt = useRef<View>(null);
+  const receipt = useRef<ViewInstance>(null);
   const tokens = useThemeTokens();
   const reduceMotion = useReducedMotion();
   const screen = useWindowDimensions();
-  const width = Math.round(Math.min(screen.width - 88, 320, (screen.height * 0.5) / RECEIPT_RATIO));
+  const width = Math.round(
+    Math.min(
+      screen.width - 88,
+      320,
+      (screen.height * 0.5) / RECEIPT_RATIO,
+    ),
+  );
   const height = Math.round(width * RECEIPT_RATIO);
   const sweep = useLoop(2200);
   const breath = useBreath(1800);
   const band = useAnimatedStyle(() => ({
-    transform: [{ translateY: -BAND_H + sweep.get() * (height + BAND_H) }],
+    transform: [
+      { translateY: -BAND_H + sweep.get() * (height + BAND_H) },
+    ],
   }));
   return (
     <View className="items-center gap-6">
@@ -169,7 +225,11 @@ export function ScanningReceipt({
         ref={receipt}
         collapsable={false}
         style={{ width, height }}
-        onLayout={onFrame ? () => measureFrame(receipt.current, onFrame) : undefined}
+        onLayout={
+          onFrame
+            ? () => measureFrame(receipt.current, onFrame)
+            : undefined
+        }
       >
         <View
           className="overflow-hidden rounded-tile bg-sand"
@@ -184,13 +244,24 @@ export function ScanningReceipt({
           {reduceMotion ? null : (
             <Animated.View
               pointerEvents="none"
-              style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: BAND_H }, band]}
+              style={[
+                {
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: BAND_H,
+                },
+                band,
+              ]}
             >
               <LinearGradient
                 colors={[`${tokens.lilac}00`, `${tokens.lilac}66`]}
                 style={{ flex: 1 }}
               />
-              <View style={{ height: 2, backgroundColor: tokens.lilac }} />
+              <View
+                style={{ height: 2, backgroundColor: tokens.lilac }}
+              />
             </Animated.View>
           )}
         </View>
@@ -208,7 +279,6 @@ export function ScanningReceipt({
 
 /** How tall each bar peaks; mirrored so the wave is symmetrical about the middle bar. */
 const WAVE = [0.35, 0.6, 0.85, 1, 0.85, 0.6, 0.35] as const;
-
 
 function WaveBar({
   peak,
@@ -232,13 +302,24 @@ function WaveBar({
   return (
     <Animated.View
       className="rounded-full"
-      style={[{ backgroundColor: color, width: range > 20 ? 5 : 3 }, style]}
+      style={[
+        { backgroundColor: color, width: range > 20 ? 5 : 3 },
+        style,
+      ]}
     />
   );
 }
 
 /** Seven bars mirrored about the middle one, each swinging a beat after its neighbour. */
-export function VoiceWave({ level, range = 26, color }: { level: SharedValue<number>; range?: number; color?: string }) {
+export function VoiceWave({
+  level,
+  range = 26,
+  color,
+}: {
+  level: SharedValue<number>;
+  range?: number;
+  color?: string;
+}) {
   const tokens = useThemeTokens();
   return (
     <View
@@ -291,7 +372,9 @@ export function HeardQuote({ text }: { text: string }) {
           return (
             <Text
               key={index}
-              style={{ color: word < lit ? tokens.foreground : tokens.muted }}
+              style={{
+                color: word < lit ? tokens.foreground : tokens.muted,
+              }}
             >
               {part}
             </Text>

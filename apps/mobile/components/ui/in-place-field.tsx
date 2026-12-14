@@ -1,4 +1,9 @@
-import { amountDraft, currencyDecimals, fitTypedAmount, parseTypedAmount } from '@repo/core';
+import {
+  amountDraft,
+  currencyDecimals,
+  fitTypedAmount,
+  parseTypedAmount,
+} from '@repo/core';
 import { minorToDecimal, type MinorAmount } from '@repo/types';
 import {
   createContext,
@@ -19,6 +24,8 @@ import {
   View,
   type LayoutChangeEvent,
   type TextInputProps,
+  type TextInputInstance,
+  type ViewInstance,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -73,7 +80,12 @@ function appear({
       animations: {
         opacity: withDelay(delay, withTiming(1, FADE_IN)),
         transform: [
-          { translateX: withDelay(delay, withSpring(0, springs.sheet)) },
+          {
+            translateX: withDelay(
+              delay,
+              withSpring(0, springs.sheet),
+            ),
+          },
           { scale: withDelay(delay, withSpring(1, springs.sheet)) },
         ],
       },
@@ -230,7 +242,11 @@ function typedAmount(
   draft: string,
   { currency, whole, signed, max }: AmountFieldProps,
 ): MinorAmount | null {
-  const minor = parseTypedAmount(draft, currency, { signed, allowZero: signed, max });
+  const minor = parseTypedAmount(draft, currency, {
+    signed,
+    allowZero: signed,
+    max,
+  });
   return minor !== null && whole && minor % 100 !== 0 ? null : minor;
 }
 
@@ -256,7 +272,9 @@ function bind(props: InPlaceFieldProps, draft: string): Bound {
     const typed = typedAmount(draft, props);
     // An untouched draft keeps the stored amount: yen with stray cents shows rounded but must not be rewritten.
     const value =
-      typed !== null && props.value !== null && draft === initialDraft(props)
+      typed !== null &&
+      props.value !== null &&
+      draft === initialDraft(props)
         ? props.value
         : typed;
     return {
@@ -295,7 +313,9 @@ function lowerFirst(text: string) {
  */
 export function InPlaceField(given: InPlaceFieldProps) {
   const props =
-    given.kind === 'amount' && !given.whole && currencyDecimals(given.currency) === 0
+    given.kind === 'amount' &&
+    !given.whole &&
+    currencyDecimals(given.currency) === 0
       ? { ...given, whole: true }
       : given;
   const tokens = useThemeTokens();
@@ -433,7 +453,13 @@ export function InPlaceField(given: InPlaceFieldProps) {
     <Editor
       field={props}
       draft={draft}
-      onDraft={(text) => setDraft(props.kind === 'amount' ? fitTypedAmount(text, props.currency) : text)}
+      onDraft={(text) =>
+        setDraft(
+          props.kind === 'amount'
+            ? fitTypedAmount(text, props.currency)
+            : text,
+        )
+      }
       bound={bound}
       onCancel={cancel}
       onSave={save}
@@ -511,7 +537,7 @@ const KEYBOARD_GAP = 12;
  * sit with no lift at all: repeating one never lifts further.
  */
 function useClearKeyboard(refitRef: RefObject<(() => void) | null>) {
-  const controls = useRef<View>(null);
+  const controls = useRef<ViewInstance>(null);
   const lift = usePageLift();
   const latestLift = useRef(lift);
   latestLift.current = lift;
@@ -566,7 +592,7 @@ function Editor({
 
   // Android hands focus to the page's next input, keyboard and all, when a focused input is
   // removed. A blur sent with the close lands after the removal, so the field closes on the blur.
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const settled = useRef(false);
   const afterBlur = useRef<(() => void) | null>(null);
   const close = useCallback((action: () => void) => {
@@ -580,7 +606,10 @@ function Editor({
   const finish = (action: (() => void) | null) => () => {
     if (action) close(action);
   };
-  const cancel = useCallback(() => close(onCancel), [close, onCancel]);
+  const cancel = useCallback(
+    () => close(onCancel),
+    [close, onCancel],
+  );
   useCancelOnDismiss(cancel);
   const { controls, onControlsLayout } = useClearKeyboard(refitRef);
 

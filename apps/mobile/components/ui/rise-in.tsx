@@ -7,7 +7,12 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { View, type ViewProps, type ViewStyle } from 'react-native';
+import {
+  View,
+  type ViewProps,
+  type ViewStyle,
+  type ViewInstance,
+} from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -80,7 +85,7 @@ function RowView({
   ref,
   collapsable,
   nativeID,
-}: ViewProps & { rested: boolean; ref?: Ref<View> }) {
+}: ViewProps & { rested: boolean; ref?: Ref<ViewInstance> }) {
   return (
     <View
       ref={ref}

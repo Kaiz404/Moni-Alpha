@@ -65,8 +65,8 @@ describe('Mascot', () => {
         variant,
       ]),
     ),
-  )('renders %s on %s with its label', (mood, variant) => {
-    render(
+  )('renders %s on %s with its label', async (mood, variant) => {
+    await render(
       <Mascot
         mood={mood as (typeof MASCOT_MOODS)[number]}
         variant={variant}
@@ -79,8 +79,8 @@ describe('Mascot', () => {
     ).toBeOnTheScreen();
   });
 
-  it('keeps its label while alive, peeking in and following the finger', () => {
-    render(
+  it('keeps its label while alive, peeking in and following the finger', async () => {
+    await render(
       <Mascot
         mood="sleepy"
         alive
@@ -91,8 +91,8 @@ describe('Mascot', () => {
     expect(screen.getByLabelText('Moni, sleepy')).toBeOnTheScreen();
   });
 
-  it('stays out of the accessibility tree when decorative', () => {
-    render(
+  it('stays out of the accessibility tree when decorative', async () => {
+    await render(
       <Mascot
         decorative
         testID="cat"
@@ -103,10 +103,10 @@ describe('Mascot', () => {
 });
 
 describe('brand marks', () => {
-  it('reads the wordmark, the lockup and a labelled glyph as Moni', () => {
-    render(<Wordmark size={40} />);
+  it('reads the wordmark, the lockup and a labelled glyph as Moni', async () => {
+    await render(<Wordmark size={40} />);
     expect(screen.getByLabelText('Moni')).toBeOnTheScreen();
-    render(
+    await render(
       <Lockup
         kind="stacked"
         size={64}
@@ -115,7 +115,7 @@ describe('brand marks', () => {
     expect(
       screen.getByRole('header', { name: 'Moni' }),
     ).toBeOnTheScreen();
-    render(<MoniGlyph accessibilityLabel="Moni" />);
+    await render(<MoniGlyph accessibilityLabel="Moni" />);
     expect(screen.getByLabelText('Moni')).toBeOnTheScreen();
   });
 });

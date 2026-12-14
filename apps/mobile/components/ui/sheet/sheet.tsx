@@ -21,8 +21,7 @@ import {
   Gesture,
   GestureDetector,
   GestureHandlerRootView,
-  type NativeGesture,
-  type PanGesture,
+  type LegacyPanGesture as PanGesture,
 } from 'react-native-gesture-handler';
 import Animated, {
   Extrapolation,
@@ -71,7 +70,7 @@ function rubberband(overshoot: number, dimension: number) {
 }
 
 /** Lets a list inside a sheet tell the sheet where it is scrolled to. */
-type SheetScroll = { scrollY: SharedValue<number>; gesture: NativeGesture };
+type SheetScroll = { scrollY: SharedValue<number>; gesture: ReturnType<typeof Gesture.Native> };
 const SheetScrollContext = createContext<SheetScroll | null>(null);
 
 /** The body's drag-to-close, handed to the one `SheetDragArea` of a sheet whose body holds a map. */

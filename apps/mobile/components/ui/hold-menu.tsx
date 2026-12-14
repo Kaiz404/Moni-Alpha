@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   View,
   type GestureResponderEvent,
+  type ViewInstance,
 } from 'react-native';
 import Animated, {
   Easing,
@@ -53,7 +54,7 @@ export function useHold(
   onHold: ((anchor: HoldAnchor) => void) | undefined,
 ) {
   const reduceMotion = useReducedMotion();
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const bloom = useSharedValue(0);
   const origin = useSharedValue({ x: 0, y: 0, width: 0 });
   const touch = useRef<HeldTouch | null>(null);
@@ -152,14 +153,23 @@ export function useHold(
   };
 }
 
-export type HoldAction = 'select' | 'editCategory' | 'changeWallet' | 'makeBill' | 'delete';
+export type HoldAction =
+  | 'select'
+  | 'editCategory'
+  | 'changeWallet'
+  | 'makeBill'
+  | 'delete';
 
 const ITEMS: {
   action: HoldAction;
   label: string;
   icon: IconSymbolName;
 }[] = [
-  { action: 'select', label: 'Select', icon: 'checkbox-marked-outline' },
+  {
+    action: 'select',
+    label: 'Select',
+    icon: 'checkbox-marked-outline',
+  },
   {
     action: 'editCategory',
     label: 'Edit category',
@@ -177,7 +187,11 @@ const ITEMS: {
 const MENU_WIDTH = 220;
 const ROW_HEIGHT = 44;
 /** Every row but Make it a bill, which shows only on a payment that can become one. */
-const DEFAULT_ACTIONS: readonly HoldAction[] = ['editCategory', 'changeWallet', 'delete'];
+const DEFAULT_ACTIONS: readonly HoldAction[] = [
+  'editCategory',
+  'changeWallet',
+  'delete',
+];
 /** V2A-ActivityMenu: the menu keeps the screen's 20 sides and tucks 10 under the lifted row. */
 const EDGE = 20;
 const OVERLAP = 10;
@@ -363,7 +377,9 @@ function HoldMenuLayer({
                   <IconSymbol
                     name={item.icon}
                     size={20}
-                    color={destructive ? tokens.over : tokens.foreground}
+                    color={
+                      destructive ? tokens.over : tokens.foreground
+                    }
                   />
                   <Text
                     className={`text-[15px] leading-[21px] font-display-semibold ${destructive ? 'text-over' : 'text-foreground'}`}

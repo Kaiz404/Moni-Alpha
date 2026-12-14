@@ -69,7 +69,7 @@ export default function RootLayout() {
   const tokens = useResolvedThemeTokens();
   const [fontsLoaded, fontError] = useFonts(textFonts);
   const fontsSettled = fontsLoaded || fontError !== null;
-  const uploadAppState = useRef(AppState.currentState);
+  const uploadAppState = useRef<string>(AppState.currentState ?? 'active');
   const [veiled] = useState(coverSplash);
   // A veiled mount draws only the veil until the native splash is cut onto it.
   const [covered, setCovered] = useState(!veiled);

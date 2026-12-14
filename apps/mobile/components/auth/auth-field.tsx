@@ -1,5 +1,10 @@
 import { useState, type ReactNode, type Ref } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import {
+  TextInput,
+  View,
+  type TextInputProps,
+  type TextInputInstance,
+} from 'react-native';
 
 import {
   IconSymbol,
@@ -20,7 +25,7 @@ type AuthFieldProps = Omit<TextInputProps, 'testID' | 'className'> & {
   /** Wrong details: Over border and icon; the message sits below the last field. */
   invalid?: boolean;
   trailing?: ReactNode;
-  ref?: Ref<TextInput>;
+  ref?: Ref<TextInputInstance>;
 };
 
 /** V2H-Login field: 13/600 label over a 52-tall Paper field with a 1.5 Hairline border. */
@@ -79,7 +84,9 @@ export function AuthField({
         />
         {trailing}
       </View>
-      {error ? <LoginError message={error} /> : hint ? (
+      {error ? (
+        <LoginError message={error} />
+      ) : hint ? (
         <Text
           variant="meta"
           className="text-muted"

@@ -36,9 +36,9 @@ const grab: TransactionRowData = {
 const now = new Date(2026, 9, 14, 14, 6);
 
 describe('TransactionRow', () => {
-  it('shows an expense with a U+2212 minus and the day-grouped meta', () => {
+  it('shows an expense with a U+2212 minus and the day-grouped meta', async () => {
     const onPress = jest.fn();
-    render(
+    await render(
       <TransactionRow
         testID={tid('activity', 'row', 'grab')}
         row={grab}
@@ -49,15 +49,19 @@ describe('TransactionRow', () => {
     );
     expect(screen.getByText('−RM45.90')).toBeTruthy();
     expect(screen.getByText('Food & Dining, Maybank')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('activity.row.grab'));
+    await fireEvent.press(screen.getByTestId('activity.row.grab'));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a split bill as my share, with the whole bill under it (#241)', () => {
-    render(
+  it('shows a split bill as my share, with the whole bill under it (#241)', async () => {
+    await render(
       <TransactionRow
         testID={tid('activity', 'row', 'grab')}
-        row={{ ...grab, amountMinor: 418 as MinorAmount, billMinor: 1250 as MinorAmount }}
+        row={{
+          ...grab,
+          amountMinor: 418 as MinorAmount,
+          billMinor: 1250 as MinorAmount,
+        }}
         metaLead="category"
         onPress={() => {}}
         now={now}
@@ -65,14 +69,23 @@ describe('TransactionRow', () => {
     );
     expect(screen.getByText('−RM4.18')).toBeTruthy();
     expect(screen.getByText('of RM12.50')).toBeTruthy();
-    expect(screen.getByTestId('activity.row.grab').props.accessibilityLabel).toBe('GRAB*FOOD, Food & Dining, Maybank, −RM4.18, of RM12.50');
+    expect(
+      screen.getByTestId('activity.row.grab').props
+        .accessibilityLabel,
+    ).toBe('GRAB*FOOD, Food & Dining, Maybank, −RM4.18, of RM12.50');
   });
 
-  it('shows a repayment with its wallet and no "No category" (#239)', () => {
-    render(
+  it('shows a repayment with its wallet and no "No category" (#239)', async () => {
+    await render(
       <TransactionRow
         testID={tid('activity', 'row', 'grab')}
-        row={{ ...grab, title: 'Repayment to Mei', category: null, wallet: 'Cash', debt: true }}
+        row={{
+          ...grab,
+          title: 'Repayment to Mei',
+          category: null,
+          wallet: 'Cash',
+          debt: true,
+        }}
         metaLead="category"
         onPress={() => {}}
         now={now}
@@ -82,8 +95,8 @@ describe('TransactionRow', () => {
     expect(screen.queryByText(/No category/)).toBeNull();
   });
 
-  it('shows a transfer as two wallet names around an arrow icon, read as "to"', () => {
-    render(
+  it('shows a transfer as two wallet names around an arrow icon, read as "to"', async () => {
+    await render(
       <TransactionRow
         testID={tid('activity', 'row', 'reload')}
         row={{
@@ -114,8 +127,8 @@ describe('TransactionRow', () => {
     );
   });
 
-  it('leads an auto-added row with the Auto pill and dates it outside day groups', () => {
-    render(
+  it('leads an auto-added row with the Auto pill and dates it outside day groups', async () => {
+    await render(
       <TransactionRow
         testID={tid('home', 'recent', 'row', 'grab')}
         row={{ ...grab, autoAdded: true }}
@@ -128,8 +141,8 @@ describe('TransactionRow', () => {
     expect(screen.getByText('Today, Maybank')).toBeTruthy();
   });
 
-  it('shows a pending capture unsigned with To review and no wallet yet', () => {
-    render(
+  it('shows a pending capture unsigned with To review and no wallet yet', async () => {
+    await render(
       <TransactionRow
         testID={tid('activity', 'row', 'parking')}
         row={{
@@ -156,22 +169,42 @@ describe('TransactionRow', () => {
 
 describe('TransactionRow pills', () => {
   it.each<[string, Partial<TransactionRowData>]>([
-    ['To review', { kind: 'pending', category: 'Food & Dining', wallet: 'Maybank' }],
+    [
+      'To review',
+      {
+        kind: 'pending',
+        category: 'Food & Dining',
+        wallet: 'Maybank',
+      },
+    ],
     ['Auto', { autoAdded: true }],
-  ])('keeps %s on one line and leaves the shrinking to the meta', (label, over) => {
-    render(
-      <TransactionRow
-        testID={tid('activity', 'row', 'grab')}
-        row={{ ...grab, title: 'Restoran Nasi Kandar Ali', ...over } as TransactionRowData}
-        metaLead="date"
-        onPress={() => {}}
-        now={now}
-      />,
-    );
-    expect(screen.getByText(label).props.numberOfLines).toBe(1);
-    expect(screen.getByText('Today, Maybank').props.className).toContain('flex-shrink');
-    expect(screen.getByText(label).props.className).not.toContain('flex-shrink');
-  });
+  ])(
+    'keeps %s on one line and leaves the shrinking to the meta',
+    async (label, over) => {
+      await render(
+        <TransactionRow
+          testID={tid('activity', 'row', 'grab')}
+          row={
+            {
+              ...grab,
+              title: 'Restoran Nasi Kandar Ali',
+              ...over,
+            } as TransactionRowData
+          }
+          metaLead="date"
+          onPress={() => {}}
+          now={now}
+        />,
+      );
+      expect(screen.getByText(label).props.numberOfLines).toBe(1);
+      expect(
+        screen.getByText('Today, Maybank').props.className,
+      ).toContain('flex-shrink');
+      expect(screen.getByText(label).props.className).not.toContain(
+        'flex-shrink',
+      );
+    },
+  );
 });
 
 describe('TransactionRow at large text sizes', () => {
@@ -180,20 +213,35 @@ describe('TransactionRow at large text sizes', () => {
   it.each([
     [1, 1],
     [1.3, 2],
-  ])('at font scale %s gives the name and its details %s lines each', (fontScale, lines) => {
-    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 411, height: 914, scale: 2.625, fontScale });
-    render(
-      <TransactionRow
-        testID={tid('activity', 'row', 'grab')}
-        row={{ ...grab, wallet: 'Maybank Savings' }}
-        metaLead="category"
-        onPress={() => {}}
-        now={now}
-      />,
-    );
-    expect(screen.getByText('GRAB*FOOD').props.numberOfLines).toBe(lines);
-    expect(screen.getByText('Food & Dining, Maybank Savings').props.numberOfLines).toBe(lines);
-  });
+  ])(
+    'at font scale %s gives the name and its details %s lines each',
+    async (fontScale, lines) => {
+      jest
+        .spyOn(Dimensions, 'get')
+        .mockReturnValue({
+          width: 411,
+          height: 914,
+          scale: 2.625,
+          fontScale,
+        });
+      await render(
+        <TransactionRow
+          testID={tid('activity', 'row', 'grab')}
+          row={{ ...grab, wallet: 'Maybank Savings' }}
+          metaLead="category"
+          onPress={() => {}}
+          now={now}
+        />,
+      );
+      expect(screen.getByText('GRAB*FOOD').props.numberOfLines).toBe(
+        lines,
+      );
+      expect(
+        screen.getByText('Food & Dining, Maybank Savings').props
+          .numberOfLines,
+      ).toBe(lines);
+    },
+  );
 });
 
 describe('TransactionRow hold', () => {
@@ -201,9 +249,9 @@ describe('TransactionRow hold', () => {
     nativeEvent: { pageX, pageY: 300 },
   });
 
-  function renderHoldable() {
+  async function renderHoldable() {
     const onPress = jest.fn();
-    render(
+    await render(
       <TransactionRow
         testID={tid('activity', 'row', 'grab')}
         row={grab}
@@ -222,43 +270,43 @@ describe('TransactionRow hold', () => {
   });
   afterEach(() => jest.useRealTimers());
 
-  it('offers Quick actions to the screen reader', () => {
-    const { row } = renderHoldable();
+  it('offers Quick actions to the screen reader', async () => {
+    const { row } = await renderHoldable();
     expect(row.props.accessibilityActions).toEqual([
       { name: 'quickActions', label: 'Quick actions' },
     ]);
   });
 
-  it('opens the detail on a release inside 250 ms', () => {
-    const { onPress, row } = renderHoldable();
-    fireEvent(row, 'pressIn', touch(100));
+  it('opens the detail on a release inside 250 ms', async () => {
+    const { onPress, row } = await renderHoldable();
+    await fireEvent(row, 'pressIn', touch(100));
     jest.advanceTimersByTime(120);
-    fireEvent.press(row);
+    await fireEvent.press(row);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('opens nothing on a release after the bloom starts', () => {
-    const { onPress, row } = renderHoldable();
-    fireEvent(row, 'pressIn', touch(100));
+  it('opens nothing on a release after the bloom starts', async () => {
+    const { onPress, row } = await renderHoldable();
+    await fireEvent(row, 'pressIn', touch(100));
     jest.advanceTimersByTime(300);
-    fireEvent.press(row);
+    await fireEvent.press(row);
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('cancels the hold when the finger drifts past 10 px', () => {
-    const { onPress, row } = renderHoldable();
-    fireEvent(row, 'pressIn', touch(100));
-    fireEvent(row, 'touchMove', touch(112));
-    fireEvent(row, 'longPress');
-    fireEvent.press(row);
+  it('cancels the hold when the finger drifts past 10 px', async () => {
+    const { onPress, row } = await renderHoldable();
+    await fireEvent(row, 'pressIn', touch(100));
+    await fireEvent(row, 'touchMove', touch(112));
+    await fireEvent(row, 'longPress');
+    await fireEvent.press(row);
     expect(holdCommit).not.toHaveBeenCalled();
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('commits with the Confirm haptic at 500 ms', () => {
-    const { row } = renderHoldable();
-    fireEvent(row, 'pressIn', touch(100));
-    fireEvent(row, 'longPress');
+  it('commits with the Confirm haptic at 500 ms', async () => {
+    const { row } = await renderHoldable();
+    await fireEvent(row, 'pressIn', touch(100));
+    await fireEvent(row, 'longPress');
     expect(holdCommit).toHaveBeenCalledTimes(1);
   });
 });

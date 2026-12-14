@@ -1,6 +1,10 @@
 import 'react-native-gesture-handler/jestSetup';
 import type { Observable } from '@legendapp/state';
-import { darkColors, lightColors, type ColorRole } from '@repo/design';
+import {
+  darkColors,
+  lightColors,
+  type ColorRole,
+} from '@repo/design';
 import { WALLET_COLOURS } from '@repo/core';
 import { decimalToMinor } from '@repo/types';
 import {
@@ -87,8 +91,8 @@ const noLink = {
   notificationAccountHint: null,
 };
 
-function renderFixIt() {
-  render(
+async function renderFixIt() {
+  await render(
     <>
       <WalletHero
         wallet={cash}
@@ -102,35 +106,40 @@ function renderFixIt() {
 }
 
 describe('WalletHero balance correction', () => {
-  afterEach(() =>
-    act(() => {
-      dismissSheet();
-      dismissToast();
-    }),
+  afterEach(
+    async () =>
+      await act(() => {
+        dismissSheet();
+        dismissToast();
+      }),
   );
 
-  it('opens the balance sheet for Fix it, says saving adds a correction, and previews it', () => {
-    renderFixIt();
+  it('opens the balance sheet for Fix it, says saving adds a correction, and previews it', async () => {
+    await renderFixIt();
     expect(screen.getByText('Edit Amount')).toBeTruthy();
     expect(
-      screen.getByText('Adds a balance correction transaction for the difference.'),
+      screen.getByText(
+        'Adds a balance correction transaction for the difference.',
+      ),
     ).toBeTruthy();
     expect(screen.queryByText('Balance not right?')).toBeNull();
-    fireEvent.changeText(
+    await fireEvent.changeText(
       screen.getByTestId('wallet.balance-sheet.input'),
       '60',
     );
   });
 
   it('writes one correction with Undo, and Undo removes it', async () => {
-    const toast = renderHook(() => useToast()).result;
-    renderFixIt();
-    fireEvent.changeText(
+    const toast = await (await renderHook(() => useToast())).result;
+    await renderFixIt();
+    await fireEvent.changeText(
       screen.getByTestId('wallet.balance-sheet.input'),
       '60',
     );
     await act(async () => {
-      fireEvent.press(screen.getByTestId('wallet.balance-sheet.save'));
+      await fireEvent.press(
+        screen.getByTestId('wallet.balance-sheet.save'),
+      );
     });
 
     expect(transactions$['correction-1'].peek()).toMatchObject({
@@ -147,9 +156,11 @@ describe('WalletHero balance correction', () => {
       '2026-09-04T02:00:00.000Z',
     );
 
-    act(() => undoToast());
+    await act(() => undoToast());
 
-    await waitFor(() => expect(transactions$['correction-1'].deleted.peek()).toBe(true));
+    await waitFor(() =>
+      expect(transactions$['correction-1'].deleted.peek()).toBe(true),
+    );
     expect(wallets$.cash.balance_confirmed_at.peek()).toBe(
       '2026-09-04T02:00:00.000Z',
     );
@@ -158,10 +169,12 @@ describe('WalletHero balance correction', () => {
 
 function luminance(hex: string) {
   const n = parseInt(hex.slice(1), 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(
+    (v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    },
+  );
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
 
@@ -171,10 +184,12 @@ function contrast(a: string, b: string) {
 }
 
 describe('WalletHero text on its band', () => {
-  it.each(WALLET_COLOURS.map((colour) => [colour.label, colour] as const))(
+  it.each(
+    WALLET_COLOURS.map((colour) => [colour.label, colour] as const),
+  )(
     'reads at 4.5:1 or more on a %s wallet in light and dark',
-    (_label, colour) => {
-      render(
+    async (_label, colour) => {
+      await render(
         <WalletHero
           wallet={{ ...cash, cardStyleId: colour.id }}
           balanceMinor={decimalToMinor('63.60')}
@@ -182,9 +197,13 @@ describe('WalletHero text on its band', () => {
           openBalance={false}
         />,
       );
-      const role = (screen.getByTestId('wallet.name').props.className as string).replace('text-', '') as ColorRole;
+      const role = (
+        screen.getByTestId('wallet.name').props.className as string
+      ).replace('text-', '') as ColorRole;
       for (const palette of [lightColors, darkColors]) {
-        expect(contrast(palette[role], palette[colour.tint])).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrast(palette[role], palette[colour.tint]),
+        ).toBeGreaterThanOrEqual(4.5);
       }
     },
   );

@@ -1,7 +1,17 @@
 import { useValue } from '@legendapp/state/react';
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
+import {
+  useCallback,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  BackHandler,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { FilterRow } from '@/components/activity/filter-row';
@@ -16,13 +26,22 @@ import { LoadErrorTile } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { useTransactionHold } from '@/components/transaction/use-transaction-hold';
-import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import {
+  Page,
+  PageScroll,
+  usePageContentTop,
+} from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { usePageNumber } from '@/lib/finance/paged';
-import { categoriesForUser$, pendingProposals$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
+import {
+  categoriesForUser$,
+  pendingProposals$,
+  transactions$,
+  walletsForUser$,
+} from '@/lib/finance/selectors';
 import { pickActivityRange } from '@/lib/sheet/pick-date';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { useLoadState } from '@/lib/store/load-state';
@@ -43,10 +62,13 @@ import {
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
-import { withMerchantNames, rowLookups } from '@/lib/finance/named-rows';
+import {
+  withMerchantNames,
+  rowLookups,
+} from '@/lib/finance/named-rows';
 
 export default function ActivityScreen() {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroll);
   const userId = useUserId();
   const reduceMotion = useReducedMotion();
@@ -62,7 +84,9 @@ export default function ActivityScreen() {
   const [selected, setSelected] = useState<string[] | null>(null);
   // A split keeps one currency and its total reads in the main one.
   const pickable = (transaction: FinanceTransaction) =>
-    canSplitBill(transaction, userId) && !transaction.splitId && transaction.currency === currency;
+    canSplitBill(transaction, userId) &&
+    !transaction.splitId &&
+    transaction.currency === currency;
   const hold = useTransactionHold('activity', (transaction) =>
     setSelected(pickable(transaction) ? [transaction.id] : []),
   );
@@ -74,10 +98,19 @@ export default function ActivityScreen() {
   const listTop = useRef(0);
   const now = new Date();
 
-  const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
-  const named = useMemo(() => withMerchantNames(all, aliases), [all, aliases]);
+  const lookups = useMemo(
+    () => rowLookups(categories, wallets),
+    [categories, wallets],
+  );
+  const named = useMemo(
+    () => withMerchantNames(all, aliases),
+    [all, aliases],
+  );
   const shownWalletIds = useMemo(
-    () => walletIds.filter((id) => wallets.some((wallet) => wallet.id === id)),
+    () =>
+      walletIds.filter((id) =>
+        wallets.some((wallet) => wallet.id === id),
+      ),
     [walletIds, wallets],
   );
   const walletLabel =
@@ -98,14 +131,20 @@ export default function ActivityScreen() {
       }),
     [named, searched, shownWalletIds, kind, categories],
   );
-  const listed = useMemo(() => withinRange(matching, range, deviceCalendar), [matching, range]);
+  const listed = useMemo(
+    () => withinRange(matching, range, deviceCalendar),
+    [matching, range],
+  );
   const [page, setPage] = usePageNumber(
     JSON.stringify([searched, shownWalletIds, kind, range]),
   );
   const reviewTotal = sumInCurrency(proposals, currency);
 
   const pickKind = async () => {
-    const picked = await openSheet({ kind: 'activityKind', selected: kind });
+    const picked = await openSheet({
+      kind: 'activityKind',
+      selected: kind,
+    });
     if (picked) setKind(picked);
   };
 
@@ -140,21 +179,29 @@ export default function ActivityScreen() {
     selected
       ? toggle(transaction)
       : transaction.debtActivityId
-      ? router.navigate('/debts')
-      : router.push({
-          pathname: '/transaction/[id]',
-          params: { id: transaction.id },
-        });
+        ? router.navigate('/debts')
+        : router.push({
+            pathname: '/transaction/[id]',
+            params: { id: transaction.id },
+          });
 
   const pickRange = async () => {
-    const picked = await pickActivityRange(range, allTimeRange(named, new Date(), deviceCalendar));
+    const picked = await pickActivityRange(
+      range,
+      allTimeRange(named, new Date(), deviceCalendar),
+    );
     if (picked) setRange(picked.range);
   };
 
   const selectedTotal = useMemo(
     () =>
       (selected ?? []).reduce(
-        (sum, id) => sum + Number(all.find((transaction) => transaction.id === id)?.amountMinor ?? 0),
+        (sum, id) =>
+          sum +
+          Number(
+            all.find((transaction) => transaction.id === id)
+              ?.amountMinor ?? 0,
+          ),
         0,
       ),
     [selected, all],
@@ -165,7 +212,8 @@ export default function ActivityScreen() {
     useCallback(() => {
       if (!selected) return;
       const split = async () => {
-        if (await chooseSplit(selected, selectedTotal, currency)) setSelected(null);
+        if (await chooseSplit(selected, selectedTotal, currency))
+          setSelected(null);
       };
       setTabBarTakeover(
         <SelectionBar
@@ -174,10 +222,13 @@ export default function ActivityScreen() {
           onSplit={() => void split()}
         />,
       );
-      const back = BackHandler.addEventListener('hardwareBackPress', () => {
-        setSelected(null);
-        return true;
-      });
+      const back = BackHandler.addEventListener(
+        'hardwareBackPress',
+        () => {
+          setSelected(null);
+          return true;
+        },
+      );
       return () => {
         back.remove();
         setTabBarTakeover(null);
@@ -187,7 +238,10 @@ export default function ActivityScreen() {
 
   const turnPage = (next: number) => {
     setPage(next);
-    scroll.current?.scrollTo({ y: contentTop + listTop.current, animated: !reduceMotion });
+    scroll.current?.scrollTo({
+      y: contentTop + listTop.current,
+      animated: !reduceMotion,
+    });
   };
 
   return (
@@ -195,7 +249,13 @@ export default function ActivityScreen() {
       headerScrolls
       screen="activity"
       kind="tabRoot"
-      title={selected ? (selected.length ? `${selected.length} selected` : 'Select') : 'Activity'}
+      title={
+        selected
+          ? selected.length
+            ? `${selected.length} selected`
+            : 'Select'
+          : 'Activity'
+      }
       trailing={
         selected ? (
           <HeaderCapsule
@@ -209,7 +269,9 @@ export default function ActivityScreen() {
               <ReviewStrip
                 count={proposals.length}
                 amount={
-                  reviewTotal > 0 ? formatMoney(reviewTotal, currency) : null
+                  reviewTotal > 0
+                    ? formatMoney(reviewTotal, currency)
+                    : null
                 }
                 onPress={() =>
                   router.push({
@@ -246,9 +308,14 @@ export default function ActivityScreen() {
             onChangeText={setQuery}
           />
         ) : null}
-        {loadState === 'failed' ? null : <SyncBanner screen="activity" />}
+        {loadState === 'failed' ? null : (
+          <SyncBanner screen="activity" />
+        )}
         {loadState === 'failed' ? (
-          <LoadErrorTile screen="activity" what="your spending" />
+          <LoadErrorTile
+            screen="activity"
+            what="your spending"
+          />
         ) : loadState === 'loading' ? (
           <Skeleton rows={4} />
         ) : named.length === 0 ? (
@@ -266,7 +333,11 @@ export default function ActivityScreen() {
         ) : (
           <>
             <FilterRow
-              rangeLabel={range ? rangeLabel(range, now, deviceCalendar) : 'All time'}
+              rangeLabel={
+                range
+                  ? rangeLabel(range, now, deviceCalendar)
+                  : 'All time'
+              }
               rangeActive={range !== null}
               onRange={() => void pickRange()}
               onClearRange={() => setRange(null)}
@@ -319,7 +390,14 @@ export default function ActivityScreen() {
                   onPage={turnPage}
                   onOpen={open}
                   holdFor={selected ? undefined : hold.holdFor}
-                  selectedFor={selected ? (transaction) => (pickable(transaction) ? selected.includes(transaction.id) : null) : undefined}
+                  selectedFor={
+                    selected
+                      ? (transaction) =>
+                          pickable(transaction)
+                            ? selected.includes(transaction.id)
+                            : null
+                      : undefined
+                  }
                 />
               )}
             </View>
@@ -332,7 +410,15 @@ export default function ActivityScreen() {
   );
 }
 
-function HeaderCapsule({ testID, label, onPress }: { testID: ReturnType<typeof tid>; label: string; onPress: () => void }) {
+function HeaderCapsule({
+  testID,
+  label,
+  onPress,
+}: {
+  testID: ReturnType<typeof tid>;
+  label: string;
+  onPress: () => void;
+}) {
   return (
     <Press
       testID={testID}
@@ -354,7 +440,15 @@ function HeaderCapsule({ testID, label, onPress }: { testID: ReturnType<typeof t
 }
 
 /** C1: the Ink bar while selecting, the count and total, then Split. */
-function SelectionBar({ count, total, onSplit }: { count: number; total: string; onSplit: () => void }) {
+function SelectionBar({
+  count,
+  total,
+  onSplit,
+}: {
+  count: number;
+  total: string;
+  onSplit: () => void;
+}) {
   return (
     <View className="flex-1 flex-row items-center gap-3 pl-6 pr-2">
       <View
@@ -379,7 +473,9 @@ function SelectionBar({ count, total, onSplit }: { count: number; total: string;
         radius={{ rest: 24, pressed: 16 }}
         className={`h-12 items-center justify-center bg-lemon px-7 ${count === 0 ? 'opacity-40' : ''}`}
       >
-        <Text className="text-[16px] leading-[21px] font-display-bold text-on-category">Split</Text>
+        <Text className="text-[16px] leading-[21px] font-display-bold text-on-category">
+          Split
+        </Text>
       </Press>
     </View>
   );

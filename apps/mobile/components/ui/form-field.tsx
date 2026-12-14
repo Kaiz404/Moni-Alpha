@@ -1,5 +1,5 @@
 import { forwardRef, useState } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 import { Text } from '@/components/ui/text';
 
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -14,7 +14,7 @@ type FormFieldProps = Omit<TextInputProps, 'testID'> & {
 };
 
 /** Accessible, roomy form field for auth and financial entry screens. */
-export const FormField = forwardRef<TextInput, FormFieldProps>(
+export const FormField = forwardRef<TextInputInstance, FormFieldProps>(
   function FormField(
     {
       testID,

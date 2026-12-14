@@ -1,6 +1,9 @@
 import { router, useFocusEffect, useScrollToTop } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import {
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 
 import {
   BillsList,
@@ -57,7 +60,7 @@ const VIEWS = [
 ] as const;
 
 export default function BudgetScreen() {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroll);
   const ringBlur = useRingBlur();
   useFocusEffect(useCallback(() => ringBlur.blur, [ringBlur.blur]));
@@ -70,11 +73,23 @@ export default function BudgetScreen() {
   const [view, setView] = useState<BudgetView>('month');
   const budget = useBudgetMonth(data, month);
   const months = useMemo(
-    () => spendMonths(data.transactions, data.currency, data.now, deviceCalendar),
+    () =>
+      spendMonths(
+        data.transactions,
+        data.currency,
+        data.now,
+        deviceCalendar,
+      ),
     [data.transactions, data.currency, data.now],
   );
   const firstMonth = useMemo(
-    () => firstSpendMonth(data.transactions, data.currency, data.now, deviceCalendar),
+    () =>
+      firstSpendMonth(
+        data.transactions,
+        data.currency,
+        data.now,
+        deviceCalendar,
+      ),
     [data.transactions, data.currency, data.now],
   );
   const categoriesById = useMemo(
@@ -86,7 +101,10 @@ export default function BudgetScreen() {
   );
 
   const chooseMonth = async () => {
-    const layout = yearMonthGrid(firstMonth < month ? firstMonth : month, current);
+    const layout = yearMonthGrid(
+      firstMonth < month ? firstMonth : month,
+      current,
+    );
     const picked = await openSheet({
       kind: 'gridPicker',
       title: 'Choose month',
@@ -127,56 +145,56 @@ export default function BudgetScreen() {
       }
     >
       <RingBlur.Provider value={ringBlur.scope}>
-      <PageScroll
-        ref={scroll}
-        {...ringBlur.pageProps}
-        className="flex-1"
-        contentContainerClassName="gap-3 px-5"
-        contentContainerStyle={{ paddingBottom: clearance }}
-        showsVerticalScrollIndicator={false}
-      >
-        <SyncBanner screen="budget" />
-        {!data.wallets.length ? (
-          <EmptyTile
-            icon="wallet-outline"
-            title="Start with one wallet"
-            body="A bank account, an e-wallet or the cash in your pocket."
-            action={{
-              testID: tid('budget', 'add-a-wallet'),
-              label: 'Add a wallet',
-              icon: 'plus',
-              onPress: () => router.push('/wallet/new'),
-            }}
-          />
-        ) : (
-          <>
-            <Segmented
-              screen="budget"
-              name="view"
-              options={VIEWS}
-              value={view}
-              onChange={setView}
-              accessibilityLabel="Budget view"
+        <PageScroll
+          ref={scroll}
+          {...ringBlur.pageProps}
+          className="flex-1"
+          contentContainerClassName="gap-3 px-5"
+          contentContainerStyle={{ paddingBottom: clearance }}
+          showsVerticalScrollIndicator={false}
+        >
+          <SyncBanner screen="budget" />
+          {!data.wallets.length ? (
+            <EmptyTile
+              icon="wallet-outline"
+              title="Start with one wallet"
+              body="A bank account, an e-wallet or the cash in your pocket."
+              action={{
+                testID: tid('budget', 'add-a-wallet'),
+                label: 'Add a wallet',
+                icon: 'plus',
+                onPress: () => router.push('/wallet/new'),
+              }}
             />
-            {view === 'month' ? (
-              <MonthView
-                budget={budget}
-                data={data}
-                monthsSpent={months}
+          ) : (
+            <>
+              <Segmented
+                screen="budget"
+                name="view"
+                options={VIEWS}
+                value={view}
+                onChange={setView}
+                accessibilityLabel="Budget view"
               />
-            ) : (
-              <CalendarView
-                month={budget}
-                transactions={data.transactions}
-                categoriesById={categoriesById}
-                walletNames={data.walletNames}
-                bills={data.bills}
-                aliases={data.aliases}
-              />
-            )}
-          </>
-        )}
-      </PageScroll>
+              {view === 'month' ? (
+                <MonthView
+                  budget={budget}
+                  data={data}
+                  monthsSpent={months}
+                />
+              ) : (
+                <CalendarView
+                  month={budget}
+                  transactions={data.transactions}
+                  categoriesById={categoriesById}
+                  walletNames={data.walletNames}
+                  bills={data.bills}
+                  aliases={data.aliases}
+                />
+              )}
+            </>
+          )}
+        </PageScroll>
       </RingBlur.Provider>
     </Page>
   );
@@ -253,7 +271,13 @@ function MonthView({
         aliases: data.aliases,
         calendar: deviceCalendar,
       }),
-    [budget.month, currency, data.transactions, data.everyCategory, data.aliases],
+    [
+      budget.month,
+      currency,
+      data.transactions,
+      data.everyCategory,
+      data.aliases,
+    ],
   );
 
   return (
@@ -351,13 +375,20 @@ function MonthView({
             {report.categories.map((row) => (
               <ReportRow
                 key={row.categoryId ?? 'none'}
-                testID={tid('budget', 'by-category', row.categoryId ?? 'none')}
+                testID={tid(
+                  'budget',
+                  'by-category',
+                  row.categoryId ?? 'none',
+                )}
                 icon={row.icon}
                 color={row.color}
                 title={row.name}
                 amount={formatMoney(row.spentMinor, currency)}
                 onPress={() =>
-                  openSpending({ kind: 'category', categoryId: row.categoryId }, budget.month)
+                  openSpending(
+                    { kind: 'category', categoryId: row.categoryId },
+                    budget.month,
+                  )
                 }
               />
             ))}
@@ -377,10 +408,16 @@ function MonthView({
             walletNames={data.walletNames}
             look={(merchant) => merchant}
             onOpen={(merchant) =>
-              openSpending({ kind: 'merchant', name: merchant.name }, budget.month)
+              openSpending(
+                { kind: 'merchant', name: merchant.name },
+                budget.month,
+              )
             }
             onSeeAll={() =>
-              router.push({ pathname: '/budget/merchants', params: { month: budget.month } })
+              router.push({
+                pathname: '/budget/merchants',
+                params: { month: budget.month },
+              })
             }
           />
         </View>

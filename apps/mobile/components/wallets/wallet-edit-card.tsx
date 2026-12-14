@@ -1,20 +1,35 @@
 import { Canvas } from '@shopify/react-native-skia';
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import {
+  TextInput,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import { walletFinishes, type WalletFinish } from '@repo/design';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { FinishArt } from '@/components/wallets/finish-art';
-import { WALLET_TINT_CLASS, WalletBadge } from '@/components/wallets/wallet-icon';
-import { WALLET_TYPE_OPTIONS, type WalletKind } from '@/constants/wallet-form';
+import {
+  WALLET_TINT_CLASS,
+  WalletBadge,
+} from '@/components/wallets/wallet-icon';
+import {
+  WALLET_TYPE_OPTIONS,
+  type WalletKind,
+} from '@/constants/wallet-form';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { groupTypedAmount } from '@/lib/amount/amount-input';
 import { tid } from '@/lib/test-ids';
 import { useMotionClock } from '@/lib/theme/motion-clock';
-import { amountPlaceholder, currencyDecimals, currencySymbol, walletTint } from '@repo/core';
+import {
+  amountPlaceholder,
+  currencyDecimals,
+  currencySymbol,
+  walletTint,
+} from '@repo/core';
 
 export const WALLET_EDIT_CARD_HEIGHT = 214;
 export const WALLET_NAME_MAX = 30;
@@ -22,7 +37,11 @@ export const WALLET_NAME_MAX = 30;
 /** Edit wallet shows the balance; New wallet types its starting balance on the card. */
 export type CardBalance =
   | { kind: 'shown'; text: string }
-  | { kind: 'typed'; value: string; onChange: (value: string) => void };
+  | {
+      kind: 'typed';
+      value: string;
+      onChange: (value: string) => void;
+    };
 
 const PILL_FILL = 'rgba(255,253,248,0.45)';
 
@@ -62,19 +81,26 @@ export function WalletEditCard({
   const color = tokens[tint];
   const [width, setWidth] = useState(0);
   const [naming, setNaming] = useState(false);
-  const nameInput = useRef<TextInput>(null);
-  const balanceInput = useRef<TextInput>(null);
-  const typeLabel = WALLET_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
+  const nameInput = useRef<TextInputInstance>(null);
+  const balanceInput = useRef<TextInputInstance>(null);
+  const typeLabel =
+    WALLET_TYPE_OPTIONS.find((option) => option.value === type)
+      ?.label ?? type;
   const faint = `${tokens.onCategory}80`;
 
   return (
     <View
       testID={tid('wallet', 'form', 'card')}
       className="rounded-[30px]"
-      style={{ height: WALLET_EDIT_CARD_HEIGHT, boxShadow: '0 18px 40px rgba(23,24,26,0.18)' }}
+      style={{
+        height: WALLET_EDIT_CARD_HEIGHT,
+        boxShadow: '0 18px 40px rgba(23,24,26,0.18)',
+      }}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
     >
-      <View className={`flex-1 overflow-hidden rounded-[30px] ${WALLET_TINT_CLASS[tint]}`}>
+      <View
+        className={`flex-1 overflow-hidden rounded-[30px] ${WALLET_TINT_CLASS[tint]}`}
+      >
         {width > 0 && finish !== 'plain' ? (
           <CardFinish
             finish={finish}
@@ -136,7 +162,9 @@ export function WalletEditCard({
               style={{ backgroundColor: PILL_FILL }}
               onPress={onPickType}
             >
-              <Text className="text-[13px] leading-4 font-display-semibold text-on-category">{typeLabel}</Text>
+              <Text className="text-[13px] leading-4 font-display-semibold text-on-category">
+                {typeLabel}
+              </Text>
               <IconSymbol
                 name="chevron-down"
                 size={14}
@@ -154,7 +182,9 @@ export function WalletEditCard({
               className="h-7 flex-row items-center gap-0.5 opacity-70"
               onPress={onPickCurrency}
             >
-              <Text className="text-[13px] leading-4 font-display-bold text-on-category">{currency}</Text>
+              <Text className="text-[13px] leading-4 font-display-bold text-on-category">
+                {currency}
+              </Text>
               <IconSymbol
                 name="chevron-down"
                 size={14}
@@ -167,7 +197,9 @@ export function WalletEditCard({
               accessibilityLabel={`Currency, ${currency}. A wallet keeps its currency.`}
               className="h-7 flex-row items-center gap-0.5 opacity-70"
             >
-              <Text className="text-[13px] leading-4 font-display-bold text-on-category">{currency}</Text>
+              <Text className="text-[13px] leading-4 font-display-bold text-on-category">
+                {currency}
+              </Text>
               <IconSymbol
                 name="lock-outline"
                 size={12}
@@ -203,10 +235,18 @@ export function WalletEditCard({
                 className={`min-w-0 flex-1 p-0 ${BALANCE_TYPE}`}
                 style={{ fontVariant: ['tabular-nums'] }}
                 value={balance.value}
-                onChangeText={(text) => balance.onChange(groupTypedAmount(text, balance.value, currency))}
+                onChangeText={(text) =>
+                  balance.onChange(
+                    groupTypedAmount(text, balance.value, currency),
+                  )
+                }
                 placeholder={amountPlaceholder(currency)}
                 placeholderTextColor={faint}
-                keyboardType={currencyDecimals(currency) === 0 ? 'number-pad' : 'decimal-pad'}
+                keyboardType={
+                  currencyDecimals(currency) === 0
+                    ? 'number-pad'
+                    : 'decimal-pad'
+                }
                 returnKeyType="done"
               />
             </>
@@ -221,16 +261,33 @@ export function WalletEditCard({
  * The input sets no line height: Android draws its "0.00" hint without the line-height span a typed
  * value gets, so the hint rose out of its line and lost its top (#260). Unset, both sit alike.
  */
-const BALANCE_TYPE = 'text-[38px] font-display-bold tracking-[-1.5px] text-on-category';
+const BALANCE_TYPE =
+  'text-[38px] font-display-bold tracking-[-1.5px] text-on-category';
 const BALANCE_CLASS = `${BALANCE_TYPE} leading-[44px]`;
 
 /** The card's finish from the shared spec; a moving one runs while the form has focus. */
-function CardFinish({ finish, color, width }: { finish: WalletFinish; color: string; width: number }) {
-  const clock = useMotionClock(useIsFocused() && walletFinishes[finish].moving);
+function CardFinish({
+  finish,
+  color,
+  width,
+}: {
+  finish: WalletFinish;
+  color: string;
+  width: number;
+}) {
+  const clock = useMotionClock(
+    useIsFocused() && walletFinishes[finish].moving,
+  );
   return (
     <Canvas
       pointerEvents="none"
-      style={{ position: 'absolute', left: 0, top: 0, width, height: WALLET_EDIT_CARD_HEIGHT }}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width,
+        height: WALLET_EDIT_CARD_HEIGHT,
+      }}
     >
       <FinishArt
         finish={finish}

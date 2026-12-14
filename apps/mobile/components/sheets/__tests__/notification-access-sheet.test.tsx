@@ -1,5 +1,9 @@
 import 'react-native-gesture-handler/jestSetup';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import { Linking, Platform } from 'react-native';
 
 import { NotificationAccessSheet } from '../notification-access-sheet';
@@ -24,11 +28,13 @@ jest.mock('@/constants/links', () => ({
   PRIVACY_POLICY_URL: 'https://moni.example/privacy',
 }));
 
-it('says what Moni sees, keeps and stores, links the policy, and continues only on Open settings', () => {
+it('says what Moni sees, keeps and stores, links the policy, and continues only on Open settings', async () => {
   const onConfirm = jest.fn();
   const onDismiss = jest.fn();
-  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
-  render(
+  const openURL = jest
+    .spyOn(Linking, 'openURL')
+    .mockResolvedValue(true);
+  await render(
     <NotificationAccessSheet
       open
       onDismiss={onDismiss}
@@ -49,31 +55,45 @@ it('says what Moni sees, keeps and stores, links the policy, and continues only 
     ),
   ).toBeTruthy();
 
-  fireEvent.press(screen.getByTestId('sheet.privacy-policy'));
-  expect(openURL).toHaveBeenCalledWith('https://moni.example/privacy');
+  await fireEvent.press(screen.getByTestId('sheet.privacy-policy'));
+  expect(openURL).toHaveBeenCalledWith(
+    'https://moni.example/privacy',
+  );
   expect(onConfirm).not.toHaveBeenCalled();
 
-  fireEvent.press(screen.getByTestId('sheet.cancel'));
+  await fireEvent.press(screen.getByTestId('sheet.cancel'));
   expect(onDismiss).toHaveBeenCalledTimes(1);
   expect(onConfirm).not.toHaveBeenCalled();
 
-  fireEvent.press(screen.getByTestId('sheet.confirm'));
+  await fireEvent.press(screen.getByTestId('sheet.confirm'));
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
 
-it('warns a Xiaomi phone of the Danger dialog that follows, and no other phone', () => {
+it('warns a Xiaomi phone of the Danger dialog that follows, and no other phone', async () => {
   const sheet = (
-    <NotificationAccessSheet open onDismiss={() => {}} onExited={() => {}} onConfirm={() => {}} />
+    <NotificationAccessSheet
+      open
+      onDismiss={() => {}}
+      onExited={() => {}}
+      onConfirm={() => {}}
+    />
   );
-  const warning = 'Your phone shows a safety warning next. Tick the box, then tap OK after the countdown.';
+  const warning =
+    'Your phone shows a safety warning next. Tick the box, then tap OK after the countdown.';
   jest.replaceProperty(Platform, 'OS', 'android');
 
   const constants = jest.spyOn(Platform, 'constants', 'get');
-  constants.mockReturnValue({ ...Platform.constants, Brand: 'Redmi' });
-  render(sheet);
+  constants.mockReturnValue({
+    ...Platform.constants,
+    Brand: 'Redmi',
+  });
+  await render(sheet);
   expect(screen.getByText(warning)).toBeTruthy();
 
-  constants.mockReturnValue({ ...Platform.constants, Brand: 'samsung' });
-  render(sheet);
+  constants.mockReturnValue({
+    ...Platform.constants,
+    Brand: 'samsung',
+  });
+  await render(sheet);
   expect(screen.queryByText(warning)).toBeNull();
 });

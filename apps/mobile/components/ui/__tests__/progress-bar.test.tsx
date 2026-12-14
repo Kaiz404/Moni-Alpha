@@ -17,8 +17,8 @@ function fill() {
 }
 
 describe('ProgressBar', () => {
-  it('fills the whole track and says how much over when spent passes the budget', () => {
-    render(
+  it('fills the whole track and says how much over when spent passes the budget', async () => {
+    await render(
       <ProgressBar
         title="Transport"
         spentMinor={sen(12000)}
@@ -34,8 +34,8 @@ describe('ProgressBar', () => {
     ).toBe(100);
   });
 
-  it('fills spent over budget and says what is left, rounded down', () => {
-    render(
+  it('fills spent over budget and says what is left, rounded down', async () => {
+    await render(
       <ProgressBar
         spentMinor={sen(7850)}
         budgetMinor={sen(10000)}

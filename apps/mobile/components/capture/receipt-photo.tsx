@@ -1,7 +1,17 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
+import {
+  Modal,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewInstance,
+} from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
 import Animated, {
   Easing,
   interpolate,
@@ -14,7 +24,10 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { measureFrame, type WindowFrame } from '@/components/capture/receipt-flight';
+import {
+  measureFrame,
+  type WindowFrame,
+} from '@/components/capture/receipt-flight';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -44,10 +57,12 @@ export function ReceiptPhoto({
   onFrame?: (frame: WindowFrame) => void;
 }) {
   const tokens = useThemeTokens();
-  const frame = useRef<View>(null);
+  const frame = useRef<ViewInstance>(null);
   const [origin, setOrigin] = useState<Frame | null>(null);
   const open = () =>
-    frame.current?.measureInWindow((x, y, width, height) => setOrigin({ x, y, width, height }));
+    frame.current?.measureInWindow((x, y, width, height) =>
+      setOrigin({ x, y, width, height }),
+    );
   return (
     <>
       <Press
@@ -63,7 +78,11 @@ export function ReceiptPhoto({
           collapsable={false}
           className="overflow-hidden rounded-tile bg-sand"
           style={{ height: HEADER_H, opacity: hidden ? 0 : 1 }}
-          onLayout={onFrame ? () => measureFrame(frame.current, onFrame) : undefined}
+          onLayout={
+            onFrame
+              ? () => measureFrame(frame.current, onFrame)
+              : undefined
+          }
         >
           <Image
             source={{ uri }}
@@ -95,7 +114,15 @@ export function ReceiptPhoto({
  * The receipt full screen on black. It expands out of the header it was pressed on and shrinks back
  * into it; pinch or double-tap zooms, a drag pans the zoomed photo, and × or Back closes it.
  */
-export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: Frame; onClosed: () => void }) {
+export function ReceiptViewer({
+  uri,
+  origin,
+  onClosed,
+}: {
+  uri: string;
+  origin: Frame;
+  onClosed: () => void;
+}) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -108,7 +135,9 @@ export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: 
   const panStartY = useSharedValue(0);
 
   useEffect(() => {
-    shown.set(withTiming(1, reduceMotion ? { duration: 150 } : EXPAND));
+    shown.set(
+      withTiming(1, reduceMotion ? { duration: 150 } : EXPAND),
+    );
   }, [reduceMotion, shown]);
 
   const close = () => {
@@ -116,9 +145,13 @@ export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: 
     panX.set(withTiming(0, { duration: 180 }));
     panY.set(withTiming(0, { duration: 180 }));
     shown.set(
-      withTiming(0, { duration: reduceMotion ? 150 : 240 }, (finished) => {
-        if (finished) scheduleOnRN(onClosed);
-      }),
+      withTiming(
+        0,
+        { duration: reduceMotion ? 150 : 240 },
+        (finished) => {
+          if (finished) scheduleOnRN(onClosed);
+        },
+      ),
     );
   };
 
@@ -133,7 +166,14 @@ export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: 
 
   const pinch = Gesture.Pinch()
     .onStart(() => zoomStart.set(zoom.get()))
-    .onUpdate((event) => zoom.set(Math.min(MAX_ZOOM, Math.max(0.8, zoomStart.get() * event.scale))))
+    .onUpdate((event) =>
+      zoom.set(
+        Math.min(
+          MAX_ZOOM,
+          Math.max(0.8, zoomStart.get() * event.scale),
+        ),
+      ),
+    )
     .onEnd(settle);
   const pan = Gesture.Pan()
     .averageTouches(true)
@@ -155,7 +195,10 @@ export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: 
       panX.set(withSpring(0, SETTLE));
       panY.set(withSpring(0, SETTLE));
     });
-  const gestures = Gesture.Exclusive(doubleTap, Gesture.Simultaneous(pinch, pan));
+  const gestures = Gesture.Exclusive(
+    doubleTap,
+    Gesture.Simultaneous(pinch, pan),
+  );
 
   const backdrop = useAnimatedStyle(() => ({ opacity: shown.get() }));
   const photoFrame = useAnimatedStyle(() => ({
@@ -168,12 +211,26 @@ export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: 
     overflow: 'hidden',
   }));
   const photo = useAnimatedStyle(() => ({
-    paddingTop: interpolate(shown.get(), [0, 1], [0, insets.top + 72]),
-    paddingBottom: interpolate(shown.get(), [0, 1], [0, insets.bottom + 24]),
-    transform: [{ translateX: panX.get() }, { translateY: panY.get() }, { scale: zoom.get() }],
+    paddingTop: interpolate(
+      shown.get(),
+      [0, 1],
+      [0, insets.top + 72],
+    ),
+    paddingBottom: interpolate(
+      shown.get(),
+      [0, 1],
+      [0, insets.bottom + 24],
+    ),
+    transform: [
+      { translateX: panX.get() },
+      { translateY: panY.get() },
+      { scale: zoom.get() },
+    ],
   }));
   /** The header's cropped face fades out early so the frame leaves as it looked. */
-  const cropped = useAnimatedStyle(() => ({ opacity: interpolate(shown.get(), [0, 0.4], [1, 0], 'clamp') }));
+  const cropped = useAnimatedStyle(() => ({
+    opacity: interpolate(shown.get(), [0, 0.4], [1, 0], 'clamp'),
+  }));
   const chrome = useAnimatedStyle(() => ({ opacity: shown.get() }));
 
   return (
@@ -187,7 +244,11 @@ export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: 
     >
       <GestureHandlerRootView style={{ flex: 1 }}>
         <Animated.View
-          style={[StyleSheet.absoluteFill, { backgroundColor: 'black' }, backdrop]}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: 'black' },
+            backdrop,
+          ]}
         />
         <GestureDetector gesture={gestures}>
           <Animated.View style={photoFrame}>
@@ -213,7 +274,10 @@ export function ReceiptViewer({ uri, origin, onClosed }: { uri: string; origin: 
           </Animated.View>
         </GestureDetector>
         <Animated.View
-          style={[{ position: 'absolute', top: insets.top + 12, left: 20 }, chrome]}
+          style={[
+            { position: 'absolute', top: insets.top + 12, left: 20 },
+            chrome,
+          ]}
         >
           <Press
             testID={tid('capture', 'receipt', 'close')}

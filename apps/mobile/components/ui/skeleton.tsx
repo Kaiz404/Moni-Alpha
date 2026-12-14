@@ -7,6 +7,7 @@ import {
   type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
+  type ViewInstance,
 } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -139,7 +140,7 @@ export function Bone({
   const tokens = useThemeTokens();
   const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   const left = useSharedValue(0);
   useSweep(!reduceMotion);
   const band = width * BAND_SHARE;

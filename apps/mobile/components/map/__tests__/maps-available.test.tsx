@@ -23,10 +23,19 @@ jest.mock('react-native-maps', () => {
       </>
     );
   }
-  return { __esModule: true, PROVIDER_GOOGLE: 'google', default: MockMapView, Marker: () => null };
+  return {
+    __esModule: true,
+    PROVIDER_GOOGLE: 'google',
+    default: MockMapView,
+    Marker: () => null,
+  };
 });
 jest.mock('expo-location', () => ({
-  useForegroundPermissions: () => [{ status: 'granted', granted: true }, jest.fn(), jest.fn()],
+  useForegroundPermissions: () => [
+    { status: 'granted', granted: true },
+    jest.fn(),
+    jest.fn(),
+  ],
   PermissionStatus: { DENIED: 'denied' },
 }));
 jest.mock('expo-router', () => ({
@@ -41,8 +50,12 @@ jest.mock('uniwind', () => ({
   useUniwind: () => ({ theme: 'light' }),
   withUniwind: <T,>(component: T) => component,
 }));
-jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'kai' } }) }));
-jest.mock('@/lib/supabase/merchant-aliases', () => ({ listMerchantAliases: () => [] }));
+jest.mock('@/lib/auth/auth-context', () => ({
+  useAuth: () => ({ user: { id: 'kai' } }),
+}));
+jest.mock('@/lib/supabase/merchant-aliases', () => ({
+  listMerchantAliases: () => [],
+}));
 jest.mock('@/components/map/use-places', () => ({
   ...jest.requireActual('@/components/map/use-places'),
   usePlaceSources: () => ({
@@ -50,8 +63,15 @@ jest.mock('@/components/map/use-places', () => ({
     currency: 'MYR',
     loaded: true,
     transactions: [mockTransaction],
-    lookups: { categoriesById: {}, walletNames: { maybank: 'Maybank' } },
-    categoryLook: () => ({ name: 'Food & Dining', icon: 'food', color: null }),
+    lookups: {
+      categoriesById: {},
+      walletNames: { maybank: 'Maybank' },
+    },
+    categoryLook: () => ({
+      name: 'Food & Dining',
+      icon: 'food',
+      color: null,
+    }),
   }),
 }));
 
@@ -81,14 +101,20 @@ const mockTransaction = {
 
 function mockPlaceId(): string {
   const { groupPlaces } = jest.requireActual('@repo/core');
-  const { deviceCalendar } = jest.requireActual('@/lib/dates/device-calendar');
-  return groupPlaces([mockTransaction], { currency: 'MYR' }, deviceCalendar)[0].id;
+  const { deviceCalendar } = jest.requireActual(
+    '@/lib/dates/device-calendar',
+  );
+  return groupPlaces(
+    [mockTransaction],
+    { currency: 'MYR' },
+    deviceCalendar,
+  )[0].id;
 }
 
 describe('the map when the installed build has no Google Maps key', () => {
-  it('shows Map unavailable and still lists the places, with no map to crash and no Fit button', () => {
+  it('shows Map unavailable and still lists the places, with no map to crash and no Fit button', async () => {
     mockNative.hasGoogleMapsKey = () => false;
-    render(<MapScreen />);
+    await render(<MapScreen />);
 
     expect(screen.getByText('Map unavailable')).toBeTruthy();
     expect(screen.queryByText('Google map')).toBeNull();
@@ -96,35 +122,35 @@ describe('the map when the installed build has no Google Maps key', () => {
     expect(screen.getAllByText('Bangsar').length).toBeGreaterThan(0);
   });
 
-  it('draws the map and the Fit button when the build has a key', () => {
+  it('draws the map and the Fit button when the build has a key', async () => {
     mockNative.hasGoogleMapsKey = () => true;
-    render(<MapScreen />);
+    await render(<MapScreen />);
 
     expect(screen.getByText('Google map')).toBeTruthy();
     expect(screen.getByTestId('map.places.fit')).toBeTruthy();
     expect(screen.queryByText('Map unavailable')).toBeNull();
   });
 
-  it('keeps the map on a build older than the check, which cannot answer', () => {
+  it('keeps the map on a build older than the check, which cannot answer', async () => {
     delete mockNative.hasGoogleMapsKey;
-    render(<MapScreen />);
+    await render(<MapScreen />);
 
     expect(screen.getByText('Google map')).toBeTruthy();
     expect(screen.queryByText('Map unavailable')).toBeNull();
   });
 
-  it('opens a place with its spending and no map', () => {
+  it('opens a place with its spending and no map', async () => {
     mockNative.hasGoogleMapsKey = () => false;
-    render(<PlaceScreen />);
+    await render(<PlaceScreen />);
 
     expect(screen.queryByText('Google map')).toBeNull();
     expect(screen.getByText('Bangsar')).toBeTruthy();
     expect(screen.getByText('Payments')).toBeTruthy();
   });
 
-  it('opens a place on its map when the build has a key', () => {
+  it('opens a place on its map when the build has a key', async () => {
     mockNative.hasGoogleMapsKey = () => true;
-    render(<PlaceScreen />);
+    await render(<PlaceScreen />);
 
     expect(screen.getByText('Google map')).toBeTruthy();
   });

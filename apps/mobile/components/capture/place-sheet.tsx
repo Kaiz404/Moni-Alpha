@@ -12,9 +12,12 @@ import {
   ActivityIndicator,
   Keyboard,
   View,
-  type TextInput,
+  type TextInputInstance,
 } from 'react-native';
-import MapView, { PROVIDER_GOOGLE, type Region } from 'react-native-maps';
+import MapView, {
+  PROVIDER_GOOGLE,
+  type Region,
+} from 'react-native-maps';
 import Animated, {
   FadeIn,
   FadeOut,
@@ -29,7 +32,10 @@ import { FieldBubble } from '@/components/ui/field-bubble';
 import { FALLBACK_REGION } from '@/components/map/map-style';
 import { mapsAvailable } from '@/components/map/maps-available';
 import { Button } from '@/components/ui/button';
-import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
+import {
+  IconSymbol,
+  type IconSymbolName,
+} from '@/components/ui/icon-symbol';
 import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { SearchField } from '@/components/ui/search-field';
@@ -57,7 +63,11 @@ import { scrubStep } from '@/lib/haptics';
 import { shopMapStyles, springs } from '@repo/design';
 import { getPlacesClient } from '@/lib/places/client';
 import { OWN_COORDS, type SavedPlace } from '@/lib/places/coords';
-import { createGoogleSearch, GOOGLE_MIN_CHARS, type GoogleSearch } from '@/lib/places/place-search';
+import {
+  createGoogleSearch,
+  GOOGLE_MIN_CHARS,
+  type GoogleSearch,
+} from '@/lib/places/place-search';
 import type { PlacePrediction } from '@repo/types';
 import type { SheetRequestOf } from '@/lib/sheet/sheet-store';
 import { tid } from '@/lib/test-ids';
@@ -79,12 +89,19 @@ const MAP_BLOCK_H = MAP_H + GAP;
 type Spot = SavedPlace & { shop: string | null; naming: boolean };
 
 function regionAt(at: LatLng): Region {
-  return { ...at, latitudeDelta: STREET_DELTA, longitudeDelta: STREET_DELTA };
+  return {
+    ...at,
+    latitudeDelta: STREET_DELTA,
+    longitudeDelta: STREET_DELTA,
+  };
 }
 
 /** The device geocoder's matches for an address; Moni's fallback when Google has nothing. */
 function useGeocoded(query: string): PlaceOption[] {
-  const [found, setFound] = useState<{ query: string; options: PlaceOption[] }>({
+  const [found, setFound] = useState<{
+    query: string;
+    options: PlaceOption[];
+  }>({
     query: '',
     options: [],
   });
@@ -98,16 +115,18 @@ function useGeocoded(query: string): PlaceOption[] {
           if (!live) return;
           setFound({
             query: q,
-            options: matches.slice(0, GEOCODE_RESULTS).map((match, index) => ({
-              id: `geocode-${index}`,
-              latitude: match.latitude,
-              longitude: match.longitude,
-              title: q,
-              meta: 'Address search',
-              shop: null,
-              categoryId: null,
-              coords: OWN_COORDS,
-            })),
+            options: matches
+              .slice(0, GEOCODE_RESULTS)
+              .map((match, index) => ({
+                id: `geocode-${index}`,
+                latitude: match.latitude,
+                longitude: match.longitude,
+                title: q,
+                meta: 'Address search',
+                shop: null,
+                categoryId: null,
+                coords: OWN_COORDS,
+              })),
           });
         })
         .catch(() => {
@@ -129,13 +148,24 @@ function useGeocoded(query: string): PlaceOption[] {
 function useGoogleSearch(
   query: string,
   bias: LatLng | null,
-): { google: GoogleSearch; sessionToken: string; endSession: () => void } {
-  const [search, setSearch] = useState<GoogleSearch>({ status: 'idle' });
+): {
+  google: GoogleSearch;
+  sessionToken: string;
+  endSession: () => void;
+} {
+  const [search, setSearch] = useState<GoogleSearch>({
+    status: 'idle',
+  });
   const biasRef = useRef(bias);
   biasRef.current = bias;
   const [sessionToken, setSessionToken] = useState(randomUUID);
   const engine = useMemo(
-    () => createGoogleSearch({ client: getPlacesClient(), sessionToken, onChange: setSearch }),
+    () =>
+      createGoogleSearch({
+        client: getPlacesClient(),
+        sessionToken,
+        onChange: setSearch,
+      }),
     [sessionToken],
   );
   const engineRef = useRef(engine);
@@ -143,17 +173,26 @@ function useGoogleSearch(
   // Only a new query searches: a new session waits for the next query rather than asking again.
   useEffect(() => {
     const at = biasRef.current;
-    engineRef.current.search(query, at && { latitude: at.latitude, longitude: at.longitude });
+    engineRef.current.search(
+      query,
+      at && { latitude: at.latitude, longitude: at.longitude },
+    );
   }, [query]);
   useEffect(() => engine.dispose, [engine]);
-  return { google: search, sessionToken, endSession: () => setSessionToken(randomUUID()) };
+  return {
+    google: search,
+    sessionToken,
+    endSession: () => setSessionToken(randomUUID()),
+  };
 }
 
 /** Whether the search field is in use. Back hides the keyboard but leaves the field focused, so a hidden keyboard ends it too. */
-function useSearchFocus(input: RefObject<TextInput | null>) {
+function useSearchFocus(input: RefObject<TextInputInstance | null>) {
   const [focused, setFocused] = useState(false);
   useEffect(() => {
-    const hide = Keyboard.addListener('keyboardDidHide', () => input.current?.blur());
+    const hide = Keyboard.addListener('keyboardDidHide', () =>
+      input.current?.blur(),
+    );
     return () => hide.remove();
   }, [input]);
   const leave = () => {
@@ -247,9 +286,15 @@ function GlyphBubble({ name }: { name: IconSymbolName }) {
   );
 }
 
-function CategoryBubble({ categoryId }: { categoryId: string | null }) {
+function CategoryBubble({
+  categoryId,
+}: {
+  categoryId: string | null;
+}) {
   const category = useValue(() =>
-    categoryId ? financeProjection$.categoriesById[categoryId].get() : undefined,
+    categoryId
+      ? financeProjection$.categoriesById[categoryId].get()
+      : undefined,
   );
   if (!category) return <GlyphBubble name="map-marker-outline" />;
   return (
@@ -274,20 +319,27 @@ type PlaceSheetProps = SheetFrameProps & {
  * only Confirm saves it.
  * Only the header drags the sheet, so the map keeps every gesture.
  */
-export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
+export function PlaceSheet({
+  request,
+  onPick,
+  ...frame
+}: PlaceSheetProps) {
   const tokens = useThemeTokens();
   const dark = useUniwind().theme === 'dark';
-  const [permission, requestPermission] = Location.useForegroundPermissions();
+  const [permission, requestPermission] =
+    Location.useForegroundPermissions();
   const [hasMap] = useState(mapsAvailable);
   const mapRef = useRef<MapView>(null);
   const naming = useRef(0);
   const [query, setQuery] = useState('');
-  const searchInput = useRef<TextInput>(null);
+  const searchInput = useRef<TextInputInstance>(null);
   const search = useSearchFocus(searchInput);
   const [opening, setOpening] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [spot, setSpot] = useState<Spot | null>(() =>
-    request.start ? { ...request.start, shop: null, naming: false } : null,
+    request.start
+      ? { ...request.start, shop: null, naming: false }
+      : null,
   );
   const initialRegion = useMemo(
     () => (request.start ? regionAt(request.start) : FALLBACK_REGION),
@@ -296,12 +348,18 @@ export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
 
   const centre: LatLng | null = spot ?? request.start;
   const searching = query.trim().length > 0;
-  const own = useMemo(() => searchPastPlaces(query, request.past), [query, request.past]);
+  const own = useMemo(
+    () => searchPastPlaces(query, request.past),
+    [query, request.past],
+  );
   const near = useMemo(
     () => (searching ? [] : nearPlaces(centre, request.past)),
     [searching, centre, request.past],
   );
-  const { google, sessionToken, endSession } = useGoogleSearch(query, centre);
+  const { google, sessionToken, endSession } = useGoogleSearch(
+    query,
+    centre,
+  );
   const addresses = useGeocoded(query);
   const rows: PlaceRow[] = searching
     ? searchRows({ own, google, addresses })
@@ -315,9 +373,12 @@ export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
   useEffect(() => {
     cover.set(withSpring(folded ? MAP_BLOCK_H : 0, springs.sheet));
   }, [folded, cover]);
-  const panelStyle = useAnimatedStyle(() => ({ marginTop: -cover.get() }));
+  const panelStyle = useAnimatedStyle(() => ({
+    marginTop: -cover.get(),
+  }));
 
-  const moveTo = (at: LatLng) => mapRef.current?.animateToRegion(regionAt(at), 300);
+  const moveTo = (at: LatLng) =>
+    mapRef.current?.animateToRegion(regionAt(at), 300);
 
   /** A list row or a map shop: it becomes the selected place, and the map shows it. */
   const select = (next: Spot) => {
@@ -368,25 +429,38 @@ export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
   /** The pin landed somewhere new: name the street it is on. */
   const pinMoved = (at: LatLng) => {
     const ask = ++naming.current;
-    setSpot({ ...at, name: null, coords: OWN_COORDS, shop: null, naming: true });
+    setSpot({
+      ...at,
+      name: null,
+      coords: OWN_COORDS,
+      shop: null,
+      naming: true,
+    });
     void placeName(at).then((name) => {
       if (ask !== naming.current) return;
-      setSpot((current) => current && { ...current, name, naming: false });
+      setSpot(
+        (current) => current && { ...current, name, naming: false },
+      );
     });
   };
 
   const locatable =
-    hasMap && !(permission && !permission.granted && !permission.canAskAgain);
+    hasMap &&
+    !(permission && !permission.granted && !permission.canAskAgain);
   const [locating, setLocating] = useState(false);
   const goToPhone = async () => {
-    const granted = permission?.granted || (await requestPermission()).granted;
+    const granted =
+      permission?.granted || (await requestPermission()).granted;
     if (!granted) return;
     setLocating(true);
     try {
       const { coords } = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
-      const at = { latitude: coords.latitude, longitude: coords.longitude };
+      const at = {
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+      };
       scrubStep();
       moveTo(at);
       pinMoved(at);
@@ -460,25 +534,36 @@ export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
                 testID={tid('sheet', 'place', 'map')}
                 provider={PROVIDER_GOOGLE}
                 style={{ flex: 1 }}
-                customMapStyle={dark ? shopMapStyles.dark : shopMapStyles.light}
+                customMapStyle={
+                  dark ? shopMapStyles.dark : shopMapStyles.light
+                }
                 initialRegion={initialRegion}
                 showsUserLocation={permission?.granted === true}
                 showsMyLocationButton={false}
                 toolbarEnabled={false}
                 onPoiClick={(event) => {
-                  const { name, coordinate, placeId } = event.nativeEvent;
-                  const shop = name.replace(/\s*\n\s*/g, ' ').trim() || null;
+                  const { name, coordinate, placeId } =
+                    event.nativeEvent;
+                  const shop =
+                    name.replace(/\s*\n\s*/g, ' ').trim() || null;
                   select({
                     ...coordinate,
                     name: shop,
                     shop,
                     naming: false,
-                    coords: { source: 'google', placeId, fetchedAt: new Date().toISOString() },
+                    coords: {
+                      source: 'google',
+                      placeId,
+                      fetchedAt: new Date().toISOString(),
+                    },
                   });
                 }}
                 onRegionChangeComplete={(region, details) => {
                   if (details?.isGesture)
-                    pinMoved({ latitude: region.latitude, longitude: region.longitude });
+                    pinMoved({
+                      latitude: region.latitude,
+                      longitude: region.longitude,
+                    });
                 }}
               />
             ) : (
@@ -541,7 +626,11 @@ export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
             accessibilityLiveRegion="polite"
           >
             <IconSymbol
-              name={spot?.shop ? 'storefront-outline' : 'map-marker-outline'}
+              name={
+                spot?.shop
+                  ? 'storefront-outline'
+                  : 'map-marker-outline'
+              }
               size={20}
               color={spot ? tokens.foreground : tokens.muted}
             />
@@ -613,12 +702,19 @@ export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
                   leading={<GlyphBubble name="map-marker-outline" />}
                   title={row.prediction.primaryText}
                   meta={
-                    [distanceWords(row.prediction.distanceMeters), row.prediction.secondaryText]
+                    [
+                      distanceWords(row.prediction.distanceMeters),
+                      row.prediction.secondaryText,
+                    ]
                       .filter(Boolean)
                       .join(', ') || null
                   }
                   busy={opening === row.prediction.placeId}
-                  error={failed === row.prediction.placeId ? "Couldn't open this place. Try again." : null}
+                  error={
+                    failed === row.prediction.placeId
+                      ? "Couldn't open this place. Try again."
+                      : null
+                  }
                   onPress={() => void pickPrediction(row.prediction)}
                 />
               ) : (
@@ -627,7 +723,9 @@ export function PlaceSheet({ request, onPick, ...frame }: PlaceSheetProps) {
                   id={row.option.id}
                   leading={
                     row.kind === 'own' ? (
-                      <CategoryBubble categoryId={row.option.categoryId} />
+                      <CategoryBubble
+                        categoryId={row.option.categoryId}
+                      />
                     ) : (
                       <GlyphBubble name="map-marker-outline" />
                     )

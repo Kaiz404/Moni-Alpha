@@ -13,7 +13,10 @@ import { financeProjection$ } from '@/lib/finance/projection';
 import { emptyProjection } from '@repo/core';
 import { getOpenSheet } from '@/lib/sheet/sheet-store';
 import { createTransaction } from '@/lib/supabase/transactions';
-import { expense, financeWallet } from '@/lib/wallets/__tests__/balance-fixture';
+import {
+  expense,
+  financeWallet,
+} from '@/lib/wallets/__tests__/balance-fixture';
 
 jest.mock('expo-location', () => ({
   Accuracy: { Balanced: 3 },
@@ -28,7 +31,9 @@ jest.mock('@/lib/auth/auth-context', () => ({
 jest.mock('@/lib/supabase/profile', () => ({
   ensureFinanceTimezone: async () => 'Asia/Kuala_Lumpur',
 }));
-jest.mock('@/lib/supabase/client', () => ({ getUserId: async () => 'user_1' }));
+jest.mock('@/lib/supabase/client', () => ({
+  getUserId: async () => 'user_1',
+}));
 jest.mock('@/lib/supabase/transactions', () => ({
   createTransaction: jest.fn(async () => ({ id: 'saved' })),
   createTransfer: jest.fn(),
@@ -43,7 +48,12 @@ jest.mock('@/lib/haptics', () => ({
   scrubStep: jest.fn(),
 }));
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), dismissTo: jest.fn(), push: jest.fn(), replace: jest.fn() },
+  router: {
+    back: jest.fn(),
+    dismissTo: jest.fn(),
+    push: jest.fn(),
+    replace: jest.fn(),
+  },
   useLocalSearchParams: () => ({}),
   useFocusEffect: () => {},
 }));
@@ -55,10 +65,14 @@ jest.mock('uniwind', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-const mockGuide: { current: { kind: 'off' } | { kind: 'step'; step: 'first_entry' } } = {
+const mockGuide: {
+  current: { kind: 'off' } | { kind: 'step'; step: 'first_entry' };
+} = {
   current: { kind: 'off' },
 };
-jest.mock('@/lib/onboarding/guide-store', () => ({ useGuide: () => mockGuide.current }));
+jest.mock('@/lib/onboarding/guide-store', () => ({
+  useGuide: () => mockGuide.current,
+}));
 jest.mock('@/lib/store', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return {
@@ -87,7 +101,9 @@ const GROCERIES = '00000000-0000-4000-8000-0000000000f1';
 function seedWallet(recordLocation: boolean) {
   financeProjection$.set({
     ...emptyProjection(),
-    walletsById: { [MAYBANK]: financeWallet({ id: MAYBANK, recordLocation }) },
+    walletsById: {
+      [MAYBANK]: financeWallet({ id: MAYBANK, recordLocation }),
+    },
   });
 }
 
@@ -101,35 +117,44 @@ function positionAnswersLater() {
   let answer!: () => void;
   location.getCurrentPositionAsync.mockReturnValue(
     new Promise((resolve) => {
-      answer = () => resolve({ coords: POSITION } as Location.LocationObject);
+      answer = () =>
+        resolve({ coords: POSITION } as Location.LocationObject);
     }),
   );
   return answer;
 }
 
 async function openPage() {
-  render(<TypeItScreen />);
+  await render(<TypeItScreen />);
   await act(async () => {});
 }
 
 /** Opens the place sheet from the Location field, answers it as the user would, and returns where the map opened. */
 async function pickInSheet(pick: PlacePick) {
-  fireEvent.press(screen.getByTestId('capture.location'));
+  await fireEvent.press(screen.getByTestId('capture.location'));
   const sheet = getOpenSheet();
-  if (sheet?.kind !== 'place') throw new Error('the place sheet did not open');
+  if (sheet?.kind !== 'place')
+    throw new Error('the place sheet did not open');
   await act(async () => sheet.settle(pick));
   return sheet.request.start;
 }
 
 const OWN = { source: 'own', placeId: null } as const;
-const SHOP = { latitude: 3.1301, longitude: 101.6712, name: 'Mamak Ali', coords: OWN };
+const SHOP = {
+  latitude: 3.1301,
+  longitude: 101.6712,
+  name: 'Mamak Ali',
+  coords: OWN,
+};
 
 async function addExpense() {
-  fireEvent.press(screen.getByTestId('capture.key.5'));
+  await fireEvent.press(screen.getByTestId('capture.key.5'));
   await act(async () => {
-    fireEvent.press(screen.getByTestId('capture.submit'));
+    await fireEvent.press(screen.getByTestId('capture.submit'));
   });
-  await waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
+  await waitFor(() =>
+    expect(createTransaction).toHaveBeenCalledTimes(1),
+  );
   return jest.mocked(createTransaction).mock.calls[0][0];
 }
 
@@ -142,7 +167,11 @@ beforeEach(() => {
     coords: POSITION,
   } as Location.LocationObject);
   location.reverseGeocodeAsync.mockResolvedValue([
-    { name: 'Jalan Telawi 3', city: 'Kuala Lumpur', region: 'Wilayah Persekutuan' },
+    {
+      name: 'Jalan Telawi 3',
+      city: 'Kuala Lumpur',
+      region: 'Wilayah Persekutuan',
+    },
   ] as Location.LocationGeocodedAddress[]);
 });
 
@@ -152,7 +181,9 @@ describe('Type it location', () => {
     await openPage();
     expect(screen.getByLabelText('Location, Finding')).toBeTruthy();
     expect(await addExpense()).toEqual(
-      expect.not.objectContaining({ locationLatitude: expect.anything() }),
+      expect.not.objectContaining({
+        locationLatitude: expect.anything(),
+      }),
     );
   });
 
@@ -162,7 +193,8 @@ describe('Type it location', () => {
     expect(await addExpense()).toMatchObject({
       locationLatitude: 3.13,
       locationLongitude: 101.671,
-      locationName: 'Jalan Telawi 3, Kuala Lumpur, Wilayah Persekutuan',
+      locationName:
+        'Jalan Telawi 3, Kuala Lumpur, Wilayah Persekutuan',
     });
   });
 
@@ -182,8 +214,14 @@ describe('Type it location', () => {
 
   it('saves a shop picked on the map and fills an empty Shop or note', async () => {
     await openPage();
-    await pickInSheet({ kind: 'chosen', place: SHOP, shop: 'Mamak Ali' });
-    expect(screen.getByTestId('capture.note').props.value).toBe('Mamak Ali');
+    await pickInSheet({
+      kind: 'chosen',
+      place: SHOP,
+      shop: 'Mamak Ali',
+    });
+    expect(screen.getByTestId('capture.note').props.value).toBe(
+      'Mamak Ali',
+    );
     expect(await addExpense()).toMatchObject({
       merchant: 'Mamak Ali',
       locationLatitude: 3.1301,
@@ -194,7 +232,10 @@ describe('Type it location', () => {
 
   it('keeps what the user typed when the pick is a street', async () => {
     await openPage();
-    fireEvent.changeText(screen.getByTestId('capture.note'), 'Teh tarik');
+    await fireEvent.changeText(
+      screen.getByTestId('capture.note'),
+      'Teh tarik',
+    );
     await pickInSheet({
       kind: 'chosen',
       place: { ...SHOP, name: 'Jalan Telawi 5' },
@@ -215,12 +256,21 @@ describe('Type it location', () => {
         latitude: 3.1306,
         longitude: 101.6705,
         name: 'Jaya Grocer',
-        coords: { source: 'google', placeId: 'p-jaya', fetchedAt: '2026-11-12T03:00:00.000Z' },
+        coords: {
+          source: 'google',
+          placeId: 'p-jaya',
+          fetchedAt: '2026-11-12T03:00:00.000Z',
+        },
       },
       shop: 'Jaya Grocer',
     });
-    expect(screen.getByLabelText('Location, Jaya Grocer')).toBeTruthy();
-    fireEvent.changeText(screen.getByTestId('capture.note'), 'Jaya Grocer veg');
+    expect(
+      screen.getByLabelText('Location, Jaya Grocer'),
+    ).toBeTruthy();
+    await fireEvent.changeText(
+      screen.getByTestId('capture.note'),
+      'Jaya Grocer veg',
+    );
     expect(await addExpense()).toMatchObject({
       merchant: 'Jaya Grocer veg',
       locationLatitude: 3.13,
@@ -239,7 +289,11 @@ describe('Type it location', () => {
         latitude: 3.1356,
         longitude: 101.6237,
         name: 'Village Park Restaurant',
-        coords: { source: 'google', placeId: 'p-village', fetchedAt: '2026-11-12T03:00:00.000Z' },
+        coords: {
+          source: 'google',
+          placeId: 'p-village',
+          fetchedAt: '2026-11-12T03:00:00.000Z',
+        },
       },
       shop: 'Village Park Restaurant',
     });
@@ -254,17 +308,21 @@ describe('Type it location', () => {
 
   it('changes nothing when the sheet closes', async () => {
     await openPage();
-    fireEvent.press(screen.getByTestId('capture.location'));
+    await fireEvent.press(screen.getByTestId('capture.location'));
     const sheet = getOpenSheet();
     await act(async () => sheet?.settle(null));
     expect(screen.getByText('Jalan Telawi 3')).toBeTruthy();
-    expect(await addExpense()).toMatchObject({ locationLatitude: 3.13 });
+    expect(await addExpense()).toMatchObject({
+      locationLatitude: 3.13,
+    });
   });
 
-  it('takes the place off the entry from the field\'s X, without opening the sheet', async () => {
+  it("takes the place off the entry from the field's X, without opening the sheet", async () => {
     await openPage();
     expect(screen.getByText('Jalan Telawi 3')).toBeTruthy();
-    fireEvent.press(screen.getByLabelText('Remove Jalan Telawi 3 from this entry'));
+    await fireEvent.press(
+      screen.getByLabelText('Remove Jalan Telawi 3 from this entry'),
+    );
     expect(getOpenSheet()).toBeNull();
     expect(screen.getByText('Not saved')).toBeTruthy();
     expect(screen.queryByTestId('capture.location.clear')).toBeNull();
@@ -284,12 +342,20 @@ describe('Type it location', () => {
     permission('denied');
     await openPage();
     expect(screen.getByLabelText('Location, Add place')).toBeTruthy();
-    expect(location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(
+      location.requestForegroundPermissionsAsync,
+    ).not.toHaveBeenCalled();
     expect(location.getCurrentPositionAsync).not.toHaveBeenCalled();
     expect(
-      await pickInSheet({ kind: 'chosen', place: SHOP, shop: 'Mamak Ali' }),
+      await pickInSheet({
+        kind: 'chosen',
+        place: SHOP,
+        shop: 'Mamak Ali',
+      }),
     ).toBeNull();
-    expect(await addExpense()).toMatchObject({ locationLatitude: 3.1301 });
+    expect(await addExpense()).toMatchObject({
+      locationLatitude: 3.1301,
+    });
   });
 
   it('saves no phone position for a wallet whose app has location off', async () => {
@@ -302,13 +368,19 @@ describe('Type it location', () => {
   it('saves a place picked for a wallet whose app has location off', async () => {
     seedWallet(false);
     await openPage();
-    await pickInSheet({ kind: 'chosen', place: SHOP, shop: 'Mamak Ali' });
-    expect(await addExpense()).toMatchObject({ locationName: 'Mamak Ali' });
+    await pickInSheet({
+      kind: 'chosen',
+      place: SHOP,
+      shop: 'Mamak Ali',
+    });
+    expect(await addExpense()).toMatchObject({
+      locationName: 'Mamak Ali',
+    });
   });
 
   it('has no location on a transfer', async () => {
     await openPage();
-    fireEvent.press(screen.getByText('Transfer'));
+    await fireEvent.press(screen.getByText('Transfer'));
     expect(screen.queryByTestId('capture.location')).toBeNull();
   });
 });
@@ -350,8 +422,12 @@ describe('Type it place offer', () => {
     });
     financeProjection$.set({
       ...emptyProjection(),
-      walletsById: { [MAYBANK]: financeWallet({ id: MAYBANK, recordLocation }) },
-      transactionsById: Object.fromEntries(rows.map((row) => [row.id, row])),
+      walletsById: {
+        [MAYBANK]: financeWallet({ id: MAYBANK, recordLocation }),
+      },
+      transactionsById: Object.fromEntries(
+        rows.map((row) => [row.id, row]),
+      ),
       transactionsByWallet: { [MAYBANK]: rows.map((row) => row.id) },
     });
   }
@@ -364,11 +440,13 @@ describe('Type it place offer', () => {
   it('waits for the location, and keeps the amount typed meanwhile', async () => {
     const answer = positionAnswersLater();
     await openPage();
-    fireEvent.press(screen.getByTestId('capture.key.7'));
+    await fireEvent.press(screen.getByTestId('capture.key.7'));
     expect(offered()).toBe(false);
     await act(async () => answer());
     expect(screen.getByText('Been here?')).toBeTruthy();
-    expect(screen.getByLabelText('Use Mamak Ali, Food & Dining')).toBeTruthy();
+    expect(
+      screen.getByLabelText('Use Mamak Ali, Food & Dining'),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Amount −RM7')).toBeTruthy();
   });
 
@@ -386,8 +464,10 @@ describe('Type it place offer', () => {
 
   it('fills the shop, category and place on the check, then goes away', async () => {
     await openPage();
-    fireEvent.press(screen.getByTestId(ACCEPT));
-    expect(screen.getByTestId('capture.note').props.value).toBe('Mamak Ali');
+    await fireEvent.press(screen.getByTestId(ACCEPT));
+    expect(screen.getByTestId('capture.note').props.value).toBe(
+      'Mamak Ali',
+    );
     expect(offered()).toBe(false);
     expect(screen.getByLabelText('Location, Mamak Ali')).toBeTruthy();
     expect(await addExpense()).toMatchObject({
@@ -401,7 +481,10 @@ describe('Type it place offer', () => {
 
   it('gives way once the user types a shop', async () => {
     await openPage();
-    fireEvent.changeText(screen.getByTestId('capture.note'), 'Kopitiam');
+    await fireEvent.changeText(
+      screen.getByTestId('capture.note'),
+      'Kopitiam',
+    );
     expect(offered()).toBe(false);
     expect((await addExpense()).merchant).toBe('Kopitiam');
   });
@@ -414,11 +497,11 @@ describe('Type it place offer', () => {
 
   it('is only for expenses', async () => {
     await openPage();
-    fireEvent.press(screen.getByText('Income'));
+    await fireEvent.press(screen.getByText('Income'));
     expect(offered()).toBe(false);
-    fireEvent.press(screen.getByText('Transfer'));
+    await fireEvent.press(screen.getByText('Transfer'));
     expect(offered()).toBe(false);
-    fireEvent.press(screen.getByText('Expense'));
+    await fireEvent.press(screen.getByText('Expense'));
     expect(offered()).toBe(true);
   });
 
@@ -426,7 +509,9 @@ describe('Type it place offer', () => {
     permission('denied');
     await openPage();
     expect(offered()).toBe(false);
-    expect(location.requestForegroundPermissionsAsync).not.toHaveBeenCalled();
+    expect(
+      location.requestForegroundPermissionsAsync,
+    ).not.toHaveBeenCalled();
   });
 
   it('never shows for a wallet whose app has location off', async () => {
@@ -464,9 +549,9 @@ describe("a new user's first typed entry", () => {
       },
     });
     await openPage();
-    fireEvent.press(screen.getByTestId('capture.key.5'));
+    await fireEvent.press(screen.getByTestId('capture.key.5'));
     await act(async () => {
-      fireEvent.press(screen.getByTestId('capture.submit'));
+      await fireEvent.press(screen.getByTestId('capture.submit'));
     });
     const sheet = getOpenSheet();
     expect(sheet?.kind).toBe('category');
@@ -474,8 +559,12 @@ describe("a new user's first typed entry", () => {
 
     if (sheet?.kind !== 'category') return;
     await act(async () => sheet.settle(FOOD));
-    await waitFor(() => expect(createTransaction).toHaveBeenCalledTimes(1));
-    expect(jest.mocked(createTransaction).mock.calls[0][0]).toMatchObject({ categoryId: FOOD });
+    await waitFor(() =>
+      expect(createTransaction).toHaveBeenCalledTimes(1),
+    );
+    expect(
+      jest.mocked(createTransaction).mock.calls[0][0],
+    ).toMatchObject({ categoryId: FOOD });
     store.categories$.set({});
   });
 });

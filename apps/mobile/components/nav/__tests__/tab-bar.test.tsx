@@ -24,25 +24,33 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 const names = ['index', 'activity', 'budget', 'debts'];
 
-function renderBar(focused: number) {
+async function renderBar(focused: number) {
   const navigation = {
     emit: jest.fn(() => ({ defaultPrevented: false })),
     navigate: jest.fn(),
   };
+  const routes = names.map((name) => ({
+    key: `${name}-key`,
+    name,
+    params: undefined,
+  }));
   const props = {
-    state: {
-      index: focused,
-      routes: names.map((name) => ({ key: `${name}-key`, name })),
+    state: { index: focused, routes },
+    emitter: navigation,
+    navigateToTab: (key: string) => {
+      const route = routes.find(
+        (candidate) => candidate.key === key,
+      )!;
+      navigation.navigate(route.name, route.params);
     },
-    navigation,
   } as unknown as BottomTabBarProps;
-  render(<TabBar {...props} />);
+  await render(<TabBar {...props} />);
   return navigation;
 }
 
 describe('TabBar', () => {
-  it('reads Home, Activity, Add a transaction, Budget, Debts in order', () => {
-    renderBar(0);
+  it('reads Home, Activity, Add a transaction, Budget, Debts in order', async () => {
+    await renderBar(0);
     expect(
       screen
         .getAllByRole(/tab|button/)
@@ -56,8 +64,8 @@ describe('TabBar', () => {
     ]);
   });
 
-  it('marks only the open tab selected', () => {
-    renderBar(2);
+  it('marks only the open tab selected', async () => {
+    await renderBar(2);
     expect(
       screen.getByTestId('nav.tab.budget').props.accessibilityState,
     ).toEqual({ selected: true });
@@ -66,18 +74,18 @@ describe('TabBar', () => {
     ).toEqual({ selected: false });
   });
 
-  it('navigates to a tab that is not open', () => {
-    const navigation = renderBar(0);
-    fireEvent.press(screen.getByTestId('nav.tab.debts'));
+  it('navigates to a tab that is not open', async () => {
+    const navigation = await renderBar(0);
+    await fireEvent.press(screen.getByTestId('nav.tab.debts'));
     expect(navigation.navigate).toHaveBeenCalledWith(
       'debts',
       undefined,
     );
   });
 
-  it('does not navigate when the open tab is pressed again', () => {
-    const navigation = renderBar(1);
-    fireEvent.press(screen.getByTestId('nav.tab.activity'));
+  it('does not navigate when the open tab is pressed again', async () => {
+    const navigation = await renderBar(1);
+    await fireEvent.press(screen.getByTestId('nav.tab.activity'));
     expect(navigation.emit).toHaveBeenCalledWith({
       type: 'tabPress',
       target: 'activity-key',

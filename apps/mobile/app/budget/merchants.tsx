@@ -1,7 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { LayoutAnimationConfig, useReducedMotion } from 'react-native-reanimated';
+import {
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
+import {
+  LayoutAnimationConfig,
+  useReducedMotion,
+} from 'react-native-reanimated';
 
 import { Pager } from '@/components/activity/paged-transactions';
 import { MerchantSpendRow } from '@/components/budget/merchant-list';
@@ -10,14 +16,26 @@ import { useBudgetData } from '@/components/budget/use-budget';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { LayoutView } from '@/components/ui/layout-view';
 import { ListCard } from '@/components/ui/list-card';
-import { ListItemMotion, listSettle } from '@/components/ui/list-motion';
-import { Page, PageScroll, usePageContentTop } from '@/components/ui/page';
+import {
+  ListItemMotion,
+  listSettle,
+} from '@/components/ui/list-motion';
+import {
+  Page,
+  PageScroll,
+  usePageContentTop,
+} from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
 import { Text } from '@/components/ui/text';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { PAGE_SIZE, usePageNumber } from '@/lib/finance/paged';
 import { tid } from '@/lib/test-ids';
-import { isMonthKey, monthMerchants, monthName, pageOf } from '@repo/core';
+import {
+  isMonthKey,
+  monthMerchants,
+  monthName,
+  pageOf,
+} from '@repo/core';
 
 /**
  * Budget's merchant count: every merchant a month's spending went to, 20 a page, each row opening
@@ -27,7 +45,7 @@ export default function BudgetMerchantsScreen() {
   const params = useLocalSearchParams<{ month?: string }>();
   const data = useBudgetData();
   const [query, setQuery] = useState('');
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const listY = useRef(0);
   const reduceMotion = useReducedMotion();
   const contentTop = usePageContentTop();
@@ -36,8 +54,16 @@ export default function BudgetMerchantsScreen() {
   const month = isMonthKey(params.month) ? params.month : thisMonth;
   const year = month.slice(0, 4);
   const monthLabel =
-    year === thisMonth.slice(0, 4) ? monthName(month) : `${monthName(month)} ${year}`;
-  const { transactions, currency, everyCategory, aliases, walletNames } = data;
+    year === thisMonth.slice(0, 4)
+      ? monthName(month)
+      : `${monthName(month)} ${year}`;
+  const {
+    transactions,
+    currency,
+    everyCategory,
+    aliases,
+    walletNames,
+  } = data;
   const merchants = useMemo(
     () =>
       monthMerchants({
@@ -53,13 +79,20 @@ export default function BudgetMerchantsScreen() {
 
   const words = query.trim().toLowerCase();
   const spent = words
-    ? merchants.filter((merchant) => merchant.name.toLowerCase().includes(words))
+    ? merchants.filter((merchant) =>
+        merchant.name.toLowerCase().includes(words),
+      )
     : merchants;
-  const [page, setPage] = usePageNumber(JSON.stringify([month, words]));
+  const [page, setPage] = usePageNumber(
+    JSON.stringify([month, words]),
+  );
   const current = pageOf(spent, page, PAGE_SIZE);
   const turnPage = (next: number) => {
     setPage(next);
-    scroll.current?.scrollTo({ y: contentTop + listY.current, animated: !reduceMotion });
+    scroll.current?.scrollTo({
+      y: contentTop + listY.current,
+      animated: !reduceMotion,
+    });
   };
 
   return (
@@ -135,7 +168,12 @@ export default function BudgetMerchantsScreen() {
                       color={merchant.color}
                       currency={currency}
                       walletNames={walletNames}
-                      onOpen={() => openSpending({ kind: 'merchant', name: merchant.name }, month)}
+                      onOpen={() =>
+                        openSpending(
+                          { kind: 'merchant', name: merchant.name },
+                          month,
+                        )
+                      }
                       codeKey={null}
                     />
                   </ListItemMotion>

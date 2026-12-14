@@ -9,11 +9,11 @@ import { Text } from '@/components/ui/text';
 import { tid } from '@/lib/test-ids';
 
 describe('Press', () => {
-  it('runs onPress once after press-in and press-out, under its testID', () => {
+  it('runs onPress once after press-in and press-out, under its testID', async () => {
     const onPress = jest.fn();
     const onPressIn = jest.fn();
     const onPressOut = jest.fn();
-    render(
+    await render(
       <Press
         testID={tid('home', 'recent', 'see-all')}
         onPress={onPress}
@@ -25,9 +25,9 @@ describe('Press', () => {
     );
 
     const node = screen.getByTestId('home.recent.see-all');
-    fireEvent(node, 'pressIn');
-    fireEvent(node, 'pressOut');
-    fireEvent.press(node);
+    await fireEvent(node, 'pressIn');
+    await fireEvent(node, 'pressOut');
+    await fireEvent.press(node);
 
     expect(onPressIn).toHaveBeenCalledTimes(1);
     expect(onPressOut).toHaveBeenCalledTimes(1);

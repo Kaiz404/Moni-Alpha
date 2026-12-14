@@ -21,12 +21,14 @@ beforeEach(() => {
 describe('Reading a receipt for a bill', () => {
   it('says the phone is offline, not that Moni could not read it', async () => {
     await expect(readReceiptFor('t-offline', 'file:///receipt.jpg')).resolves.toBe('offline');
-    expect(renderHook(() => useReceiptReading('t-offline')).result.current).toBe('offline');
+    expect(await (await renderHook(() => useReceiptReading('t-offline'))).result.current).toBe(
+      'offline',
+    );
   });
 
   it('stays quiet when Moni is down but the phone is online', async () => {
     mockOnline = true;
     await expect(readReceiptFor('t-online', 'file:///receipt.jpg')).resolves.toBe('unavailable');
-    expect(renderHook(() => useReceiptReading('t-online')).result.current).toBeNull();
+    expect(await (await renderHook(() => useReceiptReading('t-online'))).result.current).toBeNull();
   });
 });

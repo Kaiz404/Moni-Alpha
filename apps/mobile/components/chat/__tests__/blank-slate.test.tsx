@@ -1,7 +1,16 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import ChatScreen from '@/app/chat';
-import { appendMessage, deleteThread, listThreads } from '@/lib/ai/chat/messages';
+import {
+  appendMessage,
+  deleteThread,
+  listThreads,
+} from '@/lib/ai/chat/messages';
 import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
 
 jest.mock('uniwind', () => ({
@@ -23,24 +32,39 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
 }));
 jest.mock('expo-speech-recognition', () => ({
-  ExpoSpeechRecognitionModule: { start: jest.fn(), stop: jest.fn(), abort: jest.fn() },
+  ExpoSpeechRecognitionModule: {
+    start: jest.fn(),
+    stop: jest.fn(),
+    abort: jest.fn(),
+  },
   useSpeechRecognitionEvent: jest.fn(),
 }));
 let mockMetadata: Record<string, string> = {};
 jest.mock('@/lib/auth/auth-context', () => ({
-  useAuth: () => ({ user: { id: 'user_1', user_metadata: mockMetadata } }),
+  useAuth: () => ({
+    user: { id: 'user_1', user_metadata: mockMetadata },
+  }),
 }));
 jest.mock('@/lib/ai/chat/orchestrator', () => ({
   handleQuickReply: jest.fn(),
   sendChatMessage: jest.fn(),
 }));
-jest.mock('@/lib/ai/chat/answer-snapshot', () => ({ peekAnswerSnapshot: jest.fn(() => ({ currency: 'MYR', categories: [] })) }));
-jest.mock('@/lib/ai/chat/noticed', () => ({ noticedItems: () => [] }));
+jest.mock('@/lib/ai/chat/answer-snapshot', () => ({
+  peekAnswerSnapshot: jest.fn(() => ({
+    currency: 'MYR',
+    categories: [],
+  })),
+}));
+jest.mock('@/lib/ai/chat/noticed', () => ({
+  noticedItems: () => [],
+}));
 jest.mock('@/lib/finance/selectors', () => {
   const { observable } = jest.requireActual('@legendapp/state');
   return { pendingProposals$: () => observable([]) };
 });
-jest.mock('@/lib/receipts/scan-receipt', () => ({ scanAndNormalizeReceipt: jest.fn() }));
+jest.mock('@/lib/receipts/scan-receipt', () => ({
+  scanAndNormalizeReceipt: jest.fn(),
+}));
 jest.mock('@/lib/haptics', () => ({ holdCommit: jest.fn() }));
 jest.mock('@/modules/moni-android-apps', () => ({
   __esModule: true,
@@ -50,22 +74,31 @@ jest.mock('@/modules/moni-android-apps', () => ({
 beforeEach(() => {
   for (const thread of listThreads()) deleteThread(thread.day);
   mockMetadata = {};
-  jest.mocked(sendChatMessage).mockReset().mockResolvedValue(undefined);
+  jest
+    .mocked(sendChatMessage)
+    .mockReset()
+    .mockResolvedValue(undefined);
 });
 
 describe('Moni chat first open', () => {
-  it('greets by first name and offers three starter cards', () => {
+  it('greets by first name and offers three starter cards', async () => {
     mockMetadata = { display_name: 'Kai Zen' };
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     expect(screen.getByText('Hi Kai.')).toBeTruthy();
     expect(screen.getByText('What did you spend?')).toBeTruthy();
-    expect(screen.getByTestId('chat.starter.0')).toHaveTextContent('Log a lunchRM12.50 at Noodle Bar');
-    expect(screen.getByTestId('chat.starter.1')).toHaveTextContent('Set a budgetRM450.00 for food');
-    expect(screen.getByTestId('chat.starter.2')).toHaveTextContent('Ask Moniwhat it can do');
+    expect(screen.getByTestId('chat.starter.0')).toHaveTextContent(
+      'Log a lunchRM12.50 at Noodle Bar',
+    );
+    expect(screen.getByTestId('chat.starter.1')).toHaveTextContent(
+      'Set a budgetRM450.00 for food',
+    );
+    expect(screen.getByTestId('chat.starter.2')).toHaveTextContent(
+      'Ask Moniwhat it can do',
+    );
   });
 
-  it('says only Hi. when the profile has no name', () => {
-    render(<ChatScreen />);
+  it('says only Hi. when the profile has no name', async () => {
+    await render(<ChatScreen />);
     expect(screen.getByText('Hi.')).toBeTruthy();
   });
 
@@ -73,19 +106,26 @@ describe('Moni chat first open', () => {
     [0, 'lunch RM12.50 at Noodle Bar'],
     [1, 'Set a RM450.00 food budget'],
     [2, 'What can you do?'],
-  ])('starter %i puts %s in the composer without sending it', (index, text) => {
-    render(<ChatScreen />);
-    fireEvent.press(screen.getByTestId(`chat.starter.${index}`));
-    expect(screen.getByTestId('chat.input').props.value).toBe(text);
-    expect(sendChatMessage).not.toHaveBeenCalled();
-  });
+  ])(
+    'starter %i puts %s in the composer without sending it',
+    async (index, text) => {
+      await render(<ChatScreen />);
+      await fireEvent.press(
+        screen.getByTestId(`chat.starter.${index}`),
+      );
+      expect(screen.getByTestId('chat.input').props.value).toBe(text);
+      expect(sendChatMessage).not.toHaveBeenCalled();
+    },
+  );
 
-  it('shows the cat once, in the greeting, until the thread starts', () => {
-    render(<ChatScreen />);
-    expect(screen.getAllByLabelText(/^Moni(, \w+)?$/)).toHaveLength(1);
+  it('shows the cat once, in the greeting, until the thread starts', async () => {
+    await render(<ChatScreen />);
+    expect(screen.getAllByLabelText(/^Moni(, \w+)?$/)).toHaveLength(
+      1,
+    );
     expect(screen.getByTestId('chat.blank.cat')).toBeTruthy();
     expect(screen.queryByTestId('chat.cat')).toBeNull();
-    act(() => {
+    await act(() => {
       appendMessage({
         id: 'u2',
         role: 'user',
@@ -97,22 +137,24 @@ describe('Moni chat first open', () => {
     expect(screen.getByTestId('chat.cat')).toBeTruthy();
   });
 
-  it('greets again on a new day after earlier days of chat', () => {
+  it('greets again on a new day after earlier days of chat', async () => {
     appendMessage({
       id: 'y1',
       role: 'user',
       kind: 'user_text',
       content: 'coffee 9.00',
-      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+      createdAt: new Date(
+        Date.now() - 2 * 24 * 60 * 60 * 1000,
+      ).toISOString(),
     });
-    render(<ChatScreen />);
+    await render(<ChatScreen />);
     expect(screen.getByText('What did you spend?')).toBeTruthy();
     expect(screen.getByTestId('chat.starter.0')).toBeTruthy();
   });
 
-  it('leaves once the thread has a message', () => {
-    render(<ChatScreen />);
-    act(() => {
+  it('leaves once the thread has a message', async () => {
+    await render(<ChatScreen />);
+    await act(() => {
       appendMessage({
         id: 'u1',
         role: 'user',

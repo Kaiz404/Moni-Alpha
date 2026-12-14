@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Keyboard, ScrollView, View } from 'react-native';
+import {
+  Keyboard,
+  ScrollView,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { Keypad } from '@/components/amount/keypad';
@@ -17,7 +22,11 @@ import { tid, type Screen } from '@/lib/test-ids';
 import { currencySymbol, moneySign } from '@repo/core';
 
 /** The amount's sign and colour: expense `−` in ink, income `+` in deep mint, a transfer in Meta, a debt plain. */
-export type AmountDirection = 'expense' | 'income' | 'transfer' | 'plain';
+export type AmountDirection =
+  | 'expense'
+  | 'income'
+  | 'transfer'
+  | 'plain';
 
 const TONE: Record<AmountDirection, string> = {
   expense: 'text-foreground',
@@ -73,14 +82,19 @@ function AmountBottom({
   const lift = usePageLift();
   const latest = useRef(lift);
   latest.current = lift;
-  const bar = useRef<View>(null);
+  const bar = useRef<ViewInstance>(null);
   useEffect(() => {
     if (!typing) return;
     const fit = () => {
       const keyboard = Keyboard.metrics();
       if (!keyboard) return;
       bar.current?.measureInWindow((_x, y, _width, height) => {
-        const needed = y + latest.current.current() + height + KEYBOARD_GAP - keyboard.screenY;
+        const needed =
+          y +
+          latest.current.current() +
+          height +
+          KEYBOARD_GAP -
+          keyboard.screenY;
         latest.current.to(Math.max(needed, 0));
       });
     };
@@ -178,7 +192,13 @@ export function AmountPage({
               typed={prefilled ? '' : typed}
               currency={currency}
               onKey={(key) =>
-                onTyped(pressAmountKey(prefilled ? '' : typed, key, currency))
+                onTyped(
+                  pressAmountKey(
+                    prefilled ? '' : typed,
+                    key,
+                    currency,
+                  ),
+                )
               }
             />
           }

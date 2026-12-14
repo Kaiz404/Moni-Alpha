@@ -7,8 +7,8 @@ import { StyleSheet } from 'react-native';
 import { FieldValue, Text, textFonts } from '@/components/ui/text';
 
 describe('Text', () => {
-  it('sets family, size, line height and tracking from the variant', () => {
-    render(<Text variant="screenTitle">Budget</Text>);
+  it('sets family, size, line height and tracking from the variant', async () => {
+    await render(<Text variant="screenTitle">Budget</Text>);
 
     expect(
       StyleSheet.flatten(screen.getByText('Budget').props.style),
@@ -20,22 +20,19 @@ describe('Text', () => {
     });
   });
 
-  it('writes caps in the text itself, so a Turkish phone cannot dot the I', () => {
-    render(
-      <Text variant="caps">
-        Spent in {'Aiman'} owes
-      </Text>,
-    );
+  it('writes caps in the text itself, so a Turkish phone cannot dot the I', async () => {
+    await render(<Text variant="caps">Spent in {'Aiman'} owes</Text>);
 
     expect(screen.getByText('SPENT IN AIMAN OWES')).toBeTruthy();
     expect(
-      StyleSheet.flatten(screen.getByText('SPENT IN AIMAN OWES').props.style)
-        .textTransform,
+      StyleSheet.flatten(
+        screen.getByText('SPENT IN AIMAN OWES').props.style,
+      ).textTransform,
     ).toBeUndefined();
   });
 
-  it('keeps body text untracked', () => {
-    render(<Text variant="rowTitle">GRAB*FOOD</Text>);
+  it('keeps body text untracked', async () => {
+    await render(<Text variant="rowTitle">GRAB*FOOD</Text>);
 
     expect(
       StyleSheet.flatten(screen.getByText('GRAB*FOOD').props.style)
@@ -43,8 +40,8 @@ describe('Text', () => {
     ).toBeUndefined();
   });
 
-  it('defaults to Regular, keeps a named weight, and lets nested text inherit', () => {
-    render(
+  it('defaults to Regular, keeps a named weight, and lets nested text inherit', async () => {
+    await render(
       <Text className="text-muted">
         Spent <Text className="font-display-bold">RM42</Text>{' '}
         <Text>today</Text>
@@ -73,8 +70,8 @@ describe('Text', () => {
     expect(Object.keys(textFonts)).toEqual(families);
   });
 
-  it("wraps a field's value between words and never hyphenates one", () => {
-    render(<FieldValue>Food & Dining</FieldValue>);
+  it("wraps a field's value between words and never hyphenates one", async () => {
+    await render(<FieldValue>Food & Dining</FieldValue>);
 
     expect(screen.getByText('Food & Dining').props).toMatchObject({
       numberOfLines: 2,
@@ -82,11 +79,14 @@ describe('Text', () => {
     });
   });
 
-  it("keeps a field's lone long word on one line at its own size", () => {
-    render(<FieldValue>Transportation</FieldValue>);
+  it("keeps a field's lone long word on one line at its own size", async () => {
+    await render(<FieldValue>Transportation</FieldValue>);
 
     const props = screen.getByText('Transportation').props;
-    expect(props).toMatchObject({ numberOfLines: 1, android_hyphenationFrequency: 'none' });
+    expect(props).toMatchObject({
+      numberOfLines: 1,
+      android_hyphenationFrequency: 'none',
+    });
     expect(props.adjustsFontSizeToFit).toBeUndefined();
     expect(props.minimumFontScale).toBeUndefined();
   });

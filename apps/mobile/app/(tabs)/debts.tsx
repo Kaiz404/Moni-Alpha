@@ -1,6 +1,9 @@
 import { router, useScrollToTop } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import {
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { FilterTrigger } from '@/components/activity/filter-row';
@@ -40,25 +43,35 @@ const STATUS_LABEL: Record<DebtStatusChoice, string> = {
   open: 'Open',
   closed: 'Settled',
 };
-const debtCount = (count: number) => `${count} ${count === 1 ? 'debt' : 'debts'}`;
-const isSide = (id: string): id is DebtSide => DEBT_SIDES.some((side) => side === id);
+const debtCount = (count: number) =>
+  `${count} ${count === 1 ? 'debt' : 'debts'}`;
+const isSide = (id: string): id is DebtSide =>
+  DEBT_SIDES.some((side) => side === id);
 const isStatus = (id: string): id is DebtStatusChoice =>
   DEBT_STATUS_CHOICES.some((status) => status === id);
 
 /** A filter trigger's words: the default when every choice is ticked, else the one ticked choice. */
-function ticked<T extends string>(picked: readonly T[], labels: Record<T, string>, every: string) {
+function ticked<T extends string>(
+  picked: readonly T[],
+  labels: Record<T, string>,
+  every: string,
+) {
   return picked.length === 1 ? labels[picked[0]!] : every;
 }
 
 export default function DebtsScreen() {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroll);
   const clearance = useTabBarClearance();
   const summary = useDebtSummary();
-  const [filter, setFilter] = useState<DebtFilter>({ sides: [], statuses: [] });
+  const [filter, setFilter] = useState<DebtFilter>({
+    sides: [],
+    statuses: [],
+  });
   const empty =
     summary.open.length === 0 && summary.closed.length === 0;
-  const onlyOpen = filter.statuses.length === 1 && filter.statuses[0] === 'open';
+  const onlyOpen =
+    filter.statuses.length === 1 && filter.statuses[0] === 'open';
   const allSettled = summary.open.length === 0 && !empty && onlyOpen;
   const lines = filterDebts(summary, filter);
 
@@ -68,11 +81,25 @@ export default function DebtsScreen() {
       title: 'Show',
       selectedIds: filter.sides,
       options: [
-        { id: 'owed_to_me', label: SIDE_LABEL.owed_to_me, icon: 'arrow-bottom-left', meta: formatMoney(summary.owedToMeMinor, summary.currency) },
-        { id: 'i_owe', label: SIDE_LABEL.i_owe, icon: 'arrow-top-right', meta: formatMoney(summary.iOweMinor, summary.currency) },
+        {
+          id: 'owed_to_me',
+          label: SIDE_LABEL.owed_to_me,
+          icon: 'arrow-bottom-left',
+          meta: formatMoney(summary.owedToMeMinor, summary.currency),
+        },
+        {
+          id: 'i_owe',
+          label: SIDE_LABEL.i_owe,
+          icon: 'arrow-top-right',
+          meta: formatMoney(summary.iOweMinor, summary.currency),
+        },
       ],
     });
-    if (picked) setFilter((current) => ({ ...current, sides: picked.ids.filter(isSide) }));
+    if (picked)
+      setFilter((current) => ({
+        ...current,
+        sides: picked.ids.filter(isSide),
+      }));
   };
   const pickStatuses = async () => {
     const picked = await openSheet({
@@ -80,11 +107,25 @@ export default function DebtsScreen() {
       title: 'Status',
       selectedIds: filter.statuses,
       options: [
-        { id: 'open', label: 'Open', icon: 'handshake-outline', meta: debtCount(summary.open.length) },
-        { id: 'closed', label: 'Settled and written off', icon: 'check', meta: debtCount(summary.closed.length) },
+        {
+          id: 'open',
+          label: 'Open',
+          icon: 'handshake-outline',
+          meta: debtCount(summary.open.length),
+        },
+        {
+          id: 'closed',
+          label: 'Settled and written off',
+          icon: 'check',
+          meta: debtCount(summary.closed.length),
+        },
       ],
     });
-    if (picked) setFilter((current) => ({ ...current, statuses: picked.ids.filter(isStatus) }));
+    if (picked)
+      setFilter((current) => ({
+        ...current,
+        statuses: picked.ids.filter(isStatus),
+      }));
   };
 
   return (
@@ -121,14 +162,22 @@ export default function DebtsScreen() {
                   <FilterTrigger
                     testID={tid('debts', 'filter', 'side')}
                     name="Show"
-                    label={ticked(filter.sides, SIDE_LABEL, 'Everyone')}
+                    label={ticked(
+                      filter.sides,
+                      SIDE_LABEL,
+                      'Everyone',
+                    )}
                     active={filter.sides.length > 0}
                     onPress={() => void pickSides()}
                   />
                   <FilterTrigger
                     testID={tid('debts', 'filter', 'status')}
                     name="Status"
-                    label={ticked(filter.statuses, STATUS_LABEL, 'All')}
+                    label={ticked(
+                      filter.statuses,
+                      STATUS_LABEL,
+                      'All',
+                    )}
                     active={filter.statuses.length > 0}
                     onPress={() => void pickStatuses()}
                   />

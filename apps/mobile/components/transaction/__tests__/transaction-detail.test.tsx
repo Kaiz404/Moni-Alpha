@@ -1,6 +1,10 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { Image } from 'expo-image';
 import { Keyboard, Linking } from 'react-native';
 
 import TransactionDetailScreen from '@/app/transaction/[id]';
@@ -37,9 +41,15 @@ const mockRow: FinanceTransaction = {
 } as unknown as FinanceTransaction;
 
 let mockHidden: (() => void) | null = null;
-let mockRaw: Record<string, unknown> = { metadata: { source: 'notification' } };
+let mockRaw: Record<string, unknown> = {
+  metadata: { source: 'notification' },
+};
 const mockSigns: string[] = [];
-let mockSplit: { splitId: string; splitsById: Record<string, unknown>; debtsById: Record<string, unknown> } | null = null;
+let mockSplit: {
+  splitId: string;
+  splitsById: Record<string, unknown>;
+  debtsById: Record<string, unknown>;
+} | null = null;
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
@@ -63,36 +73,62 @@ jest.mock('@/lib/finance/selectors', () => ({
   transactionById$: () => () => mockRow,
   transactions$: () => () => [mockRow],
   walletsForUser$: () => () => [
-    { id: 'maybank', name: 'Maybank', currency: 'MYR', type: 'bank', icon: null, color: '#7B61FF', cardStyleId: null },
+    {
+      id: 'maybank',
+      name: 'Maybank',
+      currency: 'MYR',
+      type: 'bank',
+      icon: null,
+      color: '#7B61FF',
+      cardStyleId: null,
+    },
   ],
   categoriesForUser$: () => () => [],
   budgetProgress$: () => () => [],
 }));
-jest.mock('@/lib/auth/auth-context', () => ({ useAuth: () => ({ user: { id: 'kai' } }) }));
+jest.mock('@/lib/auth/auth-context', () => ({
+  useAuth: () => ({ user: { id: 'kai' } }),
+}));
 jest.mock('@/lib/supabase/merchant-aliases', () => ({
   listMerchantAliases: () => [],
   nameMerchant: jest.fn(),
 }));
-jest.mock('@/lib/supabase/profile', () => ({ ensureFinanceTimezone: () => new Promise(() => {}) }));
-jest.mock('@/lib/supabase/recurring-overrides', () => ({ listRecurringOverrides: () => [] }));
+jest.mock('@/lib/supabase/profile', () => ({
+  ensureFinanceTimezone: () => new Promise(() => {}),
+}));
+jest.mock('@/lib/supabase/recurring-overrides', () => ({
+  listRecurringOverrides: () => [],
+}));
 jest.mock('@/lib/supabase/transactions', () => ({
   updateTransaction: jest.fn(async () => {}),
   deleteTransaction: jest.fn(),
   setTransactionReceipt: jest.fn(),
 }));
 jest.mock('@/lib/receipts/images', () => ({}));
-jest.mock('moni-document-scanner', () => ({ scanDocument: () => new Promise(() => {}) }));
+jest.mock('moni-document-scanner', () => ({
+  scanDocument: () => new Promise(() => {}),
+}));
 jest.mock('@/lib/finance/projection', () => ({
   financeProjection$: {
-    transactionsById: { get: () => ({ t1: { ...mockRow, splitId: mockSplit?.splitId ?? null } }) },
+    transactionsById: {
+      get: () => ({
+        t1: { ...mockRow, splitId: mockSplit?.splitId ?? null },
+      }),
+    },
     splitsById: { get: () => mockSplit?.splitsById ?? {} },
     debtsById: { get: () => mockSplit?.debtsById ?? {} },
   },
 }));
 jest.mock('@/components/capture/receipt-photo', () => {
-  const { Image } = jest.requireActual<typeof import('expo-image')>('expo-image');
+  const { Image } =
+    jest.requireActual<typeof import('expo-image')>('expo-image');
   return {
-    ReceiptViewer: ({ uri }: { uri: string }) => <Image source={{ uri }} accessibilityLabel="The receipt, full screen" />,
+    ReceiptViewer: ({ uri }: { uri: string }) => (
+      <Image
+        source={{ uri }}
+        accessibilityLabel="The receipt, full screen"
+      />
+    ),
   };
 });
 jest.mock('@/lib/supabase/client', () => ({
@@ -101,7 +137,12 @@ jest.mock('@/lib/supabase/client', () => ({
       from: (bucket: string) => ({
         createSignedUrl: async (path: string, seconds: number) => {
           mockSigns.push(`${bucket} ${path} ${seconds}`);
-          return { data: { signedUrl: `https://dev.supabase.co/storage/v1/object/sign/${bucket}/${path}?token=t1` }, error: null };
+          return {
+            data: {
+              signedUrl: `https://dev.supabase.co/storage/v1/object/sign/${bucket}/${path}?token=t1`,
+            },
+            error: null,
+          };
         },
       }),
     },
@@ -117,12 +158,15 @@ beforeEach(() => {
   jest
     .spyOn(Keyboard, 'addListener')
     .mockImplementation((event, listener) => {
-      if (event === 'keyboardDidHide') mockHidden = listener as () => void;
-      return { remove: () => {} } as ReturnType<typeof Keyboard.addListener>;
+      if (event === 'keyboardDidHide')
+        mockHidden = listener as () => void;
+      return { remove: () => {} } as ReturnType<
+        typeof Keyboard.addListener
+      >;
     });
 });
-afterEach(() => {
-  act(() => dismissToast());
+afterEach(async () => {
+  await act(() => dismissToast());
   jest.clearAllMocks();
   mockRaw = { metadata: { source: 'notification' } };
   mockSigns.length = 0;
@@ -131,17 +175,22 @@ afterEach(() => {
 });
 
 describe('Transaction detail', () => {
-  it('puts Split in the pinned bar of a payment you made, and Split asks which of two ways', () => {
-    render(<TransactionDetailScreen />);
-    fireEvent.press(screen.getByTestId('txn.split'));
+  it('puts Split in the pinned bar of a payment you made, and Split asks which of two ways', async () => {
+    await render(<TransactionDetailScreen />);
+    await fireEvent.press(screen.getByTestId('txn.split'));
     const sheet = getOpenSheet();
-    expect(sheet?.kind === 'ways' && [sheet.request.title, sheet.request.ways.map((way) => way.label)]).toEqual([
+    expect(
+      sheet?.kind === 'ways' && [
+        sheet.request.title,
+        sheet.request.ways.map((way) => way.label),
+      ],
+    ).toEqual([
       'Split RM15.00',
       ['Tell Moni who had what', 'Split it yourself'],
     ]);
   });
 
-  it('leads with your share once the bill is split, lists who owes you, and edits the split from the bar', () => {
+  it('leads with your share once the bill is split, lists who owes you, and edits the split from the bar', async () => {
     mockSplit = {
       splitId: 's1',
       splitsById: {
@@ -155,13 +204,26 @@ describe('Transaction detail', () => {
               { key: 'me', name: 'Me' },
               { key: 'ben', name: 'Ben' },
             ],
-            sources: [{ transactionId: 't1', method: 'evenly', people: ['me', 'ben'] }],
+            sources: [
+              {
+                transactionId: 't1',
+                method: 'evenly',
+                people: ['me', 'ben'],
+              },
+            ],
           },
         },
       },
-      debtsById: { d1: { id: 'd1', splitId: 's1', counterpartyName: 'Ben', currency: 'MYR' } },
+      debtsById: {
+        d1: {
+          id: 'd1',
+          splitId: 's1',
+          counterpartyName: 'Ben',
+          currency: 'MYR',
+        },
+      },
     };
-    render(<TransactionDetailScreen />);
+    await render(<TransactionDetailScreen />);
     expect(screen.getByText('−RM7.50')).toBeTruthy();
     expect(screen.getByText('Your share of RM15.00')).toBeTruthy();
     expect(screen.getByLabelText('Ben, RM7.50')).toBeTruthy();
@@ -169,7 +231,7 @@ describe('Transaction detail', () => {
     expect(screen.queryByTestId('txn.split')).toBeNull();
   });
 
-  it('says once when a split no longer adds up to the bill', () => {
+  it('says once when a split no longer adds up to the bill', async () => {
     mockSplit = {
       splitId: 's1',
       splitsById: {
@@ -183,89 +245,151 @@ describe('Transaction detail', () => {
               { key: 'me', name: 'Me' },
               { key: 'ben', name: 'Ben' },
             ],
-            sources: [{ transactionId: 't1', method: 'amounts', amounts: { me: 500, ben: 500 } }],
+            sources: [
+              {
+                transactionId: 't1',
+                method: 'amounts',
+                amounts: { me: 500, ben: 500 },
+              },
+            ],
           },
         },
       },
       debtsById: {},
     };
-    render(<TransactionDetailScreen />);
-    expect(screen.getByText('This split no longer adds up to the bill')).toBeTruthy();
+    await render(<TransactionDetailScreen />);
+    expect(
+      screen.getByText('This split no longer adds up to the bill'),
+    ).toBeTruthy();
     expect(screen.getByText('−RM15.00')).toBeTruthy();
     expect(screen.getByTestId('txn.edit-split')).toBeTruthy();
   });
 
   it('asks for the camera first, then photos, to add a receipt', async () => {
     jest
-      .requireActual<{ default: { measureInWindow: jest.Mock } }>('@react-native/jest-preset/jest/MockNativeMethods')
-      .default.measureInWindow.mockImplementation((cb: (x: number, y: number, w: number, h: number) => void) => cb(20, 400, 42, 42));
-    render(<TransactionDetailScreen />);
-    await act(async () => fireEvent.press(screen.getByTestId('txn.link.receipt')));
+      .requireActual<{
+        default: { measureInWindow: jest.Mock };
+      }>('@react-native/jest-preset/jest/MockNativeMethods')
+      .default.measureInWindow.mockImplementation(
+        (cb: (x: number, y: number, w: number, h: number) => void) =>
+          cb(20, 400, 42, 42),
+      );
+    await render(<TransactionDetailScreen />);
+    await act(
+      async () =>
+        await fireEvent.press(screen.getByTestId('txn.link.receipt')),
+    );
     const sheet = getOpenSheet();
-    expect(sheet?.kind === 'ways' && sheet.request.ways.map((way) => way.label)).toEqual(['Take a photo', 'Choose from your photos']);
+    expect(
+      sheet?.kind === 'ways' &&
+        sheet.request.ways.map((way) => way.label),
+    ).toEqual(['Take a photo', 'Choose from your photos']);
   });
 
-  it('shows only the date and time under a notification row\'s name', () => {
-    render(<TransactionDetailScreen />);
-    expect(screen.getByText(`${dateLabel(deviceCalendar.dayKey(mockRow.transactionDate), deviceCalendar.dayKey(new Date()))} at 8:48 pm`)).toBeTruthy();
+  it("shows only the date and time under a notification row's name", async () => {
+    await render(<TransactionDetailScreen />);
+    expect(
+      screen.getByText(
+        `${dateLabel(deviceCalendar.dayKey(mockRow.transactionDate), deviceCalendar.dayKey(new Date()))} at 8:48 pm`,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByText(/Alert says/)).toBeNull();
-    expect(screen.queryByText('Keeps the slip with this transaction')).toBeNull();
+    expect(
+      screen.queryByText('Keeps the slip with this transaction'),
+    ).toBeNull();
   });
 
   it('saves the typed note when the keyboard closes, with no tick to press', async () => {
-    render(<TransactionDetailScreen />);
-    fireEvent.changeText(screen.getByTestId('txn.note'), '  With Mei ');
+    await render(<TransactionDetailScreen />);
+    await fireEvent.changeText(
+      screen.getByTestId('txn.note'),
+      '  With Mei ',
+    );
     await act(async () => mockHidden?.());
-    expect(updateTransaction).toHaveBeenCalledWith('t1', { notes: 'With Mei' });
+    expect(updateTransaction).toHaveBeenCalledWith('t1', {
+      notes: 'With Mei',
+    });
     expect(screen.queryByTestId('txn.note.save')).toBeNull();
   });
 
   it('saves the typed note when the page closes with the keyboard up', async () => {
-    const page = render(<TransactionDetailScreen />);
-    fireEvent.changeText(screen.getByTestId('txn.note'), 'Lunch');
-    await act(async () => page.unmount());
+    const page = await render(<TransactionDetailScreen />);
+    await fireEvent.changeText(
+      screen.getByTestId('txn.note'),
+      'Lunch',
+    );
+    await act(async () => await page.unmount());
     expect(updateTransaction).toHaveBeenCalledTimes(1);
-    expect(updateTransaction).toHaveBeenCalledWith('t1', { notes: 'Lunch' });
+    expect(updateTransaction).toHaveBeenCalledWith('t1', {
+      notes: 'Lunch',
+    });
   });
 
-  it('asks before a change of type with a button that reads Confirm', () => {
-    render(<TransactionDetailScreen />);
-    fireEvent.press(screen.getByTestId('txn.tile.type'));
+  it('asks before a change of type with a button that reads Confirm', async () => {
+    await render(<TransactionDetailScreen />);
+    await fireEvent.press(screen.getByTestId('txn.tile.type'));
     const sheet = getOpenSheet();
     expect(sheet?.kind === 'confirm' && sheet.request).toMatchObject({
       title: 'Make this income?',
       confirmLabel: 'Confirm',
       cancelLabel: 'Keep it',
     });
-    act(() => dismissSheet());
+    await act(() => dismissSheet());
   });
 
   it('shows a stored receipt photo through a signed link and opens it full screen in the app', async () => {
-    mockRaw = { metadata: { source: 'camera' }, receipt_image_url: 'kai/t1.jpg' };
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    mockRaw = {
+      metadata: { source: 'camera' },
+      receipt_image_url: 'kai/t1.jpg',
+    };
+    const openURL = jest
+      .spyOn(Linking, 'openURL')
+      .mockResolvedValue(true);
     jest
-      .requireActual<{ default: { measureInWindow: jest.Mock } }>('@react-native/jest-preset/jest/MockNativeMethods')
-      .default.measureInWindow.mockImplementation((cb: (x: number, y: number, w: number, h: number) => void) => cb(20, 400, 42, 42));
-    render(<TransactionDetailScreen />);
+      .requireActual<{
+        default: { measureInWindow: jest.Mock };
+      }>('@react-native/jest-preset/jest/MockNativeMethods')
+      .default.measureInWindow.mockImplementation(
+        (cb: (x: number, y: number, w: number, h: number) => void) =>
+          cb(20, 400, 42, 42),
+      );
+    await render(<TransactionDetailScreen />);
     await act(async () => {});
-    const signed = 'https://dev.supabase.co/storage/v1/object/sign/receipts/kai/t1.jpg?token=t1';
-    expect(screen.UNSAFE_queryAllByType(Image).map((image) => (image.props.source as { uri: string }).uri)).toEqual([signed]);
-    await act(async () => fireEvent.press(screen.getByTestId('txn.link.receipt')));
+    const signed =
+      'https://dev.supabase.co/storage/v1/object/sign/receipts/kai/t1.jpg?token=t1';
+    expect(
+      screen.container
+        .queryAll(
+          (node) => node.type === 'ViewManagerAdapter_ExpoImage',
+        )
+        .map(
+          (image) => (image.props.source as { uri: string }[])[0].uri,
+        ),
+    ).toEqual([signed]);
+    await act(
+      async () =>
+        await fireEvent.press(screen.getByTestId('txn.link.receipt')),
+    );
     expect(openURL).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('The receipt, full screen').props.source).toEqual([{ uri: signed }]);
+    expect(
+      screen.getByLabelText('The receipt, full screen').props.source,
+    ).toEqual([{ uri: signed }]);
     expect(mockSigns).toEqual(['receipts kai/t1.jpg 3600']);
   });
 
-  it('names the place with no area or open map line under it', () => {
-    render(<TransactionDetailScreen />);
-    expect(screen.getByTestId('txn.link.place')).toHaveProp('accessibilityLabel', 'Shell Bangsar');
+  it('names the place with no area or open map line under it', async () => {
+    await render(<TransactionDetailScreen />);
+    expect(screen.getByTestId('txn.link.place')).toHaveProp(
+      'accessibilityLabel',
+      'Shell Bangsar',
+    );
     expect(screen.queryByText(/open map/)).toBeNull();
   });
 
   it('does not save a note that did not change', async () => {
-    const page = render(<TransactionDetailScreen />);
-    fireEvent(screen.getByTestId('txn.note'), 'blur');
-    await act(async () => page.unmount());
+    const page = await render(<TransactionDetailScreen />);
+    await fireEvent(screen.getByTestId('txn.note'), 'blur');
+    await act(async () => await page.unmount());
     expect(updateTransaction).not.toHaveBeenCalled();
   });
 });

@@ -59,71 +59,92 @@ describe('CheckInCard', () => {
         ],
         [
           expense('t1', daysAgo(60)),
-          expense('t2', daysAgo(50), { walletId: 'sgd', currency: 'SGD' }),
+          expense('t2', daysAgo(50), {
+            walletId: 'sgd',
+            currency: 'SGD',
+          }),
         ],
       ),
     );
   });
   afterEach(() => jest.useRealTimers());
 
-  it('asks about the main-currency wallet only, in its own currency', () => {
-    render(<CheckInCard currency="MYR" />);
-    expect(screen.getByText('Is Maybank still RM2,900.00?')).toBeTruthy();
-    expect(screen.getByText('CHECK-IN, LAST DONE 40 DAYS AGO')).toBeTruthy();
+  it('asks about the main-currency wallet only, in its own currency', async () => {
+    await render(<CheckInCard currency="MYR" />);
+    expect(
+      screen.getByText('Is Maybank still RM2,900.00?'),
+    ).toBeTruthy();
+    expect(
+      screen.getByText('CHECK-IN, LAST DONE 40 DAYS AGO'),
+    ).toBeTruthy();
     expect(screen.queryByText(/DBS/)).toBeNull();
   });
 
-  it("confirms once on That's right, and Undo puts the earlier check back", () => {
-    render(<CheckInCard currency="MYR" />);
-    fireEvent.press(screen.getByTestId('home.check-in.right'));
+  it("confirms once on That's right, and Undo puts the earlier check back", async () => {
+    await render(<CheckInCard currency="MYR" />);
+    await fireEvent.press(screen.getByTestId('home.check-in.right'));
     expect(confirmWalletBalance).toHaveBeenCalledTimes(1);
     expect(confirmWalletBalance).toHaveBeenCalledWith('maybank');
     expect(approve).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('home.check-in.done')).toHaveTextContent(
+    expect(
+      screen.getByTestId('home.check-in.done'),
+    ).toHaveTextContent(
       'Maybank is RM2,900.00. Thanks for checking.',
     );
 
-    fireEvent.press(screen.getByTestId('home.check-in.undo'));
+    await fireEvent.press(screen.getByTestId('home.check-in.undo'));
     expect(
       financeProjection$.walletsById.maybank.balanceConfirmedAt.peek(),
     ).toBe(daysAgo(40));
-    expect(screen.getByText('Is Maybank still RM2,900.00?')).toBeTruthy();
+    expect(
+      screen.getByText('Is Maybank still RM2,900.00?'),
+    ).toBeTruthy();
   });
 
-  it('opens the wallet page in its balance edit to fix it', () => {
-    render(<CheckInCard currency="MYR" />);
-    fireEvent.press(screen.getByTestId('home.check-in.fix'));
+  it('opens the wallet page in its balance edit to fix it', async () => {
+    await render(<CheckInCard currency="MYR" />);
+    await fireEvent.press(screen.getByTestId('home.check-in.fix'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/wallet/[id]',
       params: { id: 'maybank', edit: 'balance' },
     });
   });
 
-  it('hides on Not now and comes back on Undo', () => {
-    render(<CheckInCard currency="MYR" />);
-    fireEvent.press(screen.getByTestId('home.check-in.not-now'));
-    expect(screen.getByTestId('home.check-in.done')).toHaveTextContent(
+  it('hides on Not now and comes back on Undo', async () => {
+    await render(<CheckInCard currency="MYR" />);
+    await fireEvent.press(
+      screen.getByTestId('home.check-in.not-now'),
+    );
+    expect(
+      screen.getByTestId('home.check-in.done'),
+    ).toHaveTextContent(
       'Moni will ask about Maybank again next week.',
     );
-    fireEvent.press(screen.getByTestId('home.check-in.undo'));
-    expect(screen.getByText('Is Maybank still RM2,900.00?')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home.check-in.undo'));
+    expect(
+      screen.getByText('Is Maybank still RM2,900.00?'),
+    ).toBeTruthy();
   });
 
-  it('keeps the Not now line and its Undo for 6 s, then steps aside', () => {
-    render(<CheckInCard currency="MYR" />);
-    fireEvent.press(screen.getByTestId('home.check-in.not-now'));
-    act(() => jest.advanceTimersByTime(5999));
+  it('keeps the Not now line and its Undo for 6 s, then steps aside', async () => {
+    await render(<CheckInCard currency="MYR" />);
+    await fireEvent.press(
+      screen.getByTestId('home.check-in.not-now'),
+    );
+    await act(() => jest.advanceTimersByTime(5999));
     expect(screen.getByTestId('home.check-in.undo')).toBeTruthy();
-    act(() => jest.advanceTimersByTime(1));
+    await act(() => jest.advanceTimersByTime(1));
     expect(screen.queryByTestId('home.check-in.undo')).toBeNull();
-    expect(screen.queryByText('Is Maybank still RM2,900.00?')).toBeNull();
+    expect(
+      screen.queryByText('Is Maybank still RM2,900.00?'),
+    ).toBeNull();
   });
 
-  it('renders nothing when every main-currency balance is fresh', () => {
+  it('renders nothing when every main-currency balance is fresh', async () => {
     financeProjection$.set(
       projection([financeWallet({ balanceConfirmedAt: daysAgo(1) })]),
     );
-    render(<CheckInCard currency="MYR" />);
+    await render(<CheckInCard currency="MYR" />);
     expect(screen.toJSON()).toBeNull();
   });
 });

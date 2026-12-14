@@ -1,8 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react-native';
 
 import { Listening } from '@/components/capture/listening';
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { replace: jest.fn(), back: jest.fn() },
+}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -12,8 +18,8 @@ jest.mock('uniwind', () => ({
 }));
 
 describe('Listening', () => {
-  it('shows the timer and the words, with no offline chip', () => {
-    render(
+  it('shows the timer and the words, with no offline chip', async () => {
+    await render(
       <Listening
         seconds={32}
         transcript=""
@@ -23,14 +29,16 @@ describe('Listening', () => {
         live
       />,
     );
-    expect(screen.getByTestId('capture.timer')).toHaveTextContent('0:32');
+    expect(screen.getByTestId('capture.timer')).toHaveTextContent(
+      '0:32',
+    );
     expect(screen.getByText('Listening…')).toBeTruthy();
     expect(screen.queryByText(/works offline/)).toBeNull();
     expect(screen.getByLabelText('Moni, listening')).toBeTruthy();
   });
 
-  it('shows no timer and no Listening before the microphone is on', () => {
-    render(
+  it('shows no timer and no Listening before the microphone is on', async () => {
+    await render(
       <Listening
         seconds={0}
         transcript=""
@@ -44,7 +52,7 @@ describe('Listening', () => {
     expect(screen.queryByText('Listening…')).toBeNull();
   });
 
-  it('starts over once there are words to clear', () => {
+  it('starts over once there are words to clear', async () => {
     const onStartOver = jest.fn();
     const props = {
       seconds: 4,
@@ -53,12 +61,22 @@ describe('Listening', () => {
       onStartOver,
       live: true,
     };
-    const { rerender } = render(<Listening {...props} transcript="" />);
-    fireEvent.press(screen.getByTestId('capture.start-over'));
+    const { rerender } = await render(
+      <Listening
+        {...props}
+        transcript=""
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('capture.start-over'));
     expect(onStartOver).not.toHaveBeenCalled();
 
-    rerender(<Listening {...props} transcript="Grab fifty ringgit" />);
-    fireEvent.press(screen.getByTestId('capture.start-over'));
+    await rerender(
+      <Listening
+        {...props}
+        transcript="Grab fifty ringgit"
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('capture.start-over'));
     expect(onStartOver).toHaveBeenCalledTimes(1);
   });
 });

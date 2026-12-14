@@ -86,14 +86,14 @@ describe('switchTheme', () => {
 
   it('opens the circle as soon as the new theme commits, not after the wait', async () => {
     const reveal = mockNative.current!;
-    const root = renderHook(({ theme }) => useThemeCommit(theme), {
+    const root = await renderHook(({ theme }) => useThemeCommit(theme), {
       initialProps: { theme: 'light' },
     });
 
     const running = switchTheme('dark', origin);
     await jest.advanceTimersByTimeAsync(0);
     expect(setTheme.mock.calls).toEqual([['dark']]);
-    root.rerender({ theme: 'dark' });
+    await root.rerender({ theme: 'dark' });
     await jest.advanceTimersByTimeAsync(100);
 
     expect(reveal.reveal).toHaveBeenCalledTimes(1);
@@ -154,7 +154,7 @@ describe('switchTheme', () => {
     const reveal = mockNative.current!;
     const opening = deferred<void>();
     reveal.reveal.mockReturnValue(opening.promise);
-    const { result } = renderHook(() => useRevealHeldTheme());
+    const { result } = await renderHook(() => useRevealHeldTheme());
     expect(result.current).toBeNull();
 
     let running!: Promise<void>;
@@ -172,4 +172,3 @@ describe('switchTheme', () => {
     expect(result.current).toBeNull();
   });
 });
-
