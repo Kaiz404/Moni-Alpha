@@ -285,14 +285,18 @@ export async function verifyPlaces(t) {
   check('F fits every place again', (await scale()) === '1' && (await shownAt()) === fitPins, await scale());
 
   // ---------- the map moves like Google's: drag, wheel, double click, and the page still scrolls ----------
-  const mapBox = await p.locator('.places-map').boundingBox();
-  const blank = { x: mapBox.x + 40, y: mapBox.y + mapBox.height / 2 };
+  // The page scrolls between gestures (Esc returns it to where a pick was made, the wheel off the map scrolls it), so each reads where the map is now.
+  const blankAt = async () => {
+    const r = await p.locator('.places-map').boundingBox();
+    return { x: r.x + 40, y: r.y + r.height / 2 };
+  };
   const pinAt = async (id) => {
     const r = await p.locator(`.map-pin-big[data-place="${id}"]`).boundingBox();
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   };
   const leadId = await p.locator('.map-pin-big[data-shown]').first().getAttribute('data-place');
   const before = await pinAt(leadId);
+  let blank = await blankAt();
   await p.mouse.move(blank.x, blank.y);
   await p.mouse.down();
   await p.mouse.move(blank.x + 60, blank.y + 30, { steps: 4 });
@@ -345,6 +349,7 @@ export async function verifyPlaces(t) {
   const spun = Number(await scale());
   const crashed = await p.evaluate(() => /Something went wrong on our side/.test(document.body.innerText));
   check('a fast spin of the wheel both ways keeps the map up, at a real zoom', !crashed && Number.isFinite(spun) && spun > 0, { spun, crashed, spinErrors });
+  blank = await blankAt();
   await p.mouse.move(blank.x, blank.y);
   await p.mouse.dblclick(blank.x, blank.y);
   await p.waitForTimeout(700);
@@ -372,6 +377,7 @@ export async function verifyPlaces(t) {
   const pinOn = await p.locator('.map-pin-big[data-on]').getAttribute('data-place');
   check('a pin opens its place in the side card and turns Ink', (await p.locator('.side-detail .place-pane h2').isVisible()) && pinOn === new URL(p.url()).searchParams.get('place'), { pinOn, url: p.url() });
   const stillPin = await pinAt(pinOn);
+  blank = await blankAt();
   await p.mouse.move(blank.x, blank.y);
   await p.mouse.down();
   await p.mouse.move(blank.x + 80, blank.y, { steps: 6 });
