@@ -40,10 +40,9 @@ import {
   CategorySpendCard,
   type CategorySpendHandle,
 } from '@/components/home/category-spend-card';
-import { categoryLook } from '@/components/home/category-look';
 import { useFieldBand } from '@/components/home/home-field';
 import { PeriodMenu } from '@/components/home/period-menu';
-import { SpentHero } from '@/components/home/spent-hero';
+import { SpentHero, spentHero } from '@/components/home/spent-hero';
 import { WalletStrip } from '@/components/home/wallet-strip';
 import {
   useBudgetData,
@@ -86,13 +85,11 @@ import {
   amountsBetween,
   categoryLedger,
   compactWalletNames,
-  foldSlices,
   headerDate,
   merchantName,
   periodDays,
   periodSaid,
   SPEND_PERIODS,
-  totalOf,
   userPhotoUrl,
   walletGroups,
   type FinanceTransaction,
@@ -206,13 +203,7 @@ export default function HomeScreen() {
   const hero = useMemo(() => {
     const { start, end } = periodDays(ledger, heroPeriod);
     const amounts = amountsBetween(ledger, start, end);
-    return {
-      totalMinor: totalOf(amounts),
-      parts: foldSlices(amounts, 4).map((slice) => ({
-        ...categoryLook(slice, overview.categoriesById, tokens),
-        amountMinor: slice.amountMinor,
-      })),
-    };
+    return spentHero(amounts, overview.categoriesById, tokens);
   }, [ledger, heroPeriod, overview.categoriesById, tokens]);
 
   const name =
@@ -389,10 +380,9 @@ export default function HomeScreen() {
               onLayout={field.onBandLayout}
             >
               <SpentHero
-                parts={hero.parts}
-                totalMinor={hero.totalMinor}
+                hero={hero}
                 currency={heroCurrency}
-                onOther={showEveryCategory}
+                onOpen={showEveryCategory}
                 period={periodSaid(heroPeriod)}
               />
               <View className="mt-6 gap-2.5">

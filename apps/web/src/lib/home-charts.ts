@@ -23,26 +23,3 @@ export function amountParts(minor: number, currency: string): { unit: string; wh
   if (!match) return { unit: '', whole: text, cents: '' };
   return { unit: match[1]!, whole: match[2]!, cents: match[3] ?? '' };
 }
-
-export const RING_STROKE = 11;
-export const RING_COUNT = 4;
-const RING_STEP = 15;
-
-/**
- * The hero's ring `index` (0 outermost) in a `box`-wide square: its radius, and the arc from 12 o'clock
- * clockwise for `share` of the circle (tokens.md § Home field and hero). A full share stops just short.
- */
-export function ringArc(box: number, index: number, share: number): { radius: number; d: string } {
-  const centre = box / 2;
-  const radius = centre - RING_STROKE / 2 - 1 - index * RING_STEP;
-  const end = -90 + 360 * Math.min(Math.max(share, 0), 0.9999);
-  const at = (degrees: number) => {
-    const angle = (degrees * Math.PI) / 180;
-    return `${round(centre + radius * Math.cos(angle))},${round(centre + radius * Math.sin(angle))}`;
-  };
-  return { radius, d: `M${at(-90)} A${radius},${radius} 0 ${end + 90 > 180 ? 1 : 0} 1 ${at(end)}` };
-}
-
-function round(value: number): number {
-  return Math.round(value * 100) / 100;
-}

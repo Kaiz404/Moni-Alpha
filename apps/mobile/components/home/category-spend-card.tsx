@@ -450,7 +450,7 @@ export type CategorySpendHandle = {
   clear: () => void;
   /** A finger landed on the page: back to the whole period unless it landed on this card. */
   touched: () => void;
-  /** Every category of `period`, nothing picked: the hero's Other. */
+  /** Every category of `period`, nothing picked: the hero's Spent side. */
   showAll: (period: SpendPeriod) => void;
 };
 

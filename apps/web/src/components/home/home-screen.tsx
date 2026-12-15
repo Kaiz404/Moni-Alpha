@@ -230,7 +230,7 @@ export function HomeScreen() {
                 period={period}
                 categoriesById={projection.categoriesById}
                 currency={shownCurrency}
-                onOther={() => bars.current?.showAll(period)}
+                onOpen={() => bars.current?.showAll(period)}
               />
             ) : (
               <SpentHeroBlocks rows={period === 'today' ? 1 : 4} />

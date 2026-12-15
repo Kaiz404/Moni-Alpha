@@ -4,7 +4,12 @@ import {
   screen,
 } from '@testing-library/react-native';
 
-import { SpentHero, type HeroPart } from '../spent-hero';
+import { finger } from '@/components/charts/__tests__/scrub-fixture';
+import type { ThemeTokens } from '@/hooks/use-theme-tokens';
+import { chartStep } from '@/lib/haptics';
+import type { FinanceCategory } from '@repo/core';
+
+import { SpentHero, spentHero } from '../spent-hero';
 
 jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
@@ -14,88 +19,144 @@ jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   withUniwind: <T,>(component: T) => component,
 }));
+jest.mock('@/lib/haptics', () => ({ chartStep: jest.fn() }));
 
-const part = (
-  key: string,
-  name: string,
-  amountMinor: number,
-): HeroPart =>
-  ({
-    key,
+const NAMES = ['Food', 'Fun', 'Pets', 'Travel', 'Home', 'Gifts', 'Books', 'Tax', 'Kids'];
+const categoriesById: Record<string, FinanceCategory> = Object.fromEntries(
+  NAMES.map((name) => [
     name,
-    icon: 'food',
-    color: '#FF7F70',
-    mark: '#FF7F70',
-    amountMinor,
-  }) as HeroPart;
+    { id: name, name, icon: 'food', color: '#FF7F70' } as FinanceCategory,
+  ]),
+);
+const tokens = { categoryOther: '#BBBBBB' } as ThemeTokens;
 const HIDDEN = { includeHiddenElements: true };
-const parts = [
-  part('a', 'Food', 4000),
-  part('b', 'Fun', 3000),
-  part('c', 'Pets', 2000),
-  part('other', 'Other', 1000),
-];
+
+/** `count` categories, Food first, spending 90.00, 80.00, 70.00 and so on. */
+const heroOf = (count: number) =>
+  spentHero(
+    NAMES.slice(0, count).map((name, index) => ({
+      categoryId: name,
+      amountMinor: 9000 - index * 1000,
+    })),
+    categoriesById,
+    tokens,
+  );
+
+const listed = () =>
+  screen
+    .queryAllByText(new RegExp(`^(${NAMES.join('|')}|Other)$`), HIDDEN)
+    .map((node) => node.props.children as string);
 
 describe('SpentHero', () => {
-  it('makes Other a button that says where it goes', async () => {
-    const onOther = jest.fn();
+  it('lists the top three beside six rings, and the list opens every category', async () => {
+    const onOpen = jest.fn();
     await render(
       <SpentHero
-        parts={parts}
-        totalMinor={10000}
+        hero={heroOf(6)}
         currency="MYR"
         period="today"
-        onOther={onOther}
+        onOpen={onOpen}
       />,
     );
-    await fireEvent.press(
-      screen.getByRole('button', {
-        name: 'Other, RM10.00, see every category',
-      }),
-    );
-    expect(onOther).toHaveBeenCalledTimes(1);
+    expect(listed()).toEqual(['Food', 'Fun', 'Pets']);
     expect(
-      screen.getByLabelText(/^RM100\.00 spent today: Food RM40\.00/),
+      screen.getByLabelText(
+        'RM390.00 spent today: Food RM90.00, Fun RM80.00, Pets RM70.00, Travel RM60.00, Home RM50.00, Gifts RM40.00',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'See every category' }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the top five and Other from seven categories', async () => {
+    await render(
+      <SpentHero
+        hero={heroOf(9)}
+        currency="MYR"
+        period="today"
+      />,
+    );
+    expect(
+      screen.getByLabelText(
+        'RM450.00 spent today: Food RM90.00, Fun RM80.00, Pets RM70.00, Travel RM60.00, Home RM50.00, Other RM100.00',
+      ),
     ).toBeTruthy();
   });
 
   it("stays a picture on today's summary, which has no card to open", async () => {
     await render(
       <SpentHero
-        parts={parts}
-        totalMinor={10000}
+        hero={heroOf(4)}
         currency="MYR"
         period="today"
       />,
     );
     expect(screen.queryByRole('button')).toBeNull();
+    expect(listed()).toEqual(['Food', 'Fun', 'Pets']);
+  });
+
+  it('says nothing spent with RM0 and no list when nothing was spent', async () => {
+    await render(
+      <SpentHero
+        hero={heroOf(0)}
+        currency="MYR"
+        period="today"
+        onOpen={jest.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Nothing spent today')).toBeTruthy();
+    expect(screen.getByText('0', HIDDEN)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('reads the ring under the finger with a tick each, and goes back to Spent on release', async () => {
+    (chartStep as jest.Mock).mockClear();
+    await render(
+      <SpentHero
+        hero={heroOf(6)}
+        currency="MYR"
+        period="today"
+      />,
+    );
+    const ring = finger('home.hero');
+    // Six rings at 8 sit 69, 57, 45, 33, 21 and 9 from the middle of the 148 box; the fixture's y is 80.
+    await ring.down(74 + 69);
+    expect(screen.getAllByText('Food', HIDDEN)).toHaveLength(2);
+    expect(screen.getByText('90', HIDDEN)).toBeTruthy();
+    await ring.drag(74 + 57);
+    await ring.move(74 + 21);
+    expect(screen.getByText('Home', HIDDEN)).toBeTruthy();
+    expect(screen.getByText('50', HIDDEN)).toBeTruthy();
+    await ring.move(74 + 21);
+    expect(chartStep).toHaveBeenCalledTimes(3);
+    await ring.up(74 + 21);
+    expect(screen.getByText('Spent', HIDDEN)).toBeTruthy();
+    expect(screen.queryByText('Home', HIDDEN)).toBeNull();
+    expect(screen.getByText('390', HIDDEN)).toBeTruthy();
   });
 
   it('sets the cents small beside the whole amount', async () => {
     await render(
       <SpentHero
-        parts={parts}
-        totalMinor={467000}
+        hero={heroOf(1)}
         currency="MYR"
         period="today"
       />,
     );
-    expect(screen.getByText('4,670', HIDDEN)).toBeTruthy();
+    expect(screen.getByText('90', HIDDEN)).toBeTruthy();
     expect(screen.getByText('.00', HIDDEN)).toBeTruthy();
   });
 
   it('has no minor part for a currency with no decimals', async () => {
     await render(
       <SpentHero
-        parts={parts}
-        totalMinor={123400}
+        hero={heroOf(1)}
         currency="JPY"
         period="today"
       />,
     );
-    expect(screen.getByLabelText(/^¥1,234 spent today/)).toBeTruthy();
+    expect(screen.getByLabelText(/^¥90 spent today/)).toBeTruthy();
     expect(screen.getByText('¥', HIDDEN)).toBeTruthy();
-    expect(screen.getByText('1,234', HIDDEN)).toBeTruthy();
     expect(screen.queryByText(/^\./, HIDDEN)).toBeNull();
   });
 });

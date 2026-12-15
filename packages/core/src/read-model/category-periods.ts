@@ -161,7 +161,7 @@ export type CategorySlice =
 
 /**
  * Up to `most` parts, biggest first: past that, the top `most - 1` and Other, always last. The hero's
- * rings take 4 (the top three and Other); a bar and the breakdown list take 6 (the top five and Other).
+ * rings (`heroRings`), a bar and the breakdown list take 6 (the top five and Other).
  */
 export function foldSlices(amounts: readonly CategoryAmount[], most: number): CategorySlice[] {
   const sorted = [...amounts].sort((a, b) => b.amountMinor - a.amountMinor);

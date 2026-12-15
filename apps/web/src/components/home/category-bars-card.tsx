@@ -40,7 +40,7 @@ const SCROLLED_PX = 8;
 type Pick = { index: number; held: boolean };
 
 export type CategoryBarsHandle = {
-  /** Every category of `period`, nothing picked, scrolled into view: the hero's Other. */
+  /** Every category of `period`, nothing picked, scrolled into view: the hero's Spent side. */
   showAll: (period: SpendPeriod) => void;
 };
 

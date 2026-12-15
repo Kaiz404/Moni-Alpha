@@ -73,7 +73,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **G1.** Give each chart one home, one shared component, and one main chart per page. "the pie chart here looks completely different from the main pie chart" (#79, #125, #159, #173)
 - **G2.** Show no legend or resting numbers; values appear under the finger. "I don't want a legend for any of the charts." (#112, #114; Home's ranked ring list is locked in `REDESIGN.md`)
 - **G3.** Make every chart scrub with haptic ticks, morph smoothly, and reset on blur. "when they scroll or blur out of focus it should go back to showing the total amounts" (#10, #124)
-- **G4.** Touching a chart never changes its period or filters. (#42; the hero's Other is the owner's one exception)
+- **G4.** Touching a chart never changes its period or filters. (#42; the hero's Spent side opening every category is the owner's one exception)
 - **G5.** Give every chart a period picker, phone and web. "I dont like that i am not able to pick a time period" (#11, #169)
 - **G6.** Let every category be seen; don't bury most in Other. "Kinda hard to see the categories aside from the top 3, its all collapsed in Other." (#145, #172)
 - **G7.** Show over budget as a full red bar with the amount over, never an action. "it shouldnt be extending the bar" (canvas, 18 Oct)

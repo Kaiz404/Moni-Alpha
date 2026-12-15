@@ -1230,7 +1230,7 @@
 
 @keyframes hero-sweep {
   from {
-    stroke-dashoffset: 100;
+    stroke-dasharray: 0 100;
   }
 }
 

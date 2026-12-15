@@ -298,18 +298,44 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
 .ring-track {
   fill: none;
   stroke: color-mix(in srgb, var(--color-on-field) 11%, transparent);
+  transition:
+    r var(--duration-value) var(--ease-value),
+    stroke-width var(--duration-value) var(--ease-value),
+    opacity var(--duration-value) var(--ease-value);
+}
+
+/* A ring that leaves keeps its slot, so it shrinks into the next one and fades instead of vanishing. */
+.ring-track[data-off] {
+  opacity: 0;
+}
+
+.hero-rings {
+  touch-action: pan-y;
 }
 
 .ring-arc {
   fill: none;
   stroke-linecap: round;
-  stroke-dasharray: 100 100;
-  animation: ring-sweep 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    r var(--duration-value) var(--ease-value),
+    stroke-width var(--duration-value) var(--ease-value),
+    stroke-dasharray var(--duration-value) var(--ease-value),
+    opacity 150ms ease-out;
+  animation: ring-sweep 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.ring-arc[data-off] {
+  opacity: 0;
+}
+
+/* The rings the pointer is not on, as Spent by category's bars fade. */
+.ring-arc[data-faded] {
+  opacity: 0.28;
 }
 
 @keyframes ring-sweep {
   from {
-    stroke-dashoffset: 100;
+    stroke-dasharray: 0 100;
   }
 }
 
@@ -322,6 +348,9 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
 }
 
 .hero-label {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   font-size: 14px;
   line-height: 18px;
   font-weight: 600;
@@ -345,9 +374,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
 
 .hero-legend {
   container-type: inline-size;
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -387,36 +414,19 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   color: var(--color-on-field);
 }
 
-/* Other opens every category in Spent by category; the finger's 44 reaches past its 28, mostly into the empty space under it. */
-.hero-other {
-  position: relative;
-  width: 100%;
+/* The whole side opens every category in Spent by category (#266), its chevron beside Spent. */
+.hero-open {
   padding: 0;
   text-align: left;
 }
 
-.hero-other::before {
-  content: '';
-  position: absolute;
-  inset: -8px 0 -16px;
-}
-
-.hero-other .hero-legend-name {
+.hero-label > svg {
   flex: none;
-}
-
-.hero-other > svg {
-  flex: none;
-  margin-left: -6px;
   color: var(--color-on-field-2);
 }
 
-.hero-other .hero-legend-amount {
-  margin-left: auto;
-}
-
 @media (hover: hover) {
-  .hero-other:hover :is(.hero-legend-name, svg) {
+  .hero-open:hover :is(.hero-label, .hero-label > svg) {
     color: var(--color-on-field);
   }
 }
@@ -432,6 +442,11 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   .ring-arc,
   .hero-legend-row {
     animation: none;
+  }
+
+  .ring-track,
+  .ring-arc {
+    transition: opacity 150ms ease-out;
   }
 }
 

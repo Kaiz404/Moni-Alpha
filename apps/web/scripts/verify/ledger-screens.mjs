@@ -129,9 +129,10 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
     (await heroLabel()).startsWith(`${money(thirtyMinor)} spent in the last 30 days`),
     await heroLabel(),
   );
-  const arcs = await hero.locator('.ring-arc').count();
+  const arcs = await hero.locator('.ring-arc:not([data-off])').count();
   const legend = await hero.locator('.hero-legend-row').count();
-  check('the hero draws a ring a legend row, four at most', arcs === legend && arcs <= 4 && (thirtyMinor === 0 || arcs > 0), { arcs, legend });
+  check('the hero draws a ring a category, six at most, and lists three at most', arcs <= 6 && legend === Math.min(arcs, 3) && (thirtyMinor === 0 || arcs > 0), { arcs, legend });
+  check('nothing spent leaves one faint ring', thirtyMinor > 0 || (await hero.locator('.ring-track:not([data-off])').count()) === 1);
   const heroPick = h.locator('.home-hero-head .period-pick');
   check('the hero opens on 30 days', ((await heroPick.textContent()) ?? '').trim() === '30 days');
   await heroPick.click();
@@ -142,6 +143,13 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   await h.getByRole('option', { name: 'This month' }).click();
   check("the hero's pick is saved on the account", await heroSaved);
   check(`This month's hero says ${want.spent}, the seed's spend this month by ${seed.seedDay}`, (await heroLabel()).startsWith(`${want.spent} spent this month`), await heroLabel());
+  // A pointer on a ring reads it where Spent sits and fades the rest; off the rings Spent is back (#266).
+  const ringsBox = await hero.locator('.hero-rings').boundingBox();
+  await h.mouse.move(ringsBox.x + ringsBox.width / 2, ringsBox.y + 2);
+  const firstRow = ((await hero.locator('.hero-legend-name').first().textContent()) ?? '').trim();
+  check(`a pointer on the outer ring reads ${firstRow}, the biggest`, ((await hero.locator('.hero-label').textContent()) ?? '').trim() === firstRow && (await hero.locator('.ring-arc[data-faded]:not([data-off])').count()) === (await hero.locator('.ring-arc:not([data-off])').count()) - 1);
+  await h.mouse.move(ringsBox.x - 40, ringsBox.y - 40);
+  check('off the rings Spent is back', ((await hero.locator('.hero-label').textContent()) ?? '').trim() === 'Spent');
   check('the legend runs high to low', await hero.evaluate((el) => {
     // Other always comes last, whatever its size.
     const rows = [...el.querySelectorAll('.hero-legend-row')].filter((row) => row.querySelector('.hero-legend-name').textContent !== 'Other');
@@ -212,13 +220,13 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const yearHead = await barsHead();
   check('1 year draws twelve months, drops the pick and heads Last 12 months', (await bars.locator('.bars-hit').count()) === 12 && (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0 && yearHead.name === 'Last 12 months', yearHead);
   await shot(h, 'home-1440-bars-1y');
-  // Other (owner, 2 Dec 2026): the card takes the hero's period, every category listed, nothing picked.
-  const other = hero.locator('.hero-other');
+  // The hero's list (#266): the card takes the hero's period, every category listed, nothing picked.
+  const other = hero.locator('.hero-open');
   if (await other.count()) {
     await other.click();
     await h.waitForTimeout(800);
     const all = await barsHead();
-    check("the hero's Other opens the card on This month in full", (await bars.getAttribute('data-period')) === 'month' && all.total === want.spent && (await bars.locator('.bars-row-other').count()) === 0, all);
+    check("the hero's Spent side opens the card on This month in full", (await bars.getAttribute('data-period')) === 'month' && all.total === want.spent && (await bars.locator('.bars-row-other').count()) === 0, all);
     check('with nothing picked', (await bars.locator('.bars-hit[aria-pressed="true"]').count()) === 0);
     check('the hero keeps its own period', (await heroLabel()).startsWith(`${want.spent} spent this month`));
   }

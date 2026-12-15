@@ -1,85 +1,223 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedProps,
   useReducedMotion,
   useSharedValue,
   withDelay,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, G } from 'react-native-svg';
+import Svg, { Circle } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { Text } from '@/components/ui/text';
-import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { useThemeTokens, type ThemeTokens } from '@/hooks/use-theme-tokens';
+import { chartStep } from '@/lib/haptics';
 import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
-import { formatMoney, currencySymbol } from '@repo/core';
+import {
+  formatMoney,
+  currencySymbol,
+  heroRingAt,
+  heroRings,
+  HERO_RINGS_MOST,
+  totalOf,
+  type CategoryAmount,
+  type FinanceCategory,
+  type HeroRings,
+} from '@repo/core';
 import { springs } from '@repo/design';
 
-import type { CategoryLook } from './category-look';
+import { categoryLook, type CategoryLook } from './category-look';
 
 const BOX = 148;
-const STROKE = 11;
-const STEP = 15;
-const RINGS = 4;
 /** A full share would close the round caps over each other. */
 const MOST = 0.9999;
+/** Longer than the biggest ring's circumference, so one dash draws any ring's arc and its gap never wraps. */
+const DASH = Math.PI * BOX;
+/** The rings the finger is not on, as Spent by category's bars fade. */
+const FADE = 0.28;
+const FADE_TIMING = { duration: 150 };
+/** The ranked list beside the rings stops here; the rest are on the rings and behind the side's tap. */
+const LIST_ROWS = 3;
+const HOLD_MS = 200;
+/** A finger this far up or down is scrolling the page. */
+const SCROLL_PX = 12;
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 // The rings sweep in one after another on the first show of a session.
 let sweptThisSession = false;
 
-/** How long a share held while Home was covered waits after Home is back, for the page above to slide away. */
+/** How long a change held while Home was covered waits after Home is back, for the page above to slide away. */
 const REFOCUS_MS = 380;
 
 export type HeroPart = CategoryLook & { amountMinor: number };
 
-function RingArc({
-  radius,
+/** The hero for a period: the rings from `@repo/core` (#266), each slice with its look. */
+export type Hero = { totalMinor: number; rings: HeroRings; parts: readonly HeroPart[] };
+
+export function spentHero(
+  amounts: readonly CategoryAmount[],
+  categoriesById: Readonly<Record<string, FinanceCategory>>,
+  tokens: ThemeTokens,
+): Hero {
+  const rings = heroRings(amounts, BOX);
+  return {
+    totalMinor: totalOf(amounts),
+    rings,
+    parts: rings.slices.map((slice) => ({
+      ...categoryLook(slice, categoriesById, tokens),
+      amountMinor: slice.amountMinor,
+    })),
+  };
+}
+
+/** Where a ring slot is drawn: a ring that leaves keeps a slot, so it shrinks away instead of vanishing. */
+type RingFrame = { radius: number; stroke: number; share: number; track: number };
+
+function ringFrames({ totalMinor, rings: { radii, stroke }, parts }: Hero): RingFrame[] {
+  const innermost = radii[radii.length - 1]!;
+  return Array.from({ length: HERO_RINGS_MOST }, (_, ring) => ({
+    radius: radii[ring] ?? innermost,
+    stroke,
+    share: parts[ring] && totalMinor > 0 ? parts[ring].amountMinor / totalMinor : 0,
+    track: ring < radii.length ? 1 : 0,
+  }));
+}
+
+function RingSlot({
+  to,
   from,
-  share,
   color,
+  track,
   delay,
+  faded,
 }: {
-  radius: number;
-  from: number;
-  share: number;
-  color: string;
+  to: RingFrame;
+  from: RingFrame;
+  color: string | undefined;
+  track: string;
   delay: number;
+  faded: boolean;
 }) {
   const reduceMotion = useReducedMotion();
-  const length = 2 * Math.PI * radius;
-  // An arc grows from `from` (nothing, the first time) when it mounts and springs between shares
+  // An arc grows from `from` (nothing, the first time) when it mounts and springs between frames
   // after; the first show of a session staggers the rings.
   const [first] = useState(() => !sweptThisSession);
-  const shown = useSharedValue(reduceMotion ? share : from);
+  const radius = useSharedValue(from.radius);
+  const stroke = useSharedValue(from.stroke);
+  const shown = useSharedValue(reduceMotion ? to.share : from.share);
+  const tracked = useSharedValue(from.track);
+  const lit = useSharedValue(1);
+  const kept = useRef(color);
+  if (color) kept.current = color;
   useEffect(() => {
-    if (reduceMotion) shown.set(share);
-    else shown.set(withDelay(first ? delay : 0, withSpring(share, springs.value)));
-  }, [share, delay, first, reduceMotion, shown]);
-  const props = useAnimatedProps(() => ({
-    strokeDashoffset: length * (1 - Math.min(Math.max(shown.get(), 0), MOST)),
-    strokeOpacity: shown.get() > 0.001 ? 1 : 0,
+    const move = (value: number) => (reduceMotion ? value : withSpring(value, springs.value));
+    radius.set(move(to.radius));
+    stroke.set(move(to.stroke));
+    tracked.set(move(to.track));
+    if (reduceMotion) shown.set(to.share);
+    else shown.set(withDelay(first ? delay : 0, withSpring(to.share, springs.value)));
+  }, [to.radius, to.stroke, to.share, to.track, delay, first, reduceMotion, radius, stroke, shown, tracked]);
+  useEffect(() => {
+    lit.set(withTiming(faded ? FADE : 1, FADE_TIMING));
+  }, [faded, lit]);
+  const trackProps = useAnimatedProps(() => ({
+    r: radius.get(),
+    strokeWidth: stroke.get(),
+    strokeOpacity: Math.min(Math.max(tracked.get(), 0), 1),
+  }));
+  const arcProps = useAnimatedProps(() => ({
+    r: radius.get(),
+    strokeWidth: stroke.get(),
+    strokeDashoffset: DASH - 2 * Math.PI * radius.get() * Math.min(Math.max(shown.get(), 0), MOST),
+    strokeOpacity: shown.get() > 0.001 ? lit.get() : 0,
   }));
   return (
-    <AnimatedCircle
-      cx={BOX / 2}
-      cy={BOX / 2}
-      r={radius}
-      fill="none"
-      stroke={color}
-      strokeWidth={STROKE}
-      strokeLinecap="round"
-      strokeDasharray={`${length} ${length}`}
-      transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
-      animatedProps={props}
-    />
+    <>
+      <AnimatedCircle
+        cx={BOX / 2}
+        cy={BOX / 2}
+        fill="none"
+        stroke={track}
+        animatedProps={trackProps}
+      />
+      {kept.current ? (
+        <AnimatedCircle
+          cx={BOX / 2}
+          cy={BOX / 2}
+          fill="none"
+          stroke={kept.current}
+          strokeLinecap="round"
+          strokeDasharray={`${DASH} ${DASH}`}
+          transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
+          animatedProps={arcProps}
+        />
+      ) : null}
+    </>
   );
+}
+
+/**
+ * The finger on the rings (G3): landing on a ring reads it, a sideways drag or a 200 ms hold then any
+ * direction moves between rings with a tick each, and a vertical swipe hands the page its scroll.
+ * React hears each ring once, and null when the finger lets go.
+ */
+function useRingScrub(rings: HeroRings, onRing: (ring: number | null) => void) {
+  const reached = useSharedValue(-1);
+  const holding = useSharedValue(false);
+  const latest = useRef(onRing);
+  latest.current = onRing;
+  const reach = useCallback((ring: number) => {
+    chartStep(false);
+    latest.current(ring);
+  }, []);
+  const lift = useCallback(() => latest.current(null), []);
+  return useMemo(() => {
+    const move = (x: number, y: number) => {
+      'worklet';
+      const ring = heroRingAt(rings, Math.hypot(x - BOX / 2, y - BOX / 2));
+      if (ring === null || ring === reached.get()) return;
+      reached.set(ring);
+      scheduleOnRN(reach, ring);
+    };
+    const end = () => {
+      'worklet';
+      reached.set(-1);
+      scheduleOnRN(lift);
+    };
+    const drag = Gesture.Pan()
+      .withTestId('home.hero.drag')
+      .activeOffsetX([-6, 6])
+      .failOffsetY([-SCROLL_PX, SCROLL_PX])
+      .onBegin((event) => move(event.x, event.y))
+      .onStart((event) => move(event.x, event.y))
+      .onUpdate((event) => move(event.x, event.y))
+      .onFinalize(() => {
+        if (!holding.get()) end();
+      });
+    const hold = Gesture.Pan()
+      .withTestId('home.hero.hold')
+      .activateAfterLongPress(HOLD_MS)
+      .onStart((event) => {
+        holding.set(true);
+        move(event.x, event.y);
+      })
+      .onUpdate((event) => move(event.x, event.y))
+      .onFinalize(() => {
+        if (!holding.get()) return;
+        holding.set(false);
+        end();
+      });
+    return Gesture.Race(hold, drag);
+  }, [rings, reached, holding, reach, lift]);
 }
 
 /** Digit sizes by how long the whole part runs, so "1,000,000,013" stays on one line beside the rings (#234). */
@@ -133,30 +271,20 @@ function BigAmount({ amountMinor, currency }: { amountMinor: number; currency: s
 /** The rings' label says all of this, so a screen reader hears it once. */
 const UNSAID = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
 
-function LegendRow({ part, currency, opens }: { part: HeroPart; currency: string; opens?: boolean }) {
-  const tokens = useThemeTokens();
+function LegendRow({ part, currency }: { part: HeroPart; currency: string }) {
   return (
-    <>
+    <View className="min-h-7 flex-row items-center gap-2">
       <TintBubble
         icon={part.icon}
         color={part.color}
         size={22}
       />
-      <View className="min-w-0 flex-1 flex-row items-center gap-0.5">
-        <Text
-          numberOfLines={2}
-          className="min-w-0 shrink font-display-semibold text-[13px] leading-[18px] text-on-field-2"
-        >
-          {part.name}
-        </Text>
-        {opens ? (
-          <IconSymbol
-            name="chevron-right"
-            size={16}
-            color={tokens.onField2}
-          />
-        ) : null}
-      </View>
+      <Text
+        numberOfLines={2}
+        className="min-w-0 flex-1 font-display-semibold text-[13px] leading-[18px] text-on-field-2"
+      >
+        {part.name}
+      </Text>
       <Text
         className="shrink font-display-bold text-[15px] leading-[20px] text-on-field"
         style={{ fontVariant: ['tabular-nums'], maxWidth: '55%' }}
@@ -165,35 +293,35 @@ function LegendRow({ part, currency, opens }: { part: HeroPart; currency: string
       >
         {formatMoney(part.amountMinor, currency)}
       </Text>
-    </>
+    </View>
   );
 }
 
 /**
- * Home's hero on the Mint field: concentric rings for the period's top three categories and Other,
- * biggest outermost, each arc its share; then Spent, the amount and the legend high to low. With
- * `onOther`, the legend's Other is a button.
+ * Home's hero on the Mint field (#266): a ring for each category spent on in the period, up to six and
+ * thinner as there are more, biggest outermost, each arc its share; from seven, the top five and Other.
+ * A finger on a ring shows its category and amount where Spent sits and fades the rest (G2, G3). Beside
+ * the rings, Spent, the amount and the top three; with `onOpen`, that whole side opens every category.
  */
 export function SpentHero({
-  parts,
-  totalMinor,
+  hero,
   currency,
   period,
-  onOther,
+  onOpen,
 }: {
-  parts: readonly HeroPart[];
-  totalMinor: number;
+  hero: Hero;
   currency: string;
   period: string;
-  onOther?: () => void;
+  onOpen?: () => void;
 }) {
   const tokens = useThemeTokens();
+  const { totalMinor, rings, parts } = hero;
   useEffect(() => {
     if (parts.length) sweptThisSession = true;
   }, [parts.length]);
-  // A frozen screen comes back with each arc's props from its first render, not its animated ones,
+  // A frozen screen comes back with each ring's props from its first render, not its animated ones,
   // so an arc that grew from nothing shows nothing. The same happens when a system dialog covers
-  // Moni mid-grow on a cold start. Leaving the page or Moni remounts the arcs from what they last
+  // Moni mid-grow on a cold start. Leaving the page or Moni remounts the rings from what they last
   // drew; one that is new since still grows.
   const [visit, setVisit] = useState(0);
   const redraw = useCallback(() => setVisit((count) => count + 1), []);
@@ -204,20 +332,20 @@ export function SpentHero({
     });
     return () => subscription.remove();
   }, [redraw]);
-  const drawn = useRef<number[]>([]);
-  const shares = parts.map((part) => (totalMinor > 0 ? part.amountMinor / totalMinor : 0));
-  // A share that changes while another page covers Home (an entry approved from the capture page)
-  // waits, and grows once Home is back in front and the page above has slid away.
+  const frames = ringFrames(hero);
+  const framesKey = JSON.stringify(frames);
+  // A change while another page covers Home (an entry approved from the capture page) waits, and
+  // morphs once Home is back in front and the page above has slid away.
   const focused = useIsFocused();
-  const [seen, setSeen] = useState(shares);
-  const sharesKey = shares.join(',');
+  const [seen, setSeen] = useState(frames);
+  const drawn = useRef(frames.map((frame) => ({ ...frame, share: 0 })));
   const wasFocused = useRef(focused);
   useEffect(() => {
     if (!focused) {
       wasFocused.current = false;
       return;
     }
-    const next = sharesKey ? sharesKey.split(',').map(Number) : [];
+    const next = JSON.parse(framesKey) as RingFrame[];
     if (wasFocused.current) {
       setSeen(next);
       return;
@@ -225,97 +353,91 @@ export function SpentHero({
     wasFocused.current = true;
     const timer = setTimeout(() => setSeen(next), REFOCUS_MS);
     return () => clearTimeout(timer);
-  }, [focused, sharesKey]);
+  }, [focused, framesKey]);
   useEffect(() => {
     drawn.current = seen;
   });
+  const [picked, setPicked] = useState<number | null>(null);
+  const scrub = useRingScrub(rings, setPicked);
+  const shown = picked === null ? undefined : parts[picked];
   const track = withAlpha(tokens.onField, 0.11);
   const said = parts.length
     ? `${formatMoney(totalMinor, currency)} spent ${period}: ${parts.map((part) => `${part.name} ${formatMoney(part.amountMinor, currency)}`).join(', ')}`
     : `Nothing spent ${period}`;
+  const listed = parts.slice(0, LIST_ROWS).map((part) => (
+    <LegendRow
+      key={part.key}
+      part={part}
+      currency={currency}
+    />
+  ));
+  const opens = parts.length > 0 && onOpen !== undefined;
+  const side = (
+    <View {...UNSAID}>
+      <View className="flex-row items-center gap-0.5">
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          className="min-w-0 shrink font-display-semibold text-[14px] leading-[18px] text-on-field-2"
+        >
+          {shown ? shown.name : 'Spent'}
+        </Text>
+        {opens ? (
+          <IconSymbol
+            name="chevron-right"
+            size={16}
+            color={tokens.onField2}
+          />
+        ) : null}
+      </View>
+      <View className="mt-1">
+        <BigAmount
+          amountMinor={shown ? shown.amountMinor : totalMinor}
+          currency={currency}
+        />
+      </View>
+      <View className="mt-3 gap-0.5">{listed}</View>
+    </View>
+  );
   return (
     <View className="min-h-[196px] flex-row items-center gap-[18px]">
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={said}
-      >
-        <Svg
-          width={BOX}
-          height={BOX}
-        >
-          {Array.from({ length: RINGS }, (_, ring) => {
-            const radius = BOX / 2 - STROKE / 2 - 1 - ring * STEP;
-            const part = parts[ring];
-            return (
-              <G key={ring}>
-                <Circle
-                  cx={BOX / 2}
-                  cy={BOX / 2}
-                  r={radius}
-                  fill="none"
-                  stroke={track}
-                  strokeWidth={STROKE}
-                />
-                {part ? (
-                  <RingArc
-                    key={visit}
-                    radius={radius}
-                    from={drawn.current[ring] ?? 0}
-                    share={seen[ring] ?? 0}
-                    color={part.mark}
-                    delay={200 + ring * 120}
-                  />
-                ) : null}
-              </G>
-            );
-          })}
-        </Svg>
-      </View>
-      <View className="min-w-0 flex-1">
+      <GestureDetector gesture={scrub}>
         <View
-          {...UNSAID}
-          className="gap-1"
+          collapsable={false}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={said}
         >
-          <Text className="font-display-semibold text-[14px] leading-[18px] text-on-field-2">Spent</Text>
-          <BigAmount
-            amountMinor={totalMinor}
-            currency={currency}
-          />
+          <Svg
+            width={BOX}
+            height={BOX}
+          >
+            {seen.map((frame, ring) => (
+              <RingSlot
+                key={`${ring}-${visit}`}
+                to={frame}
+                from={drawn.current[ring] ?? frame}
+                color={parts[ring]?.mark}
+                track={track}
+                delay={200 + ring * 120}
+                faded={picked !== null && picked !== ring}
+              />
+            ))}
+          </Svg>
         </View>
-        <View className="mt-3 gap-0.5">
-          {parts.map((part) =>
-            part.key === 'other' && onOther ? (
-              <Press
-                key={part.key}
-                testID={tid('home', 'hero', 'other')}
-                accessibilityRole="button"
-                accessibilityLabel={`Other, ${formatMoney(part.amountMinor, currency)}, see every category`}
-                hitSlop={{ top: 2, bottom: 16 }}
-                className="min-h-7 flex-row items-center gap-2"
-                onPress={onOther}
-              >
-                <LegendRow
-                  part={part}
-                  currency={currency}
-                  opens
-                />
-              </Press>
-            ) : (
-              <View
-                key={part.key}
-                {...UNSAID}
-                className="min-h-7 flex-row items-center gap-2"
-              >
-                <LegendRow
-                  part={part}
-                  currency={currency}
-                />
-              </View>
-            ),
-          )}
-        </View>
-      </View>
+      </GestureDetector>
+      {opens ? (
+        <Press
+          testID={tid('home', 'hero', 'categories')}
+          accessibilityLabel="See every category"
+          className="min-w-0 flex-1"
+          onPress={onOpen}
+        >
+          {side}
+        </Press>
+      ) : (
+        <View className="min-w-0 flex-1">{side}</View>
+      )}
     </View>
   );
 }

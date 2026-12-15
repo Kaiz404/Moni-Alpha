@@ -5,9 +5,8 @@ import { View } from 'react-native';
 
 import { useBudgetData } from '@/components/budget/use-budget';
 import { Mascot, MoniGlyph } from '@/components/brand/mascot';
-import { categoryLook } from '@/components/home/category-look';
 import { useFieldBand } from '@/components/home/home-field';
-import { SpentHero } from '@/components/home/spent-hero';
+import { SpentHero, spentHero } from '@/components/home/spent-hero';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListCard } from '@/components/ui/list-card';
@@ -36,13 +35,11 @@ import {
   categoryLedger,
   chainLine,
   compactWalletNames,
-  foldSlices,
   formatMoney,
   guessAmount,
   habitGuesses,
   headerDate,
   periodDays,
-  totalOf,
   transactionRow,
   type FinanceCategory,
   type FinanceProposal,
@@ -94,13 +91,7 @@ export default function SummaryScreen() {
   const hero = useMemo(() => {
     const { start, end } = periodDays(ledger, 'today');
     const amounts = amountsBetween(ledger, start, end);
-    return {
-      totalMinor: totalOf(amounts),
-      parts: foldSlices(amounts, 4).map((slice) => ({
-        ...categoryLook(slice, overview.categoriesById, tokens),
-        amountMinor: slice.amountMinor,
-      })),
-    };
+    return spentHero(amounts, overview.categoriesById, tokens);
   }, [ledger, overview.categoriesById, tokens]);
   const lookups = useMemo<RowLookups>(
     () => ({ categoriesById: overview.categoriesById, walletNames: compactWalletNames(overview.wallets) }),
@@ -145,8 +136,7 @@ export default function SummaryScreen() {
           onLayout={field.onBandLayout}
         >
           <SpentHero
-            parts={hero.parts}
-            totalMinor={hero.totalMinor}
+            hero={hero}
             currency={currency}
             period="today"
           />
