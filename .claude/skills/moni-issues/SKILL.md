@@ -60,7 +60,7 @@ Add `needs-info` when an agent cannot act on the issue yet. Ask the owner the on
 Rules:
 
 - The repo is public. Do not write real balances, account numbers, people's names, or merchant names from the owner's own data unless the owner says to. Paraphrase: "a debt with a friend", "a Maybank alert for a grocery shop".
-- When the owner sends a screenshot, embed it. `gh` cannot upload images, so commit the image to the `issue-assets` branch as `issues/<n>-<slug>.png` with git plumbing (no checkout), push, and add `![<what it shows>](https://raw.githubusercontent.com/Kaiz404/Moni-Alpha/issue-assets/issues/<n>-<slug>.png)` under a **Screenshot** heading with `gh issue edit`. Also describe what it shows in words. Attach every screenshot the owner sends, real balances and names included (owner, 20 and 21 Nov 2026). Third-party images, such as Mobbin screens, are the exception: describe them and link them instead.
+- When the owner sends a screenshot, embed it. `gh` cannot upload images, so commit the image to the `issue-assets` branch as `issues/<n>-<slug>.png` with git plumbing (no checkout), push, and add `![<what it shows>](https://raw.githubusercontent.com/Kaiz404/Moni-Alpha/issue-assets/issues/<n>-<slug>.png)` under a **Screenshot** heading with `gh issue edit`. Also describe what it shows in words. Attach every screenshot the owner sends, real balances and names included (owner, 20 and 21 Nov 2026). Attach third-party reference screenshots too (other apps, Mobbin screens), labelled as a reference (owner, 14 Dec 2026).
 
   ```bash
   set -e

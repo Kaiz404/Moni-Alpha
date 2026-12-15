@@ -21,6 +21,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **C8.** Write money one way everywhere ("RM365.10", "US$120.00", "¥0"), never converted. (#73, #120, 9 Dec)
 - **C9.** Keep Moni's replies short and warm; state facts, never scold. "all text replies are super verbose and doesn't have personality" (#66)
 - **C10.** Write for the world; local language only where law requires, discreetly. (#7, #58, 7 Dec)
+- **C11.** Call the app MoniCat (wordmark "monicat") and the cat and its AI Moni. "to differentiate myself from other competitors that might be named Moni too" (#270, 14 Dec)
 
 ## Layout (L)
 
@@ -31,12 +32,13 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **L5.** Put content straight on one surface; no card inside a card or sheet. "I don't like the box in a box design… Just make it like one sheet." (#119)
 - **L6.** Clip fills and press feedback to their container's rounded corners. "you seem to only round up the corners of the wrapper components" (#119)
 - **L7.** Keep cards a fixed size; actions never appear, grow or collapse in content. "it messes up with the layout" (#82, #138)
-- **L8.** Pin a detail page's main actions at the bottom, in thumb reach. "record a debt button is literally like so high up… hard to reach" (#82, #86)
+- **L8.** Pin every page's main actions at the bottom, in thumb reach, in the same place on each page, sign-in and onboarding included. "record a debt button is literally like so high up… hard to reach"; "keep the buttons like stick to the button [bottom], its easier for users to reach, and its also more consistent and clean that way" (#82, #86, #262)
 - **L9.** Put delete as a trash icon at the header's top right. "turn it to the delete icon and put it at the top right corner" (#8, #17, #113, #133)
 - **L10.** Fit a tab's key content on a 390 × 844 first screen, without squashing charts. (`REDESIGN.md`)
 - **L11.** Keep related things together; an object's settings live on its Edit page. "one is at the top most part of the page, one is at the bottommost part" (#12, #140)
 - **L12.** Edit the real thing, large and in place; customise over the live page. "strive for a minimalist and modern/clean card edit-in-place look" (6 and 7 Dec)
 - **L13.** Show records in one flat list, paged with numbers, searched in full. "I don't want it to be like an infinite scrolling interface" (#50, #134, #170)
+- **L14.** Remember every view choice (periods, sorts, view modes) on the account, phone and web; never search or filters. "i dont like that this is never saved anywhere and effectively doesnt save user preferences anywhere" (#265, 14 Dec)
 
 ## Inputs (I)
 
@@ -49,6 +51,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **I7.** Do the work for the user: guess, prefill and read at once; they confirm. "Moni never places any guess at all" (#127, #128, #215, #216)
 - **I8.** Let every picker create the missing item and return with it picked. "I need to exit and go out before I can create a new category." (#132)
 - **I9.** Keep every option of the full form in guided flows, wallet textures included. (9 Dec)
+- **I10.** Keep the field being typed in on screen above the keyboard, and try typing in every field before calling a page done. "i cant even edit the txt for a bill?? … its def not tested by any agents" (#268, 14 Dec)
 
 ## Sheets (S)
 
@@ -63,6 +66,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **N2.** Make every count, preview and See all open its full list. "I should be able to click into that" (#50, #94, #140)
 - **N3.** Make tappable things look tappable and lead somewhere; gestures only shortcut visible controls. (#94, #120, #211)
 - **N4.** Keep AI optional, inside Moni chat, never a separate form. "Q&A sessions inside the actual Moni Chat UI instead of like this all like weird form UI" (#80, #139)
+- **N5.** Make the welcome page the one way in: Continue with Google as the main pill, email as plain text under it; Moni works out new or returning, and sign-out returns there. "we can already check whether or not the users have an account… no need for this part to fall onto the users." (#262, 14 Dec)
 
 ## Charts (G)
 
@@ -80,8 +84,8 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **M2.** Keep every interaction hyper smooth, alive with haptics and soft, optional sounds. "optimize it as much as you can for a hyper smooth experience" (#64, #162)
 - **M3.** Say passing messages in the one shared toast; keep notifications silent and rare. "That should just be treated as a convention" (#32, #103, #163, #195)
 - **M4.** Never show a false value or "empty" while loading or after a failed read. (#46, #182)
-- **M5.** Never lose or block the user's work; errors keep input, Try again redoes it. (#20, #46, #195, #215, 9 Dec)
-- **M6.** Load with one quiet shimmer, still under Reduce motion; a card the data brings grows in and pushes nothing. "adding a shimmer might be nice, but it should be tasteful, it shouldn't be too much" (12 Dec)
+- **M5.** Never lose or block the user's work; errors keep input, Try again redoes it, and leaving a page with unsaved changes asks in a sheet first. "they end up leaving without actually saving" (#20, #46, #195, #215, #264, 9 and 14 Dec)
+- **M6.** Load with one quiet shimmer, still under Reduce motion, on a skeleton that is the real layout blanked, so nothing moves when data lands; a card the data brings grows in and pushes nothing. "adding a shimmer might be nice, but it should be tasteful, it shouldn't be too much"; "the skeleton layouts sometimes completely dont match their actual ui layout, making it look super sloppy" (12 and 15 Dec, #273)
 
 ## Look and the cat (V)
 
@@ -102,7 +106,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **P2.** Start the feature the moment it is granted. "the permission took like a while to activate the app" (9 Dec)
 - **P3.** Promise only what the next screen shows; otherwise open settings. "it says to ask for always on, but that isn't an option." (9 Dec)
 - **P4.** Keep everything working after Not now, with a clear way back. (#192)
-- **P5.** Say what AI does in one plain line; nothing reaches AI until the user agrees. (#57, #156)
+- **P5.** AI is part of having an account: continuing at sign-in agrees to it, with no ask, no per-feature consent and no off switch; say it only in the privacy policy, and in one line before Android's notification access. "if they want an account, they want the AI, but of course dont be so direct like that, be subtle about it" (#263, 14 Dec; replaces the per-use ask of #57, #156)
 
 ## Web (W)
 
