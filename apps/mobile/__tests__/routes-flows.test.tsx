@@ -489,9 +489,8 @@ describe('a Budget row opens its payments under Budget', () => {
     await open('txn.menu.make-bill');
     expect(screen.getPathname()).toBe('/bill/new');
     expect(screen.getByDisplayValue('YouTube Premium')).toBeTruthy();
-    expect(
-      screen.getByText('RM17.90 every month, on the due date'),
-    ).toBeTruthy();
+    expect(screen.getByTestId('budget.amount').props.children).toBe('RM17.90');
+    expect(screen.queryByTestId('budget.sentence')).toBeNull();
     expect(screen.getByText(/7 Nov/)).toBeTruthy();
 
     await open('budget.submit');

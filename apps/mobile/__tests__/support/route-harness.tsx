@@ -365,7 +365,7 @@ export const ROUTES: Record<string, RouteSpec> = {
     'Mark paid',
     "This bill isn't due this month",
   ),
-  'bill/new.tsx': same('/bill/new', 'How much is it each time?'),
+  'bill/new.tsx': same('/bill/new', 'Add an amount'),
   'budget/[categoryId].tsx': differ(
     `/budget/${FOOD}`,
     'of RM450.00',

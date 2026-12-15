@@ -220,14 +220,14 @@ describe('Record a debt', () => {
     expect(screen.getByText('Not used')).toBeTruthy();
     expect(screen.getByText('Record')).toBeTruthy();
     expect(screen.queryByTestId('debts.sentence')).toBeNull();
-    expect(screen.queryAllByText(/Hana/)).toEqual([]);
+    expect(screen.queryAllByText(/Hana/).map((node) => node.props.children)).toEqual(['Hana']);
 
     await press('debts.direction.i-owe');
     expect(screen.getByText('They owe me')).toBeTruthy();
     expect(screen.getByText('I owe them')).toBeTruthy();
     expect(screen.getByText('Not used')).toBeTruthy();
     expect(screen.getByText('Record')).toBeTruthy();
-    expect(screen.queryAllByText(/Hana/)).toEqual([]);
+    expect(screen.queryAllByText(/Hana/).map((node) => node.props.children)).toEqual(['Hana']);
   });
 
   it('does nothing until who and an amount are both there', async () => {

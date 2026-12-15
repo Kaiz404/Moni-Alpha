@@ -185,8 +185,8 @@ function DebtMoneyForm({
   };
 
   const fields = (
-    <View className="gap-3">
-      <View className="flex-row gap-2">
+    <View className="gap-2">
+      <View className="flex-row">
         <DebtWalletField
           testID={tid('debts', 'amount', 'wallet')}
           label={walletLabel}
@@ -195,18 +195,16 @@ function DebtMoneyForm({
           choice={choice}
           onChoose={setChosen}
         />
-        <View className="flex-1">
-          <TextTile
-            testID={tid('debts', 'amount', 'note')}
-            label="Note"
-            icon="note-text-outline"
-            placeholder="What for?"
-            value={note}
-            onChangeText={setNote}
-            maxLength={1000}
-          />
-        </View>
       </View>
+      <TextTile
+        testID={tid('debts', 'amount', 'note')}
+        label="Note"
+        icon="note-text-outline"
+        placeholder="What for?"
+        value={note}
+        onChangeText={setNote}
+        maxLength={1000}
+      />
       <View className="flex-row flex-wrap gap-2">
         {chips.map((chip) => (
           <Chip

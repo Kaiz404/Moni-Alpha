@@ -22,7 +22,6 @@ tags:
 - tapOn:
     id: budget.add-bill
 - assertVisible: New bill
-- assertVisible: How much is it each time?
 - assertVisible: Add an amount
 - tapOn:
     id: budget.key.1
@@ -30,7 +29,7 @@ tags:
     id: budget.key.2
 - tapOn:
     id: budget.key.9
-- assertVisible: RM129.00 every month, on the due date
+- assertVisible: RM129.00
 - tapOn:
     id: budget.bill-new.name
 - inputText: Indah Water

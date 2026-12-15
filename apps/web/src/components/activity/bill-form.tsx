@@ -1,6 +1,7 @@
 'use client';
 
 import { amountDraft, billDueFrom, billSeriesKey, currencySymbol, merchantName, parseTypedAmount, planAddBill, seriesKey, type FinanceTransaction, type NewBill, type RecurringOverrideRow } from '@repo/core';
+import { billNameSchema } from '@repo/types';
 import { useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { DateField } from '@/components/controls/date-picker';
@@ -24,15 +25,16 @@ export function BillForm({ ledger, transaction, onClose }: { ledger: Ledger; tra
   const { calendar, now, aliases, userId } = ledger;
   const today = calendar.dayKey(now);
   const currency = transaction.currency;
-  const [name, setName] = useState(() => (merchantName(transaction.merchant, aliases) ?? transaction.merchant ?? '').slice(0, 30));
+  const [name, setName] = useState(() => merchantName(transaction.merchant, aliases) ?? transaction.merchant ?? '');
   const [amount, setAmount] = useState(() => amountDraft(transaction.amountMinor, currency));
   const [often, setOften] = useState<'monthly' | 'once'>('monthly');
   const [due, setDue] = useState(() => billDueFrom(calendar.dayKey(transaction.transactionDate), today));
 
   const amountMinor = parseTypedAmount(amount, currency);
   const named = billSeriesKey(name, currency) !== null;
-  const ready = Boolean(amountMinor) && named;
-  const label = !amountMinor ? 'Add an amount' : !named ? 'Name the bill' : 'Add bill';
+  const fits = billNameSchema.safeParse(name).success;
+  const ready = Boolean(amountMinor) && named && fits;
+  const label = !amountMinor ? 'Add an amount' : !named ? 'Name the bill' : !fits ? 'Shorten the name' : 'Add bill';
 
   const save = () => {
     const key = seriesKey(transaction);
@@ -75,7 +77,7 @@ export function BillForm({ ledger, transaction, onClose }: { ledger: Ledger; tra
       </h2>
       <label className="bill-input">
         <span className="label-text">Name</span>
-        <input value={name} maxLength={30} placeholder="e.g. Unifi fibre" autoFocus onChange={(event) => setName(event.target.value)} />
+        <input value={name} placeholder="e.g. Unifi fibre" autoFocus onChange={(event) => setName(event.target.value)} />
       </label>
       <label className="bill-input bill-amount">
         <span className="label-text">Amount</span>

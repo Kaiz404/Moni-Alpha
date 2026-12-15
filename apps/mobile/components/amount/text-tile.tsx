@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
 
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
@@ -54,23 +54,42 @@ export function TextTile({
 }: TextTileProps) {
   const tokens = useThemeTokens();
   const setTyping = useContext(TypingContext);
+  const [focused, setFocused] = useState(false);
+  // Android scrolls a long single line to its end, so at rest the value is drawn from its start
+  // over the input, cut at the end (C7); a tap still lands on the input beneath.
+  const atRest = !focused && !input.multiline && !!input.value;
   const field = (layout: string) => (
-    <TextInput
-      testID={testID}
-      accessibilityLabel={label}
-      className={`${layout}p-0 ${fieldValueText} text-foreground`}
-      style={inputLine}
-      placeholderTextColor={tokens.muted}
-      {...input}
-      onFocus={(event) => {
-        setTyping?.(true);
-        input.onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        setTyping?.(false);
-        input.onBlur?.(event);
-      }}
-    />
+    <View className={layout}>
+      <TextInput
+        testID={testID}
+        accessibilityLabel={label}
+        className={`p-0 ${fieldValueText} ${atRest ? 'text-transparent' : 'text-foreground'}`}
+        style={inputLine}
+        placeholderTextColor={tokens.muted}
+        {...input}
+        onFocus={(event) => {
+          setFocused(true);
+          setTyping?.(true);
+          input.onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          setTyping?.(false);
+          input.onBlur?.(event);
+        }}
+      />
+      {atRest ? (
+        <Text
+          pointerEvents="none"
+          importantForAccessibility="no"
+          numberOfLines={1}
+          className={`absolute inset-0 ${fieldValueText} text-foreground`}
+          style={inputLine}
+        >
+          {input.value}
+        </Text>
+      ) : null}
+    </View>
   );
   return (
     <View className="min-h-[60px] flex-row items-center gap-2.5 rounded-tile bg-sand py-2 pl-2.5 pr-3">
@@ -84,7 +103,7 @@ export function TextTile({
             <Text className={`${fieldValueText} text-muted`}>
               {prefix}
             </Text>
-            {field('min-w-0 flex-1 ')}
+            {field('min-w-0 flex-1')}
           </View>
         ) : (
           field('')

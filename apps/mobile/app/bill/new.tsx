@@ -29,7 +29,7 @@ import {
   seriesKey,
   type FinanceTransaction,
 } from '@repo/core';
-import type { CurrencyCode } from '@repo/types';
+import { billNameSchema, type CurrencyCode } from '@repo/types';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 
@@ -55,7 +55,7 @@ function prefillFrom(tx: FinanceTransaction, name: string): Prefill | null {
   const key = seriesKey(tx);
   if (!key || tx.type !== 'expense') return null;
   return {
-    name: name.slice(0, 30),
+    name,
     typed: amountDraft(tx.amountMinor, tx.currency),
     currency: tx.currency,
     due: billDueFrom(deviceCalendar.dayKey(tx.transactionDate), deviceCalendar.dayKey(new Date())),
@@ -94,13 +94,16 @@ function BillForm({ prefill }: { prefill: Prefill | null }) {
 
   const amountMinor = readAmount(typed, currency).minor;
   const named = billSeriesKey(name, currency) !== null;
-  const ready = amountMinor > 0 && named && due !== null && !saving;
+  const fits = billNameSchema.safeParse(name).success;
+  const ready = amountMinor > 0 && named && fits && due !== null && !saving;
   const label =
     amountMinor <= 0
       ? 'Add an amount'
       : !named
         ? 'Name the bill'
-        : !due
+        : !fits
+          ? 'Shorten the name'
+          : !due
           ? 'Pick a due date'
           : `Add bill ${formatMoney(amountMinor, currency)}`;
 
@@ -145,13 +148,6 @@ function BillForm({ prefill }: { prefill: Prefill | null }) {
           setChipped(false);
           setTyped(next);
         }}
-        sentence={{
-          text:
-            amountMinor > 0
-              ? `${formatMoney(amountMinor, currency)} ${often === 'monthly' ? 'every month' : 'one time'}, on the due date`
-              : 'How much is it each time?',
-          tone: 'plain',
-        }}
         control={
           <Segmented
             screen="budget"
@@ -164,37 +160,32 @@ function BillForm({ prefill }: { prefill: Prefill | null }) {
         }
         action={{ label, disabled: !ready, onPress: submit }}
       >
-        <View className="gap-3">
-          <View className="flex-row gap-2">
-            <View className="flex-1">
-              <TextTile
-                testID={tid('budget', 'bill-new', 'name')}
-                label="Bill name"
-                icon="repeat"
-                value={name}
-                onChangeText={(text) => setName(text.slice(0, 30))}
-                placeholder="e.g. Unifi fibre"
-                autoCapitalize="words"
-                returnKeyType="done"
-              />
-            </View>
-            <PickerField
-              testID={tid('budget', 'bill-new', 'due')}
-              label="Due"
-              value={
-                due
-                  ? dateLabel(
-                      parseDayKey(due) ??
-                        deviceCalendar.dayKey(new Date()),
+        <View className="gap-2">
+          <TextTile
+            testID={tid('budget', 'bill-new', 'name')}
+            label="Bill name"
+            icon="repeat"
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Unifi fibre"
+            autoCapitalize="words"
+            returnKeyType="done"
+          />
+          <PickerField
+            testID={tid('budget', 'bill-new', 'due')}
+            label="Due"
+            value={
+              due
+                ? dateLabel(
+                    parseDayKey(due) ??
                       deviceCalendar.dayKey(new Date()),
-                    )
-                  : ''
-              }
-              className="flex-1"
-              icon="calendar"
-              onPress={() => setDueOpen(true)}
-            />
-          </View>
+                    deviceCalendar.dayKey(new Date()),
+                  )
+                : ''
+            }
+            icon="calendar"
+            onPress={() => setDueOpen(true)}
+          />
           <View className="flex-row gap-2">
             {CHIPS.map((chip) => (
               <Press

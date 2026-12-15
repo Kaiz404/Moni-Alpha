@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { TextTile } from '@/components/amount/text-tile';
@@ -41,5 +41,26 @@ describe('TextTile', () => {
       includeFontPadding: false,
       textAlignVertical: 'center',
     });
+  });
+
+  it('draws a long name from its start at rest, cut at the end, and hands over to the input while typed in', async () => {
+    const name = 'Earl Shopping Centre Sdn Bhd Kuala Lumpur';
+    await render(
+      <TextTile
+        testID="budget.bill-new.name"
+        label="Bill name"
+        icon="repeat"
+        value={name}
+        onChangeText={() => {}}
+      />,
+    );
+    const input = screen.getByTestId('budget.bill-new.name');
+    expect(input.props.value).toBe(name);
+    expect(screen.getByText(name).props.numberOfLines).toBe(1);
+    expect(input.props.className).toContain('text-transparent');
+
+    await fireEvent(input, 'focus');
+    expect(screen.queryByText(name)).toBeNull();
+    expect(input.props.className).toContain('text-foreground');
   });
 });
