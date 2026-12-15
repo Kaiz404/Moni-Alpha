@@ -1,5 +1,7 @@
 # Moni brand: standing out with a shared name (December 2026)
 
+**Update, 14 December 2026.** The product is now **MoniCat** (one word, wordmark "monicat"); the cat and its AI keep the name Moni (#270). This page is kept as written on 4 December, when the app was still called Moni.
+
 Research done on 4 December 2026. It answers four questions: trademark risk for "Moni", store search with a shared name, brand assets (domains, handles, the cat), and positioning.
 
 **Nothing on this page is legal advice.** Trademark points are a desk search by a non-lawyer. Before filing or launching in a market, ask a registered Malaysian trademark agent for a clearance search.
