@@ -67,6 +67,12 @@ export const RULES = [
     reason: 'Moni chat is a page, not a tab',
   },
   {
+    term: 'Moni as the app',
+    pattern:
+      /\b(Welcome|New) to Moni\b(?!Cat)|\bMoni(['’]|&apos;)s (Terms|Privacy|backups|cloud)\b|\bagree to Moni(['’]|&apos;)s|\bMoni (account|app|website|sign-in code|status)\b|\b(Get|Open|Search) Moni\b(?!Cat| chat)/,
+    reason: 'the app is MoniCat; Moni is the cat and its AI (C11, #270)',
+  },
+  {
     term: "Don't ask again",
     pattern: /\bdon['’]t ask again\b/i,
     reason: "use Don't ask about similar",

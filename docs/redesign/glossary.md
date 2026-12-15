@@ -6,6 +6,7 @@ The words the redesigned app uses, and the words it never uses. The design canva
 
 | Use | Meaning |
 | --- | --- |
+| MoniCat, Moni | MoniCat is the app: its name on the phone, the store and the web, its account, website and company ("Welcome to MoniCat", "MoniCat's Terms", "your MoniCat account"). The wordmark is lowercase "monicat". Moni is the cat and its AI, the one that reads, adds, asks and answers ("Ask Moni", "Moni caught 3 today"). When a line could mean either, it means the cat unless it is about the app, the account, the store or the company (C11, #270, 14 Dec 2026). |
 | Home, Activity, Budget, Debts | The four tabs, in this order, with the + in the middle of the bar. |
 | Moni chat | The pushed page where the user talks to Moni. It hides the tab bar. It is not a tab. |
 | Ask Moni | The label on the ways into Moni chat: the + chooser row and the ask box on Home. |
@@ -69,6 +70,7 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | daily budget, target (for pace) | even pace. |
 | safe to spend, an amount a day for what is left | what is left: "RM443 left for 18 days" (owner, 3 Dec 2026). |
 | Ask Moni tab, Moni tab | Moni chat. |
+| Moni as the app: Welcome to Moni, Moni's Terms, your Moni account, the Moni app, the Moni website, Open Moni | MoniCat. Moni is the cat. |
 | Don't ask again | Don't ask about similar. |
 | Queued, Queued for review | Waiting for review. |
 | Archive, Archived (categories, wallets) | Delete. To the user it is delete (#8). |

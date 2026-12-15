@@ -26,6 +26,27 @@ test('copy telling users what the app attaches fails, and asking what went wrong
   ]);
 });
 
+test('Moni as the app fails and Moni as the cat passes', () => {
+  // components/auth/terms-line.tsx before the rebrand (013b6b55).
+  assert.deepEqual(
+    terms(`const A = () => (
+      <Text>
+        By continuing, you agree to Moni&apos;s{' '}
+        <Link href="/terms">Terms</Link>
+      </Text>
+    );`),
+    ["Moni as the app: By continuing, you agree to Moni&apos;s"],
+  );
+  assert.deepEqual(
+    terms(`const A = () => <><h1>Welcome to Moni</h1><p>Delete your Moni account</p><p>Welcome to MoniCat</p></>;`),
+    ['Moni as the app: Welcome to Moni', 'Moni as the app: Delete your Moni account'],
+  );
+  assert.deepEqual(
+    terms(`const A = () => <><Text>Ask Moni</Text><Text>Open Moni chat</Text><Text>Moni caught 3 today</Text><Text>Moni&apos;s draft</Text></>;`),
+    [],
+  );
+});
+
 test('JSX text Declined fails with term Decline', () => {
   assert.deepEqual(terms('const A = () => <Text>Declined</Text>;'), [
     'Decline: Declined',
