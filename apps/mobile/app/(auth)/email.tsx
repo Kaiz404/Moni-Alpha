@@ -7,6 +7,7 @@ import { ScrollView } from 'react-native';
 import { AuthField } from '@/components/auth/auth-field';
 import { LoginError, LoginNotice } from '@/components/auth/login-notice';
 import { Button } from '@/components/ui/button';
+import { KeyboardRoom } from '@/components/ui/keyboard-room';
 import { Page, PageActions } from '@/components/ui/page';
 import { loginReducer, checkDetails, initialLoginState } from '@/lib/auth/login-mode';
 import { supabase } from '@/lib/supabase/client';
@@ -81,6 +82,7 @@ export default function EmailScreen() {
           onPress={() => void next()}
         />
       </PageActions>
+      <KeyboardRoom screen="auth" />
     </Page>
   );
 }

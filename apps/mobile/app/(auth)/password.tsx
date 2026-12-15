@@ -5,6 +5,7 @@ import { Linking, ScrollView } from 'react-native';
 import { LoginError, LoginNotice } from '@/components/auth/login-notice';
 import { PasswordField } from '@/components/auth/password-field';
 import { Button } from '@/components/ui/button';
+import { KeyboardRoom } from '@/components/ui/keyboard-room';
 import { Page, PageActions } from '@/components/ui/page';
 import { WEB_URL } from '@/constants/links';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -82,6 +83,7 @@ export default function PasswordScreen() {
           onPress={() => void submit()}
         />
       </PageActions>
+      <KeyboardRoom screen="auth" />
     </Page>
   );
 }

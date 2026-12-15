@@ -6,6 +6,7 @@ import { AuthField } from '@/components/auth/auth-field';
 import { LoginError, LoginNotice } from '@/components/auth/login-notice';
 import { PasswordField } from '@/components/auth/password-field';
 import { Button } from '@/components/ui/button';
+import { KeyboardRoom } from '@/components/ui/keyboard-room';
 import { Page, PageActions } from '@/components/ui/page';
 import { useAuth } from '@/lib/auth/auth-context';
 import { checkDetails, loginReducer } from '@/lib/auth/login-mode';
@@ -87,6 +88,7 @@ export default function NewAccountScreen() {
           onPress={() => void submit()}
         />
       </PageActions>
+      <KeyboardRoom screen="auth" />
     </Page>
   );
 }

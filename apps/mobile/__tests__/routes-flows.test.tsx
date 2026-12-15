@@ -24,7 +24,7 @@ import {
 import type { MinorAmount, OnboardingProgress } from '@repo/types';
 import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { StyleSheet } from 'react-native';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import { State } from 'react-native-gesture-handler';
 import {
   fireGestureHandler,
@@ -98,6 +98,43 @@ describe('the one way in (#262)', () => {
     expect(screen.queryByText('At least 8 characters')).not.toBeNull();
     expect(screen.queryByTestId('auth.forgot-password')).toBeNull();
     expect(noise).toEqual([]);
+  });
+
+  describe('with the keyboard up', () => {
+    const KEYBOARD_TOP = 500;
+    let shown: (() => void)[];
+    beforeEach(() => {
+      shown = [];
+      const addListener = Keyboard.addListener.bind(Keyboard);
+      jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: () => void) => {
+        if (event !== 'keyboardDidShow') return addListener(event as 'keyboardDidHide', listener);
+        shown.push(listener);
+        return { remove: () => (shown = shown.filter((held) => held !== listener)) };
+      }) as unknown as typeof Keyboard.addListener);
+      jest.spyOn(Keyboard, 'metrics').mockReturnValue({ screenX: 0, screenY: KEYBOARD_TOP, width: 390, height: 344 });
+      jest.spyOn(View.prototype, 'measureInWindow').mockImplementation((callback) => callback(0, 800, 390, 0));
+    });
+    afterEach(() => jest.restoreAllMocks());
+    const room = () => StyleSheet.flatten(screen.getByTestId(tid('auth', 'keyboard-room')).props.style);
+
+    it.each([
+      ['kai@example.com', tid('auth', 'sign-in')],
+      ['new@example.com', tid('auth', 'create-account')],
+    ])('the email page and the next page for %s keep their button just above it, and the action key moves on', async (address, button) => {
+      await mount('/welcome', { profile: 'empty', theme: 'light', signedOut: true });
+      await fireEvent.press(screen.getByTestId('welcome.email'));
+      await settle();
+      await act(() => shown.forEach((listener) => listener()));
+      expect(room()).toEqual({ height: 312 });
+      expect(screen.getByTestId(tid('auth', 'continue'))).toBeTruthy();
+
+      await fireEvent.changeText(screen.getByTestId('auth.email'), address);
+      await fireEvent(screen.getByTestId('auth.email'), 'submitEditing');
+      await settle();
+      await act(() => shown.forEach((listener) => listener()));
+      expect(screen.getByTestId(button)).toBeTruthy();
+      expect(room()).toEqual({ height: 312 });
+    });
   });
 
   it("Welcome's cat comes after the splash's cat has faded, never beside it", async () => {
