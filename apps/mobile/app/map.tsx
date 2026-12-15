@@ -19,14 +19,14 @@ import { MapSheet } from '@/components/map/map-sheet';
 import { mapsAvailable } from '@/components/map/maps-available';
 import { FALLBACK_REGION } from '@/components/map/map-style';
 import { mapStyles } from '@repo/design';
-import { PlaceCard } from '@/components/map/place-card';
+import { PlaceCard, PlaceCardBlank } from '@/components/map/place-card';
 import { PlacePins, usePinClusters } from '@/components/map/place-pins';
-import { TopPlaces } from '@/components/map/top-places';
+import { TopPlaces, TopPlacesBlank } from '@/components/map/top-places';
 import { usePlaceSources } from '@/components/map/use-places';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Segmented } from '@/components/ui/segmented';
-import { Skeleton } from '@/components/ui/skeleton';
+import { Blank, blockId, Bone } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import {
   groupPlaces,
@@ -38,6 +38,7 @@ import {
   type Place,
   type Region,
 } from '@repo/core';
+import { useLoadState } from '@/lib/store/load-state';
 import { useViewPref } from '@/lib/store/view-prefs';
 import { tid } from '@/lib/test-ids';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
@@ -53,6 +54,8 @@ const SHEET_TOP_SHARE = 448 / 844;
 const SHEET_OVERLAP = 32;
 /** The floating header row under the status bar. */
 const HEADER_HEIGHT = 44;
+/** Category chips' widths while the places load. */
+const BLANK_CHIPS = [96, 72, 84];
 
 function categoryChips(places: Place[]) {
   const totals = new Map<string, MinorAmount>();
@@ -66,7 +69,8 @@ export default function MapScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const dark = useUniwind().theme === 'dark';
-  const { currency, transactions, loaded, categoryLook } = usePlaceSources();
+  const { currency, transactions, categoryLook } = usePlaceSources();
+  const loadState = useLoadState(['transactions']);
   const [permission, requestPermission, getPermission] = Location.useForegroundPermissions();
   const mapRef = useRef<MapView>(null);
   const [hasMap] = useState(mapsAvailable);
@@ -100,7 +104,7 @@ export default function MapScreen() {
   }, [getPermission]);
 
   const locationOff = permission?.status === Location.PermissionStatus.DENIED;
-  const state: MapState = !loaded
+  const state: MapState = loadState === 'loading'
     ? { kind: 'loading' }
     : everywhere.length === 0
       ? { kind: 'empty', reason: locationOff ? 'location-off' : 'no-places' }
@@ -192,7 +196,6 @@ export default function MapScreen() {
         expandedTop={insets.top + 56}
         windowHeight={windowHeight}
       >
-        {state.kind === 'loading' ? <Skeleton rows={4} /> : null}
         {state.kind === 'empty' ? (
           <MapEmpty
             reason={state.reason}
@@ -202,9 +205,9 @@ export default function MapScreen() {
             onPastExpense={() => router.dismissTo('/activity')}
           />
         ) : null}
-        {state.kind === 'places' ? (
-          <>
-            {state.locationOff ? (
+        {state.kind === 'places' || state.kind === 'loading' ? (
+          <Blank>
+            {state.kind === 'places' && state.locationOff ? (
               <View className="flex-row items-center gap-2 rounded-full bg-sand py-1 pl-4 pr-1">
                 <Text
                   className="min-w-0 flex-1 text-[14px] leading-[19px] text-foreground"
@@ -231,6 +234,7 @@ export default function MapScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              nativeID={blockId('map-chips')}
               className="-mx-5 flex-grow-0"
               contentContainerClassName="gap-2 px-5"
               accessibilityLabel="Category"
@@ -241,6 +245,15 @@ export default function MapScreen() {
                 selected={categoryId === null}
                 onPress={() => setCategoryId(null)}
               />
+              {state.kind === 'loading'
+                ? BLANK_CHIPS.map((width) => (
+                    <Bone
+                      key={width}
+                      className="h-9 rounded-full"
+                      style={{ width }}
+                    />
+                  ))
+                : null}
               {chips.map((id) => (
                 <Chip
                   key={id}
@@ -251,7 +264,11 @@ export default function MapScreen() {
                 />
               ))}
             </ScrollView>
-            {selected ? (
+            {state.kind === 'loading' ? (
+              <View className="mt-1">
+                <PlaceCardBlank />
+              </View>
+            ) : selected ? (
               <View className="mt-1">
                 <PlaceCard
                   place={selected}
@@ -262,14 +279,18 @@ export default function MapScreen() {
                 />
               </View>
             ) : null}
-            <TopPlaces
-              places={places}
-              currency={currency}
-              look={categoryLook}
-              onOpen={open}
-              emptyLine={`Nothing${categoryWords} with a place ${range.words}.`}
-            />
-          </>
+            {state.kind === 'loading' ? (
+              <TopPlacesBlank />
+            ) : (
+              <TopPlaces
+                places={places}
+                currency={currency}
+                look={categoryLook}
+                onOpen={open}
+                emptyLine={`Nothing${categoryWords} with a place ${range.words}.`}
+              />
+            )}
+          </Blank>
         ) : null}
       </MapSheet>
     </View>

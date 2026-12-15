@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListCard } from '@/components/ui/list-card';
 import { Press } from '@/components/ui/press';
+import { blockId, Bone, BoneLine } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -20,18 +21,33 @@ type TopPlacesProps = {
   emptyLine: string;
 };
 
+const ROOT_FRAME = 'gap-3.5 pt-2.5';
+const HEAD_FRAME = 'flex-row items-baseline justify-between';
+const HEAD_BLOCK = blockId('top-places-head');
+const ROW_FRAME = 'flex-row items-center gap-3.5 py-3 pl-[18px] pr-3';
+const ROW_BLOCK = blockId('place-row');
+
+function Heading() {
+  return (
+    <Text
+      variant="sectionTitle"
+      className="text-foreground"
+      accessibilityRole="header"
+    >
+      Top places
+    </Text>
+  );
+}
+
 export function TopPlaces({ places, currency, look, onOpen, emptyLine }: TopPlacesProps) {
   const tokens = useThemeTokens();
   return (
-    <View className="gap-3.5 pt-2.5">
-      <View className="flex-row items-baseline justify-between">
-        <Text
-          variant="sectionTitle"
-          className="text-foreground"
-          accessibilityRole="header"
-        >
-          Top places
-        </Text>
+    <View className={ROOT_FRAME}>
+      <View
+        nativeID={HEAD_BLOCK}
+        className={HEAD_FRAME}
+      >
+        <Heading />
         {places.length ? (
           <Text
             variant="meta"
@@ -63,7 +79,8 @@ export function TopPlaces({ places, currency, look, onOpen, emptyLine }: TopPlac
               testID={tid('map', 'top-place', place.id)}
               accessibilityLabel={`${place.name}, ${meta}, ${amount}`}
               onPress={() => onOpen(place)}
-              className="flex-row items-center gap-3.5 py-3 pl-[18px] pr-3"
+              nativeID={ROW_BLOCK}
+              className={ROW_FRAME}
             >
               <TintBubble
                 icon={top.icon}
@@ -101,6 +118,62 @@ export function TopPlaces({ places, currency, look, onOpen, emptyLine }: TopPlac
           );
         })}
       </ListCard> : null}
+    </View>
+  );
+}
+
+const BLANK_ROWS = [
+  { name: '56%', meta: '40%' },
+  { name: '44%', meta: '34%' },
+  { name: '50%', meta: '38%' },
+  { name: '40%', meta: '30%' },
+] as const;
+
+/** Top places before the places load: the heading, then four rows blank. */
+export function TopPlacesBlank() {
+  const tokens = useThemeTokens();
+  return (
+    <View className={ROOT_FRAME}>
+      <View
+        nativeID={HEAD_BLOCK}
+        className={HEAD_FRAME}
+      >
+        <Heading />
+        <BoneLine
+          variant="meta"
+          width={112}
+        />
+      </View>
+      <ListCard>
+        {BLANK_ROWS.map((widths, index) => (
+          <View
+            key={index}
+            nativeID={ROW_BLOCK}
+            className={ROW_FRAME}
+          >
+            <Bone className="h-[42px] w-[42px] rounded-full" />
+            <View className="min-w-0 flex-1">
+              <BoneLine
+                variant="rowTitle"
+                width={widths.name}
+              />
+              <BoneLine
+                variant="meta"
+                width={widths.meta}
+              />
+            </View>
+            <BoneLine
+              variant="rowTitle"
+              width={64}
+            />
+            <IconSymbol
+              name="chevron-right"
+              size={20}
+              color={tokens.muted}
+            />
+          </View>
+        ))}
+      </ListCard>
     </View>
   );
 }

@@ -8,6 +8,7 @@ import {
   type IconSymbolName,
 } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
+import { blockId, Bone, BoneLine } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text, useNameLines } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -138,7 +139,10 @@ export function TransactionRowBody({
 }) {
   const titleLines = useNameLines();
   return (
-    <View className={selected === null ? 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3 opacity-40' : 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3'}>
+    <View
+      nativeID={ROW_BLOCK}
+      className={selected === null ? `${ROW_FRAME} opacity-40` : ROW_FRAME}
+    >
       {selected === undefined ? null : <Tick on={selected === true} />}
       <RowBubble row={row} />
       <View className="min-w-0 flex-1">
@@ -181,6 +185,43 @@ export function TransactionRowBody({
       <RowAmount
         row={row}
         amount={amount}
+      />
+    </View>
+  );
+}
+
+const ROW_FRAME = 'min-h-[66px] flex-row items-center gap-3.5 px-[18px] py-3';
+const ROW_BLOCK = blockId('transaction-row');
+
+/** Widths vary so a blank list reads as rows, not a pattern (V2F-States). */
+const BLANK_ROWS = [
+  { title: '60%', meta: '40%', amount: 60 },
+  { title: '48%', meta: '32%', amount: 48 },
+  { title: '52%', meta: '38%', amount: 56 },
+] as const;
+
+/** A row's frame before its transaction loads: the bubble, the two lines and the amount blank. */
+export function TransactionRowBlank({ index }: { index: number }) {
+  const widths = BLANK_ROWS[index % BLANK_ROWS.length];
+  return (
+    <View
+      nativeID={ROW_BLOCK}
+      className={ROW_FRAME}
+    >
+      <Bone className="h-[42px] w-[42px] rounded-full" />
+      <View className="min-w-0 flex-1">
+        <BoneLine
+          variant="rowTitle"
+          width={widths.title}
+        />
+        <BoneLine
+          variant="meta"
+          width={widths.meta}
+        />
+      </View>
+      <BoneLine
+        variant="rowTitle"
+        width={widths.amount}
       />
     </View>
   );

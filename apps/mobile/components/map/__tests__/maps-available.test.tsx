@@ -56,12 +56,14 @@ jest.mock('@/lib/auth/auth-context', () => ({
 jest.mock('@/lib/supabase/merchant-aliases', () => ({
   listMerchantAliases: () => [],
 }));
+jest.mock('@/lib/store/load-state', () => ({
+  useLoadState: () => 'ready',
+}));
 jest.mock('@/components/map/use-places', () => ({
   ...jest.requireActual('@/components/map/use-places'),
   usePlaceSources: () => ({
     userId: 'kai',
     currency: 'MYR',
-    loaded: true,
     transactions: [mockTransaction],
     lookups: {
       categoriesById: {},

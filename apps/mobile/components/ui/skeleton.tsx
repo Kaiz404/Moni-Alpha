@@ -1,6 +1,13 @@
-import { shimmer } from '@repo/design';
+import { shimmer, typeScale, type TypeVariant } from '@repo/design';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   useWindowDimensions,
   View,
@@ -21,7 +28,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { ListCard } from '@/components/ui/list-card';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { withAlpha } from '@/lib/theme/glyph-on';
 
@@ -93,6 +99,35 @@ export function SkeletonHandoff({
 const BAND_SHARE = 0.45;
 const SWEEP = Easing.bezier(0.45, 0, 0.55, 1);
 
+const HIDDEN = { opacity: 0 } as const;
+
+const BonesShown = createContext(true);
+
+/**
+ * A loading slot: the real layout drawn blank (M6). Its frames show at once and its bones after
+ * `SKELETON_DELAY_MS`, so a quick load never flashes grey.
+ */
+export function Blank({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <BonesShown.Provider value={shown}>{children}</BonesShown.Provider>
+  );
+}
+
+export const BONE_ID = 'skeleton:bone';
+
+/**
+ * Names a box a component draws the same loaded and blank. `__tests__/skeletons.test.tsx` pairs the
+ * named boxes of each screen's two states and fails when a bone sits outside every named box.
+ */
+export function blockId(name: string): string {
+  return `block:${name}`;
+}
+
 /** One sweep that every block on screen reads, running while any block is shown. */
 const progress = makeMutable(0);
 let sweepers = 0;
@@ -137,6 +172,7 @@ export function Bone({
   style?: StyleProp<ViewStyle>;
   tone?: 'sand' | 'field';
 }) {
+  const shown = useContext(BonesShown);
   const tokens = useThemeTokens();
   const reduceMotion = useReducedMotion();
   const { width } = useWindowDimensions();
@@ -163,12 +199,14 @@ export function Bone({
   return (
     <View
       ref={ref}
+      nativeID={BONE_ID}
       className={`overflow-hidden ${tone === 'sand' ? 'bg-sand-light' : ''} ${className}`}
       style={[
         tone === 'field'
           ? { backgroundColor: withAlpha(tokens.onField, 0.11) }
           : null,
         style,
+        shown ? null : HIDDEN,
       ]}
       onLayout={() =>
         ref.current?.measureInWindow((x) => left.set(x))
@@ -200,60 +238,30 @@ export function Bone({
   );
 }
 
-/** V2F-States row bars vary so the list reads as rows, not a pattern: title, meta, amount. */
-const BARS = [
-  { title: '60%', meta: '40%', amount: 60 },
-  { title: '48%', meta: '32%', amount: 48 },
-  { title: '52%', meta: '38%', amount: 56 },
-] as const;
-
-export function Skeleton({
-  rows = 3,
-  label = 'Loading',
+/** A text line's box at its own line height, with a bone where the words go. */
+export function BoneLine({
+  variant,
+  width,
+  tone,
 }: {
-  rows?: number;
-  /** What TalkBack reads, such as "Loading older spends". */
-  label?: string;
+  /** A type scale variant, or the size and line height of a text set by classes. */
+  variant: TypeVariant | { size: number; line: number };
+  width: number | `${number}%`;
+  tone?: 'sand' | 'field';
 }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  if (!shown) return null;
+  const { fontScale } = useWindowDimensions();
+  const { size, line } =
+    typeof variant === 'string' ? typeScale[variant] : variant;
   return (
     <View
-      accessibilityLabel={label}
-      accessibilityRole="progressbar"
-      accessibilityState={{ busy: true }}
+      className="justify-center"
+      style={{ height: line * fontScale }}
     >
-      <ListCard>
-        {Array.from({ length: rows }, (_, index) => {
-          const bars = BARS[index % BARS.length];
-          return (
-            <View
-              key={index}
-              className="h-[66px] flex-row items-center gap-3.5 px-[18px]"
-            >
-              <Bone className="h-[42px] w-[42px] rounded-full" />
-              <View className="flex-1 gap-2">
-                <Bone
-                  className="h-3.5 rounded-full"
-                  style={{ width: bars.title }}
-                />
-                <Bone
-                  className="h-2.5 rounded-full"
-                  style={{ width: bars.meta }}
-                />
-              </View>
-              <Bone
-                className="h-3.5 rounded-full"
-                style={{ width: bars.amount }}
-              />
-            </View>
-          );
-        })}
-      </ListCard>
+      <Bone
+        className="rounded-full"
+        tone={tone}
+        style={{ width, height: Math.round(size * 0.8 * fontScale) }}
+      />
     </View>
   );
 }

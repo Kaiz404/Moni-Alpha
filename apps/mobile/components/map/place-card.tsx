@@ -4,11 +4,19 @@ import { View } from 'react-native';
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
+import { blockId, Bone, BoneLine } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { tid } from '@/lib/test-ids';
 import { plural, type CategoryLook } from './use-places';
 import { type Place, formatMoney } from '@repo/core';
+
+const CARD_FRAME = 'gap-3 rounded-card p-[18px]';
+const CARD_BLOCK = blockId('place-card');
+const HEAD_FRAME = 'flex-row items-center gap-3';
+const BUTTON_FRAME = 'h-[52px]';
+const NAME_TYPE = { size: 20, line: 24 };
+const AMOUNT_TYPE = { size: 22, line: 26 };
 
 type PlaceCardProps = {
   place: Place;
@@ -30,10 +38,11 @@ export function PlaceCard({ place, look, currency, sentence, onOpen }: PlaceCard
     <View
       accessibilityLabel={`Selected place, ${place.name}, ${amount}`}
       accessibilityLiveRegion="polite"
-      className={`gap-3 rounded-card p-[18px] ${look.color ? '' : 'bg-sand'}`}
+      nativeID={CARD_BLOCK}
+      className={`${CARD_FRAME} ${look.color ? '' : 'bg-sand'}`}
       style={look.color ? { backgroundColor: look.color } : undefined}
     >
-      <View className="flex-row items-center gap-3">
+      <View className={HEAD_FRAME}>
         <View className="h-[42px] w-[42px] items-center justify-center rounded-full bg-card">
           <CategoryIcon
             icon={look.icon}
@@ -74,7 +83,7 @@ export function PlaceCard({ place, look, currency, sentence, onOpen }: PlaceCard
         accessibilityLabel={`See ${place.name}`}
         radius={{ rest: 26, pressed: 16 }}
         pressedClassName="bg-primary-pressed"
-        className="h-[52px] flex-row items-center justify-center gap-1.5 bg-primary"
+        className={`${BUTTON_FRAME} flex-row items-center justify-center gap-1.5 bg-primary`}
       >
         <Text className="text-[15px] leading-[21px] font-display-semibold text-primary-foreground">
           See this place
@@ -85,6 +94,48 @@ export function PlaceCard({ place, look, currency, sentence, onOpen }: PlaceCard
           color={tokens.primaryForeground}
         />
       </Press>
+    </View>
+  );
+}
+
+/** The selected place's card before the places load: its frame on Paper, every line blank. */
+export function PlaceCardBlank() {
+  return (
+    <View
+      accessibilityLabel="Loading"
+      accessibilityRole="progressbar"
+      accessibilityState={{ busy: true }}
+      nativeID={CARD_BLOCK}
+      className={`${CARD_FRAME} bg-card`}
+    >
+      <View className={HEAD_FRAME}>
+        <Bone className="h-[42px] w-[42px] rounded-full" />
+        <View className="min-w-0 flex-1">
+          <BoneLine
+            variant={NAME_TYPE}
+            width="64%"
+          />
+          <BoneLine
+            variant="meta"
+            width="48%"
+          />
+        </View>
+        <BoneLine
+          variant={AMOUNT_TYPE}
+          width={84}
+        />
+      </View>
+      <View>
+        <BoneLine
+          variant="body"
+          width="100%"
+        />
+        <BoneLine
+          variant="body"
+          width="56%"
+        />
+      </View>
+      <Bone className={`${BUTTON_FRAME} rounded-full`} />
     </View>
   );
 }

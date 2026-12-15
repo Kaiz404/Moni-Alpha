@@ -1,12 +1,10 @@
-import { syncState } from '@legendapp/state';
-import { useSelector, useValue } from '@legendapp/state/react';
+import { useValue } from '@legendapp/state/react';
 import { useMemo } from 'react';
 
 import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import type { Place } from '@repo/core';
 import { categoriesForUser$, transactions$, walletsForUser$ } from '@/lib/finance/selectors';
-import { transactions$ as transactionTable$ } from '@/lib/store';
 import {
   resolveTransactionIcon,
   type TransactionIconName,
@@ -32,9 +30,6 @@ export function usePlaceSources() {
   const transactions = useValue(transactions$({ userId }));
   const categories = useValue(categoriesForUser$(userId));
   const wallets = useValue(walletsForUser$(userId));
-  const loaded = useSelector(
-    () => syncState(transactionTable$).get().isPersistLoaded,
-  );
 
   const lookups = useMemo(() => rowLookups(categories, wallets), [categories, wallets]);
 
@@ -56,7 +51,6 @@ export function usePlaceSources() {
     currency,
     transactions,
     lookups,
-    loaded,
     categoryLook,
   };
 }

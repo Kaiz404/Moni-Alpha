@@ -9,7 +9,8 @@ import type { HoldAnchor } from '@/components/ui/hold-menu';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
-import { TransactionRow } from '@/components/ui/transaction-row';
+import { Blank } from '@/components/ui/skeleton';
+import { TransactionRow, TransactionRowBlank } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { PAGE_SIZE } from '@/lib/finance/paged';
 import { tid, type Screen, type TestId } from '@/lib/test-ids';
@@ -131,6 +132,32 @@ export function Pager<T>({
         onPress={() => onPage(page.page + 1)}
       />
     </View>
+  );
+}
+
+/** The list before its transactions load: a day's heading over four rows, all blank. */
+export function PagedTransactionsBlank() {
+  return (
+    <Blank>
+      <View
+        accessibilityLabel="Loading"
+        accessibilityRole="progressbar"
+        accessibilityState={{ busy: true }}
+        className="gap-3.5"
+      >
+        <DayGroup
+          label={null}
+          total={null}
+        >
+          {[0, 1, 2, 3].map((index) => (
+            <TransactionRowBlank
+              key={index}
+              index={index}
+            />
+          ))}
+        </DayGroup>
+      </View>
+    </Blank>
   );
 }
 

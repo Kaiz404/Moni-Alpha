@@ -15,7 +15,7 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { FilterRow } from '@/components/activity/filter-row';
-import { PagedTransactions } from '@/components/activity/paged-transactions';
+import { PagedTransactions, PagedTransactionsBlank } from '@/components/activity/paged-transactions';
 import { ReviewStrip } from '@/components/activity/review-strip';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { setTabBarTakeover } from '@/components/nav/tab-bar-takeover';
@@ -32,7 +32,6 @@ import {
   usePageContentTop,
 } from '@/components/ui/page';
 import { SearchField } from '@/components/ui/search-field';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { useMainCurrency } from '@/lib/finance/main-currency';
 import { usePageNumber } from '@/lib/finance/paged';
@@ -316,9 +315,7 @@ export default function ActivityScreen() {
             screen="activity"
             what="your spending"
           />
-        ) : loadState === 'loading' ? (
-          <Skeleton rows={4} />
-        ) : named.length === 0 ? (
+        ) : loadState !== 'loading' && named.length === 0 ? (
           <EmptyTile
             mood="neutral"
             title="No spending yet"
@@ -354,7 +351,9 @@ export default function ActivityScreen() {
                 listTop.current = event.nativeEvent.layout.y;
               }}
             >
-              {listed.length === 0 ? (
+              {loadState === 'loading' ? (
+                <PagedTransactionsBlank />
+              ) : listed.length === 0 ? (
                 <EmptyTile
                   mood="thinking"
                   title={
