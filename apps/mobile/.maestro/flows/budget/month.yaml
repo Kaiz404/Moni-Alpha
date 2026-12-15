@@ -58,7 +58,7 @@ tags:
     commands:
       - takeScreenshot: b1-l3-left
 - scrollUntilVisible:
-    element: Budgets
+    element: By category
     centerElement: true
 - assertVisible:
     id: budget.edit-budgets

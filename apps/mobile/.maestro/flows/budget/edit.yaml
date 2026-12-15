@@ -15,7 +15,7 @@ tags:
 - tapOn:
     id: nav.tab.budget
 - scrollUntilVisible:
-    element: Budgets
+    element: By category
     centerElement: true
 - runFlow:
     when:

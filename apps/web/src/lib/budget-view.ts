@@ -25,9 +25,8 @@ export type BudgetLine = {
 };
 
 type BudgetTable = {
-  budgeted: BudgetLine[];
-  /** Spent this month with no budget: the table's "No budget yet" rows. */
-  unbudgeted: BudgetLine[];
+  /** Every category budgeted or spent in, most spent first, budgeted or not. */
+  lines: BudgetLine[];
   /** The month's budget: the user's monthly total, else the sum of category budgets. */
   budgetMinor: MinorAmount | null;
   /** The category budgets added up ("RM1,300 of it in categories"). */
@@ -74,8 +73,9 @@ export function budgetTable(
       budgetMinor: null,
     }));
   return {
-    budgeted: month.budgeted.map((spend) => line(spend, month, history)),
-    unbudgeted: [...month.unbudgeted, ...quiet].map((spend) => line(spend, month, history)),
+    lines: [...month.budgeted, ...month.unbudgeted, ...quiet]
+      .map((spend) => line(spend, month, history))
+      .sort((a, b) => b.spentMinor - a.spentMinor || a.name.localeCompare(b.name)),
     budgetMinor: month.budgetMinor,
     inCategoriesMinor: month.budgeted.reduce((sum, spend) => sum + Number(spend.budgetMinor ?? 0), 0) as MinorAmount,
     spentMinor: month.spentMinor,

@@ -307,40 +307,51 @@ describe('a Budget row opens its payments under Budget', () => {
   const text = (testID: string) =>
     textsOf(screen.getByTestId(testID).children);
 
-  it('a By category row lists what adds up to its amount, then back keeps the month', async () => {
+  it('By category is one list, most spent first, each budget saying what is left', async () => {
+    await mount('/budget', { profile: 'full', theme: 'light' });
+    expect(screen.queryByText('No budget yet')).toBeNull();
+    expect(
+      screen
+        .getAllByTestId(/^budget\.by-category\./)
+        .map((row) => row.props.accessibilityLabel),
+    ).toEqual([
+      'Food & Dining, RM100.20 left',
+      'Groceries, RM114.70 left',
+      'Shopping, RM50.70 left',
+      'Transportation, RM20.00 over',
+      'Housing, RM96.50',
+      'Gifts & Donations, RM45.00',
+      'Healthcare, RM40.50',
+      'Entertainment, RM62.00 left',
+      'Subscriptions, RM58.20 left',
+    ]);
+  });
+
+  it('a By category row opens its category page for that month, then back keeps the month', async () => {
     await mount('/budget', { profile: 'full', theme: 'light' });
     await openPicker('budget.month');
     await open('sheet.option.2026-09');
     expect(text('budget.month')).toEqual(['September']);
-    expect(
-      screen.getByTestId('budget.merchant.netflix').props
-        .accessibilityLabel,
-    ).toBe('Netflix, 1 payment, Maybank, RM54.90');
     const row = screen.getAllByTestId(/^budget\.by-category\./)[0];
     expect(row.props.accessibilityLabel).toBe('Housing, RM129.00');
     await open(row.props.testID);
-    expect(text('budget.spending.total')).toEqual(['RM129.00']);
-    expect(text('budget.spending.meta')[0]).toMatch(
-      /^September, \d+ payments?$/,
-    );
-    expect(text('budget.spending.change')).toEqual(['Same as Aug']);
+    expect(text('budget.category.spent').join('')).toBe('RM129.00');
     expect(screen.queryByTestId('budget.back')).not.toBeNull();
-    expect(screen.queryByTestId('activity.search')).toBeNull();
     await leave();
     expect(text('budget.month')).toEqual(['September']);
     expect(noise).toEqual([]);
   });
 
-  it('shows an edit from the transaction page on this page and on the tab', async () => {
+  it('shows an edit from the transaction page on the category page and on the tab', async () => {
     await mount('/budget', { profile: 'full', theme: 'light' });
     const rowId = `budget.by-category.${FOOD}`;
     await open(rowId);
-    expect(text('budget.spending.total')).toEqual(['RM349.80']);
+    expect(text('budget.category.spent').join('')).toBe('RM349.80');
     await open(
-      `budget.transaction.${id('transaction', 'sample-34')}`,
+      `budget.category.row.${id('transaction', 'sample-34')}`,
     );
     // Both pages behind the transaction are frozen by the root Stack, so this is the case that could go stale.
-    expect(screen.queryByTestId('budget.spending.total')).toBeNull();
+    expect(screen.queryByTestId('budget.category.spent')).toBeNull();
     expect(screen.queryByTestId(rowId)).toBeNull();
     await act(() =>
       updateTransaction(id('transaction', 'sample-34'), {
@@ -348,11 +359,11 @@ describe('a Budget row opens its payments under Budget', () => {
       }),
     );
     await leave();
-    expect(text('budget.spending.total')).toEqual(['RM359.80']);
+    expect(text('budget.category.spent').join('')).toBe('RM359.80');
     await leave();
     expect(
       screen.getByTestId(rowId).props.accessibilityLabel,
-    ).toContain('RM359.80');
+    ).toBe('Food & Dining, RM90.20 left');
     expect(noise).toEqual([]);
   });
 
@@ -547,11 +558,11 @@ describe('a Budget row opens its payments under Budget', () => {
     expect(text('budget.spending.total')).toEqual(['RM357.80']);
   });
 
-  it('the tab leads with the ring and budgets, with no way into a Reports page', async () => {
+  it('the tab leads with the ring, then bills and categories, with no way into a Reports page', async () => {
     await mount('/budget', { profile: 'full', theme: 'light' });
     const order = textsOf(screen.toJSON());
     const places = [
-      'Budgets',
+      'SPENT IN',
       'Bills',
       'By category',
       'Top merchants',

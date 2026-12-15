@@ -9,11 +9,10 @@ import {
   BillsList,
   type BillLook,
 } from '@/components/budget/bills-list';
-import { BudgetRings } from '@/components/budget/budget-rings';
+import { ByCategory } from '@/components/budget/by-category';
 import { CalendarView } from '@/components/budget/calendar-view';
 import { MerchantList } from '@/components/budget/merchant-list';
 import { openSpending } from '@/components/budget/open-spending';
-import { ReportRow } from '@/components/budget/report-row';
 import {
   CategoryRing,
   RingBlur,
@@ -30,7 +29,6 @@ import { SyncBanner } from '@/components/providers/sync-banner';
 import { Button } from '@/components/ui/button';
 import { EmptyTile } from '@/components/ui/empty-tile';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { ListCard } from '@/components/ui/list-card';
 import { Page, PageScroll } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
 import { Segmented } from '@/components/ui/segmented';
@@ -335,15 +333,6 @@ function MonthView({
           </View>
         ) : null}
       </View>
-      <View className="mt-2">
-        <BudgetRings
-          budgeted={budget.budgeted}
-          unbudgeted={budget.unbudgeted}
-          currency={currency}
-          month={budget.month}
-          emptyBody={emptyBody}
-        />
-      </View>
       {budget.isCurrent ? (
         <View className="mt-2">
           <BillsList
@@ -362,39 +351,13 @@ function MonthView({
           />
         </View>
       ) : null}
-      {report.categories.length ? (
-        <View className="mt-2 gap-2">
-          <Text
-            variant="sectionTitle"
-            className="text-foreground"
-            accessibilityRole="header"
-          >
-            By category
-          </Text>
-          <ListCard>
-            {report.categories.map((row) => (
-              <ReportRow
-                key={row.categoryId ?? 'none'}
-                testID={tid(
-                  'budget',
-                  'by-category',
-                  row.categoryId ?? 'none',
-                )}
-                icon={row.icon}
-                color={row.color}
-                title={row.name}
-                amount={formatMoney(row.spentMinor, currency)}
-                onPress={() =>
-                  openSpending(
-                    { kind: 'category', categoryId: row.categoryId },
-                    budget.month,
-                  )
-                }
-              />
-            ))}
-          </ListCard>
-        </View>
-      ) : null}
+      <View className="mt-2">
+        <ByCategory
+          spent={report.categories}
+          budget={budget}
+          emptyBody={emptyBody}
+        />
+      </View>
       {report.merchants.length ? (
         <View className="mt-2">
           <MerchantList

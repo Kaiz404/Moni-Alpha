@@ -1,4 +1,4 @@
-import type { MinorAmount } from '@repo/types';
+import type { BudgetNote } from '@repo/core';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
@@ -8,120 +8,51 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 
-import { CategoryIcon } from '@/components/categories/category-icon';
-import { Press } from '@/components/ui/press';
-import { Text } from '@/components/ui/text';
+import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { springs } from '@repo/design';
-import type { TestId } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
-import { formatMoney } from '@repo/core';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 const BOX = 44;
-const STROKE = 5;
-const RADIUS = (BOX - STROKE) / 2 - 0.5;
+const STROKE = 4;
+const RADIUS = (BOX - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const NEAR_LIMIT = 0.75;
-
-export type RingTone = 'plain' | 'near' | 'over' | 'unbudgeted';
-
-/** The two-line label under a ring, its sweep from 0 to 1, and how to colour it. */
-export function ringState(
-  spentMinor: MinorAmount,
-  budgetMinor: MinorAmount | null,
-  currency: string,
-): { amount: string; word: string; sweep: number; tone: RingTone } {
-  if (budgetMinor === null || budgetMinor <= 0)
-    return {
-      amount: formatMoney(spentMinor, currency),
-      word: 'spent',
-      sweep: 0,
-      tone: 'unbudgeted',
-    };
-  const left = budgetMinor - spentMinor;
-  if (left < 0)
-    return {
-      amount: formatMoney(-left, currency),
-      word: 'over',
-      sweep: 1,
-      tone: 'over',
-    };
-  const sweep = spentMinor / budgetMinor;
-  return {
-    amount: formatMoney(left, currency),
-    word: 'left',
-    sweep,
-    tone: sweep >= NEAR_LIMIT ? 'near' : 'plain',
-  };
-}
-
-const amountClass: Record<RingTone, string> = {
-  plain: 'text-foreground',
-  near: 'text-state-attention',
-  over: 'text-over',
-  unbudgeted: 'text-foreground',
-};
-
-type RingProps = {
-  testID: TestId;
-  name: string;
-  icon: string | null;
-  color: string | null;
-  spentMinor: MinorAmount;
-  budgetMinor: MinorAmount | null;
-  currency: string;
-  onPress: () => void;
-};
 
 /**
- * One budget on the Budget tab root: a 44 ring with stroke 5, Sand track, and
- * an Ink 2 fill from 12 o'clock on the `value` spring, the category bubble
- * inside, and what is left under it. Over budget is a full Coral ring.
+ * A category's bubble wearing its budget: a Sand track and an Ink 2 arc from
+ * 12 o'clock for the share spent, on the `value` spring, a full Coral ring
+ * over budget. A category with no budget shows its plain bubble.
  */
-export function Ring({
-  testID,
-  name,
+export function BudgetRing({
   icon,
   color,
-  spentMinor,
-  budgetMinor,
-  currency,
-  onPress,
-}: RingProps) {
+  note,
+}: {
+  icon: string | null;
+  color: string | null;
+  note: BudgetNote;
+}) {
   const tokens = useThemeTokens();
-  const state = ringState(spentMinor, budgetMinor, currency);
   const sweep = useSharedValue(0);
+  const ratio = note.ratio;
 
   useEffect(() => {
-    sweep.set(withSpring(state.sweep, springs.value));
-  }, [state.sweep, sweep]);
+    sweep.set(withSpring(ratio ?? 0, springs.value));
+  }, [ratio, sweep]);
 
   const arc = useAnimatedProps(() => ({
     strokeDashoffset:
       CIRCUMFERENCE * (1 - Math.min(1, Math.max(0, sweep.get()))),
   }));
 
-  const spent = formatMoney(spentMinor, currency);
-  const label =
-    state.tone === 'unbudgeted'
-      ? `${name}, ${spent} spent, no budget yet`
-      : `${name}, ${spent} of ${formatMoney(budgetMinor ?? 0, currency)}, ${state.amount} ${state.word}`;
-
   return (
-    <Press
-      testID={testID}
-      onPress={onPress}
-      accessibilityLabel={label}
-      accessibilityValue={{
-        min: 0,
-        max: 100,
-        now: Math.round(state.sweep * 100),
-      }}
-      className="min-h-[78px] items-center gap-1 rounded-field pt-0.5"
+    <View
+      className="items-center justify-center"
+      style={{ width: BOX, height: BOX }}
     >
-      <View style={{ width: BOX, height: BOX }}>
+      {ratio !== null ? (
         <Svg
           width={BOX}
           height={BOX}
@@ -131,73 +62,34 @@ export function Ring({
           <Circle
             cx={BOX / 2}
             cy={BOX / 2}
-            r={16}
-            fill={
-              color ?? tokens.sand
-            }
+            r={RADIUS}
+            fill="none"
+            stroke={tokens.track}
+            strokeWidth={STROKE}
           />
-          {state.tone === 'unbudgeted' ? (
-            <Circle
+          {ratio > 0 ? (
+            <AnimatedCircle
               cx={BOX / 2}
               cy={BOX / 2}
               r={RADIUS}
               fill="none"
-              stroke={tokens.hairline}
-              strokeWidth={2}
-              strokeDasharray="3 4"
+              stroke={
+                note.tone === 'over' ? tokens.coral : tokens.ink2
+              }
+              strokeWidth={STROKE}
+              strokeLinecap="round"
+              strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+              animatedProps={arc}
+              transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
             />
-          ) : (
-            <>
-              <Circle
-                cx={BOX / 2}
-                cy={BOX / 2}
-                r={RADIUS}
-                fill="none"
-                stroke={tokens.track}
-                strokeWidth={STROKE}
-              />
-              <AnimatedCircle
-                cx={BOX / 2}
-                cy={BOX / 2}
-                r={RADIUS}
-                fill="none"
-                stroke={
-                  state.tone === 'over' ? tokens.coral : tokens.ink2
-                }
-                strokeWidth={STROKE}
-                strokeLinecap="round"
-                strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
-                animatedProps={arc}
-                transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
-              />
-            </>
-          )}
+          ) : null}
         </Svg>
-        <View className="absolute inset-0 items-center justify-center">
-          <CategoryIcon
-            icon={resolveTransactionIcon(icon, 'expense')}
-            on={color}
-            size={18}
-          />
-        </View>
-      </View>
-      <View className="items-center">
-        <Text
-          className={`text-[12px] leading-4 font-display-bold ${amountClass[state.tone]}`}
-          style={{ fontVariant: ['tabular-nums'] }}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.7}
-          maxFontSizeMultiplier={1.2}
-        >
-          {state.amount}
-        </Text>
-        <Text
-          className={`text-[12px] leading-[14px] ${state.tone === 'over' ? 'text-over' : 'text-muted'}`}
-        >
-          {state.word}
-        </Text>
-      </View>
-    </Press>
+      ) : null}
+      <TintBubble
+        icon={resolveTransactionIcon(icon, 'expense')}
+        color={color}
+        size={32}
+      />
+    </View>
   );
 }

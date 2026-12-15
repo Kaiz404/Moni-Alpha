@@ -46,6 +46,7 @@ import { saveMonthlyTotal } from '@/lib/budget-save';
 import { startBudgetAsk } from '@/components/chat/budget-ask';
 import { BudgetBlocks, BudgetGridHead } from './budget-blocks';
 import { BudgetEditor, type BudgetEdit } from './budget-editor';
+import { BudgetRing } from './budget-ring';
 import { CategoryPane } from './category-pane';
 import { MonthNav, ViewSwitch } from './month-nav';
 import { SpendRing } from './spend-ring';
@@ -83,7 +84,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
   const { pane, run } = useShellApi();
   const { money, table, month, current, history } = data;
   const currency = ledger.currency;
-  const lines = [...table.budgeted, ...table.unbudgeted];
+  const lines = table.lines;
   const selectedId = params.get('category');
   const selected = lines.find((line) => line.categoryId === selectedId) ?? null;
   const index = selected ? lines.indexOf(selected) : -1;
@@ -247,7 +248,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
             <CalendarCard data={data} ledger={ledger} />
           ) : (
             <>
-              <BudgetRings lines={lines} currency={currency} selectedId={selectedId} onPick={pick} show={showTable} />
+              <ByCategory lines={lines} currency={currency} selectedId={selectedId} onPick={pick} />
               {!showTable && (
                 <section className="card budgets-empty-card" aria-label="Budgets" data-only="phone">
                   <NoBudgets data={data} currency={currency} onStart={() => setSetup(true)} />
@@ -469,7 +470,7 @@ function BudgetGrid({
         onClick={() => onPick(line.categoryId)}
       >
         <span role="rowheader" className="row-name">
-          <Bubble icon={line.icon} color={line.color} size={28} glyph={15} />
+          <BudgetRing icon={line.icon} color={line.color} note={line.note} />
           <b>{line.name}</b>
         </span>
         <span role="gridcell" className="num" data-col="spent">
@@ -536,13 +537,7 @@ function BudgetGrid({
   return (
     <div className="budget-grid" role="grid" aria-label={`Budgets by category, ${monthName(data.month)}`}>
       <BudgetGridHead />
-      {table.budgeted.map(row)}
-      {table.unbudgeted.length > 0 && (
-        <div role="row" className="grid-section">
-          <span className="caps">No budget yet</span>
-        </div>
-      )}
-      {table.unbudgeted.map(row)}
+      {table.lines.map(row)}
       <div className="grid-total budget-row" role="row" data-testid="budget-total">
         <span className="row-text">
           <b>Total</b>
@@ -601,54 +596,41 @@ function NoBudgets({ data, currency, onStart }: { data: BudgetData; currency: st
   );
 }
 
-/** The phone layout's budget rings (the mobile Budget tab): one ring per category, a tap opens its page. */
-function BudgetRings({
+/** The phone layout's By category (the mobile Budget tab): each bubble wears its budget ring, a tap opens its pane. */
+function ByCategory({
   lines,
   currency,
   selectedId,
   onPick,
-  show,
 }: {
   lines: readonly BudgetLine[];
   currency: string;
   selectedId: string | null;
   onPick: (categoryId: string) => void;
-  show: boolean;
 }) {
   if (!lines.length) return null;
   return (
-    <section className="rings" aria-label="Budgets" data-only="phone">
-      <h2 className="card-title">{show ? 'Budgets' : 'By category'}</h2>
-      <div className="rings-grid">
+    <section className="card by-category" aria-label="By category" data-only="phone">
+      <div className="section-head">
+        <h2 className="card-title">By category</h2>
+      </div>
+      <div className="by-category-rows">
         {lines.map((line) => {
-          const ratio = line.note.ratio ?? 0;
-          const r = 26;
-          const length = 2 * Math.PI * r;
+          const budgeted = line.budgetMinor !== null;
           return (
-            <button key={line.categoryId} type="button" className="ring-tile press" aria-pressed={selectedId === line.categoryId} onClick={() => onPick(line.categoryId)}>
-              <span className="ring-tile-art">
-                <svg width={64} height={64} viewBox="0 0 64 64" aria-hidden="true">
-                  <circle cx={32} cy={32} r={r} fill="none" stroke="var(--color-sand)" strokeWidth={7} />
-                  {line.budgetMinor !== null && ratio > 0 && (
-                    <circle
-                      cx={32}
-                      cy={32}
-                      r={r}
-                      fill="none"
-                      stroke={line.note.tone === 'over' ? 'var(--color-coral)' : (line.color ?? 'var(--color-ink-2)')}
-                      strokeWidth={7}
-                      strokeLinecap="round"
-                      strokeDasharray={`${length * ratio} ${length}`}
-                      transform="rotate(-90 32 32)"
-                    />
-                  )}
-                </svg>
-                <span className="ring-tile-glyph">
-                  <Bubble icon={line.icon} color={line.color} size={34} glyph={19} />
-                </span>
-              </span>
+            <button
+              key={line.categoryId}
+              type="button"
+              className="by-category-row press"
+              aria-pressed={selectedId === line.categoryId}
+              onClick={() => onPick(line.categoryId)}
+            >
+              <BudgetRing icon={line.icon} color={line.color} note={line.note} />
               <b>{line.name}</b>
-              <span className={`num tone-${line.note.tone}`}>{line.budgetMinor !== null ? line.note.label : formatMoney(line.spentMinor, currency)}</span>
+              <span className={`num by-category-amount${budgeted ? ` tone-${line.note.tone}` : ''}`}>
+                {budgeted ? line.note.label : formatMoney(line.spentMinor, currency)}
+              </span>
+              <Glyph name="chevron-right" size={20} />
             </button>
           );
         })}

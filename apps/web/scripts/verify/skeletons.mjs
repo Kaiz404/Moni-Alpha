@@ -22,7 +22,7 @@ export const SKELETON_ROUTES = [
     grows: ['.activity-table, .activity-days > [role="rowgroup"]'],
     arrives: ['.to-review-row'],
   },
-  { path: '/budget', name: 'budget', cards: ['.ring-card', '.bills-card', '.budgets-card, .rings'], grows: ['.budgets-card, .rings'] },
+  { path: '/budget', name: 'budget', cards: ['.ring-card', '.bills-card', '.budgets-card, .by-category'], grows: ['.budgets-card, .by-category'] },
   { path: '/debts', name: 'debts', cards: ['.net-strip', '.people-card'], grows: ['.people-card'] },
   { path: '/home/wallets', name: 'wallets', cards: ['.balance-card', '.page-head .btn-ink, .wallet-group', '.wallet-group'], grows: ['.page-head .btn-ink, .wallet-group', '.wallet-group'], arrives: ['.check-in'] },
   { path: '/home/places', name: 'places', cards: ['.map-chips', '.places-stage', '.places-side'], grows: ['.places-side'] },

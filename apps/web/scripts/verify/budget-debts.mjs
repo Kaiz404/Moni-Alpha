@@ -66,18 +66,18 @@ export async function verifyBudgetDebts(t) {
         const tableShown =
           screen === 'debts'
             ? await p.locator('.people-card').first().isVisible()
-            : await p.locator(size.layout === 'phone' ? 'section.rings' : '.budgets-card').isVisible();
+            : await p.locator(size.layout === 'phone' ? 'section.by-category' : '.budgets-card').isVisible();
         check(
           `${where}: ${size.layout} with its nav, ${theme} ground, no pane until a row is picked, no sideways scroll`,
           state.layout === size.layout && nav && state.bg === background[theme] && state.paneShown === null && !(await scrolls(p)) && tableShown,
           { ...state, nav, tableShown },
         );
         if (screen === 'budget') {
-          const phoneParts = await p.locator('section.rings').isVisible();
-          check(`${where}: the ${size.layout === 'phone' ? "phone's rings" : 'budget table'} show, not the other`, phoneParts === (size.layout === 'phone'));
+          const phoneParts = await p.locator('section.by-category').isVisible();
+          check(`${where}: the ${size.layout === 'phone' ? "phone's By category" : 'budget table'} show, not the other`, phoneParts === (size.layout === 'phone'));
         }
         await shot(p, `${screen}-${size.width}-${theme}`);
-        const firstRow = screen === 'budget' ? (size.layout === 'phone' ? p.locator('.ring-tile').first() : p.locator('.budget-row[data-category] .row-name').first()) : p.locator('.people-row[data-debt]').first();
+        const firstRow = screen === 'budget' ? (size.layout === 'phone' ? p.locator('.by-category-row').first() : p.locator('.budget-row[data-category] .row-name').first()) : p.locator('.people-row[data-debt]').first();
         if (await firstRow.count()) {
           await firstRow.click();
           await p.waitForURL(screen === 'budget' ? /category=/ : /person=/);

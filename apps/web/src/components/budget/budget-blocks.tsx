@@ -57,7 +57,7 @@ export function BudgetBlocks({ ledger }: { ledger: Ledger }) {
             month && <CalendarCardBlocks month={month} ledger={ledger} />
           ) : (
             <>
-              <RingTilesBlocks />
+              <ByCategoryBlocks />
               <section className="card budgets-card" aria-label="Budgets" data-only="sidebar rail rail-one-column">
                 <div className="card-head">
                   <h2 className="card-title">Budgets</h2>
@@ -67,7 +67,7 @@ export function BudgetBlocks({ ledger }: { ledger: Ledger }) {
                   {Array.from({ length: 8 }, (_, index) => (
                     <div key={index} className="grid-row budget-row" role="row">
                       <span role="rowheader" className="row-name">
-                        <Block shape="circle" h={28} />
+                        <Block shape="circle" h={36} />
                         <Block w={index % 3 === 0 ? 132 : 104} h={15} />
                       </span>
                       <span role="gridcell" className="num" data-col="spent">
@@ -167,22 +167,22 @@ function BillsCardBlocks() {
   );
 }
 
-/** The phone's ring per category; its title waits too, since it says Budgets or By category from the rows. */
-function RingTilesBlocks() {
+/** The phone's By category: a block where each row's ring, name and amount land. */
+function ByCategoryBlocks() {
   return (
-    <section className="rings" aria-label="Budgets" data-only="phone">
-      <Block w={84} h={20} />
-      <div className="rings-grid">
-        {Array.from({ length: 6 }, (_, index) => (
-          <span key={index} className="ring-tile">
-            <span className="ring-tile-art">
-              <Block shape="circle" h={64} />
-            </span>
+    <section className="card by-category" aria-label="By category" data-only="phone">
+      <div className="section-head">
+        <h2 className="card-title">By category</h2>
+      </div>
+      <div className="by-category-rows">
+        {Array.from({ length: 5 }, (_, index) => (
+          <span key={index} className="by-category-row">
+            <Block shape="circle" h={36} />
             <b>
-              <Block w={64} h={13} />
+              <Block w={index % 2 ? 96 : 124} h={15} />
             </b>
-            <span className="num">
-              <Block w={56} h={13} />
+            <span className="by-category-amount">
+              <Block w={84} h={15} />
             </span>
           </span>
         ))}

@@ -27,16 +27,14 @@ const history: SpendByMonth = {
 };
 
 describe('budgetTable', () => {
-  it('reads each row against its budget and last month', () => {
+  it('reads each row against its budget and last month, most spent first, budgeted or not', () => {
     const table = budgetTable(month, history);
     expect(
-      table.budgeted.map((row) => [row.name, row.note.label, row.note.tone, row.lastMonthMinor]),
+      table.lines.map((row) => [row.name, row.note.label, row.note.tone, row.lastMonthMinor, row.months]),
     ).toEqual([
-      ['Food & Dining', 'RM100.20 left', 'near', 42000],
-      ['Transport', 'RM20.00 over', 'over', 6000],
-    ]);
-    expect(table.unbudgeted.map((row) => [row.name, row.note.label, row.lastMonthMinor, row.months])).toEqual([
-      ['Gifts', 'RM45.00 spent', 0, [0, 0, 0, 0]],
+      ['Food & Dining', 'RM100.20 left', 'near', 42000, [30000, 36000, 42000, 34980]],
+      ['Transport', 'RM20.00 over', 'over', 6000, [0, 9000, 6000, 14000]],
+      ['Gifts', 'RM45.00 spent', 'plain', 0, [0, 0, 0, 0]],
     ]);
     expect([table.budgetMinor, table.inCategoriesMinor, table.spentMinor, table.lastMonthMinor]).toEqual([
       180000, 57000, 51000, 48000,
@@ -45,7 +43,9 @@ describe('budgetTable', () => {
 
   it('lists the quiet categories too when setting budgets from scratch', () => {
     const quiet = { id: 'health', name: 'Health', icon: 'pill', color: '#FC7C91' } as never;
-    expect(budgetTable(month, history, [quiet]).unbudgeted.map((row) => [row.name, row.note.label])).toEqual([
+    expect(budgetTable(month, history, [quiet]).lines.map((row) => [row.name, row.note.label])).toEqual([
+      ['Food & Dining', 'RM100.20 left'],
+      ['Transport', 'RM20.00 over'],
       ['Gifts', 'RM45.00 spent'],
       ['Health', 'Nothing yet'],
     ]);
