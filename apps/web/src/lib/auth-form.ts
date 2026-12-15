@@ -57,10 +57,11 @@ export function authErrorStatus(mode: 'signIn' | 'createAccount', message: strin
   return { kind: 'failed', message: "Moni couldn't create your account. Try again." };
 }
 
-/** Continue with email's account check failed: offline, or the server's own words (its rate limit). */
+/** Continue with email's account check failed: offline, its rate limit in its own words, or anything else. */
 export function emailCheckStatus(message: string): FormStatus {
   if (NETWORK.test(message)) return { kind: 'offline' };
-  return { kind: 'failed', message };
+  if (/too many/i.test(message)) return { kind: 'failed', message };
+  return { kind: 'failed', message: "Moni couldn't check that email. Try again." };
 }
 
 export function statusMessage(status: FormStatus): string | null {

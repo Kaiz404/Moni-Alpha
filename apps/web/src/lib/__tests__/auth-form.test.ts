@@ -45,6 +45,10 @@ describe('emailCheckStatus', () => {
       'Too many email checks. Try again in a few minutes.',
       { kind: 'failed', message: 'Too many email checks. Try again in a few minutes.' },
     ],
+    [
+      'Could not find the function public.email_has_account(email) in the schema cache',
+      { kind: 'failed', message: "Moni couldn't check that email. Try again." },
+    ],
   ])('%s', (message, expected) => {
     expect(emailCheckStatus(message)).toEqual(expected);
   });

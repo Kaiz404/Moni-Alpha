@@ -36,7 +36,7 @@ additional_redirect_urls = ["http://localhost:8081", "http://localhost:3000/auth
 jwt_expiry = 3600
 enable_signup = true
 
-# A pass-through since #263 (20261215120000_ai_part_of_account.sql), kept while the hosted hook is
+# A pass-through since #263 (20261215130000_ai_part_of_account.sql), kept while the hosted hook is
 # enabled, see supabase/README.md.
 [auth.hook.custom_access_token]
 enabled = true
