@@ -11,7 +11,7 @@ Labels:
 ## Verdict
 
 - **Cheapest that is safe: Architecture A, a local release script.** One command on the owner's machine runs the gate, builds the AAB with `build-apk.sh --release-aab`, uploads it to the internal track through the Play Developer API, tags the commit and checks Sentry. It costs $0, and no key leaves the machine. The owner's machine must be on, and nothing proves the build is reproducible.
-- **Best value: Architecture B, GitHub Actions on hosted runners, in phases.** Standard runners are free for public repositories, and the owner approves each publish in a GitHub environment. It costs $0 while `Kaiz404/Moni-Alpha` stays public, and builds run when the WSL machine is off. The upload keystore and the Play service-account key must live in GitHub environment secrets.
+- **Best value: Architecture B, GitHub Actions on hosted runners, in phases.** Standard runners are free for public repositories, and the owner approves each publish in a GitHub environment. It costs $0 while `Kaiz404/MoniCat` stays public, and builds run when the WSL machine is off. The upload keystore and the Play service-account key must live in GitHub environment secrets.
 - **Not recommended now: Architecture C, EAS Build, Submit and Workflows.** Four Android builds a month fit the free tier, but C moves the keys and the `EXPO_PUBLIC_*` values onto Expo's servers, which Moni chose not to do. Revisit it if an iOS build is needed.
 
 **Recommendation:** start A this week. A is also phase 1 of B, because both use the same upload and promote script. Move the Android build and publish into Actions (B) before production access, which needs the 12 testers × 14 days anyway. Keep the Cloud Build trigger for the backend. Put Supabase migrations behind a manual approval.
@@ -206,7 +206,7 @@ Assumptions: "today" means about 196 CI runs a month at about 37 runner-minutes 
 ## Decisions for the owner
 
 1. **Can the upload keystore and the Play key live in GitHub environment secrets (B), or must they stay only on this machine (A for good)?**
-2. **Will `Kaiz404/Moni-Alpha` stay public?** That is the cost cliff for B: $0 public, about $30 to $35 a month private, plus slower runners.
+2. **Will `Kaiz404/MoniCat` stay public?** That is the cost cliff for B: $0 public, about $30 to $35 a month private, plus slower runners.
 3. **Vercel Pro ($20/month) once Moni charges money?** Hobby terms say personal or non-commercial use.
 4. **Production promotion:** a manual Play Console click, or give the service account the production permission?
 5. **Rollout and crash gate:** the steps (5, 20, 50, 100%), the minimum time per step, and the crash-free threshold (suggested 99.5% users over 24 h; halt below 99%).

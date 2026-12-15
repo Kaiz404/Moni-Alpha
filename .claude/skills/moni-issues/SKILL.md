@@ -1,11 +1,11 @@
 ---
 name: moni-issues
-description: File and work through Moni's issue list, which is GitHub Issues on Kaiz404/Moni-Alpha. Use when the owner reports a problem or idea from daily use ("issue:", "bug:", "log this", "note that X is broken"), asks what is open, or asks to churn, fix, or work through issues.
+description: File and work through Moni's issue list, which is GitHub Issues on Kaiz404/MoniCat. Use when the owner reports a problem or idea from daily use ("issue:", "bug:", "log this", "note that X is broken"), asks what is open, or asks to churn, fix, or work through issues.
 ---
 
 # Moni issues
 
-The owner uses the daily **Moni** app (`com.monicat.android`, a preview build) every day and reports what goes wrong. Each report becomes a GitHub issue on `Kaiz404/Moni-Alpha`. Later the owner sits down and asks an agent to churn through them.
+The owner uses the daily **Moni** app (`com.monicat.android`, a preview build) every day and reports what goes wrong. Each report becomes a GitHub issue on `Kaiz404/MoniCat`. Later the owner sits down and asks an agent to churn through them.
 
 This directory is a real directory in `.claude/skills/`, and `.cursor/skills/moni-issues` links to it. Edit it here.
 
@@ -60,7 +60,7 @@ Add `needs-info` when an agent cannot act on the issue yet. Ask the owner the on
 Rules:
 
 - The repo is public. Do not write real balances, account numbers, people's names, or merchant names from the owner's own data unless the owner says to. Paraphrase: "a debt with a friend", "a Maybank alert for a grocery shop".
-- When the owner sends a screenshot, embed it. `gh` cannot upload images, so commit the image to the `issue-assets` branch as `issues/<n>-<slug>.png` with git plumbing (no checkout), push, and add `![<what it shows>](https://raw.githubusercontent.com/Kaiz404/Moni-Alpha/issue-assets/issues/<n>-<slug>.png)` under a **Screenshot** heading with `gh issue edit`. Also describe what it shows in words. Attach every screenshot the owner sends, real balances and names included (owner, 20 and 21 Nov 2026). Attach third-party reference screenshots too (other apps, Mobbin screens), labelled as a reference (owner, 14 Dec 2026).
+- When the owner sends a screenshot, embed it. `gh` cannot upload images, so commit the image to the `issue-assets` branch as `issues/<n>-<slug>.png` with git plumbing (no checkout), push, and add `![<what it shows>](https://raw.githubusercontent.com/Kaiz404/MoniCat/issue-assets/issues/<n>-<slug>.png)` under a **Screenshot** heading with `gh issue edit`. Also describe what it shows in words. Attach every screenshot the owner sends, real balances and names included (owner, 20 and 21 Nov 2026). Attach third-party reference screenshots too (other apps, Mobbin screens), labelled as a reference (owner, 14 Dec 2026).
 
   ```bash
   set -e

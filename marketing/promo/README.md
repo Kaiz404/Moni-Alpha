@@ -32,7 +32,7 @@ A fresh checkout has no footage. Download Drive `clips/` into `clips/` to render
 
 ## Known footage problems
 
-- `ask-moni`: the answer card's grey line stops at "went on". This is app bug Kaiz404/Moni-Alpha#122, so no cut uses this clip.
+- `ask-moni`: the answer card's grey line stops at "went on". This is app bug Kaiz404/MoniCat#122, so no cut uses this clip.
 - `quick-add`: the typed bubble says "paid 6 ringgit parking at KLCC". Moni ships worldwide, so frame around it, or retake it with a neutral phrase.
 - `scan-receipt`: the camera viewfinder is black, the scanner shows "Moni E2E will have access...", and Location reads "Seattle" or "Not saved" (Device Farm phones sit in Oregon). Cut from the "Scan a receipt" tap to the result.
 - Header timestamps (around 11:44 pm, 23 to 24 Nov) don't match the 09:41 demo status bar. Avoid close-ups on headers and dates.
