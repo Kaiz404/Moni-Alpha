@@ -4,8 +4,7 @@ import { merchantName, transactionRow } from '@repo/core';
 import Link from 'next/link';
 import { Icon } from '@/components/icon';
 import { useShellApi } from '@/components/shell/shell-context';
-import { TxnRow } from '@/components/ledger/txn-row';
-import { Block } from '@/components/states/skeleton';
+import { TxnRow, TxnRowBlank } from '@/components/ledger/txn-row';
 import { rowDay } from '@/lib/ledger/format';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 
@@ -79,14 +78,7 @@ export function RecentCardBlocks() {
       </div>
       <div className="recent-rows">
         {[96, 130, 88, 110, 70].map((width) => (
-          <div key={width} className="txn-row recent-row-sk">
-            <Block h={42} shape="circle" />
-            <span className="row-text">
-              <Block w={width} h={13} />
-              <Block w={96} h={10} />
-            </span>
-            <Block w={66} h={13} />
-          </div>
+          <TxnRowBlank key={width} width={width} />
         ))}
       </div>
     </section>

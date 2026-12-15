@@ -52,7 +52,7 @@ export function SpendRing({
   const symbolEnd = whole!.search(/\d/);
   const label = `Spent in ${monthName(month)}, ${centre.total}${centre.line === 'spent' ? '' : `${centre.over ? ',' : ''} ${centre.line}`}, by category. Pick a slice to open its category.`;
   return (
-    <div className="spend-ring" role="img" aria-label={label}>
+    <div className="spend-ring" role="img" aria-label={label} data-block="spend-ring">
       <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
         {arcs.length === 0 && (
           <circle cx={SIZE / 2} cy={SIZE / 2} r={RING.radius} fill="none" stroke="var(--color-sand)" strokeWidth={RING.strokeWidth} />

@@ -357,8 +357,10 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   color: var(--color-on-field-2);
 }
 
+/* The tallest figure's line, so a long total keeps the legend where the loading blocks held it. */
 .hero-amount {
   margin-top: 4px;
+  min-height: 42px;
   display: flex;
   align-items: flex-start;
   font-weight: 700;
@@ -388,7 +390,8 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   animation: rise var(--duration-sheet) var(--ease-sheet) both;
 }
 
-/* A long name (Bills & Utilities) wraps to a second line rather than losing its end on a phone (#184). */
+/* A long name (Bills & Utilities) wraps to a second line rather than losing its end on a phone (#184). Its two
+   lines fit the row's 28, so a wrapped name grows nothing and the hero keeps the loading blocks' size (#273). */
 .hero-legend-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -398,7 +401,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: 13px;
-  line-height: 18px;
+  line-height: 14px;
   font-weight: 600;
   color: var(--color-on-field-2);
 }
@@ -1598,36 +1601,25 @@ html[data-layout='phone'] .wallet-strip {
 /* ---------- W2-States, first load: each card's blocks sit where its content lands ---------- */
 
 .hero-amount-sk {
-  height: 42px;
   align-items: center;
 }
 
-.hero-legend-sk {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-}
-
-.wallet-strip-sk {
-  flex: none;
-  display: flex;
-  gap: 10px;
-}
-
-.wallet-strip-sk > .sk {
-  scroll-snap-align: start;
-}
-
-.review-titles-sk,
-.review-row-sk,
-.recent-row-sk .row-text {
-  gap: 8px;
-}
-
-.review-row-skeleton,
-.txn-row.recent-row-sk {
+.wallet-card-blank {
   pointer-events: none;
+}
+
+.review-titles-sk {
+  gap: 8px;
+}
+
+.review-row-blank {
+  pointer-events: none;
+}
+
+.review-row-blank :is(.row-title, .row-amount, .row-meta) {
+  display: flex;
+  align-items: center;
+  height: 1lh;
 }
 
 .timeline-sk {

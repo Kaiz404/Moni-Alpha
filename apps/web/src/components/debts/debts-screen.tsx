@@ -360,7 +360,7 @@ function NetStrip({ data, currency }: { data: DebtsData; currency: string }) {
   );
   return (
     <section className="card net-strip" aria-label="Where you stand">
-      <div className="net-words">
+      <div className="net-words" data-block="net-words">
         <span className="net-label">{netLabel(summary)}</span>
         <span className="num net-amount" data-testid="net-amount">
           {formatMoney(Math.abs(summary.netMinor), currency)}
@@ -368,12 +368,12 @@ function NetStrip({ data, currency }: { data: DebtsData; currency: string }) {
       </div>
       {bar && (
         <div className="net-split">
-          <div className="net-bar" aria-hidden="true">
+          <div className="net-bar" aria-hidden="true" data-block="net-bar">
             {bar.map((part) => (
               <span key={part.side} data-side={part.side} style={{ flexGrow: part.flex }} />
             ))}
           </div>
-          <div className="net-ends">
+          <div className="net-ends" data-block="net-ends">
             {end('owed_to_me', 'arrow-bottom-left', summary.owedToMeMinor)}
             {end('i_owe', 'arrow-top-right', summary.iOweMinor)}
           </div>
@@ -423,6 +423,7 @@ function PersonRow({ line, today, selected, onPick }: { line: DebtLine; today: s
   return (
     <div
       className="grid-row people-row"
+      data-block="people-row"
       role="row"
       aria-selected={selected}
       data-debt={debt.id}
@@ -536,7 +537,7 @@ function PeopleCard({
               <PersonRow key={line.debt.id} line={line} today={today} selected={selectedId === line.debt.id} onPick={onPick} />
             ))}
             {open.length > 0 && (
-              <div className="grid-total people-row" role="row" data-testid="people-total">
+              <div className="grid-total people-row" role="row" data-testid="people-total" data-block="people-total">
                 <b className="open-label">{openLabel(open)}</b>
                 <span data-col="due" />
                 <span className="num tone-in" data-col="owes-you">

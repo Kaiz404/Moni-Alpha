@@ -154,7 +154,7 @@ export function MerchantsSection() {
         </div>
       ) : (
         <>
-          <div className="mn-tools">
+          <div className="mn-tools" data-block="mn-tools">
             <div className="mn-seg" role="group" aria-label="Show">
               {FILTERS.map((each) => (
                 <button key={each.key} type="button" aria-pressed={filter === each.key} onClick={() => go(() => setFilter(each.key))}>
@@ -229,7 +229,7 @@ export function MerchantsSection() {
             )}
             {!loaded &&
               BLOCK_ROWS.map(([code, named, usual], index) => (
-                <div key={index} className="mn-row" aria-hidden="true">
+                <div key={index} className="mn-row" data-block="mn-row" aria-hidden="true">
                   <span className="mn-tick">
                     <Block w={20} h={20} shape="box" style={{ borderRadius: 6 }} />
                   </span>
@@ -257,7 +257,7 @@ export function MerchantsSection() {
               const category = entry.categoryId ? ledger.projection.categoriesById[entry.categoryId] : undefined;
               const draft = drafts[entry.key];
               return (
-                <div role="row" key={entry.key} className="mn-row" aria-selected={selected.has(entry.key)} data-key={entry.key}>
+                <div role="row" key={entry.key} className="mn-row" data-block="mn-row" aria-selected={selected.has(entry.key)} data-key={entry.key}>
                   <span className="mn-tick">
                     <button type="button" role="checkbox" className="cbx" aria-checked={selected.has(entry.key)} aria-label={`Select ${entry.raw}`} onClick={() => toggle(entry.key)}>
                       {selected.has(entry.key) && <Icon name="check" size={14} />}
@@ -354,7 +354,7 @@ export function MerchantsSection() {
             })}
           </div>
 
-          <div className="mn-foot">
+          <div className="mn-foot" data-block="mn-foot">
             {loaded ? (
               <span className="meta num">
                 {page.first}–{page.last} of {page.total}

@@ -18,11 +18,15 @@ export type HeroRings = {
 /** The rings for the period's spending, biggest outermost, in a `box`-wide square. */
 export function heroRings(amounts: readonly CategoryAmount[], box: number): HeroRings {
   const slices = foldSlices(amounts, HERO_RINGS_MOST);
-  const count = Math.max(slices.length, 1);
-  const stroke = ringStroke(count);
+  return { slices, ...heroRingTracks(slices.length, box) };
+}
+
+/** Where `count` rings sit and how thick they are: the loaded hero's geometry, and its skeleton's before the data. */
+export function heroRingTracks(count: number, box: number): Pick<HeroRings, 'stroke' | 'radii'> {
+  const rings = Math.min(Math.max(count, 1), HERO_RINGS_MOST);
+  const stroke = ringStroke(rings);
   const outer = box / 2 - stroke / 2 - 1;
-  const radii = Array.from({ length: count }, (_, ring) => outer - ring * (stroke + RING_GAP));
-  return { slices, stroke, radii };
+  return { stroke, radii: Array.from({ length: rings }, (_, ring) => outer - ring * (stroke + RING_GAP)) };
 }
 
 /** 16 for one ring, 11 for four, 8 for six, on straight lines between, to the half pixel. */

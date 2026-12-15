@@ -59,7 +59,7 @@ export function BalanceCard({
 
   return (
     <section className="card balance-card" aria-label={label}>
-      <div className="balance-head">
+      <div className="balance-head" data-block="balance-head">
         {head}
         <div className="balance-side">
           <div className="seg-tabs seg-tabs-compact" role="radiogroup" aria-label="Time range">
@@ -80,7 +80,7 @@ export function BalanceCard({
           )}
         </div>
       </div>
-      <div ref={ref} className="balance-plot">
+      <div ref={ref} className="balance-plot" data-block="balance-plot">
         {size.width > 0 && !index && ledger.mounted && (
           <div className="chart-area" aria-hidden="true">
             <svg width={box.width} height={box.height} className="chart-svg">

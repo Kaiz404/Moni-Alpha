@@ -155,6 +155,7 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
                     key={wallet.id}
                     href={`/home/wallets/${wallet.id}`}
                     className="wallet-card"
+                    data-block="wallet-card"
                     data-wallet={wallet.id}
                     data-lifted={lifted || undefined}
                     data-dimmed={(drag && !lifted) || undefined}
@@ -192,17 +193,22 @@ export function WalletStrip({ ledger }: { ledger: Ledger }) {
   );
 }
 
-/** The strip before the first pull: three wallet-sized blocks and New wallet, so nothing under it moves when the wallets land. */
+/** The strip before the first pull: three cards in the strip's own slots and New wallet, so nothing under it moves when the wallets land. */
 export function WalletStripBlocks() {
-  const cards = (tone?: 'field') => [0, 1, 2].map((index) => <Block key={index} w={148} h={96} shape="card" tone={tone} style={{ borderRadius: 22 }} />);
   return (
     <div className="wallet-strip" role="group" aria-label="Wallets" aria-busy="true">
-      <span className="wallet-strip-sk" data-only="sidebar rail rail-one-column">
-        {cards()}
-      </span>
-      <span className="wallet-strip-sk" data-only="phone">
-        {cards('field')}
-      </span>
+      <div className="wallet-strip-group" style={{ width: 3 * STEP - 10 }}>
+        {[0, 1, 2].map((index) => (
+          <span key={index} className="wallet-card wallet-card-blank" data-block="wallet-card" style={{ left: index * STEP }}>
+            <span data-only="sidebar rail rail-one-column">
+              <Block w={148} h={96} shape="card" style={{ borderRadius: 22 }} />
+            </span>
+            <span data-only="phone">
+              <Block w={148} h={96} shape="card" tone="field" style={{ borderRadius: 22 }} />
+            </span>
+          </span>
+        ))}
+      </div>
       <Link href="/home?new=wallet" scroll={false} className="wallet-card-new press">
         <span className="wallet-card-new-plus">
           <Glyph name="plus" size={20} />

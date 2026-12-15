@@ -61,6 +61,7 @@ export function DayGrid({ ledger, places, days, rangeLabel, emptyLine, litId, on
               key={place.id}
               type="button"
               className="day-row"
+              data-block="day-row"
               data-place={place.id}
               aria-current={litId === place.id || undefined}
               onClick={() => onPick(place.id)}
@@ -89,7 +90,7 @@ export function DayGrid({ ledger, places, days, rangeLabel, emptyLine, litId, on
         })}
         {waiting &&
           [128, 96, 112, 84].map((width, row) => (
-            <span key={row} className="day-row">
+            <span key={row} className="day-row" data-block="day-row">
               <span className="day-name">
                 <Block shape="circle" h={24} />
                 <Block w={width} h={13} />

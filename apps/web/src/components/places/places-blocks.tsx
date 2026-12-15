@@ -58,14 +58,14 @@ export function PlacesBlocks({ ledger }: { ledger: Ledger }) {
         </span>
       </div>
       <div className="places-stage">
-        <div className="places-map" data-wait>
+        <div className="places-map" data-wait data-block="places-map">
           <Block shape="card" h={0} style={{ height: '100%' }} />
         </div>
       </div>
       <aside aria-label="Places" className="card places-side">
         <div className="side-panel side-places">
           <div className="side-list">
-            <div className="side-summary">
+            <div className="side-summary" data-block="side-summary">
               <span className="caps">Spent at places</span>
               <div className="side-hero-line">
                 <span className="side-hero num">
@@ -79,7 +79,7 @@ export function PlacesBlocks({ ledger }: { ledger: Ledger }) {
                 <Block w={240} h={13} />
               </p>
             </div>
-            <div className="side-list-head">
+            <div className="side-list-head" data-block="side-list-head">
               <span className="caps">Places</span>
               <span className="pseg pseg-sm" role="radiogroup" aria-label="Sort places">
                 <span className="pseg-pill" aria-hidden="true" style={{ transform: `translateX(${query.sort === 'visits' ? 100 : 0}%)` }} />
@@ -100,7 +100,7 @@ export function PlacesBlocks({ ledger }: { ledger: Ledger }) {
             <ul className="place-rows">
               {[136, 104, 120, 92, 128].map((width, index) => (
                 <li key={index}>
-                  <span className="place-row">
+                  <span className="place-row" data-block="place-row">
                     <Block shape="circle" h={38} />
                     <span className="row-text">
                       <span className="row-title">
@@ -123,20 +123,20 @@ export function PlacesBlocks({ ledger }: { ledger: Ledger }) {
       </aside>
       <DayGrid ledger={ledger} places={[]} days={days} rangeLabel={range.label} emptyLine="" litId={null} onPick={ignore} onHover={ignore} waiting />
       <section aria-label="Without a place" className="card without-card" data-only="sidebar rail rail-one-column">
-        <div className="card-head">
+        <div className="card-head" data-block="without-title">
           <h2 className="card-title">Without a place</h2>
           <span className="num without-total">
             <Block w={72} h={14} />
           </span>
         </div>
         <p className="without-line">Bills and online buys never need one.</p>
-        <div className="without-head">
+        <div className="without-head" data-block="without-head">
           <span className="tick" aria-hidden="true" />
           <Block w={80} h={11} />
         </div>
         <ul className="without-rows">
           {[120, 96, 132, 108].map((width, index) => (
-            <li key={index} className="without-row">
+            <li key={index} className="without-row" data-block="without-row">
               <span className="tick" aria-hidden="true" />
               <Block shape="circle" h={32} />
               <span className="row-text">

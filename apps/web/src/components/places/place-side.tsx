@@ -109,7 +109,7 @@ function PlacesList({ ledger, data, hoverId, onPick, onHover, onSort, categoryWo
   const categoryName = (id: string | null) => projectionCategory(ledger, id)?.name ?? 'No category';
   return (
     <div className="side-list fade-swap">
-      <div className="side-summary">
+      <div className="side-summary" data-block="side-summary">
         <span className="caps">Spent at places</span>
         <div className="side-hero-line">
           <span className="side-hero num" data-testid="places-total">
@@ -121,7 +121,7 @@ function PlacesList({ ledger, data, hoverId, onPick, onHover, onSort, categoryWo
         </div>
         <p className="side-sentence">{places.length ? hotSpot(places) : `Nothing${categoryWords} with a place ${range.words}.`}</p>
       </div>
-      <div className="side-list-head">
+      <div className="side-list-head" data-block="side-list-head">
         <span className="caps">Places</span>
         <span className="pseg pseg-sm" role="radiogroup" aria-label="Sort places">
           <span className="pseg-pill" aria-hidden="true" style={{ transform: `translateX(${query.sort === 'visits' ? 100 : 0}%)` }} />
@@ -141,6 +141,7 @@ function PlacesList({ ledger, data, hoverId, onPick, onHover, onSort, categoryWo
               <button
                 type="button"
                 className="place-row"
+                data-block="place-row"
                 data-place={place.id}
                 aria-current={hoverId === place.id || undefined}
                 onClick={() => onPick(place.id)}

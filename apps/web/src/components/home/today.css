@@ -195,6 +195,13 @@ html[data-layout='phone'] .today-field {
   margin-top: 6px;
 }
 
-.today-row-sk {
-  gap: 8px;
+/* Blank lines keep their text's height, so the blocks sit where the words land. */
+.today-sheet-blank :is(.today-sheet-head h2, .row-text > b, .row-text > .meta, .today-amount) {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+
+.today-sheet-blank .today-caught-row .meta {
+  height: 20px;
 }

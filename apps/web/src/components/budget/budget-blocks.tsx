@@ -71,7 +71,7 @@ export function BudgetBlocks({ ledger }: { ledger: Ledger }) {
                 <div className="budget-grid" role="grid" aria-label="Budgets by category">
                   <BudgetGridHead />
                   {Array.from({ length: 8 }, (_, index) => (
-                    <div key={index} className="grid-row budget-row" role="row">
+                    <div key={index} className="grid-row budget-row" role="row" data-block="budget-row">
                       <span role="rowheader" className="row-name">
                         <Block shape="circle" h={36} />
                         <Block w={index % 3 === 0 ? 132 : 104} h={15} />
@@ -94,7 +94,7 @@ export function BudgetBlocks({ ledger }: { ledger: Ledger }) {
                       <span />
                     </div>
                   ))}
-                  <div className="grid-total budget-row" role="row">
+                  <div className="grid-total budget-row" role="row" data-block="budget-total">
                     <span className="row-text">
                       <b>Total</b>
                       <Block w={150} h={15} />
@@ -124,8 +124,8 @@ export function BudgetBlocks({ ledger }: { ledger: Ledger }) {
 
 function RingCardBlocks({ month }: { month: string | null }) {
   return (
-    <section className="card ring-card" aria-label="Spent">
-      <div className="spend-ring">
+    <section className="card ring-card" aria-label="Spent" data-block="ring-card">
+      <div className="spend-ring" data-block="spend-ring">
         <span className="ring-wait" aria-hidden="true">
           <Block shape="circle" h={198} />
         </span>
@@ -155,7 +155,7 @@ function BillsCardBlocks() {
       </div>
       <ul className="bills-list">
         {[96, 76, 108].map((width, index) => (
-          <li key={index} className="bill-row">
+          <li key={index} className="bill-row" data-block="bill-row">
             <Block shape="circle" h={30} />
             <b>
               <Block w={width} h={15} />
@@ -182,7 +182,7 @@ function ByCategoryBlocks() {
       </div>
       <div className="by-category-rows">
         {Array.from({ length: 5 }, (_, index) => (
-          <span key={index} className="by-category-row">
+          <span key={index} className="by-category-row" data-block="by-category-row">
             <Block shape="circle" h={36} />
             <b>
               <Block w={index % 2 ? 96 : 124} h={15} />

@@ -223,8 +223,8 @@ export function CategoryBarsCard({
         <PeriodPicker label="Spent by category period" value={period} options={SPEND_PERIODS} onChange={(next) => show(next, false)} tone="sand" />
       </div>
       <div className="bars-body">
-        <div ref={plotRef} className="bars-plot">
-          {loading && <Block h={wide ? 196 : 150} shape="card" />}
+        <div ref={plotRef} className="bars-plot" data-block="bars-plot">
+          {loading && <Block h={(wide ? 196 : 150) + 4} shape="card" />}
           {!loading && chart && (
             <>
               <svg key={period} width={chart.width} height={chart.height} className="bars-svg" data-picked={pick !== null || undefined} aria-hidden="true">
@@ -341,7 +341,7 @@ export function CategoryBarsCard({
             <BarsListBlocks />
           ) : (
             <>
-              <div className="bars-head">
+              <div className="bars-head" data-block="bars-head">
                 <b className="bars-head-name">{head}</b>
                 <b className="num">{money(total)}</b>
                 {chosen?.held && (
@@ -367,12 +367,12 @@ export function CategoryBarsCard({
                     return (
                       <li key={slice.kind === 'other' ? 'other' : (slice.categoryId ?? 'none')}>
                         {slice.kind === 'other' ? (
-                          <button type="button" className="bars-row bars-row-other press" aria-expanded={false} onClick={() => setOpened(true)}>
+                          <button type="button" className="bars-row bars-row-other press" data-block="bars-row" aria-expanded={false} onClick={() => setOpened(true)}>
                             {cells}
                             <Glyph name="menu-down" size={18} />
                           </button>
                         ) : (
-                          <div className="bars-row">{cells}</div>
+                          <div className="bars-row" data-block="bars-row">{cells}</div>
                         )}
                       </li>
                     );
@@ -396,16 +396,18 @@ export function CategoryBarsCard({
 function BarsListBlocks() {
   return (
     <>
-      <div className="bars-head">
+      <div className="bars-head" data-block="bars-head">
         <Block w={96} h={13} />
         <Block w={72} h={13} style={{ marginLeft: 'auto' }} />
       </div>
       <ul className="bars-rows" aria-hidden="true">
         {[104, 88, 120, 76, 96, 70].map((width) => (
-          <li key={width} className="bars-row">
-            <Block h={24} shape="circle" />
-            <Block w={width} h={12} />
-            <Block w={56} h={13} style={{ marginLeft: 'auto' }} />
+          <li key={width}>
+            <div className="bars-row" data-block="bars-row">
+              <Block h={24} shape="circle" />
+              <Block w={width} h={12} />
+              <Block w={56} h={13} style={{ marginLeft: 'auto' }} />
+            </div>
           </li>
         ))}
       </ul>

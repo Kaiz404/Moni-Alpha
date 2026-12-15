@@ -5,6 +5,7 @@ import {
   amountsBetween,
   formatMoney,
   heroRingAt,
+  heroRingTracks,
   heroRings,
   periodDays,
   periodSaid,
@@ -73,7 +74,7 @@ export function SpentHero({
   const lift = () => setPicked(null);
   const innermost = rings.radii[rings.radii.length - 1]!;
   const rows = parts.slice(0, LIST_ROWS).map(({ slice, look }, index) => (
-    <span key={index} className="hero-legend-row" style={{ animationDelay: `${400 + index * 60}ms` }}>
+    <span key={index} className="hero-legend-row" data-block="hero-legend-row" style={{ animationDelay: `${400 + index * 60}ms` }}>
       <Bubble icon={look.icon} color={look.color} size={22} glyph={12} />
       <span className="hero-legend-name">{look.name}</span>
       <span className="hero-legend-amount num" style={{ '--chars': money(slice.amountMinor).length } as CSSProperties}>
@@ -105,9 +106,10 @@ export function SpentHero({
 
   return (
     // The group's label says the amount and every ring, so a screen reader hears them once.
-    <div className="spent-hero" role="group" aria-label={label} data-spent-total={total}>
+    <div className="spent-hero" role="group" aria-label={label} data-spent-total={total} data-block="hero">
       <svg
         className="hero-rings"
+        data-block="hero-rings"
         width={BOX}
         height={BOX}
         aria-hidden="true"
@@ -160,21 +162,27 @@ export function SpentHero({
 }
 
 /**
- * The rings hero before the first pull: the Spent label at once, blocks where the rings, figure and
- * legend land. `rows` is how many legend rows the hero usually shows: one for today, four over any longer period.
+ * The rings hero before the first pull: the Spent label and the rings' empty tracks at once, blocks where the
+ * figure and legend rows land. `rings` is how many categories the hero usually shows: one for today, four over
+ * any longer period.
  */
-export function SpentHeroBlocks({ rows }: { rows: 1 | 4 }) {
+export function SpentHeroBlocks({ rings }: { rings: 1 | 4 }) {
+  const tracks = heroRingTracks(rings, BOX);
   return (
-    <div className="spent-hero" aria-busy="true" aria-label="Spent">
-      <Block h={BOX} shape="circle" tone="field" />
+    <div className="spent-hero" aria-busy="true" aria-label="Spent" data-block="hero">
+      <svg className="hero-rings" data-block="hero-rings" width={BOX} height={BOX} aria-hidden="true">
+        {tracks.radii.map((r) => (
+          <circle key={r} cx={BOX / 2} cy={BOX / 2} className="ring-track" style={{ r, strokeWidth: tracks.stroke } as CSSProperties} />
+        ))}
+      </svg>
       <div className="hero-side">
         <span className="hero-label" aria-hidden="true">Spent</span>
         <span className="hero-amount hero-amount-sk">
           <Block w={132} h={36} tone="field" />
         </span>
         <span className="hero-legend">
-          {[72, 60, 84, 48].slice(0, rows).map((width, index) => (
-            <span key={index} className="hero-legend-sk">
+          {[72, 60, 84].slice(0, Math.min(rings, LIST_ROWS)).map((width, index) => (
+            <span key={index} className="hero-legend-row" data-block="hero-legend-row">
               <Block h={22} shape="circle" tone="field" />
               <Block w={width} h={12} tone="field" />
               <Block w={64} h={14} tone="field" style={{ marginLeft: 'auto' }} />

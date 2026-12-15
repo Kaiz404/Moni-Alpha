@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { heroRingAt, heroRings } from '../hero-rings';
+import { heroRingAt, heroRings, heroRingTracks } from '../hero-rings';
 
 /** `count` categories, a to i, spending 900, 800, 700 and so on. */
 const spent = (count: number) =>
@@ -101,5 +101,13 @@ describe('heroRingAt', () => {
 
   it('finds nothing when nothing was spent', () => {
     expect(heroRingAt(heroRings(spent(0), 148), 65)).toBeNull();
+  });
+});
+
+describe('heroRingTracks', () => {
+  it('places the loaded rings for a count, one ring at least and six at most', () => {
+    expect(heroRingTracks(4, 148)).toEqual({ stroke: 11, radii: [67.5, 52.5, 37.5, 22.5] });
+    expect(heroRingTracks(0, 148)).toEqual({ stroke: 16, radii: [65] });
+    expect(heroRingTracks(9, 148).radii).toHaveLength(6);
   });
 });

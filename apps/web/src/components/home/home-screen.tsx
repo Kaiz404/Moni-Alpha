@@ -233,10 +233,10 @@ export function HomeScreen() {
                 onOpen={() => bars.current?.showAll(period)}
               />
             ) : (
-              <SpentHeroBlocks rows={period === 'today' ? 1 : 4} />
+              <SpentHeroBlocks rings={period === 'today' ? 1 : 4} />
             )}
           </div>
-          <Link href="/home/wallets" className="net-worth-row press" data-on-field>
+          <Link href="/home/wallets" className="net-worth-row press" data-on-field data-block="net-worth-row">
             Net worth
             <span className="net-worth num" data-net-worth={netWorth ?? undefined} aria-busy={!ledger.loaded || undefined}>
               {netWorth !== null ? formatMoney(netWorth, shownCurrency) : !ledger.loaded && <Block w={96} h={18} tone="field" />}

@@ -380,7 +380,7 @@ function RingCard({ data, currency, onPick }: { data: BudgetData; currency: stri
     sub = 'spent';
   }
   return (
-    <section className="card ring-card" aria-label={`Spent in ${monthName(money.month)}`}>
+    <section className="card ring-card" aria-label={`Spent in ${monthName(money.month)}`} data-block="ring-card">
       <SpendRing slices={data.slices} spentMinor={money.spentMinor} budgetMinor={money.budgetMinor} currency={currency} month={money.month} onPick={onPick} />
       <div className="ring-words">
         <span className="caps">Spent in {monthName(money.month)}</span>
@@ -424,7 +424,7 @@ function BillsCard({ data, ledger }: { data: BudgetData; ledger: Ledger }) {
             const look = data.billLook(bill.seriesKey);
             const due = dueLabel(bill.dueDate, today);
             return (
-              <li key={bill.seriesKey} className="bill-row" data-bill={bill.seriesKey}>
+              <li key={bill.seriesKey} className="bill-row" data-block="bill-row" data-bill={bill.seriesKey}>
                 <Bubble icon={look.icon ?? 'repeat'} color={look.color} size={30} glyph={16} />
                 <b>{bill.name}</b>
                 <span className="bill-meta">
@@ -475,6 +475,7 @@ function BudgetGrid({
       <div
         key={line.categoryId}
         className="grid-row budget-row"
+        data-block="budget-row"
         role="row"
         tabIndex={-1}
         data-category={line.categoryId}
@@ -551,7 +552,7 @@ function BudgetGrid({
     <div className="budget-grid" role="grid" aria-label={`Budgets by category, ${monthName(data.month)}`}>
       <BudgetGridHead />
       {table.lines.map(row)}
-      <div className="grid-total budget-row" role="row" data-testid="budget-total">
+      <div className="grid-total budget-row" role="row" data-testid="budget-total" data-block="budget-total">
         <span className="row-text">
           <b>Total</b>
           <span className="num">{formatMoney(table.inCategoriesMinor, currency)} of it in categories</span>
@@ -635,6 +636,7 @@ function ByCategory({
               key={line.categoryId}
               type="button"
               className="by-category-row press"
+              data-block="by-category-row"
               aria-pressed={selectedId === line.categoryId}
               onClick={() => onPick(line.categoryId)}
             >

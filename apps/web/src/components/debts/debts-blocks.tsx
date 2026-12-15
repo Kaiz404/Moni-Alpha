@@ -46,7 +46,7 @@ export function DebtsBlocks() {
       <div className="ledger" data-screen="debts" aria-busy="true">
         <div className="ledger-main">
           <section className="card net-strip" aria-label="Where you stand">
-            <div className="net-words">
+            <div className="net-words" data-block="net-words">
               <span className="net-label">
                 <Block w={110} h={14} tone="field" />
               </span>
@@ -55,10 +55,10 @@ export function DebtsBlocks() {
               </span>
             </div>
             <div className="net-split">
-              <div className="net-bar" aria-hidden="true">
+              <div className="net-bar" aria-hidden="true" data-block="net-bar">
                 <Block h={10} tone="field" grow />
               </div>
-              <div className="net-ends">
+              <div className="net-ends" data-block="net-ends">
                 {end('owed_to_me', 'arrow-bottom-left')}
                 {end('i_owe', 'arrow-top-right')}
               </div>
@@ -101,7 +101,7 @@ export function DebtsBlocks() {
                   <span />
                 </div>
                 {ROWS.map((width, index) => (
-                  <div key={index} className="grid-row people-row" role="row">
+                  <div key={index} className="grid-row people-row" role="row" data-block="people-row">
                     <span role="rowheader" className="row-name">
                       <Block shape="box" w={40} h={40} />
                       <span className="row-text">
@@ -140,7 +140,7 @@ export function DebtsBlocks() {
                     <span />
                   </div>
                 ))}
-                <div className="grid-total people-row" role="row">
+                <div className="grid-total people-row" role="row" data-block="people-total">
                   <b className="open-label">
                     <Block w={64} h={15} />
                   </b>

@@ -118,7 +118,7 @@ export function CategoriesSection() {
       {!ledger.loaded ? (
         <ol className="set-group cat-list" aria-busy="true" aria-label={`${kind === 'expense' ? 'Expense' : 'Income'} categories`} style={{ height: BLOCK_NAMES.length * ROW }}>
           {BLOCK_NAMES.map((width, index) => (
-            <li key={index} className="cat-row" aria-hidden="true" data-first={index === 0 || undefined} style={{ transform: `translateY(${index * ROW}px)` }}>
+            <li key={index} className="cat-row" data-block="cat-row" aria-hidden="true" data-first={index === 0 || undefined} style={{ transform: `translateY(${index * ROW}px)` }}>
               <span className="cat-look">
                 <Block shape="circle" h={34} />
                 <Block w={width} h={13} />
@@ -136,6 +136,7 @@ export function CategoriesSection() {
               <li
                 key={category.id}
                 className="cat-row"
+                data-block="cat-row"
                 data-lifted={lifted || undefined}
                 data-hidden={category.hidden || undefined}
                 data-first={slot === 0 || undefined}

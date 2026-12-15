@@ -724,3 +724,16 @@ html[data-layout='phone'] .pg {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* A blank row keeps each text line's height, so its blocks sit on the lines the text lands on. */
+.txn-row-blank {
+  pointer-events: none;
+}
+
+.txn-row-blank .row-title,
+.txn-row-blank .row-meta,
+.txn-row-blank .txn-amount {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}

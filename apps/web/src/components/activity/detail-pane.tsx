@@ -158,7 +158,7 @@ export function DetailPane({
         )}
       </div>
       <div key={transaction.id} className="pane-content rise">
-        <div className="pane-title-row">
+        <div className="pane-title-row" data-block="pane-title-row">
           <Bubble icon={row.icon} color={row.color} size={48} glyph={22} />
           <div className="pane-titles">
             {editing === 'merchant' ? (
@@ -184,7 +184,7 @@ export function DetailPane({
         {editing === 'amount' ? (
           editor('Amount', 'in-place-amount')
         ) : (
-          <div className="pane-amount-row">
+          <div className="pane-amount-row" data-block="pane-amount-row">
             <span className="pane-amount num" data-tone={amount.tone}>
               {(myShare ?? amount).text}
             </span>
@@ -198,7 +198,7 @@ export function DetailPane({
         {myShare && <span className="meta pane-share">Your share of {formatMoney(transaction.amountMinor, transaction.currency)}</span>}
         <dl className="pane-fields">
           {transaction.type !== 'transfer' && (
-            <div className="pane-field">
+            <div className="pane-field" data-block="pane-field">
               <dt>Category</dt>
               <dd>
                 <Select
@@ -227,7 +227,7 @@ export function DetailPane({
               </dd>
             </div>
           )}
-          <div className="pane-field">
+          <div className="pane-field" data-block="pane-field">
             <dt>Wallet</dt>
             <dd>
               <Select
@@ -249,7 +249,7 @@ export function DetailPane({
             </dd>
           </div>
           {transaction.type !== 'transfer' && (
-            <div className="pane-field">
+            <div className="pane-field" data-block="pane-field">
               <dt>Type</dt>
               <dd>
                 <Select
@@ -271,7 +271,7 @@ export function DetailPane({
               </dd>
             </div>
           )}
-          <div className="pane-field">
+          <div className="pane-field" data-block="pane-field">
             <dt>Date</dt>
             <dd>
               <DateField
@@ -293,7 +293,7 @@ export function DetailPane({
               />
             </dd>
           </div>
-          <div className="pane-field">
+          <div className="pane-field" data-block="pane-field">
             <dt>Place</dt>
             <dd className="field-chip field-static">
               <span className="mini-bubble">
@@ -302,7 +302,7 @@ export function DetailPane({
               <span className="select-value">{transaction.locationName ?? 'No place'}</span>
             </dd>
           </div>
-          <div className="pane-field">
+          <div className="pane-field" data-block="pane-field">
             <dt>Source</dt>
             <dd className="field-chip field-static">
               <span className="mini-bubble">
@@ -431,19 +431,19 @@ export function DetailPaneLoading({ onClose }: { onClose: () => void }) {
         </button>
       </div>
       <div className="pane-content" aria-busy="true">
-        <div className="pane-title-row">
+        <div className="pane-title-row" data-block="pane-title-row">
           <Block shape="circle" h={48} />
           <div className="pane-titles pane-titles-loading">
             <Block w={110} h={18} />
             <Block w={180} h={10} />
           </div>
         </div>
-        <div className="pane-amount-row pane-amount-loading">
+        <div className="pane-amount-row pane-amount-loading" data-block="pane-amount-row">
           <Block w={190} h={36} />
         </div>
         <dl className="pane-fields">
           {PANE_FIELDS.map((label) => (
-            <div key={label} className="pane-field">
+            <div key={label} className="pane-field" data-block="pane-field">
               <dt>{label}</dt>
               <dd>
                 <Block h={38} />

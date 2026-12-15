@@ -34,14 +34,14 @@ export function WithoutPlace({ ledger, loose, everywhere, picked, onPicked, choo
 
   return (
     <section id="without" aria-label="Without a place" className="card without-card" data-only="sidebar rail rail-one-column">
-      <div className="card-head">
+      <div className="card-head" data-block="without-title">
         <h2 className="card-title">Without a place</h2>
         {loose.length > 0 && <span className="num without-total">{formatMoney(total, currency)}</span>}
       </div>
       <p className="without-line">Bills and online buys never need one.</p>
       {loose.length > 0 ? (
         <>
-          <div className="without-head">
+          <div className="without-head" data-block="without-head">
             <button
               type="button"
               role="checkbox"
@@ -60,7 +60,7 @@ export function WithoutPlace({ ledger, loose, everywhere, picked, onPicked, choo
               const on = ticked.includes(transaction.id);
               const name = merchantName(transaction.merchant, ledger.aliases) ?? transaction.description ?? category?.name ?? 'Expense';
               return (
-                <li key={transaction.id} className="without-row" aria-selected={on} data-transaction={transaction.id}>
+                <li key={transaction.id} className="without-row" data-block="without-row" aria-selected={on} data-transaction={transaction.id}>
                   <button type="button" role="checkbox" className="tick" aria-checked={on} aria-label={name} onClick={() => toggle(transaction.id)}>
                     <Icon name="check-bold" size={15} />
                   </button>

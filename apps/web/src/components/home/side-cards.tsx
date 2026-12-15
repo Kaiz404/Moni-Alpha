@@ -29,7 +29,7 @@ export function NextDaysCard({ ledger }: { ledger: Ledger }) {
   };
   return (
     <section aria-label="Next 14 days" className="card next-card" data-card="next">
-      <div className="next-head">
+      <div className="next-head" data-block="next-head">
         <h2 className="card-title">Next 14 days</h2>
         {next.items.length > 0 && <span className="meta num">{formatMoney(next.setAsideMinor, currency)}, set aside</span>}
       </div>
@@ -45,7 +45,7 @@ export function NextDaysCard({ ledger }: { ledger: Ledger }) {
         </div>
       ) : (
         <>
-          <div className="timeline" aria-hidden="true">
+          <div className="timeline" aria-hidden="true" data-block="timeline">
             <span className="timeline-line" />
             {Array.from({ length: 15 }, (_, index) => (
               <span key={index} className="timeline-tick" data-week={index % 7 === 0 || undefined} style={{ left: `calc(8px + (100% - 16px) * ${index / 14})` }} />
@@ -76,7 +76,7 @@ export function NextDaysCard({ ledger }: { ledger: Ledger }) {
             {next.items.slice(0, 4).map((item) => {
               const category = item.categoryId ? projection.categoriesById[item.categoryId] : undefined;
               return (
-                <li key={item.key} className="next-row" data-tomorrow={item.when === 'Tomorrow' || undefined}>
+                <li key={item.key} className="next-row" data-block="next-row" data-tomorrow={item.when === 'Tomorrow' || undefined}>
                   <span className="next-when">{item.when}</span>
                   {item.kind === 'bill' ? (
                     <Bubble icon={category?.icon ?? 'calendar-clock'} color={category?.color ?? null} size={26} glyph={14} />
@@ -92,7 +92,7 @@ export function NextDaysCard({ ledger }: { ledger: Ledger }) {
         </>
       )}
       {next.items[0] && (
-        <p className="bills-strip" data-only="phone">
+        <p className="bills-strip" data-only="phone" data-block="bills-strip">
           {next.items[0].name} {formatMoney(next.items[0].amountMinor, currency)} is due {next.items[0].when === 'Tomorrow' ? 'tomorrow' : next.items[0].when === 'Today' ? 'today' : `on ${next.items[0].when}`}
         </p>
       )}
@@ -157,6 +157,7 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
           ref={ref}
           href="/home/places"
           className="mini-map press"
+          data-block="mini-map"
           aria-label={`Open map: ${places.map((place) => `${place.name}, ${whole(place.totalMinor)}`).join('; ')}`}
         >
           {image && frame && MAPS_KEY ? (
@@ -192,25 +193,25 @@ export function PlacesCard({ ledger }: { ledger: Ledger }) {
 export function NextDaysCardBlocks() {
   return (
     <section aria-label="Next 14 days" aria-busy="true" className="card next-card" data-card="next">
-      <div className="next-head">
+      <div className="next-head" data-block="next-head">
         <h2 className="card-title">Next 14 days</h2>
       </div>
-      <div className="timeline timeline-sk">
+      <div className="timeline timeline-sk" data-block="timeline">
         <Block h={2} />
       </div>
-      <div className="next-rows">
+      <ul className="next-rows" aria-hidden="true">
         {[70, 60, 76, 88].map((width) => (
-          <div key={width} className="next-row">
+          <li key={width} className="next-row" data-block="next-row">
             <span className="next-when">
               <Block w={56} h={11} />
             </span>
             <Block h={26} shape="circle" />
             <Block w={width} h={12} />
             <Block w={60} h={11} style={{ marginLeft: 'auto' }} />
-          </div>
+          </li>
         ))}
-      </div>
-      <span className="bills-strip bills-strip-sk" data-only="phone">
+      </ul>
+      <span className="bills-strip bills-strip-sk" data-only="phone" data-block="bills-strip">
         <Block w="70%" h={14} />
       </span>
     </section>
@@ -228,7 +229,7 @@ export function PlacesCardBlocks() {
           <Icon name="chevron-right" size={18} />
         </Link>
       </div>
-      <span className="mini-map mini-map-sk">
+      <span className="mini-map mini-map-sk" data-block="mini-map">
         <Block h={90} shape="card" style={{ height: '100%', borderRadius: 18 }} />
       </span>
     </section>

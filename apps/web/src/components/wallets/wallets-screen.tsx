@@ -94,7 +94,7 @@ function WalletsBlocks({ ledger }: { ledger: Ledger }) {
 export function WalletGroupBlocks() {
   return (
     <section className="card wallet-group" aria-label="Wallets">
-      <div className="wallet-group-head">
+      <div className="wallet-group-head" data-block="wallet-group-head">
         <span className="caps">
           <Block w={150} h={11} />
         </span>
@@ -109,23 +109,25 @@ export function WalletGroupBlocks() {
       </div>
       <ul className="wallet-lines">
         {[128, 112, 72].map((width, index) => (
-          <li key={index} className="wallet-line">
-            <Block shape="circle" h={42} />
-            <span className="row-text">
-              <span className="row-title">
-                <Block w={width} h={14} />
+          <li key={index}>
+            <span className="wallet-line" data-block="wallet-line">
+              <Block shape="circle" h={42} />
+              <span className="row-text">
+                <span className="row-title">
+                  <Block w={width} h={14} />
+                </span>
+                <span className="row-meta-text">
+                  <Block w={width - 24} h={12} />
+                </span>
               </span>
-              <span className="row-meta-text">
-                <Block w={width - 24} h={12} />
+              <span className="num wallet-change" data-only="sidebar rail rail-one-column">
+                <Block w={80} h={13} />
               </span>
+              <span className="num wallet-line-balance">
+                <Block w={88} h={15} />
+              </span>
+              <span />
             </span>
-            <span className="num wallet-change" data-only="sidebar rail rail-one-column">
-              <Block w={80} h={13} />
-            </span>
-            <span className="num wallet-line-balance">
-              <Block w={88} h={15} />
-            </span>
-            <span />
           </li>
         ))}
       </ul>
@@ -196,7 +198,7 @@ function WalletsLoaded({ ledger, late }: { ledger: Ledger; late: boolean }) {
             const { name } = currencyName(group.currency);
             return (
               <section key={group.currency} className="card wallet-group" aria-label={name}>
-                <div className="wallet-group-head">
+                <div className="wallet-group-head" data-block="wallet-group-head">
                   <span className="caps">{group.main ? `${name}, main currency` : name}</span>
                   <span className="num wallet-group-total">{formatMoney(group.totalMinor, group.currency)}</span>
                 </div>
@@ -210,7 +212,7 @@ function WalletsLoaded({ ledger, late }: { ledger: Ledger; late: boolean }) {
                     const change = changes[wallet.id] ?? 0;
                     return (
                       <li key={wallet.id}>
-                        <Link href={`/home/wallets/${wallet.id}`} className="wallet-line press" data-wallet={wallet.id}>
+                        <Link href={`/home/wallets/${wallet.id}`} className="wallet-line press" data-block="wallet-line" data-wallet={wallet.id}>
                           <WalletBadge wallet={wallet} size={42} radius={21}>
                             <Bubble mdi icon={wallet.icon ?? typeIcon(wallet.type)} color={wallet.color} size={42} glyph={20} />
                           </WalletBadge>

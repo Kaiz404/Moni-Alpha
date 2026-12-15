@@ -93,7 +93,7 @@ export function TodayScreen() {
       <div className="today" data-loaded={ledger.loaded || undefined}>
         <section aria-label="Today" className="today-field">
           <PanelField />
-          <div className="today-head" data-on-field>
+          <div className="today-head" data-on-field data-block="today-head">
             <span className="today-date" data-only="phone">
               <span className="meta">Today</span>
               <b>{date}</b>
@@ -111,10 +111,10 @@ export function TodayScreen() {
             ) : state === 'ready' ? (
               <SpentHero spend={spend} period="today" categoriesById={projection.categoriesById} currency={currency} />
             ) : (
-              <SpentHeroBlocks rows={1} />
+              <SpentHeroBlocks rings={1} />
             )}
           </div>
-          <div className="today-chain" data-on-field>
+          <div className="today-chain" data-on-field data-block="today-chain">
             <Cat mood={chain.doneToday ? 'celebrate' : 'happy'} size={52} id="today-chain" alive />
             {chainKnown ? (
               <>
@@ -149,26 +149,36 @@ export function TodayScreen() {
   );
 }
 
-/** The sheet before the first pull: Moni can't yet tell caught captures from guesses, so even its title waits. */
+/** The sheet before the first pull, on Moni caught today's frames: Moni can't yet tell caught captures from guesses, so even its title waits. */
 function SheetBlocks() {
   return (
-    <section className="card today-sheet" aria-busy="true" aria-label="Today">
-      <div className="today-sheet-head">
-        <Block w={140} h={12} />
+    <section className="card today-sheet today-sheet-blank" aria-busy="true" aria-label="Today">
+      <div className="today-sheet-head" data-block="today-sheet-head">
+        <h2 className="caps" aria-hidden="true">
+          <Block w={140} h={12} />
+        </h2>
       </div>
-      <div className="today-caught">
+      <ul className="today-caught" aria-hidden="true">
         {[110, 90, 150, 100].map((width) => (
-          <div key={width} className="today-caught-row">
+          <li key={width} className="today-caught-row" data-block="today-caught-row">
             <Block h={40} shape="circle" />
-            <span className="row-text today-row-sk">
-              <Block w={width} h={13} />
-              <Block w={120} h={10} />
+            <span className="row-text">
+              <b>
+                <Block w={width} h={13} />
+              </b>
+              <span className="meta">
+                <Block w={120} h={10} />
+              </span>
             </span>
-            <Block w={64} h={13} />
-          </div>
+            <span className="num today-amount">
+              <Block w={64} h={13} />
+            </span>
+          </li>
         ))}
-      </div>
-      <Block h={52} style={{ marginTop: 6 }} />
+      </ul>
+      <span className="today-done" data-block="today-done">
+        <Block h={52} />
+      </span>
     </section>
   );
 }
@@ -185,7 +195,7 @@ function Caught({ ledger, today }: { ledger: Ledger; today: string }) {
 
   return (
     <section className="card today-sheet" aria-label="Moni caught today">
-      <div className="today-sheet-head">
+      <div className="today-sheet-head" data-block="today-sheet-head">
         <h2 className="caps">Moni caught today</h2>
         {waiting.length > 0 && <span className="meta num">{formatMoney(waitingMinor, currency)} waiting</span>}
       </div>
@@ -196,7 +206,7 @@ function Caught({ ledger, today }: { ledger: Ledger; today: string }) {
           {rows.map((row) => {
             const category = row.categoryId ? projection.categoriesById[row.categoryId] : undefined;
             return (
-              <li key={row.id} className="today-caught-row">
+              <li key={row.id} className="today-caught-row" data-block="today-caught-row">
                 {row.auto ? <Bubble icon={category?.icon} color={category?.color} size={40} /> : <Bubble icon="bell-outline" color={null} size={40} dashed />}
                 <span className="row-text">
                   <b>{row.name}</b>
@@ -214,11 +224,11 @@ function Caught({ ledger, today }: { ledger: Ledger; today: string }) {
         </ul>
       )}
       {waiting.length > 0 ? (
-        <Link href={reviewHref()} className="btn btn-ink today-done press">
+        <Link href={reviewHref()} className="btn btn-ink today-done press" data-block="today-done">
           Review {waiting.length}
         </Link>
       ) : (
-        <Link href="/home" className="btn btn-ink today-done press">
+        <Link href="/home" className="btn btn-ink today-done press" data-block="today-done">
           Done
         </Link>
       )}

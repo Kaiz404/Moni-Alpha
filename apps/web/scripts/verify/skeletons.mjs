@@ -1,12 +1,15 @@
 // Loading blocks (W2-States): with every Supabase REST read held, each main route shows its blocks, never an
 // empty state or a made-up number, then the content lands in the blocks' place without moving the cards.
+// Inside the cards, every block sits in a named box (`data-block`, such as one row's frame) that the loaded
+// screen draws too, and the n-th box of a name keeps its place and size when the data lands (M1, M6, #273).
 // `MONI_SKELETON_ROUTES=home,today` limits the routes while a screen is being built.
 
 /**
  * `cards` are the selectors whose boxes must not move when the data lands. Each must match in both states.
  * A card listed in `grows` keeps its place and width but may get taller (a list longer than its blocks).
  * `arrives` are cards only some data brings, with no block held for them: each grows in (Grow), and a card
- * below one may move down by the arrived card's height and gap.
+ * below one may move down by the arrived card's height and gap. `follows` are named boxes placed after a list
+ * as long as the data (a table's total, a pager, Activity's day breaks): they keep x, w and h, and y follows the list.
  */
 export const SKELETON_ROUTES = [
   {
@@ -21,15 +24,32 @@ export const SKELETON_ROUTES = [
     cards: ['.view-tabs, .phone-search', '.filter-bar, .phone-search', '.th-row, .phone-filters', '.activity-table, .activity-days > [role="rowgroup"]'],
     grows: ['.activity-table, .activity-days > [role="rowgroup"]'],
     arrives: ['.to-review-row'],
+    follows: ['day-head', 'lrow', 'activity-foot'],
   },
-  { path: '/budget', name: 'budget', cards: ['.ring-card', '.bills-card', '.budgets-card, .by-category'], grows: ['.budgets-card, .by-category'] },
-  { path: '/debts', name: 'debts', cards: ['.net-strip', '.people-card'], grows: ['.people-card'] },
+  {
+    // A transaction opened by its link before the first pull: the pane's frames wait in blocks (pane_sk).
+    path: (seed) => `/activity/${newestExpense(seed).id}`,
+    name: 'activity-pane',
+    cards: ['.side-panel', '.pane-content'],
+    grows: ['.pane-content'],
+    arrives: ['.to-review-row'],
+    follows: ['day-head', 'lrow', 'activity-foot'],
+  },
+  { path: '/budget', name: 'budget', cards: ['.ring-card', '.bills-card', '.budgets-card, .by-category'], grows: ['.budgets-card, .by-category'], follows: ['budget-total'] },
+  { path: '/debts', name: 'debts', cards: ['.net-strip', '.people-card'], grows: ['.people-card'], follows: ['people-total'] },
   { path: '/home/wallets', name: 'wallets', cards: ['.balance-card', '.page-head .btn-ink, .wallet-group', '.wallet-group'], grows: ['.page-head .btn-ink, .wallet-group', '.wallet-group'], arrives: ['.check-in'] },
   { path: '/home/places', name: 'places', cards: ['.map-chips', '.places-stage', '.places-side'], grows: ['.places-side'] },
   { path: '/home/today', name: 'today', cards: ['.today-field', '.today-sheet'], grows: ['.today-sheet'] },
   { path: '/settings/categories', name: 'categories', cards: ['.set-head', '.cat-tools', '.cat-list'], grows: ['.cat-list'] },
-  { path: '/settings/merchants', name: 'merchants', cards: ['.mn-tools', '.mn-table'], grows: ['.mn-table'] },
+  { path: '/settings/merchants', name: 'merchants', cards: ['.mn-tools', '.mn-table'], grows: ['.mn-table'], follows: ['mn-foot'] },
 ];
+
+/** The newest plain expense: no split, no debt, so its pane shows every field and nothing above them. */
+function newestExpense(seed) {
+  return seed.transactions
+    .filter((row) => row.type === 'expense' && !row.debt_activity_id)
+    .sort((a, b) => Date.parse(b.transaction_date) - Date.parse(a.transaction_date))[0];
+}
 
 /** Words of the loaded-and-empty states (W2-Empty); none may show while the data is still on its way. */
 const EMPTY_WORDS = [
@@ -80,6 +100,46 @@ function readLoading(emptyWords) {
   };
 }
 
+/** Each visible named box by name, in document order, and the blocks that sit in no named box. */
+function namedBoxes() {
+  const seen = (el) => {
+    const b = el.getBoundingClientRect();
+    return b.width > 0 && b.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+  };
+  const named = {};
+  for (const el of document.querySelectorAll('[data-block]')) {
+    if (!seen(el)) continue;
+    const b = el.getBoundingClientRect();
+    (named[el.dataset.block] ??= []).push({ x: Math.round(b.x), y: Math.round(b.y + globalThis.scrollY), w: Math.round(b.width), h: Math.round(b.height) });
+  }
+  const strays = [...document.querySelectorAll('.sk')].filter((el) => seen(el) && !el.closest('[data-block]')).map((el) => {
+    const card = el.closest('[data-card], section, aside, main');
+    return `${card?.className || card?.tagName || 'page'} > ${el.parentElement?.className || el.parentElement?.tagName}`;
+  });
+  return { named, strays: [...new Set(strays)] };
+}
+
+/** Named boxes the loaded screen lost or moved: the n-th box of each name against its loaded twin. */
+function movedBoxes(before, after, room, follows = []) {
+  const moved = {};
+  for (const [name, boxes] of Object.entries(before)) {
+    const twins = after[name] ?? [];
+    if (twins.length === 0) {
+      moved[name] = 'gone once loaded';
+      continue;
+    }
+    const off = boxes.slice(0, twins.length).flatMap((a, index) => {
+      const b = twins[index];
+      const dy = b.y - a.y;
+      const placed = follows.includes(name) || (dy >= -1 && dy <= room(b.y) + 1);
+      const fits = Math.abs(a.x - b.x) <= 1 && placed && Math.abs(a.w - b.w) <= 1 && Math.abs(a.h - b.h) <= 1;
+      return fits ? [] : [{ index, before: a, after: b }];
+    });
+    if (off.length) moved[name] = off.slice(0, 3);
+  }
+  return moved;
+}
+
 function boxes(selectors) {
   return Object.fromEntries(
     selectors.map((s) => {
@@ -97,14 +157,15 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
   for (const theme of ['light', 'dark']) {
     for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       for (const route of routes) {
-        const where = `${route.path} at ${size.width} ${theme}`;
+        const path = typeof route.path === 'function' ? route.path(seed) : route.path;
+        const where = `${path} at ${size.width} ${theme}`;
         const ctx = await browser.newContext({ storageState: storage, timezoneId: seed.zone, viewport: size, colorScheme: theme });
         await ctx.clock.setFixedTime(seed.pin);
         await ctx.addInitScript(() => localStorage.setItem('moni-theme', 'system'));
         const release = await holdRest(ctx);
         const p = await ctx.newPage();
         try {
-          await p.goto(`${base}${route.path}`);
+          await p.goto(`${base}${path}`);
           await p.waitForFunction(() => document.documentElement.dataset.shellReady === 'true', null, { timeout: 30_000 }).catch(() => {});
           await p.locator('.sk').first().waitFor({ timeout: 15_000 }).catch(() => {});
           await p.waitForTimeout(600);
@@ -116,6 +177,8 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
           );
           const arrives = route.arrives ?? [];
           const before = await p.evaluate(boxes, [...route.cards, ...arrives]);
+          const blocksBefore = await p.evaluate(namedBoxes);
+          check(`loading ${where}: every block sits in a named box the loaded screen draws`, blocksBefore.strays.length === 0, { strays: blocksBefore.strays.slice(0, 6) });
           await shot(p, `skeleton-${route.name}-${size.width}-${theme}`);
           release();
           // A Grow slot animates its height for 240 ms once its card lands; catch it on the frame it starts.
@@ -126,13 +189,21 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
           await p.waitForFunction(() => !document.querySelector('.sk'), null, { timeout: 30_000 }).catch(() => {});
           await settle(p);
           const after = await p.evaluate(boxes, [...route.cards, ...arrives]);
+          const blocksAfter = await p.evaluate(namedBoxes);
           const arrived = arrives.filter((s) => !before[s] && after[s]);
+          const roomAbove = (y) => arrived.filter((r) => after[r].y <= y).reduce((sum, r) => sum + after[r].h + 16, 0);
+          const boxesMoved = movedBoxes(blocksBefore.named, blocksAfter.named, roomAbove, route.follows);
+          check(
+            `loaded ${where}: ${Object.keys(blocksBefore.named).length} named boxes keep their place and size`,
+            Object.keys(blocksBefore.named).length > 0 && Object.keys(boxesMoved).length === 0,
+            boxesMoved,
+          );
           const moved = route.cards.filter((s) => {
             const a = before[s];
             const b = after[s];
             if (!a || !b) return true;
             const grows = route.grows?.includes(s);
-            const room = arrived.filter((r) => after[r].y <= b.y).reduce((sum, r) => sum + after[r].h + 16, 0);
+            const room = roomAbove(b.y);
             const dy = b.y - a.y;
             return Math.abs(a.x - b.x) > 1 || dy < -1 || dy > room + 1 || Math.abs(a.w - b.w) > 1 || (!grows && Math.abs(a.h - b.h) > 1);
           });
@@ -184,6 +255,7 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
 
   // The pinned clock above makes the server's clock and the page's disagree, so hydration is read on the real one.
   for (const route of routes) {
+    const path = typeof route.path === 'function' ? route.path(seed) : route.path;
     const ctx = await browser.newContext({ storageState: storage, viewport: { width: 1440, height: 900 } });
     const release = await holdRest(ctx);
     const p = await ctx.newPage();
@@ -195,12 +267,12 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
       if (/#(418|423|425)|[Hh]ydrat/.test(error.message)) errors.push(error.message.slice(0, 160));
     });
     try {
-      await p.goto(`${base}${route.path}`);
+      await p.goto(`${base}${path}`);
       await p.waitForFunction(() => document.documentElement.dataset.shellReady === 'true', null, { timeout: 30_000 }).catch(() => {});
       const blocks = await p.locator('.sk').count();
       release();
       await p.waitForFunction(() => !document.querySelector('.sk'), null, { timeout: 30_000 }).catch(() => {});
-      check(`hydrate ${route.path}: the server's blocks are the first client render, with no hydration error`, blocks > 0 && errors.length === 0, { blocks, errors });
+      check(`hydrate ${path}: the server's blocks are the first client render, with no hydration error`, blocks > 0 && errors.length === 0, { blocks, errors });
     } finally {
       release();
       await ctx.close();

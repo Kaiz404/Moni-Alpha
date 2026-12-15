@@ -326,6 +326,7 @@ export function PlaceMap({ ledger, layout, everywhere, places, selectedId, hover
     <div
       ref={ref}
       className="places-map"
+      data-block="places-map"
       data-heat={heat || undefined}
       data-zoom={target.zoom}
       data-shown-zoom={view.zoom}

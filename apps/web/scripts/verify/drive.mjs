@@ -456,10 +456,10 @@ try {
     for (let attempt = 0; attempt < 4; attempt++) {
       const again = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       await stubQr(again);
-      const page = await signInWithPassword(again);
-      const reached = page.url() === `${base}/home`;
+      const page = await signInWithPassword(again).catch(() => null);
+      const reached = page?.url() === `${base}/home`;
       if (reached) storage = await again.storageState();
-      const said = reached ? '' : ((await page.locator('[role="alert"], .auth-error').first().textContent().catch(() => null)) ?? page.url());
+      const said = !page ? 'the email step never answered' : reached ? '' : ((await page.locator('[role="alert"], .auth-error').first().textContent().catch(() => null)) ?? page.url());
       await again.close();
       if (reached) return;
       console.log(`fresh sign-in refused (${said.trim()}), trying again`);

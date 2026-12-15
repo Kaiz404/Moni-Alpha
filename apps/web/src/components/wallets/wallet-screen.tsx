@@ -33,7 +33,7 @@ import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { WalletBadge } from '@/components/wallets/wallet-badge';
 import { SidePanel } from '@/components/ledger/side-panel';
 import { FromTo } from '@/components/ledger/from-to';
-import { TxnRow } from '@/components/ledger/txn-row';
+import { TxnRow, TxnRowBlank } from '@/components/ledger/txn-row';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { Page } from '@/components/shell/page';
 import { useShellApi } from '@/components/shell/shell-context';
@@ -117,7 +117,7 @@ function WalletBlocks({ ledger }: { ledger: Ledger }) {
       <div className="ledger" data-screen="wallet" aria-busy="true">
         <div className="ledger-main">
           <section className="wallet-hero" data-wait aria-label="Wallet">
-            <div className="wallet-hero-top">
+            <div className="wallet-hero-top" data-block="wallet-hero-top">
               <Block shape="box" w={48} h={48} style={{ borderRadius: 14 }} />
               <span className="row-text">
                 <span className="wallet-hero-name">
@@ -128,7 +128,7 @@ function WalletBlocks({ ledger }: { ledger: Ledger }) {
                 </span>
               </span>
             </div>
-            <div className="wallet-hero-balance">
+            <div className="wallet-hero-balance" data-block="wallet-hero-balance">
               <span className="balance-total num">
                 <Block w={170} h={30} />
               </span>
@@ -144,21 +144,8 @@ function WalletBlocks({ ledger }: { ledger: Ledger }) {
               <h2 className="card-title">Transactions</h2>
             </div>
             <div className="wallet-txns">
-              {[132, 96, 148, 110, 124].map((width, index) => (
-                <span key={index} className="txn-row">
-                  <Block shape="circle" h={42} />
-                  <span className="row-text">
-                    <span className="row-title">
-                      <Block w={width} h={14} />
-                    </span>
-                    <span className="row-meta">
-                      <Block w={width + 30} h={12} />
-                    </span>
-                  </span>
-                  <span className="num txn-amount">
-                    <Block w={72} h={15} />
-                  </span>
-                </span>
+              {[132, 96, 148, 110, 124].map((width) => (
+                <TxnRowBlank key={width} width={width} />
               ))}
             </div>
           </section>
@@ -287,7 +274,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
         <div className="ledger-main">
           <section className="wallet-hero" aria-label={wallet.name} style={{ '--wallet-tint': tint, '--wallet-ink': `var(--color-${walletInk(tintName)})`, '--finish-colour': tint } as CSSProperties} data-on-field>
             <FinishLayer finish={finish} blobs="hero" />
-            <div className="wallet-hero-top">
+            <div className="wallet-hero-top" data-block="wallet-hero-top">
               <WalletBadge wallet={wallet} size={48} radius={14}>
                 <span className="wallet-hero-badge">
                   <Glyph name={wallet.icon ?? typeIcon(wallet.type)} size={24} />
@@ -302,7 +289,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
               </span>
             </div>
             {amount === null ? (
-              <div className="wallet-hero-balance">
+              <div className="wallet-hero-balance" data-block="wallet-hero-balance">
                 <span className="balance-total num" data-balance-minor={balanceMinor}>
                   {formatMoney(balanceMinor, wallet.currency)}
                 </span>

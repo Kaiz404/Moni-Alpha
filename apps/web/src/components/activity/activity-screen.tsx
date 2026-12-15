@@ -628,7 +628,7 @@ export function ActivityScreen() {
             </div>
           </div>
         </div>
-        <div role="tablist" aria-label="Saved views" className="view-tabs" data-only="sidebar rail rail-one-column">
+        <div role="tablist" aria-label="Saved views" className="view-tabs" data-only="sidebar rail rail-one-column" data-block="view-tabs">
           {BUILT_IN_VIEWS.map((view) => (
             <button type="button" role="tab" key={view} aria-selected={query.saved === view} className="view-tab press" onClick={() => pickView(view)}>
               {view === 'all' ? 'All' : view === 'check' ? 'To check' : 'Auto-added'}
@@ -681,7 +681,7 @@ export function ActivityScreen() {
                   {Array.from({ length: PAGE_SIZE }, (_, index) => {
                     const [merchant, category, amount] = blockRow(index);
                     return (
-                      <div role="row" key={index} className="tr" aria-hidden="true">
+                      <div role="row" key={index} className="tr" aria-hidden="true" data-block="tr">
                         <span>
                           <Block w={20} h={20} shape="box" style={{ borderRadius: 6 }} />
                         </span>
@@ -713,14 +713,14 @@ export function ActivityScreen() {
                 <div aria-busy="true" aria-label="Transactions by day" className="activity-days" data-only="rail-one-column phone">
                   {Array.from({ length: 5 }, (_, group) => (
                     <div role="rowgroup" key={group} aria-hidden="true">
-                      <div className="day-head">
+                      <div className="day-head" data-block="day-head">
                         <Block w={120} h={11} />
                         <Block w={64} h={11} />
                       </div>
                       {Array.from({ length: 5 }, (_, index) => {
                         const [merchant, category, amount] = blockRow(group * 5 + index);
                         return (
-                          <div key={index} className="lrow">
+                          <div key={index} className="lrow" data-block="lrow">
                             <Block shape="circle" h={42} />
                             <span className="row-text row-text-loading">
                               <Block w={merchant} h={14} />
@@ -733,7 +733,7 @@ export function ActivityScreen() {
                     </div>
                   ))}
                 </div>
-                <div className="activity-foot">
+                <div className="activity-foot" data-block="activity-foot">
                   <Block w={96} h={13} />
                   <span className="foot-totals" />
                   <nav aria-label="Pages" className="pager">
@@ -785,6 +785,7 @@ export function ActivityScreen() {
                       key={item.id}
                       data-row-id={item.id}
                       className="tr rise"
+                      data-block="tr"
                       style={{ animationDelay: `${Math.min(index, 6) * 30}ms` }}
                       aria-selected={item.id === openId}
                       data-checked={selected.has(item.id) || undefined}
@@ -833,7 +834,7 @@ export function ActivityScreen() {
                 <div role="grid" aria-label="Transactions by day" className="activity-days" data-only="rail-one-column phone">
                   {days.map((group) => (
                     <div role="rowgroup" key={group.key}>
-                      <div className="day-head caps">
+                      <div className="day-head caps" data-block="day-head">
                         <span>{ledger.mounted ? dayHeading(group.key, today) : group.key}</span>
                         <span className="num">
                           {[group.spentMinor ? `−${formatMoney(group.spentMinor, ledger.currency)}` : '', group.inMinor ? `+${formatMoney(group.inMinor, ledger.currency)}` : ''].filter(Boolean).join(', ')}
@@ -845,6 +846,7 @@ export function ActivityScreen() {
                           key={item.id}
                           data-row-id={item.id}
                           className="lrow"
+                          data-block="lrow"
                           aria-selected={item.id === openId}
                           data-checked={selected.has(item.id) || undefined}
                           data-draft={drafted.has(item.id) || undefined}
@@ -872,7 +874,7 @@ export function ActivityScreen() {
                     </div>
                   ))}
                 </div>
-                <div className="activity-foot">
+                <div className="activity-foot" data-block="activity-foot">
                   <span className="meta num">
                     {page.first}–{page.last} of {page.total}
                   </span>
