@@ -94,9 +94,16 @@ describe('heroRings', () => {
 });
 
 describe('heroRingAt', () => {
-  it('finds the ring under the finger, the gaps and the middle going to the nearest', () => {
+  it('finds the ring under the finger, the gaps going to the nearest', () => {
     const six = heroRings(spent(6), 148);
-    expect([72, 69, 62, 50, 33, 22, 0].map((distance) => heroRingAt(six, distance))).toEqual([0, 0, 1, 2, 3, 4, 5]);
+    expect([77, 72, 69, 62, 50, 33, 22, 2, 1].map((distance) => heroRingAt(six, distance))).toEqual([0, 0, 0, 1, 2, 3, 4, 5, 5]);
+  });
+
+  it('finds nothing in the middle or past the outermost ring', () => {
+    const six = heroRings(spent(6), 148);
+    expect([78, 104, 0.5].map((distance) => heroRingAt(six, distance))).toEqual([null, null, null]);
+    const one = heroRings(spent(1), 148);
+    expect([78, 77, 53, 52, 0].map((distance) => heroRingAt(one, distance))).toEqual([null, 0, 0, null, null]);
   });
 
   it('finds nothing when nothing was spent', () => {

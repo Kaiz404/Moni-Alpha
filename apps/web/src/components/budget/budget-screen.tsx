@@ -111,6 +111,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
   const paneChanged = Boolean(selected && edit?.at === 'pane' && edit.categoryId === selected.categoryId && formChanged(wholeText(selected.budgetMinor), edit.draft));
   const leave = useDiscardGuard(paneChanged, close);
   const pickOrAsk = (categoryId: string) => leave.ask(() => pick(categoryId));
+  const openOrAsk = (categoryId: string) => leave.ask(() => select(categoryId));
 
   const startEdit = (line: BudgetLine, at: BudgetEdit['at']) => {
     if (!editable) return;
@@ -253,7 +254,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
             {monthNav}
           </div>
           <div className="budget-top">
-            <RingCard data={data} currency={currency} onPick={pickOrAsk} />
+            <RingCard data={data} currency={currency} onPick={openOrAsk} />
             {view === 'month' && money.isCurrent && <BillsCard data={data} ledger={ledger} />}
           </div>
           {view === 'calendar' ? (

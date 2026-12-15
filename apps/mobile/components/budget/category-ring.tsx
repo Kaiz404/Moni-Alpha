@@ -1,20 +1,8 @@
 import { noCategoryIcon, type MinorAmount } from '@repo/types';
 import { glyphOn } from '@/lib/theme/glyph-on';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
-import {
-  Gesture,
-  GestureDetector,
-} from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   FadeIn,
   ReduceMotion,
@@ -30,6 +18,7 @@ import { useUniwind } from 'uniwind';
 
 import { CategoryIcon } from '@/components/categories/category-icon';
 import { arcPath, ringPoint } from '@/components/budget/ring-geometry';
+import { useHeldPick } from '@/components/charts/held-pick';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -41,7 +30,6 @@ import {
   type RingOptions,
   type SpendSlice,
 } from '@repo/core';
-import { scrubStep } from '@/lib/haptics';
 import { springs } from '@repo/design';
 import { tid, type TestId } from '@/lib/test-ids';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
@@ -332,56 +320,8 @@ export function shareOf(share: number, whole: string): string {
   return `${Math.round(share * 100)}% of ${whole}`;
 }
 
-type RingBlurScope = {
-  /** The ring's own touch, so the page's touch that follows it keeps the pick. */
-  touchedRing: () => void;
-  /** Adds a ring's way to drop its pick; returns its removal. */
-  watch: (clear: () => void) => () => void;
-};
-
-/** The page round a ring, which drops the ring's pick when the user turns to anything else. */
-export const RingBlur = createContext<RingBlurScope | null>(null);
-
-/**
- * A picked arc lasts only while the ring has the user's attention. Spread `pageProps` on the page's
- * scroll view and provide `scope` round it: a touch anywhere else on the page, a scroll, or `blur`
- * (the screen losing focus) puts every ring inside back to its total.
- */
-export function useRingBlur() {
-  const clears = useRef(new Set<() => void>());
-  const onRing = useRef(false);
-  const blur = useCallback(() => {
-    for (const clear of clears.current) clear();
-  }, []);
-  const scope = useMemo<RingBlurScope>(
-    () => ({
-      touchedRing: () => {
-        onRing.current = true;
-      },
-      watch: (clear) => {
-        clears.current.add(clear);
-        return () => {
-          clears.current.delete(clear);
-        };
-      },
-    }),
-    [],
-  );
-  const pageProps = useMemo(
-    () => ({
-      onTouchStart: () => {
-        if (onRing.current) onRing.current = false;
-        else blur();
-      },
-      onScrollBeginDrag: blur,
-    }),
-    [blur],
-  );
-  return { scope, pageProps, blur };
-}
-
 type CategoryRingProps = {
-  /** Parts are `<testID>.tap`, `.selected` and the caller's own in the middle. */
+  /** Parts are `<testID>.drag`, `.hold`, `.selected` and the caller's own in the middle. */
   testID: TestId;
   slices: readonly RingSlice[];
   currency: string;
@@ -395,8 +335,9 @@ type CategoryRingProps = {
 
 /**
  * Categories as separate round-capped arcs round a middle, biggest first: the month's spending on
- * the Budget tab and the budgets on Edit budgets. Tap an arc to read it in the middle; tap it
- * again, or the middle, to go back. Inside a `RingBlur`, turning to anything else goes back too.
+ * the Budget tab and the budgets on Edit budgets. A finger on an arc reads it in the middle, sliding
+ * round the ring moves it, and it holds after the lift; tap it again, the middle or off the ring to
+ * go back (`useHeldPick`). Inside a `PickBlur`, turning to anything else goes back too.
  */
 export function CategoryRing({
   testID,
@@ -437,39 +378,19 @@ export function CategoryRing({
   }, [drawn, opacity]);
   const ringStyle = useAnimatedStyle(() => ({ opacity: opacity.get() }));
 
-  const [picked, setPicked] = useState<{ month: string; key: string } | null>(
-    null,
-  );
-  const blurScope = useContext(RingBlur);
-  useEffect(() => blurScope?.watch(() => setPicked(null)), [blurScope]);
-  const selected =
-    picked?.month === month
-      ? (arcs.find((arc) => arc.key === picked.key) ?? null)
-      : null;
-
-  const toggle = (key: string) => {
-    scrubStep();
-    setPicked(selected?.key === key ? null : { month, key });
-  };
-  const backToTotal = () => {
-    if (!selected) return;
-    scrubStep();
-    setPicked(null);
-  };
-
-  const tap = Gesture.Tap()
-    .withTestId(tid(testID, 'tap'))
-    .runOnJS(true)
-    .onEnd((event, success) => {
-      if (!success) return;
-      const hit = ringHit(arcs, event.x - CENTRE, event.y - CENTRE, {
+  const pick = useHeldPick({
+    testID,
+    scope: month,
+    at: (x, y) => {
+      const hit = ringHit(arcs, x - CENTRE, y - CENTRE, {
         radius: RING.radius,
         strokeWidth: RING.strokeWidth,
         slop: TAP_SLOP,
       });
-      if (hit?.kind === 'centre') backToTotal();
-      else if (hit) toggle(arcs[hit.index].key);
-    });
+      return !hit || hit.kind === 'centre' ? null : arcs[hit.index].key;
+    },
+  });
+  const selected = arcs.find((arc) => arc.key === pick.picked) ?? null;
 
   const [width, setWidth] = useState(SIZE);
   const scale = Math.min(1, width / SIZE);
@@ -477,12 +398,12 @@ export function CategoryRing({
   return (
     <View
       testID={testID}
-      onTouchStart={blurScope?.touchedRing}
+      onTouchStart={pick.onTouchStart}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       className="items-center justify-center"
       style={{ height: SIZE * scale }}
     >
-      <GestureDetector gesture={tap}>
+      <GestureDetector gesture={pick.gesture}>
         <View
           collapsable={false}
           style={{
@@ -534,7 +455,7 @@ export function CategoryRing({
                 dimmed={selected !== null && selected.key !== arc.key}
                 amount={money(arc.amountMinor)}
                 shareWords={shareOf(arc.share, of)}
-                onActivate={() => toggle(arc.key)}
+                onActivate={() => pick.toggle(arc.key)}
               />
             ))}
           </Animated.View>
@@ -553,7 +474,7 @@ export function CategoryRing({
                 accessibilityLabel={`${selected.name}, ${money(selected.amountMinor)}, ${shareOf(selected.share, of)}`}
                 accessibilityHint="Shows the total"
                 accessibilityActions={[{ name: 'activate' }]}
-                onAccessibilityAction={backToTotal}
+                onAccessibilityAction={pick.clear}
                 className="items-center"
               >
                 <RingAmount

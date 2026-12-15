@@ -78,8 +78,10 @@ html[data-layout='phone'] .ring-card .spend-ring {
   transition: opacity 120ms ease;
 }
 
-.ring-slice:hover {
-  opacity: 0.85;
+/* The arcs the pointer is not on, as the phone dims them. */
+.ring-slice[data-faded],
+.ring-glyph[data-faded] {
+  opacity: 0.6;
 }
 
 .ring-slice[data-plain] {
@@ -102,6 +104,7 @@ html[data-layout='phone'] .ring-card .spend-ring {
   display: flex;
   pointer-events: none;
   color: var(--color-on-category);
+  transition: opacity 120ms ease;
 }
 
 .ring-centre {
@@ -131,6 +134,15 @@ html[data-layout='phone'] .ring-card .spend-ring {
   font-size: 13px;
   line-height: 18px;
   color: var(--color-muted);
+}
+
+.ring-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--color-foreground);
 }
 
 .ring-of[data-over] {

@@ -30,6 +30,7 @@ export const scrubStep = () => fire(Haptics.AndroidHaptics.Segment_Tick, Haptics
 /**
  * The scrub reaches a new point on a chart, or the tooltip first appears. Points packed closer
  * than a fingertip can tell apart play the lighter frequent tick, so a fast drag hums, not rattles.
+ * A held pick letting go plays the lighter one too, the soft tick of #284.
  */
 export const chartStep = (dense: boolean) =>
   fire(

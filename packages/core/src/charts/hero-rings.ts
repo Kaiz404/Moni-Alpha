@@ -36,14 +36,17 @@ function ringStroke(count: number): number {
 }
 
 /**
- * The ring a finger `distance` from the centre is on: the nearest one, so the gaps and the middle count
- * too. Null when nothing was spent. Runs on the phone's UI thread.
+ * The ring a finger `distance` from the centre is on: the nearest one, so the gaps count too. Null in
+ * the middle, past the outermost ring, and when nothing was spent. Runs on the phone's UI thread.
  */
 export function heroRingAt(rings: HeroRings, distance: number): number | null {
   'worklet';
-  if (rings.slices.length === 0) return null;
+  const count = rings.slices.length;
+  if (count === 0) return null;
+  const reach = rings.stroke / 2 + RING_GAP;
+  if (distance > rings.radii[0]! + reach || distance < rings.radii[count - 1]! - reach) return null;
   let nearest = 0;
-  for (let ring = 1; ring < rings.slices.length; ring++) {
+  for (let ring = 1; ring < count; ring++) {
     if (Math.abs(rings.radii[ring]! - distance) < Math.abs(rings.radii[nearest]! - distance)) nearest = ring;
   }
   return nearest;

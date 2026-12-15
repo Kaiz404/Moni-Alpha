@@ -5,6 +5,7 @@ export * from './capture';
 export * from './chart-range';
 export * from './charts/balance-chart';
 export * from './charts/category-bars';
+export * from './charts/held-pick';
 export * from './charts/hero-rings';
 export * from './charts/month-charts';
 export * from './charts/ring';

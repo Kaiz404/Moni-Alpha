@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PickBlur, usePickBlur } from '@/components/charts/held-pick';
 import { AskBox } from '@/components/home/ask-box';
 import { BillsStrip } from '@/components/home/bills-strip';
 import { useCaptureAlert } from '@/components/capture-sources/use-capture-alert';
@@ -167,6 +168,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const contentTop = usePageContentTop();
   const byCategory = useRef<CategorySpendHandle>(null);
+  const pickBlur = usePickBlur();
   const appearance = useOpenSheet()?.kind === 'appearance';
   // Appearance covers the lower page, so the field it changes comes into view.
   useEffect(() => {
@@ -378,18 +380,24 @@ export default function HomeScreen() {
               field.onScroll(event);
               byCategory.current?.clear();
             }}
-            onTouchStart={() => byCategory.current?.touched()}
+            onScrollBeginDrag={pickBlur.pageProps.onScrollBeginDrag}
+            onTouchStart={() => {
+              byCategory.current?.touched();
+              pickBlur.pageProps.onTouchStart();
+            }}
           >
             <View
               className="mt-1"
               onLayout={field.onBandLayout}
             >
-              <SpentHero
-                hero={hero}
-                currency={heroCurrency}
-                onOpen={showEveryCategory}
-                period={periodSaid(heroPeriod)}
-              />
+              <PickBlur.Provider value={pickBlur.scope}>
+                <SpentHero
+                  hero={hero}
+                  currency={heroCurrency}
+                  onOpen={showEveryCategory}
+                  period={periodSaid(heroPeriod)}
+                />
+              </PickBlur.Provider>
               <View className="mt-6 gap-2.5">
                 <NetWorth
                   amountMinor={netWorthMinor}

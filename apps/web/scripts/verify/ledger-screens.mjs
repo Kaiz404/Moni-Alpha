@@ -150,6 +150,20 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   check(`a pointer on the outer ring reads ${firstRow}, the biggest`, ((await hero.locator('.hero-label').textContent()) ?? '').trim() === firstRow && (await hero.locator('.ring-arc[data-faded]:not([data-off])').count()) === (await hero.locator('.ring-arc:not([data-off])').count()) - 1);
   await h.mouse.move(ringsBox.x - 40, ringsBox.y - 40);
   check('off the rings Spent is back', ((await hero.locator('.hero-label').textContent()) ?? '').trim() === 'Spent');
+  // A click holds the ring until a click on it again, a click elsewhere or Escape (#284).
+  const heroLabelText = async () => ((await hero.locator('.hero-label').textContent()) ?? '').trim();
+  await h.mouse.click(ringsBox.x + ringsBox.width / 2, ringsBox.y + 2);
+  await h.mouse.move(ringsBox.x - 40, ringsBox.y - 40);
+  check(`a click holds ${firstRow} after the pointer leaves the rings`, (await heroLabelText()) === firstRow, await heroLabelText());
+  await h.keyboard.press('Escape');
+  check('Escape lets the held ring go', (await heroLabelText()) === 'Spent', await heroLabelText());
+  await h.mouse.click(ringsBox.x + ringsBox.width / 2, ringsBox.y + 2);
+  await h.mouse.click(ringsBox.x + ringsBox.width / 2, ringsBox.y + 2);
+  await h.mouse.move(ringsBox.x - 40, ringsBox.y - 40);
+  check('a click on the held ring lets it go', (await heroLabelText()) === 'Spent', await heroLabelText());
+  await h.mouse.click(ringsBox.x + ringsBox.width / 2, ringsBox.y + 2);
+  await h.mouse.click(ringsBox.x + ringsBox.width / 2, ringsBox.y - 12);
+  check('a click elsewhere lets the held ring go', (await heroLabelText()) === 'Spent', await heroLabelText());
   check('the legend runs high to low', await hero.evaluate((el) => {
     // Other always comes last, whatever its size.
     const rows = [...el.querySelectorAll('.hero-legend-row')].filter((row) => row.querySelector('.hero-legend-name').textContent !== 'Other');

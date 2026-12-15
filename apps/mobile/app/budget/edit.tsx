@@ -8,10 +8,9 @@ import { AskMoniButton } from '@/components/budget/ask-moni-button';
 import {
   CategoryRing,
   RingAmount,
-  RingBlur,
-  useRingBlur,
   type RingSlice,
 } from '@/components/budget/category-ring';
+import { PickBlur, usePickBlur } from '@/components/charts/held-pick';
 import {
   useBudgetData,
   useBudgetMonth,
@@ -54,7 +53,7 @@ const wholeOf = (minor: number) => Math.floor(minor / 100);
  */
 export default function EditBudgetsScreen() {
   const tokens = useThemeTokens();
-  const ringBlur = useRingBlur();
+  const pickBlur = usePickBlur();
   const data = useBudgetData();
   const { currency } = data;
   const month = useBudgetMonth(data, deviceCalendar.monthKey(data.now));
@@ -216,9 +215,9 @@ export default function EditBudgetsScreen() {
         editing={editing}
         onEditingChange={setEditing}
       >
-      <RingBlur.Provider value={ringBlur.scope}>
+      <PickBlur.Provider value={pickBlur.scope}>
       <PageScroll
-        {...ringBlur.pageProps}
+        {...pickBlur.pageProps}
         className="flex-1"
         contentContainerClassName="gap-6 px-5 pb-8"
         keyboardShouldPersistTaps="handled"
@@ -459,7 +458,7 @@ export default function EditBudgetsScreen() {
           </View>
         ) : null}
       </PageScroll>
-      </RingBlur.Provider>
+      </PickBlur.Provider>
       </InPlaceGroup>
       <PageActions>
         <Button

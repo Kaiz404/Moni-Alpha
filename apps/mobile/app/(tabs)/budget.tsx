@@ -1,5 +1,5 @@
-import { router, useFocusEffect, useScrollToTop } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { router, useScrollToTop } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
 import {
   View,
   type ScrollViewInstance,
@@ -13,16 +13,12 @@ import { ByCategory } from '@/components/budget/by-category';
 import { CalendarView } from '@/components/budget/calendar-view';
 import { MerchantList } from '@/components/budget/merchant-list';
 import { openSpending } from '@/components/budget/open-spending';
-import {
-  CategoryRing,
-  RingBlur,
-  SpentCentre,
-  useRingBlur,
-} from '@/components/budget/category-ring';
+import { CategoryRing, SpentCentre } from '@/components/budget/category-ring';
 import {
   useBudgetData,
   useBudgetMonth,
 } from '@/components/budget/use-budget';
+import { PickBlur, usePickBlur } from '@/components/charts/held-pick';
 import { openCaptureChooser } from '@/components/nav/capture-chooser';
 import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { SyncBanner } from '@/components/providers/sync-banner';
@@ -59,8 +55,7 @@ const VIEWS = [
 export default function BudgetScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   useScrollToTop(scroll);
-  const ringBlur = useRingBlur();
-  useFocusEffect(useCallback(() => ringBlur.blur, [ringBlur.blur]));
+  const pickBlur = usePickBlur();
   const tokens = useThemeTokens();
   const clearance = useTabBarClearance();
   const data = useBudgetData();
@@ -141,10 +136,10 @@ export default function BudgetScreen() {
         ) : null
       }
     >
-      <RingBlur.Provider value={ringBlur.scope}>
+      <PickBlur.Provider value={pickBlur.scope}>
         <PageScroll
           ref={scroll}
-          {...ringBlur.pageProps}
+          {...pickBlur.pageProps}
           className="flex-1"
           contentContainerClassName="gap-3 px-5"
           contentContainerStyle={{ paddingBottom: clearance }}
@@ -192,7 +187,7 @@ export default function BudgetScreen() {
             </>
           )}
         </PageScroll>
-      </RingBlur.Provider>
+      </PickBlur.Provider>
     </Page>
   );
 }

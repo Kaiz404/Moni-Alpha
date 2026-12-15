@@ -6,23 +6,24 @@ import {
   screen,
 } from '@testing-library/react-native';
 import { ScrollView, View } from 'react-native';
-import { State } from 'react-native-gesture-handler';
-import {
-  fireGestureHandler,
-  getByGestureTestId,
-} from 'react-native-gesture-handler/jest-utils';
 
 import {
   CategoryRing,
-  RingBlur,
   shareOf,
   SpentCentre,
-  useRingBlur,
   type RingSlice,
 } from '@/components/budget/category-ring';
-import { scrubStep } from '@/lib/haptics';
+import { finger } from '@/components/charts/__tests__/scrub-fixture';
+import { PickBlur, usePickBlur } from '@/components/charts/held-pick';
+import { chartStep } from '@/lib/haptics';
 
-jest.mock('@/lib/haptics', () => ({ scrubStep: jest.fn() }));
+jest.mock('@/lib/haptics', () => ({ chartStep: jest.fn() }));
+let leave = () => {};
+jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => () => void) => {
+    leave = () => effect()();
+  },
+}));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   useUniwind: () => ({ theme: 'light' }),
@@ -87,17 +88,29 @@ const activate = (id: string) =>
     nativeEvent: { actionName: 'activate' },
   });
 
-const tapAt = (x: number, y: number) =>
-  act(async () => {
-    fireGestureHandler(getByGestureTestId('budget.spend-ring.tap'), [
-      { state: State.BEGAN, x, y },
-      { state: State.ACTIVE, x, y },
-      { state: State.END, x, y },
-    ]);
-  });
+const tapAt = async (x: number, y: number) => {
+  const ring = finger('budget.spend-ring');
+  await ring.down(x, y);
+  await ring.up(x, y);
+};
+
+/** A finger that lands on the first point and drags round the ring through the rest. */
+const slideThrough = async (points: (readonly [number, number])[]) => {
+  const ring = finger('budget.spend-ring');
+  await ring.down(...points[0]!);
+  await ring.drag(...points[0]!);
+  for (const point of points.slice(1)) await ring.move(...point);
+  await ring.up(...points.at(-1)!);
+};
+
+/** A point on the ring `degrees` clockwise from 12 o'clock. */
+const onRing = (degrees: number) => {
+  const angle = (degrees * Math.PI) / 180;
+  return [142 + 124 * Math.sin(angle), 142 - 124 * Math.cos(angle)] as const;
+};
 
 describe('CategoryRing', () => {
-  beforeEach(() => jest.mocked(scrubStep).mockClear());
+  beforeEach(() => jest.mocked(chartStep).mockClear());
 
   it('leads with the month total and the budget', async () => {
     await render(renderRing());
@@ -137,7 +150,7 @@ describe('CategoryRing', () => {
     ).toHaveTextContent('RM0');
     expect(screen.queryByTestId(/^budget\.slice\./)).toBeNull();
     await tapAt(142, 18);
-    expect(scrubStep).not.toHaveBeenCalled();
+    expect(chartStep).not.toHaveBeenCalled();
   });
 
   it('reads an arc in the middle, then goes back to the total when it is tapped again', async () => {
@@ -149,42 +162,51 @@ describe('CategoryRing', () => {
     expect(
       screen.queryByTestId('budget.spend-ring.total'),
     ).toBeNull();
-    expect(scrubStep).toHaveBeenCalledTimes(1);
+    expect(chartStep).toHaveBeenCalledTimes(1);
 
     await activate('budget.slice.food-dining');
     expect(
       screen.getByTestId('budget.spend-ring.total'),
     ).toHaveTextContent('RM1,116.20');
-    expect(scrubStep).toHaveBeenCalledTimes(2);
+    expect(chartStep).toHaveBeenCalledTimes(2);
   });
 
-  it('hits an arc anywhere along it, the middle goes back, and a miss does nothing', async () => {
+  it('hits an arc anywhere along it, and the middle or off the ring goes back with a soft tick', async () => {
     await render(renderRing());
     // The biggest arc starts near 12 o'clock, so 2 o'clock is on it, well off its icon's centre.
-    const angle = Math.PI / 3;
-    const onBiggest = [
-      142 + 124 * Math.sin(angle),
-      142 - 124 * Math.cos(angle),
-    ] as const;
-    await tapAt(...onBiggest);
+    await tapAt(...onRing(60));
     expect(
       screen.getByTestId('budget.spend-ring.selected'),
     ).toHaveTextContent('RM349.80Food & Dining31% of spending');
-
-    await tapAt(0, 0);
-    expect(
-      screen.getByTestId('budget.spend-ring.selected'),
-    ).toHaveTextContent('RM349.80Food & Dining31% of spending');
-    expect(scrubStep).toHaveBeenCalledTimes(1);
 
     await tapAt(142, 142);
     expect(
       screen.getByTestId('budget.spend-ring.total'),
     ).toBeTruthy();
-    expect(scrubStep).toHaveBeenCalledTimes(2);
+
+    await tapAt(...onRing(60));
+    await tapAt(0, 0);
+    expect(
+      screen.getByTestId('budget.spend-ring.total'),
+    ).toBeTruthy();
 
     await tapAt(142, 142);
-    expect(scrubStep).toHaveBeenCalledTimes(2);
+    expect(jest.mocked(chartStep).mock.calls).toEqual([[false], [true], [false], [true]]);
+  });
+
+  it('moves the pick as the finger slides round the ring, a tick each, and holds it after the lift', async () => {
+    await render(renderRing());
+    // Food & Dining runs from 12 o'clock to past 3, Groceries follows it.
+    await slideThrough([onRing(60), onRing(70), onRing(150), onRing(150), [142, 142]]);
+    expect(
+      screen.getByTestId('budget.spend-ring.selected'),
+    ).toHaveTextContent('RM235.30Groceries21% of spending');
+    expect(jest.mocked(chartStep).mock.calls).toEqual([[false], [false]]);
+
+    await tapAt(...onRing(150));
+    expect(
+      screen.getByTestId('budget.spend-ring.total'),
+    ).toBeTruthy();
   });
 
   it('folds the smallest categories into Other past eight, and says how many', async () => {
@@ -280,23 +302,18 @@ describe('CategoryRing', () => {
   });
 });
 
-function BlurPage({
-  onBlur,
-}: {
-  onBlur?: (blur: () => void) => void;
-}) {
-  const ringBlur = useRingBlur();
-  onBlur?.(ringBlur.blur);
+function BlurPage() {
+  const pickBlur = usePickBlur();
   return (
-    <RingBlur.Provider value={ringBlur.scope}>
+    <PickBlur.Provider value={pickBlur.scope}>
       <ScrollView
         testID="page"
-        {...ringBlur.pageProps}
+        {...pickBlur.pageProps}
       >
         {renderRing()}
         <View testID="elsewhere" />
       </ScrollView>
-    </RingBlur.Provider>
+    </PickBlur.Provider>
   );
 }
 
@@ -344,12 +361,13 @@ describe('CategoryRing on a page', () => {
     expect(picked()).toBeNull();
   });
 
-  it('goes back to the total when the screen loses focus', async () => {
-    let blur = () => {};
-    await render(<BlurPage onBlur={(next) => (blur = next)} />);
+  it('goes back to the total quietly when the screen loses focus', async () => {
+    await render(<BlurPage />);
     await activate('budget.slice.food-dining');
-    await act(() => blur());
+    jest.mocked(chartStep).mockClear();
+    await act(() => leave());
     expect(picked()).toBeNull();
+    expect(chartStep).not.toHaveBeenCalled();
   });
 });
 

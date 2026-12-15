@@ -14,10 +14,11 @@ import {
   type FinanceCategory,
   type SpendPeriod,
 } from '@repo/core';
-import { useState, type CSSProperties, type PointerEvent } from 'react';
+import { type CSSProperties, type PointerEvent } from 'react';
 import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
 import { Block } from '@/components/states/skeleton';
+import { useHeldPick } from '@/lib/held-pick';
 import { amountParts, categoryLook } from '@/lib/home-charts';
 
 const BOX = 148;
@@ -35,8 +36,8 @@ function heroSize(totalMinor: number, whole: string): number {
 /**
  * The rings hero (#266, SX7-20): a ring for each category spent on in the period, up to six and thinner as
  * there are more, biggest outermost, each arc its share; from seven, the top five and Other. A pointer on a
- * ring shows its category and amount where Spent sits and fades the rest (G2, G3). Beside the rings, Spent,
- * the amount and the top three; with `onOpen`, that whole side is a button that opens every category.
+ * ring shows its category and amount where Spent sits and fades the rest; a click holds it until a click
+ * elsewhere or Escape (`useHeldPick`, G2, G3). Beside the rings, Spent, the amount and the top three; with `onOpen`, that whole side is a button that opens every category.
  */
 export function SpentHero({
   spend,
@@ -51,13 +52,20 @@ export function SpentHero({
   currency: string;
   onOpen?: () => void;
 }) {
-  const [picked, setPicked] = useState<number | null>(null);
   const { start, end } = periodDays(spend, period);
   const amounts = amountsBetween(spend, start, end);
   const total = totalOf(amounts);
   const rings = heroRings(amounts, BOX);
   const parts = rings.slices.map((slice) => ({ slice, look: categoryLook(slice, categoriesById) }));
   const money = (minor: number) => formatMoney(minor, currency);
+  const { picked, chartProps } = useHeldPick({
+    scope: period,
+    at: (event: PointerEvent<Element>) => {
+      const box = event.currentTarget.getBoundingClientRect();
+      const scale = BOX / box.width;
+      return heroRingAt(rings, Math.hypot((event.clientX - box.left) * scale - BOX / 2, (event.clientY - box.top) * scale - BOX / 2));
+    },
+  });
   const shown = picked === null ? undefined : parts[picked];
   const shownMinor = shown ? shown.slice.amountMinor : total;
   const amount = amountParts(shownMinor, currency);
@@ -66,12 +74,6 @@ export function SpentHero({
     ? `${money(total)} spent ${periodSaid(period)}: ${parts.map(({ slice, look }) => `${look.name} ${money(slice.amountMinor)}`).join(', ')}`
     : `Nothing spent ${periodSaid(period)}`;
 
-  const ringAt = (event: PointerEvent<SVGSVGElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const scale = BOX / box.width;
-    return heroRingAt(rings, Math.hypot((event.clientX - box.left) * scale - BOX / 2, (event.clientY - box.top) * scale - BOX / 2));
-  };
-  const lift = () => setPicked(null);
   const innermost = rings.radii[rings.radii.length - 1]!;
   const rows = parts.slice(0, LIST_ROWS).map(({ slice, look }, index) => (
     <span key={index} className="hero-legend-row" style={{ animationDelay: `${400 + index * 60}ms` }}>
@@ -113,16 +115,7 @@ export function SpentHero({
         width={BOX}
         height={BOX}
         aria-hidden="true"
-        onPointerDown={(event) => {
-          if (event.pointerType !== 'mouse') event.currentTarget.setPointerCapture(event.pointerId);
-          setPicked(ringAt(event));
-        }}
-        onPointerMove={(event) => setPicked(ringAt(event))}
-        onPointerUp={(event) => {
-          if (event.pointerType !== 'mouse') lift();
-        }}
-        onPointerCancel={lift}
-        onPointerLeave={lift}
+        {...chartProps}
       >
         {Array.from({ length: HERO_RINGS_MOST }, (_, ring) => {
           const on = ring < rings.radii.length;
@@ -138,7 +131,7 @@ export function SpentHero({
                 transform={`rotate(-90 ${BOX / 2} ${BOX / 2})`}
                 className="ring-arc"
                 data-off={part ? undefined : ''}
-                data-faded={picked !== null && picked !== ring ? '' : undefined}
+                data-faded={shown && picked !== ring ? '' : undefined}
                 style={{
                   ...geometry,
                   stroke: part?.look.fill,

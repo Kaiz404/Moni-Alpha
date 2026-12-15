@@ -218,6 +218,22 @@ export async function verifyBudgetDebts(t) {
   await ready(p);
   const ringWords = await p.locator('.ring-words').innerText();
   check('the ring card says what is left and after what, with no amount a day', /left|over/.test(ringWords) && !/a day|safe to spend/i.test(ringWords), ringWords);
+  // A pointer on an arc reads it in the middle and fades the rest; a click holds it and opens its category; Escape lets both go (#284).
+  const spendRing = p.locator('.spend-ring');
+  const ringBox = await spendRing.boundingBox();
+  const onBiggest = [ringBox.x + ringBox.width / 2 + 87 * Math.sin(Math.PI / 9), ringBox.y + ringBox.height / 2 - 87 * Math.cos(Math.PI / 9)];
+  await p.mouse.move(...onBiggest);
+  const hovered = ((await spendRing.locator('.ring-name').textContent({ timeout: 2000 }).catch(() => '')) ?? '').trim();
+  const faded = await spendRing.locator('.ring-slice[data-faded]').count();
+  check('a pointer on the biggest arc names it in the middle and fades the rest', hovered !== '' && faded === (await spendRing.locator('.ring-slice').count()) - 1, { hovered, faded });
+  await p.mouse.click(...onBiggest);
+  await p.mouse.move(0, 0);
+  await p.waitForURL(/category=/, { timeout: 5000 }).catch(() => {});
+  const heldName = ((await spendRing.locator('.ring-name').textContent({ timeout: 2000 }).catch(() => '')) ?? '').trim();
+  check('a click holds the arc after the pointer leaves and opens its category', heldName === hovered && /category=/.test(p.url()), { heldName, url: p.url() });
+  await p.keyboard.press('Escape');
+  check('Escape lets the held arc go', (await spendRing.locator('.ring-name').count()) === 0);
+  await p.waitForURL((url) => !url.searchParams.has('category')).catch(() => {});
   const heads = (await p.locator('.budgets-card [role="columnheader"]').allTextContents()).filter(Boolean);
   check('the Budgets table has Category, Spent, Budget, Left and Last month', heads.join() === 'Category,Spent,Budget,Left,Last month', heads);
   const rowIds = await p.locator('.budget-row[data-category]').evaluateAll((els) => els.map((el) => el.dataset.category));

@@ -1,7 +1,7 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, useWindowDimensions, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedProps,
   useReducedMotion,
@@ -11,15 +11,14 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
-import { scheduleOnRN } from 'react-native-worklets';
 
+import { useHeldPick } from '@/components/charts/held-pick';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
 import { blockId, Bone, BoneLine } from '@/components/ui/skeleton';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens, type ThemeTokens } from '@/hooks/use-theme-tokens';
-import { chartStep } from '@/lib/haptics';
 import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
 import {
@@ -60,9 +59,6 @@ const LEGEND_BLOCK = blockId('hero-legend');
 /** The tallest figure's line at 46, grown with the text size as the figure's own line is. */
 const AMOUNT_LINE = 42;
 const LABEL_TEXT = 'min-w-0 shrink font-display-semibold text-[14px] leading-[18px] text-on-field-2';
-const HOLD_MS = 200;
-/** A finger this far up or down is scrolling the page. */
-const SCROLL_PX = 12;
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -179,61 +175,6 @@ function RingSlot({
   );
 }
 
-/**
- * The finger on the rings (G3): landing on a ring reads it, a sideways drag or a 200 ms hold then any
- * direction moves between rings with a tick each, and a vertical swipe hands the page its scroll.
- * React hears each ring once, and null when the finger lets go.
- */
-function useRingScrub(rings: HeroRings, onRing: (ring: number | null) => void) {
-  const reached = useSharedValue(-1);
-  const holding = useSharedValue(false);
-  const latest = useRef(onRing);
-  latest.current = onRing;
-  const reach = useCallback((ring: number) => {
-    chartStep(false);
-    latest.current(ring);
-  }, []);
-  const lift = useCallback(() => latest.current(null), []);
-  return useMemo(() => {
-    const move = (x: number, y: number) => {
-      'worklet';
-      const ring = heroRingAt(rings, Math.hypot(x - BOX / 2, y - BOX / 2));
-      if (ring === null || ring === reached.get()) return;
-      reached.set(ring);
-      scheduleOnRN(reach, ring);
-    };
-    const end = () => {
-      'worklet';
-      reached.set(-1);
-      scheduleOnRN(lift);
-    };
-    const drag = Gesture.Pan()
-      .withTestId('home.hero.drag')
-      .activeOffsetX([-6, 6])
-      .failOffsetY([-SCROLL_PX, SCROLL_PX])
-      .onBegin((event) => move(event.x, event.y))
-      .onStart((event) => move(event.x, event.y))
-      .onUpdate((event) => move(event.x, event.y))
-      .onFinalize(() => {
-        if (!holding.get()) end();
-      });
-    const hold = Gesture.Pan()
-      .withTestId('home.hero.hold')
-      .activateAfterLongPress(HOLD_MS)
-      .onStart((event) => {
-        holding.set(true);
-        move(event.x, event.y);
-      })
-      .onUpdate((event) => move(event.x, event.y))
-      .onFinalize(() => {
-        if (!holding.get()) return;
-        holding.set(false);
-        end();
-      });
-    return Gesture.Race(hold, drag);
-  }, [rings, reached, holding, reach, lift]);
-}
-
 /** Digit sizes by how long the whole part runs, so "1,000,000,013" stays on one line beside the rings (#234). */
 function bigSize(amountMinor: number, whole: string): number {
   if (whole.length > 11) return 22;
@@ -314,8 +255,9 @@ function LegendRow({ part, currency }: { part: HeroPart; currency: string }) {
 /**
  * Home's hero on the Mint field (#266): a ring for each category spent on in the period, up to six and
  * thinner as there are more, biggest outermost, each arc its share; from seven, the top five and Other.
- * A finger on a ring shows its category and amount where Spent sits and fades the rest (G2, G3). Beside
- * the rings, Spent, the amount and the top three; with `onOpen`, that whole side opens every category.
+ * A finger on a ring shows its category and amount where Spent sits and fades the rest, and the pick holds
+ * after the lift until a tap clears it (`useHeldPick`, G2, G3). Beside the rings, Spent, the amount and the
+ * top three; with `onOpen`, that whole side opens every category.
  */
 export function SpentHero({
   hero,
@@ -372,8 +314,11 @@ export function SpentHero({
   useEffect(() => {
     drawn.current = seen;
   });
-  const [picked, setPicked] = useState<number | null>(null);
-  const scrub = useRingScrub(rings, setPicked);
+  const { picked, gesture, onTouchStart } = useHeldPick({
+    testID: 'home.hero',
+    scope: period,
+    at: (x, y) => heroRingAt(rings, Math.hypot(x - BOX / 2, y - BOX / 2)),
+  });
   const shown = picked === null ? undefined : parts[picked];
   const track = withAlpha(tokens.onField, 0.11);
   const said = parts.length
@@ -427,9 +372,10 @@ export function SpentHero({
       nativeID={HERO_BLOCK}
       className={HERO_FRAME}
     >
-      <GestureDetector gesture={scrub}>
+      <GestureDetector gesture={gesture}>
         <View
           collapsable={false}
+          onTouchStart={onTouchStart}
           accessible
           accessibilityRole="image"
           accessibilityLabel={said}
@@ -446,7 +392,7 @@ export function SpentHero({
                 color={parts[ring]?.mark}
                 track={track}
                 delay={200 + ring * 120}
-                faded={picked !== null && picked !== ring}
+                faded={shown !== undefined && picked !== ring}
               />
             ))}
           </Svg>

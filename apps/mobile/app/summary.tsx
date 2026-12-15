@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useBudgetData } from '@/components/budget/use-budget';
+import { PickBlur, usePickBlur } from '@/components/charts/held-pick';
 import { Mascot, MoniGlyph } from '@/components/brand/mascot';
 import { useFieldBand } from '@/components/home/home-field';
 import { SpentHero, spentHero } from '@/components/home/spent-hero';
@@ -61,6 +62,7 @@ export default function SummaryScreen() {
   const userId = useUserId();
   const tokens = useThemeTokens();
   const currency = useMainCurrency();
+  const pickBlur = usePickBlur();
   const data = useBudgetData();
   const now = data.now;
   const today = deviceCalendar.dayKey(now);
@@ -126,6 +128,7 @@ export default function SummaryScreen() {
       backdrop={field.backdrop}
     >
       <PageScroll
+        {...pickBlur.pageProps}
         contentContainerClassName="gap-3 px-5 pb-6"
         showsVerticalScrollIndicator={false}
         scrollEventThrottle={32}
@@ -135,11 +138,13 @@ export default function SummaryScreen() {
           className="mt-1 gap-4"
           onLayout={field.onBandLayout}
         >
-          <SpentHero
-            hero={hero}
-            currency={currency}
-            period="today"
-          />
+          <PickBlur.Provider value={pickBlur.scope}>
+            <SpentHero
+              hero={hero}
+              currency={currency}
+              period="today"
+            />
+          </PickBlur.Provider>
           <View
             accessible
             accessibilityLabel={chainLine({ days: chainDays }, habit.rhythm)}

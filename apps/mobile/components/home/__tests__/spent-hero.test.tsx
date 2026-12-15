@@ -109,7 +109,7 @@ describe('SpentHero', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('reads the ring under the finger with a tick each, and goes back to Spent on release', async () => {
+  it('reads the ring under the finger with a tick each, and keeps it after the finger lifts', async () => {
     (chartStep as jest.Mock).mockClear();
     await render(
       <SpentHero
@@ -128,11 +128,62 @@ describe('SpentHero', () => {
     expect(screen.getByText('Home', HIDDEN)).toBeTruthy();
     expect(screen.getByText('50', HIDDEN)).toBeTruthy();
     await ring.move(74 + 21);
-    expect(chartStep).toHaveBeenCalledTimes(3);
     await ring.up(74 + 21);
+    expect(screen.getByText('Home', HIDDEN)).toBeTruthy();
+    expect(screen.getByText('50', HIDDEN)).toBeTruthy();
+    expect(jest.mocked(chartStep).mock.calls).toEqual([[false], [false], [false]]);
+  });
+
+  it('slides onto the inner rings after a hold, and a tap on the picked ring goes back to Spent with a soft tick', async () => {
+    (chartStep as jest.Mock).mockClear();
+    await render(
+      <SpentHero
+        hero={heroOf(6)}
+        currency="MYR"
+        period="today"
+      />,
+    );
+    const ring = finger('home.hero');
+    await ring.down(74 + 45);
+    await ring.hold(74 + 45);
+    await ring.move(74 + 9);
+    await ring.up(74 + 9);
+    expect(screen.getByText('Gifts', HIDDEN)).toBeTruthy();
+    expect(screen.getByText('40', HIDDEN)).toBeTruthy();
+    await ring.down(74 + 9);
+    await ring.up(74 + 9);
     expect(screen.getByText('Spent', HIDDEN)).toBeTruthy();
-    expect(screen.queryByText('Home', HIDDEN)).toBeNull();
     expect(screen.getByText('390', HIDDEN)).toBeTruthy();
+    expect(jest.mocked(chartStep).mock.calls).toEqual([[false], [false], [true]]);
+  });
+
+  it('goes back to Spent on a tap in the middle, and on a new period', async () => {
+    const view = await render(
+      <SpentHero
+        hero={heroOf(1)}
+        currency="MYR"
+        period="today"
+      />,
+    );
+    const ring = finger('home.hero');
+    // One ring of 16 sits 65 from the middle.
+    await ring.down(74 + 65);
+    await ring.up(74 + 65);
+    expect(screen.getAllByText('Food', HIDDEN)).toHaveLength(2);
+    await ring.down(74);
+    await ring.up(74);
+    expect(screen.getByText('Spent', HIDDEN)).toBeTruthy();
+
+    await ring.down(74 + 65);
+    await ring.up(74 + 65);
+    await view.rerender(
+      <SpentHero
+        hero={heroOf(1)}
+        currency="MYR"
+        period="this week"
+      />,
+    );
+    expect(screen.getByText('Spent', HIDDEN)).toBeTruthy();
   });
 
   it('sets the cents small beside the whole amount', async () => {
