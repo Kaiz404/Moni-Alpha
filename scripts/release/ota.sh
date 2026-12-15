@@ -113,12 +113,14 @@ node "$here/ota.mjs" published "$out" "$runtime"
 step "Sentry source maps"
 # Sentry matches an update's stack traces to its maps by the debug id Metro writes into both, so the
 # upload needs no release name.
-if [[ -n ${SENTRY_AUTH_TOKEN:-} && -n ${SENTRY_ORG:-} && -n ${SENTRY_PROJECT:-} ]]; then
-  npx sentry-expo-upload-sourcemaps dist >/dev/null && sentry=uploaded || sentry=FAILED
+if [[ $channel == e2e ]]; then
+  sentry="skipped: Moni E2E does not report to Sentry"
+elif [[ -n ${SENTRY_AUTH_TOKEN:-} && -n ${SENTRY_ORG:-} && -n ${SENTRY_PROJECT:-} ]]; then
+  SENTRY_URL=${SENTRY_URL:-https://sentry.io/} npx sentry-expo-upload-sourcemaps dist >/dev/null && sentry=uploaded || sentry=FAILED
 else
   sentry="skipped: no SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT in apps/mobile/.env"
 fi
-[[ $sentry == uploaded ]] || echo "warning: Sentry source maps $sentry" >&2
+[[ $sentry == uploaded || $channel == e2e ]] || echo "warning: Sentry source maps $sentry" >&2
 
 echo
 echo "channel   $channel, from ${sha:0:8}"
