@@ -1,6 +1,6 @@
 # Legal texts
 
-This folder holds the source text of Moni's privacy policy and terms of service. The web app renders these files at `/privacy` and `/terms`. A store listing or any other copy starts from these files too. Do not keep a second copy elsewhere.
+This folder holds the source text of MoniCat's privacy policy and terms of service. The app, its account, its website and the operator are MoniCat. The cat and its AI keep the name Moni: Moni's AI, Moni chat, "Moni reads your alerts" (#270). The web app renders these files at `/privacy` and `/terms`. A store listing or any other copy starts from these files too. Do not keep a second copy elsewhere.
 
 | File | Page |
 | --- | --- |

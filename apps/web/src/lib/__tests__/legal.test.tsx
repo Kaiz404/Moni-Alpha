@@ -91,10 +91,10 @@ describe('legal documents', () => {
     expect(html).not.toMatch(/18 or older|month and year of birth/);
   });
 
-  it('the terms name Malaysian law, where Moni is offered, the address, and no Malay link', () => {
+  it('the terms name Malaysian law, where MoniCat is offered, the address, and no Malay link', () => {
     const html = renderToStaticMarkup(<LegalPage id="terms" />);
     expect(html).toContain('These terms are governed by the laws of Malaysia.');
-    expect(html).toContain('We offer Moni in the countries and regions where it is listed on Google Play, among them the United States');
+    expect(html).toContain('We offer MoniCat in the countries and regions where it is listed on Google Play, among them the United States');
     expect(html).toContain('We do not offer it in the European Union, the European Economic Area, the United Kingdom or Switzerland.');
     expect(html).toContain('Post: No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia');
     expect(html).not.toContain('Bahasa Melayu');

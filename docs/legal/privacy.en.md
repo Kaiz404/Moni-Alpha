@@ -1,16 +1,16 @@
 ---
-updated: 2026-12-07
+updated: 2026-12-15
 ---
 
 # Privacy policy
 
-What Moni collects, why, where it is kept, who helps us run it, and how you can see, export or delete it. Moni is a budgeting app. It never moves your money and never sells your data.
+What MoniCat collects, why, where it is kept, who helps us run it, and how you can see, export or delete it. MoniCat is a budgeting app. It never moves your money and never sells your data.
 
 ## Who we are {#who}
 
-Moni is run by {{legalEntity}}, an individual developer at {{postalAddress}}. In this policy, "Moni", "we" and "us" mean {{legalEntity}}. "You" means the person who uses Moni.
+MoniCat is run by {{legalEntity}}, an individual developer at {{postalAddress}}. In this policy, "MoniCat", "we" and "us" mean {{legalEntity}}. "You" means the person who uses MoniCat.
 
-We decide how your personal data is used, so we are its data controller. This policy covers the Moni app for Android, the Moni web app and this website. It is written to meet Malaysia's Personal Data Protection Act 2010, the EU and UK General Data Protection Regulation, and US state privacy laws.
+We decide how your personal data is used, so we are its data controller. This policy covers the MoniCat app for Android, the MoniCat web app and this website. It is written to meet Malaysia's Personal Data Protection Act 2010, the EU and UK General Data Protection Regulation, and US state privacy laws.
 
 ## What we collect {#collect}
 
@@ -18,7 +18,7 @@ We decide how your personal data is used, so we are its data controller. This po
 
 - Your name, email address and password. Our database provider stores the password in a scrambled form that we cannot read.
 - If you sign in with Google, the name and email address Google gives us.
-- We do not ask for your date of birth. Moni used to ask for a birth month and year at sign-up, so an older account may still hold them. We no longer collect them and do not use them.
+- We do not ask for your date of birth. MoniCat used to ask for a birth month and year at sign-up, so an older account may still hold them. We no longer collect them and do not use them.
 
 ### The money records you keep
 
@@ -27,24 +27,24 @@ We decide how your personal data is used, so we are its data controller. This po
 
 ### Captures
 
-- The text of payment alerts from the apps you link, when you allow Moni to read notifications. Section 3 explains this.
+- The text of payment alerts from the apps you link, when you allow MoniCat to read notifications. Section 3 explains this.
 - Receipt photos you scan, and what you type or say to add a transaction.
 - What Moni's AI read from each capture, and whether you approved it or marked it "Not mine".
 
 ### Location and places
 
-- Where your phone is when you add a transaction and when Moni captures a payment alert, if you allow location access. On Android, Moni also asks for location access in the background, so it can note where you were when a payment alert arrives while Moni is closed. It records a location only for a transaction or a captured alert. It does not track where you go. You can turn location off for each wallet's alerts, or deny it in Android settings.
+- Where your phone is when you add a transaction and when Moni captures a payment alert, if you allow location access. On Android, MoniCat also asks for location access in the background, so it can note where you were when a payment alert arrives while MoniCat is closed. It records a location only for a transaction or a captured alert. It does not track where you go. You can turn location off for each wallet's alerts, or deny it in Android settings.
 - The shop or place you pick for a transaction.
 
 ### Settings and choices
 
 - Your main currency, time zone, theme and the voice you pick for Moni chat.
-- Each time you turn Moni's AI on or off: the choice, the time and the version of the notice you saw.
-- Your progress through Moni's first-run guide: which steps you reached, when, on which device type, and whether you finished or skipped the bank alerts and battery steps. We use it to pick up the guide where you left it, and to see where people stop so we can make it better.
+- Choices you made about Moni's AI under an earlier version of the app, kept as a record.
+- Your progress through MoniCat's first-run guide: which steps you reached, when, on which device type, and whether you finished or skipped the bank alerts and battery steps. We use it to pick up the guide where you left it, and to see where people stop so we can make it better.
 
 ### Subscriptions
 
-- If you subscribe: your plan, whether it is in a free trial, active or ended, its renewal dates, and the purchase details Google Play gives for it, linked to your Moni account ID. Google Play handles the payment. We never see your card or bank details. Our [terms](/terms) explain subscriptions.
+- If you subscribe: your plan, whether it is in a free trial, active or ended, its renewal dates, and the purchase details Google Play gives for it, linked to your MoniCat account ID. Google Play handles the payment. We never see your card or bank details. Our [terms](/terms) explain subscriptions.
 
 ### Crash reports and the reports you send
 
@@ -59,25 +59,25 @@ We decide how your personal data is used, so we are its data controller. This po
 ### What stays on your phone
 
 - Moni chat conversations and the capture log are stored on your phone, not in our database. The one exception is an answer you report, as section 5 explains.
-- The list of apps on your phone, which Moni shows so you can pick the apps to link.
+- The list of apps on your phone, which MoniCat shows so you can pick the apps to link.
 
-Moni never asks for your bank password or card number, and never connects to your bank account. Giving us your account details is needed to use Moni, and the app always sends crash reports (section 5). Everything else is your choice.
+MoniCat never asks for your bank password or card number, and never connects to your bank account. Giving us your account details is needed to use MoniCat. The app always sends crash reports (section 5), and what you capture goes to Moni's AI (section 4). Everything else is your choice.
 
 ## Notifications on your phone {#notifications}
 
 On Android, Moni can read payment alerts so you do not have to type them in. This only starts after you read what it does in the app and turn on notification access in Android settings.
 
-- Android lets Moni see every notification on your phone. Moni checks them on your phone and keeps only alerts from the apps you link, such as your bank or e-wallet, that look like a payment.
+- Android lets MoniCat see every notification on your phone. Moni checks them on your phone and keeps only alerts from the apps you link, such as your bank or e-wallet, that look like a payment.
 - One-time codes, such as a TAC or OTP, never leave your phone.
-- The alerts Moni keeps go to Moni's AI, if you have turned it on, to read the payment. They are then saved in Moni's cloud database with your account. If the AI is off, they wait on your phone.
+- The alerts Moni keeps go to Moni's AI to read the payment. They are then saved in MoniCat's cloud database with your account.
 
 You can turn notification access off at any time in Android settings.
 
 ## Moni's AI {#ai}
 
-Moni's AI turns a payment alert, a receipt photo or a sentence into a transaction, and answers your questions in Moni chat. Nothing goes to it until you say yes. You choose for each use: payment alerts, Say it, Scan a receipt and Moni chat. You can change this at any time in the Android app, in Profile › Moni's AI.
+Moni's AI turns a payment alert, a receipt photo or a sentence into a transaction, and answers your questions in Moni chat. Moni's AI is part of every MoniCat account. When you create an account or sign in, you agree to these uses. If you don't want Moni's AI, you can delete your account at any time.
 
-When a use is on, Moni sends:
+For each use, MoniCat sends:
 
 - Payment alerts: the text of the alert.
 - Say it: what you type, or the words you say.
@@ -93,7 +93,7 @@ To keep the AI working, the gateway sends a record of each request to Langfuse, 
 
 The AI suggests. You approve. A capture waits in Review until you approve it or mark it "Not mine". The exception is a payment that matches what you have filed many times before, or a transfer between your own wallets. Moni adds those itself and marks them, and you can undo or edit them.
 
-Without the AI, you can still add transactions by hand, import a CSV file, and use budgets and debts. Alerts and receipts need the AI to become transactions.
+You can always add transactions by hand.
 
 ## Crash reports and the reports you send {#reports}
 
@@ -101,8 +101,8 @@ Without the AI, you can still add transactions by hand, import a CSV file, and u
 
 The Android app and the website send crash and error reports to Sentry, a service that collects them for us. This is on for everyone, because it is how we find and fix faults, such as payment alerts that fail to become transactions.
 
-- A crash, freeze or error report holds the error and where in the code it happened, the app version, your device model and system version, an ID that Sentry makes for each installation, and your Moni account ID. On the website, it holds the error, the page's path, your browser's name and your account ID.
-- For each payment alert Moni reads, the app sends a short record: the result (for example added, waiting for review or failed), how long each step took, the name of the bank or e-wallet app, and whether Moni was open or in the background.
+- A crash, freeze or error report holds the error and where in the code it happened, the app version, your device model and system version, an ID that Sentry makes for each installation, and your MoniCat account ID. On the website, it holds the error, the page's path, your browser's name and your account ID.
+- For each payment alert Moni reads, the app sends a short record: the result (for example added, waiting for review or failed), how long each step took, the name of the bank or e-wallet app, and whether MoniCat was open or in the background.
 - If you tell Moni it missed a transaction, the app sends only the name of that bank or e-wallet app.
 
 These reports never hold amounts, merchant or wallet names, the text of an alert, what you say to Moni chat, or your location. The app removes amounts and quoted words from error messages before they are sent. Sentry does not store your IP address.
@@ -121,8 +121,9 @@ We read reports to answer you and fix the problem. They are stored with your acc
 
 We use your data only for these purposes:
 
-- To run Moni for you: keep your records, sync them between your phone and the web, and show your budgets, charts and bills. The legal basis is our contract with you.
-- To read captures with AI, read notifications and use your location. The legal basis is your consent, which you can withdraw at any time.
+- To run MoniCat for you: keep your records, sync them between your phone and the web, and show your budgets, charts and bills. The legal basis is our contract with you.
+- To read captures with AI, which is part of the service you signed up for. The legal basis is performing our contract with you.
+- To read notifications and use your location. The legal basis is your consent, which you can withdraw in Android settings.
 - To sign you in and keep your account safe. The legal basis is our contract with you and our legitimate interest in security.
 - To find and fix crashes and failed captures, and to improve the first-run guide. The legal basis is our legitimate interest in a working app. You can object to this, as section 10 explains.
 - To manage your subscription. The legal basis is our contract with you.
@@ -144,7 +145,7 @@ Your account and records are stored with Supabase, in {{dataRegion}}. These prov
 | Langfuse | Monitors the AI gateway: which requests ran, how long they took and their errors, with your account ID. Not what you send. | Japan |
 | Sentry (Functional Software, Inc.) | Crash, error and capture reports from the app and the website | Germany (EU) |
 | RevenueCat | Keeps track of your subscription status from Google Play | United States |
-| Google Maps Platform | Shop search and maps. Moni sends the words you search and where you are, to show places nearby. | Several countries |
+| Google Maps Platform | Shop search and maps. MoniCat sends the words you search and where you are, to show places nearby. | Several countries |
 | Vercel | Hosts this website and the web app | Singapore |
 | Google Sign-In | Signs you in, if you choose Sign in with Google | Several countries |
 
@@ -160,13 +161,13 @@ We protect your data when it moves:
 - Data travels encrypted.
 - We send only what each task needs.
 
-We transfer your data because it is needed to give you the service you asked for. For AI, you also agree to the transfer when you turn on Moni's AI.
+We transfer your data because it is needed to give you the service you asked for. This includes Moni's AI, which is part of every account.
 
 ## How long we keep it {#retention}
 
-- We keep your account and records for as long as you have a Moni account.
-- When you delete something in Moni, such as a transaction or a wallet, Moni hides it everywhere. The record stays in our database, marked as deleted, until you delete your account.
-- Captures you have reviewed stay in Recently reviewed for 30 days. After 90 days, the Moni app on your phone marks them as deleted. Like other deleted records, they stay in our database until you delete your account.
+- We keep your account and records for as long as you have a MoniCat account.
+- When you delete something in MoniCat, such as a transaction or a wallet, MoniCat hides it everywhere. The record stays in our database, marked as deleted, until you delete your account.
+- Captures you have reviewed stay in Recently reviewed for 30 days. After 90 days, the MoniCat app on your phone marks them as deleted. Like other deleted records, they stay in our database until you delete your account.
 - A transaction made from a payment alert keeps the text of that alert.
 - Receipt photos stay until you delete your account, even if you delete the transaction.
 - Reports you send and your first-run guide progress stay until you delete your account.
@@ -185,7 +186,7 @@ You can:
 - Correct it. You can edit your records in the app, or ask us.
 - Get a copy you can take elsewhere. Profile › Export data on your phone, or Settings › Import and export on the web, makes a CSV file of your wallets, categories, budgets, debts, debt payments and transactions.
 - Delete it. Section 11 explains how.
-- Withdraw your consent. Turn Moni's AI off in the Android app, in Profile › Moni's AI. Turn notification access and location off in Android settings. Withdrawing does not undo what happened before.
+- Withdraw your consent. Turn notification access and location off in Android settings. To stop Moni's AI, delete your account. Withdrawing does not undo what happened before.
 - Object to or ask us to limit how we use your data, including crash reports.
 - Ask us how your data has been used and who received it.
 
@@ -207,7 +208,7 @@ This deletes your transactions, wallets, balances, budgets, debts, rules, mercha
 
 Deleting your account does not cancel a Google Play subscription. Cancel it in Google Play first, as our [terms](/terms) explain.
 
-Moni chat history and the capture log are on your phone. Uninstall Moni to remove them.
+Moni chat history and the capture log are on your phone. Uninstall MoniCat to remove them.
 
 ## Security and data breaches {#security}
 
@@ -222,22 +223,22 @@ No system is perfectly secure. If a data breach is likely to cause you significa
 
 ## Age {#age}
 
-Moni is for people aged 13 or older. We do not ask for your date of birth. If you are under 18, ask a parent or guardian before you use Moni. If we learn that someone under 13 has an account, we will delete it and its data.
+MoniCat is for people aged 13 or older. We do not ask for your date of birth. If you are under 18, ask a parent or guardian before you use MoniCat. If we learn that someone under 13 has an account, we will delete it and its data.
 
 ## No selling, no ads {#selling}
 
-We do not sell your personal data and we do not share it for advertising. Moni has no ads and no advertising or analytics trackers. Sentry, the crash reporting service in section 5, is not used to track you.
+We do not sell your personal data and we do not share it for advertising. MoniCat has no ads and no advertising or analytics trackers. Sentry, the crash reporting service in section 5, is not used to track you.
 
 The website and web app use only the cookies needed to keep you signed in. They need no consent. If we ever add other cookies, we will ask you first.
 
 ## US state privacy rights {#us-states}
 
-Some US states, such as California, Connecticut, Colorado and Virginia, give their residents privacy rights by law. Moni gives these rights to every US user, whatever state you live in.
+Some US states, such as California, Connecticut, Colorado and Virginia, give their residents privacy rights by law. MoniCat gives these rights to every US user, whatever state you live in.
 
 - What we collect is in section 2, why we use it in section 6, and who processes it for us in section 7.
 - You can ask to know what data we hold about you, get a copy, correct it and delete it, as section 10 explains.
 - We do not sell your personal data, share it for targeted advertising, or use it for profiling that leads to legal or similarly significant decisions about you. There is nothing to opt out of.
-- Moni treats your precise location as sensitive data. Moni records it only after you allow location access in Moni and in Android, and you can turn it off at any time. Moni does not ask for other sensitive data, such as health data, and never asks for your bank login or card number.
+- MoniCat treats your precise location as sensitive data. MoniCat records it only after you allow location access in MoniCat and in Android, and you can turn it off at any time. MoniCat does not ask for other sensitive data, such as health data, and never asks for your bank login or card number.
 - We will not charge you more or give you a worse service because you use these rights.
 
 To make a request, email {{supportEmail}} or use Report a problem in the app. Someone you authorise can ask for you, with your signed permission. We answer within 45 days. If we need more time, we tell you why, and we can extend this by up to 45 more days where the law allows. We may need to check that the request comes from you.
@@ -250,7 +251,7 @@ If we change this policy, we will post the new version here with its date. If a 
 
 ## Contact us {#contact}
 
-For questions about this policy or your data, contact {{legalEntity}}. {{legalEntity}} is also Moni's data protection officer.
+For questions about this policy or your data, contact {{legalEntity}}. {{legalEntity}} is also MoniCat's data protection officer.
 
 - Email: {{supportEmail}}
 - In the app: Report a problem, in Profile on your phone or in Settings on the web.
