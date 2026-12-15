@@ -45,7 +45,7 @@ web-verify never touches the phone's e2e user. Each run starts with `seed.mjs --
 
 The feature map in [`features/`](features/README.md) says how each part is reached and what proves it. In short:
 
-1. Signed out: a private path redirects to `/login?next=…`; sign in, the wrong-password error, Create account's 18+ check and its Sand-until-valid button, forgot password, check your email, and sign in at 390.
+1. Signed out: a private path redirects to `/login?next=…`; the one door (Google, Continue with email as plain text, the terms, no Sign in / Create account swap), Google's fixed label with no spinner while it opens, the e2e email reaching Welcome back and the wrong-password error, Back keeping the email, a fresh address reaching Create your account and its Sand-until-valid button (never submitted), forgot password, check your email, and both steps at 390.
 2. A real QR sign-in: the page's code (from `data-qr-value`) is approved with the web e2e user's token through `qr-approve` (its `check` step, then `approve`), the way the phone does, and the browser must land on `/home`.
 3. Signed in by password, every app route at each width in both themes. Per route it asserts the layout (`<html data-layout>`), that only that layout's nav shows (no tab bar on pushed pages at 390), the page title, the theme's ground colour and no sideways scroll.
 4. Reduced motion: Add slides in normally and fades under `prefers-reduced-motion`.

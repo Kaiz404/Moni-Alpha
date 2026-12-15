@@ -67,38 +67,59 @@
 }
 
 .auth-door {
+  flex: 1 1 auto;
   gap: 18px;
 }
 
-.auth-swap {
-  margin: 0;
-  text-align: center;
+.auth-step {
+  animation:
+    rise-in var(--duration-sheet) var(--ease-sheet) both,
+    fade-in 180ms ease both;
+}
+
+.auth-back {
+  align-self: flex-start;
+  margin: 0 0 -10px -6px;
+}
+
+.auth-actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-aside {
+  min-height: 22px;
+  display: flex;
+  justify-content: center;
   font-size: 15px;
-  color: var(--color-ink-2);
+}
+
+/* Google opening: pressed in and a little dim, never the disabled sand. */
+.btn.auth-google[data-opening] {
+  transform: scale(0.97);
+  opacity: 0.8;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-step {
+    animation: fade-in 180ms ease both;
+  }
+
+  .btn.auth-google[data-opening] {
+    transform: none;
+  }
 }
 
 .auth-terms {
-  margin: 4px 0 0;
+  margin: 0;
   text-align: center;
   font-size: 13px;
   line-height: 18px;
   color: var(--color-ink-2);
-}
-
-.auth-or {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 13px;
-  color: var(--color-muted);
-}
-
-.auth-or::before,
-.auth-or::after {
-  content: '';
-  flex: 1 1 auto;
-  height: 1.5px;
-  background: var(--color-hairline);
 }
 
 .auth-busy-dot {

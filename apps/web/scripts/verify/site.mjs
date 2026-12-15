@@ -2,6 +2,8 @@
 // copy) and the terms, at every width in both themes, signed out; their links reachable without a
 // session; every [CONFIRM] placeholder still marked; and a signed-in visitor's way into the app.
 
+import { continueWithEmail, openEmailStep } from './sign-in.mjs';
+
 const LEGAL = [
   { path: '/privacy', title: 'Privacy policy', lang: 'en', updated: 'Last updated' },
   { path: '/privacy/ms', title: 'Dasar privasi', lang: 'ms', updated: 'Kemas kini terakhir' },
@@ -145,9 +147,8 @@ export async function verifySite(t) {
     await p.goto(`${base}/login`);
     const legal = await p.evaluate(() => ['/privacy', '/terms'].every((h) => document.querySelector(`a[href="${h}"]`)));
     check('sign in links the privacy policy and the terms', legal);
-    await p.fill('#email', 'kai@example');
-    await p.fill('#password', 'password1');
-    await p.getByRole('button', { name: /^Sign in/ }).click();
+    await openEmailStep(p, base);
+    await continueWithEmail(p, 'kai@example');
     const emailLine = await p.locator('#email').evaluate((input) => ({
       invalid: input.getAttribute('aria-invalid'),
       under: input.closest('.field')?.parentElement?.parentElement?.querySelector('.field-error')?.textContent?.trim() ?? null,

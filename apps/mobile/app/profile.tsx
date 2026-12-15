@@ -124,7 +124,7 @@ export default function ProfileScreen() {
 
   const handleSignOut = async () => {
     await signOut();
-    router.replace('/(auth)/login');
+    router.replace('/(auth)/welcome');
   };
 
   const handleDeleteAccount = () =>

@@ -1,30 +1,37 @@
-# Signs in with email and password from a signed-out e2e build.
+# Signs in with email and password from the welcome page of a signed-out e2e build: Continue with
+# email, the address, then the password page Moni opens for an account it has (#262).
 # Pass E2E_EMAIL and E2E_PASSWORD with maestro test -e. run-flows.sh passes them from .env.e2e.
 appId: com.monicat.android.e2e
 ---
 - extendedWaitUntil:
     visible:
-      id: auth.email
+      id: welcome.email
     timeout: 15000
-# The page signing out lands on has a mode switch; the welcome page's email sign in has none.
-- runFlow:
-    when:
-      visible:
-        id: auth.mode.sign-in
-    commands:
-      - tapOn:
-          id: auth.mode.sign-in
+- tapOn:
+    id: welcome.email
+- extendedWaitUntil:
+    visible:
+      id: auth.email
+    timeout: 10000
 - tapOn:
     id: auth.email
-- eraseText: 80
+# Once the e2e sign-in is saved, Email gaining focus opens Google's "Use your saved password" dialog,
+# which takes the keys typed next. Answer it as a user does.
+- tapOn:
+    text: No thanks
+    optional: true
 - inputText: ${E2E_EMAIL}
-# The keyboard shifts the form while it opens, so a tap measured mid-shift can land on Email.
 - hideKeyboard
 - tapOn:
+    id: auth.continue
+- extendedWaitUntil:
+    visible:
+      id: auth.password
+    timeout: 15000
+- tapOn:
     id: auth.password
-- eraseText: 80
 # Screenshots and failure captures must never show this password: stop here if it would be readable,
-# or if Email still has focus and would show it in the clear.
+# or if another field has focus and would show it in the clear.
 - assertVisible:
     id: auth.password.reveal
     text: Show password

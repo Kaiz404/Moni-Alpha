@@ -142,7 +142,6 @@ export const iconNames = [
   'link-variant-off',
   'loading',
   'lock-outline',
-  'login',
   'logout',
   'magnify',
   'map',

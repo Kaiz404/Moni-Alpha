@@ -12,7 +12,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
   const params = await searchParams;
   return (
     <LoginView
-      initialMode={one(params.mode) === 'create' ? 'createAccount' : 'signIn'}
       next={safeNextPath(one(params.next))}
       initialEmail={one(params.email) ?? ''}
       error={one(params.error)}

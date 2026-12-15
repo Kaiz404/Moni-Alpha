@@ -3,6 +3,7 @@
 // back with the seed's query, so the oracle shares no code with the app.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { signInWithEmail } from './sign-in.mjs';
 
 // The guide offers Get the app only once the Play link is a confirmed fact in site-facts.ts.
 const PLAY_LISTED = /^\s*googlePlayUrl:\s*fact\(/m.test(readFileSync(new URL('../../src/lib/site-facts.ts', import.meta.url), 'utf8'));
@@ -30,10 +31,7 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
     await ctx.addInitScript(() => localStorage.setItem('moni-theme', 'system'));
     const p = await ctx.newPage();
     p.on('pageerror', (error) => console.log(`  onboarding page error: ${String(error).slice(0, 300)}`));
-    await p.goto(`${base}/login`);
-    await p.getByLabel('Email').fill(email);
-    await p.getByLabel('Password', { exact: true }).fill(password);
-    await p.locator('form button[type="submit"]').click();
+    await signInWithEmail(p, base, email, password);
     await p.waitForURL(`${base}/home`, { timeout: 30_000, waitUntil: 'commit' }).catch(() => {});
     return { ctx, p };
   }

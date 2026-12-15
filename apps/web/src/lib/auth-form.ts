@@ -1,9 +1,9 @@
 import { looksLikeEmail, MIN_PASSWORD_LENGTH, SHORT_PASSWORD } from '@repo/core';
 
-/** The sign-in and create-account forms' states. The words match the phone's login page. */
+/** The login page's states. The words match the phone's login page. */
 export type FormStatus =
   | { kind: 'idle' }
-  | { kind: 'busy'; via: 'password' | 'google' }
+  | { kind: 'busy'; via: 'email' | 'password' | 'google' }
   | { kind: 'wrongDetails' }
   /** The email can't be an address; the line sits under the Email field. */
   | { kind: 'badEmail' }
@@ -50,11 +50,17 @@ export function authErrorStatus(mode: 'signIn' | 'createAccount', message: strin
     return { kind: 'failed', message: "Moni couldn't sign you in. Try again." };
   }
   if (/already (registered|exists)/i.test(message)) {
-    return { kind: 'failed', message: 'That email already has an account. Sign in instead.' };
+    return { kind: 'failed', message: 'That email already has an account. Go back and sign in.' };
   }
   if (/password/i.test(message)) return { kind: 'failed', message: SHORT_PASSWORD };
   if (/email/i.test(message)) return { kind: 'badEmail' };
   return { kind: 'failed', message: "Moni couldn't create your account. Try again." };
+}
+
+/** Continue with email's account check failed: offline, or the server's own words (its rate limit). */
+export function emailCheckStatus(message: string): FormStatus {
+  if (NETWORK.test(message)) return { kind: 'offline' };
+  return { kind: 'failed', message };
 }
 
 export function statusMessage(status: FormStatus): string | null {

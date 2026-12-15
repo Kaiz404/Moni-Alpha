@@ -29,6 +29,7 @@ import { verifySite } from './site.mjs';
 import { verifySkeletons } from './skeletons.mjs';
 import { verifyFirstRun, verifyStates } from './states.mjs';
 import { verifyOnboarding } from './onboarding.mjs';
+import { continueWithEmail, openEmailStep, signInWithEmail } from './sign-in.mjs';
 import { slotEmail } from '../../../mobile/scripts/e2e/seed.mjs';
 
 // Started without a slot (straight from node, not `pnpm --filter web verify`), it would reseed slot 0's user
@@ -291,10 +292,7 @@ async function visibleNav(page) {
 
 async function signInWithPassword(context) {
   const page = await context.newPage();
-  await page.goto(`${base}/login`);
-  await page.getByLabel('Email').fill(env.email);
-  await page.getByLabel('Password', { exact: true }).fill(env.password);
-  await page.locator('form button[type="submit"]').click();
+  await signInWithEmail(page, base, env.email, env.password);
   await page.waitForURL(`${base}/home`, { timeout: 20_000 }).catch(() => {});
   return page;
 }
@@ -353,24 +351,47 @@ try {
   check('the QR card counts down to the next code', /New code in \d:\d\d/.test(timer ?? ''), timer);
   await pair('auth-sign-in', 'r3/W2-Auth.png', await shot(page, 'auth-sign-in-1440'));
 
-  await page.getByLabel('Email').fill(env.email);
+  check(
+    'the door is Welcome to Moni: Google, Continue with email as plain text, then the terms line',
+    (await page.getByRole('heading', { name: 'Welcome to Moni' }).isVisible()) &&
+      (await page.locator('.auth-actions > button').first().textContent()) === 'Continue with Google' &&
+      (await page.locator('.auth-aside .link').textContent()) === 'Continue with email' &&
+      (await page.getByText("By continuing, you agree to Moni's Terms and Privacy policy.").isVisible()),
+  );
+  check(
+    'one way in: no Sign in / Create account swap anywhere (#262)',
+    (await page.getByText(/New to Moni|Create an account|I have an account/).count()) === 0,
+  );
+  // A 204 cancels the redirect to Google, so the door stays on screen in its opening state.
+  await page.route('**/auth/v1/authorize**', (route) => route.fulfill({ status: 204 }));
+  const google = page.getByRole('button', { name: 'Continue with Google', exact: true });
+  await google.click();
+  await page.locator('.auth-google[data-opening]').waitFor({ timeout: 5_000 }).catch(() => {});
+  const opening = await google.evaluate((b) => ({ label: b.textContent, opening: b.hasAttribute('data-opening'), spinner: b.querySelector('.auth-busy-dot') !== null }));
+  check('Continue with Google keeps its label and shows no spinner while Google opens', opening.label === 'Continue with Google' && opening.opening && !opening.spinner, opening);
+  await page.unroute('**/auth/v1/authorize**');
+
+  await openEmailStep(page, base);
+  await continueWithEmail(page, env.email);
+  await page.getByRole('heading', { name: 'Welcome back' }).waitFor({ timeout: 15_000 }).catch(() => {});
+  check(
+    'an email with an account goes to Welcome back, with the email under it and Forgot password',
+    (await page.getByRole('heading', { name: 'Welcome back' }).isVisible()) &&
+      (await page.getByText(env.email, { exact: true }).isVisible()) &&
+      (await page.getByRole('link', { name: 'Forgot password?' }).isVisible()),
+  );
   await page.getByLabel('Password', { exact: true }).fill('not-the-password');
-  await page.locator('form button[type="submit"]').click();
+  await page.getByRole('button', { name: /^Sign in/ }).click();
   await page.getByText("That email and password don't match. Check both and try again.").waitFor({ timeout: 15_000 }).catch(() => {});
   check('a wrong password shows the W2-Auth error', await page.getByText("That email and password don't match").isVisible());
   await pair('auth-error', 'r3/W2-Auth-error/W2-Auth.png', await shot(page, 'auth-error-1440'));
+  await page.getByRole('button', { name: 'Back' }).click();
+  check('Back from the password returns to the email, still typed', (await page.getByLabel('Email').inputValue()) === env.email);
 
-  check(
-    'sign in is Welcome back with Google first, then email, and the terms line',
-    (await page.getByRole('heading', { name: 'Welcome back' }).isVisible()) &&
-      (await page.locator('.auth-door > button').first().textContent())?.includes('Continue with Google') &&
-      (await page.getByText("By continuing, you agree to Moni's Terms and Privacy policy.").isVisible()),
-  );
-  await page.getByRole('button', { name: 'Create an account', exact: true }).click();
-  check('Create an account puts mode=create in the URL', page.url().endsWith('/login?mode=create'), page.url());
-  check('Create your account leads with Google', (await page.getByRole('heading', { name: 'Create your account' }).isVisible()) && (await page.locator('.auth-door > button').first().textContent())?.includes('Continue with Google'));
+  await continueWithEmail(page, `moni-new-${Date.now()}@example.com`);
+  await page.getByRole('heading', { name: 'Create your account' }).waitFor({ timeout: 15_000 }).catch(() => {});
+  check('an email with no account goes to Create your account', await page.getByRole('heading', { name: 'Create your account' }).isVisible());
   await page.getByLabel('Name').fill('Kai');
-  await page.getByLabel('Email').fill('kai@example.com');
   check('Create account asks no date of birth (#190)', (await page.getByText('Date of birth').count()) === 0);
   check('Create account stays disabled until the password is long enough', await page.locator('form button[type="submit"]').isDisabled());
   await page.getByLabel('Password', { exact: true }).fill('password1');
@@ -387,7 +408,9 @@ try {
   await page.goto(`${base}/login`);
   await shot(page, 'auth-sign-in-390');
   check('sign in at 390 has no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.goto(`${base}/login?mode=create`);
+  await openEmailStep(page, base);
+  await continueWithEmail(page, 'moni-new-390@example.com');
+  await page.getByRole('heading', { name: 'Create your account' }).waitFor({ timeout: 15_000 }).catch(() => {});
   await shot(page, 'auth-register-390');
   check('create account at 390 has no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await out.close();

@@ -81,10 +81,17 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+/** The one account this backend has: the signed-in user's, and the one Continue with email finds. */
+export const ACCOUNT_EMAIL = 'kai@example.com';
+
 /** PostgREST for the handful of verbs the app sends; anything else is empty, never an error. */
 export async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (!online) throw new TypeError('Network request failed');
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+  if (url.pathname === '/rest/v1/rpc/email_has_account') {
+    const { email } = JSON.parse(String(init?.body ?? '{}')) as { email?: string };
+    return json(email === ACCOUNT_EMAIL);
+  }
   const rest = url.pathname.match(/^\/rest\/v1\/([^/]+)$/);
   if (!rest) return json({});
   const headers = new Headers(init?.headers);
@@ -145,7 +152,7 @@ export function sessionStorageEntry(
         id: USER_ID,
         aud: 'authenticated',
         role: 'authenticated',
-        email: 'kai@example.com',
+        email: ACCOUNT_EMAIL,
         app_metadata: via === 'google' ? { provider: 'google' } : {},
         user_metadata: { display_name: 'Kai' },
         created_at: STAMP,

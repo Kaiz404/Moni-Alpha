@@ -1,5 +1,5 @@
-# Opens Moni E2E on Home. Signs in through sign-in.yaml first when the app starts signed out, as it
-# does after run-flows.sh clears the app's data: the welcome page's I have an account, then Continue with email, opens sign in. Every flow under flows/ starts here.
+# Opens Moni E2E on Home. Signs in through sign-in.yaml first when the app starts signed out on the
+# welcome page, as it does after run-flows.sh clears the app's data. Every flow under flows/ starts here.
 # permissions: {} skips Maestro's default grant of every manifest permission. That grant takes about
 # 18 s a launch here, and it would undo the revoke that capture/say-denied.yaml needs. run-flows.sh
 # grants what the flows use.
@@ -9,25 +9,12 @@ appId: com.monicat.android.e2e
     permissions: {}
 - extendedWaitUntil:
     visible:
-      id: 'home\.avatar|auth\.email|welcome\.sign-in'
+      id: 'home\.avatar|welcome\.email'
     timeout: 20000
 - runFlow:
     when:
       visible:
-        id: welcome.sign-in
-    commands:
-      - tapOn:
-          id: welcome.sign-in
-      - tapOn:
-          id: welcome-back.email
-      - extendedWaitUntil:
-          visible:
-            id: auth.email
-          timeout: 10000
-- runFlow:
-    when:
-      visible:
-        id: auth.email
+        id: welcome.email
     file: sign-in.yaml
 - extendedWaitUntil:
     visible:

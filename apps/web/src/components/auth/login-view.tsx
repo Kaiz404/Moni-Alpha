@@ -2,72 +2,47 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { BAD_EMAIL, looksLikeEmail, MIN_PASSWORD_LENGTH } from '@repo/core';
+import { emailHasAccount } from '@repo/data';
 import { Icon } from '@/components/icon';
 import {
   authErrorStatus,
   canCreate,
   checkSignIn,
+  emailCheckStatus,
   statusMessage,
   type FormStatus,
 } from '@/lib/auth-form';
 import { createClient } from '@/lib/supabase/client';
 import { AuthFrame } from './auth-frame';
 import { FormError, PasswordField, TextField } from './fields';
-import { PromoPanel } from './promo-panel';
 import { QrPanel } from './qr-panel';
 
-type LoginMode = 'signIn' | 'createAccount';
-
-/** Each door's title and the link to the other one, in the phone's words. */
-const DOORS = {
-  signIn: { title: 'Welcome back', swapLead: 'New to Moni? ', swapLabel: 'Create an account', swapTo: 'createAccount' },
-  createAccount: { title: 'Create your account', swapLead: '', swapLabel: 'I have an account', swapTo: 'signIn' },
-} as const satisfies Record<LoginMode, { title: string; swapLead: string; swapLabel: string; swapTo: LoginMode }>;
+type Step = 'door' | 'email' | 'password' | 'create';
 
 /** What `?error=auth` on /login opens with: the callback failed. */
 const CALLBACK_FAILED: FormStatus = { kind: 'failed', message: "Moni couldn't finish signing you in. Try again." };
 
 /**
- * W2-Auth's two doors, worded as the phone's (OB5-02, Welcome back): Google first, then email, with the
- * mode in the URL (`?mode=create`). The phone asks for email on a page of its own; the web has the room to
- * show the form under Google.
+ * W2-Auth's one way in (#262): Google first, email as plain text under it. Email asks for the address,
+ * and Moni works out whether it signs in or creates an account.
  */
-export function LoginView({
-  initialMode,
-  next,
-  initialEmail,
-  error,
-}: {
-  initialMode: LoginMode;
-  next: string;
-  initialEmail: string;
-  error: string | null;
-}) {
+export function LoginView({ next, initialEmail, error }: { next: string; initialEmail: string; error: string | null }) {
   const router = useRouter();
-  const [mode, setMode] = useState<LoginMode>(initialMode);
-  const [status, setStatus] = useState<FormStatus>(
-    error === 'auth' ? CALLBACK_FAILED : { kind: 'idle' },
-  );
+  const [step, setStep] = useState<Step>(initialEmail ? 'email' : 'door');
+  const [status, setStatus] = useState<FormStatus>(error === 'auth' ? CALLBACK_FAILED : { kind: 'idle' });
   const [name, setName] = useState('');
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState('');
 
-  const details = { name, email, password };
   const busy = status.kind === 'busy';
   const message = statusMessage(status);
 
-  function switchMode(nextMode: LoginMode) {
-    setMode(nextMode);
+  function goTo(nextStep: Step) {
+    setStep(nextStep);
     setStatus({ kind: 'idle' });
     setPassword('');
-    const params = new URLSearchParams(window.location.search);
-    if (nextMode === 'createAccount') params.set('mode', 'create');
-    else params.delete('mode');
-    params.delete('error');
-    const query = params.toString();
-    window.history.replaceState(null, '', `/login${query ? `?${query}` : ''}`);
   }
 
   function edited<T>(set: (value: T) => void) {
@@ -75,6 +50,17 @@ export function LoginView({
       set(value);
       if (status.kind !== 'busy' && status.kind !== 'idle') setStatus({ kind: 'idle' });
     };
+  }
+
+  async function checkEmail(event: FormEvent) {
+    event.preventDefault();
+    if (!looksLikeEmail(email)) return setStatus({ kind: 'badEmail' });
+    setStatus({ kind: 'busy', via: 'email' });
+    try {
+      goTo((await emailHasAccount(createClient(), email)) ? 'password' : 'create');
+    } catch (cause) {
+      setStatus(emailCheckStatus(cause instanceof Error ? cause.message : String(cause)));
+    }
   }
 
   async function signIn(event: FormEvent) {
@@ -90,8 +76,7 @@ export function LoginView({
 
   async function createAccount(event: FormEvent) {
     event.preventDefault();
-    if (!canCreate(details)) return;
-    if (!looksLikeEmail(email)) return setStatus({ kind: 'badEmail' });
+    if (!canCreate({ name, email, password })) return;
     setStatus({ kind: 'busy', via: 'password' });
     const { data, error } = await createClient().auth.signUp({
       email: email.trim(),
@@ -119,130 +104,171 @@ export function LoginView({
     if (error) setStatus(authErrorStatus('signIn', error.message));
   }
 
-  const door = DOORS[mode];
-  const emailField = (
-    <div>
-      <TextField
-        id="email"
-        label="Email"
-        icon="email-outline"
-        type="email"
-        autoComplete="email"
-        placeholder="you@example.com"
-        value={email}
-        invalid={status.kind === 'badEmail'}
-        onChange={(e) => edited(setEmail)(e.target.value)}
-      />
-      <FormError message={status.kind === 'badEmail' ? BAD_EMAIL : null} />
-    </div>
+  const back = (to: Step) => (
+    <button type="button" className="icon-btn auth-back" aria-label="Back" onClick={() => goTo(to)}>
+      <Icon name="chevron-left" size={22} />
+    </button>
   );
+  const emailUnder = <p className="auth-lede">{email.trim()}</p>;
+  const submit = (label: string, busyLabel: string, disabled = busy) => (
+    <button type="submit" className="btn btn-sand btn-lg press" disabled={disabled} aria-busy={busy}>
+      {busy ? (
+        <>
+          <span className="auth-busy-dot" aria-hidden="true" />
+          {busyLabel}
+        </>
+      ) : (
+        <>
+          {label} <span className="kbd">Enter</span>
+        </>
+      )}
+    </button>
+  );
+
   return (
-    <AuthFrame panel={mode === 'signIn' ? <QrPanel next={next} /> : <PromoPanel />}>
-      <div className="auth-door">
-        <h1 className="auth-title">{door.title}</h1>
-        <button type="button" className="btn btn-ink btn-lg press" onClick={google} disabled={busy}>
-          <Icon name="google" size={20} />
-          {status.kind === 'busy' && status.via === 'google' ? 'Opening Google…' : 'Continue with Google'}
-        </button>
-        <div className="auth-or">or</div>
+    <AuthFrame panel={<QrPanel next={next} />}>
+      {step === 'door' && (
+        <div key="door" className="auth-door auth-step">
+          <h1 className="auth-title">Welcome to Moni</h1>
+          <FormError message={message} />
+          <Actions
+            main={
+              <button
+                type="button"
+                className="btn btn-ink btn-lg press auth-google"
+                data-opening={status.kind === 'busy' && status.via === 'google' ? '' : undefined}
+                onClick={google}
+                disabled={busy}
+              >
+                <Icon name="google" size={20} />
+                Continue with Google
+              </button>
+            }
+            aside={
+              <button type="button" className="link" onClick={() => goTo('email')} disabled={busy}>
+                Continue with email
+              </button>
+            }
+          />
+        </div>
+      )}
 
-        {mode === 'signIn' ? (
-          <form onSubmit={signIn} noValidate className="auth-form">
-            {emailField}
-            <div>
-              <PasswordField
-                id="password"
-                label="Password"
-                autoComplete="current-password"
-                value={password}
-                invalid={status.kind === 'wrongDetails'}
-                onChange={(e) => edited(setPassword)(e.target.value)}
-              />
-              <FormError message={message} />
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
-                <Link className="link" style={{ fontSize: 14 }} href={`/login/forgot${email ? `?email=${encodeURIComponent(email)}` : ''}`}>
-                  Forgot password?
-                </Link>
-              </div>
-            </div>
-            <button type="submit" className="btn btn-sand btn-lg press" disabled={busy} aria-busy={busy}>
-              {status.kind === 'busy' && status.via === 'password' ? (
-                <>
-                  <span className="auth-busy-dot" aria-hidden="true" />
-                  Signing in…
-                </>
-              ) : (
-                <>
-                  Sign in <span className="kbd">Enter</span>
-                </>
-              )}
-            </button>
-          </form>
-        ) : (
-          <form onSubmit={createAccount} noValidate className="auth-form">
+      {step === 'email' && (
+        <form key="email" onSubmit={checkEmail} noValidate className="auth-door auth-step">
+          {back('door')}
+          <h1 className="auth-title">Welcome to Moni</h1>
+          <div>
             <TextField
-              id="name"
-              label="Name"
-              icon="account-outline"
-              autoComplete="given-name"
-              value={name}
-              onChange={(e) => edited(setName)(e.target.value)}
+              id="email"
+              label="Email"
+              icon="email-outline"
+              type="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              autoFocus
+              value={email}
+              invalid={status.kind === 'badEmail'}
+              onChange={(e) => edited(setEmail)(e.target.value)}
             />
-            {emailField}
-            <div>
-              <PasswordField
-                id="new-password"
-                label="Password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => edited(setPassword)(e.target.value)}
-                hint={
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                      color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
-                    }}
-                  >
-                    {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
-                    At least 8 characters
-                  </span>
-                }
-              />
-              <FormError message={message} />
-            </div>
-            <button type="submit" className="btn btn-sand btn-lg press" disabled={busy || !canCreate(details)} aria-busy={busy}>
-              {status.kind === 'busy' && status.via === 'password' ? (
-                <>
-                  <span className="auth-busy-dot" aria-hidden="true" />
-                  Creating your account…
-                </>
-              ) : (
-                'Create account'
-              )}
-            </button>
-          </form>
-        )}
+            <FormError message={status.kind === 'badEmail' ? BAD_EMAIL : message} />
+          </div>
+          <Actions main={submit('Continue', 'Continue')} />
+        </form>
+      )}
 
-        <p className="auth-swap">
-          {door.swapLead}
-          <button type="button" className="link" onClick={() => switchMode(door.swapTo)}>
-            {door.swapLabel}
-          </button>
-        </p>
-        <p className="auth-terms">
-          By continuing, you agree to Moni&apos;s{' '}
-          <Link className="link" href="/terms">
-            Terms
-          </Link>{' '}
-          and{' '}
-          <Link className="link" href="/privacy">
-            Privacy policy
-          </Link>
-          .
-        </p>
-      </div>
+      {step === 'password' && (
+        <form key="password" onSubmit={signIn} noValidate className="auth-door auth-step">
+          {back('email')}
+          <div>
+            <h1 className="auth-title">Welcome back</h1>
+            {emailUnder}
+          </div>
+          <div>
+            <PasswordField
+              id="password"
+              label="Password"
+              autoComplete="current-password"
+              autoFocus
+              value={password}
+              invalid={status.kind === 'wrongDetails'}
+              onChange={(e) => edited(setPassword)(e.target.value)}
+            />
+            <FormError message={message} />
+          </div>
+          <Actions
+            main={submit('Sign in', 'Signing in…')}
+            aside={
+              <Link className="link" href={`/login/forgot?email=${encodeURIComponent(email.trim())}`}>
+                Forgot password?
+              </Link>
+            }
+          />
+        </form>
+      )}
+
+      {step === 'create' && (
+        <form key="create" onSubmit={createAccount} noValidate className="auth-door auth-step">
+          {back('email')}
+          <div>
+            <h1 className="auth-title">Create your account</h1>
+            {emailUnder}
+          </div>
+          <TextField
+            id="name"
+            label="Name"
+            icon="account-outline"
+            autoComplete="given-name"
+            autoFocus
+            value={name}
+            onChange={(e) => edited(setName)(e.target.value)}
+          />
+          <div>
+            <PasswordField
+              id="new-password"
+              label="Password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => edited(setPassword)(e.target.value)}
+              hint={
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4,
+                    color: password.length >= MIN_PASSWORD_LENGTH ? 'var(--color-success)' : 'var(--color-muted)',
+                  }}
+                >
+                  {password.length >= MIN_PASSWORD_LENGTH && <Icon name="check-circle" size={16} />}
+                  At least 8 characters
+                </span>
+              }
+            />
+            <FormError message={message} />
+          </div>
+          <Actions main={submit('Create account', 'Creating your account…', busy || !canCreate({ name, email, password }))} />
+        </form>
+      )}
     </AuthFrame>
+  );
+}
+
+/** Every step's foot: the main button in one place, one plain line under it, then the terms (L8). */
+function Actions({ main, aside }: { main: ReactNode; aside?: ReactNode }) {
+  return (
+    <div className="auth-actions">
+      {main}
+      <div className="auth-aside">{aside}</div>
+      <p className="auth-terms">
+        By continuing, you agree to Moni&apos;s{' '}
+        <Link className="link" href="/terms">
+          Terms
+        </Link>{' '}
+        and{' '}
+        <Link className="link" href="/privacy">
+          Privacy policy
+        </Link>
+        .
+      </p>
+    </div>
   );
 }

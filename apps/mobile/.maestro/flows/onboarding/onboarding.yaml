@@ -17,16 +17,12 @@ tags:
     permissions: {}
 - extendedWaitUntil:
     visible:
-      id: welcome.get-started
+      id: welcome.email
     timeout: 20000
 - assertVisible: See where you spend
 - assertVisible:
-    id: welcome.sign-in
+    id: welcome.terms
 - takeScreenshot: ob5-01-welcome
-- tapOn:
-    id: welcome.sign-in
-- tapOn:
-    id: welcome-back.email
 - runFlow: ../../subflows/sign-in.yaml
 
 # Home, first open: the guide points at New wallet.

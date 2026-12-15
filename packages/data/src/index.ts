@@ -1,3 +1,4 @@
+export { emailHasAccount } from './accounts';
 export { createRowGateway, type Row, type RowResult, type ListResult } from './gateway';
 export { memoryPersist, type FlagStore, type MoniPersist } from './persist';
 export {

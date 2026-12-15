@@ -54,7 +54,7 @@ export function VerifyView({ email }: { email: string }) {
         </div>
         <div className="auth-card-row">
           <span style={{ color: 'var(--color-ink-2)' }}>Wrong email?</span>
-          <Link className="link" href={`/login?mode=create&email=${encodeURIComponent(email)}`}>
+          <Link className="link" href={`/login?email=${encodeURIComponent(email)}`}>
             Change it
           </Link>
         </div>

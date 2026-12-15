@@ -1,29 +1,47 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useReducer, useState } from 'react';
+import { Platform, View } from 'react-native';
 import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CatRings } from '@/components/auth/cat-rings';
 import { FieldButton } from '@/components/auth/field-button';
+import { LoginNotice } from '@/components/auth/login-notice';
+import { TermsLine } from '@/components/auth/terms-line';
 import { Wordmark } from '@/components/brand/wordmark';
 import { FieldStatusBar } from '@/components/ui/field-status-bar';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { useAuth } from '@/lib/auth/auth-context';
+import { isGoogleSignInConfigured } from '@/lib/auth/google-signin';
+import { initialLoginState, loginReducer } from '@/lib/auth/login-mode';
 import { useSplashGone } from '@/lib/splash';
 import { tid } from '@/lib/test-ids';
 
 /**
- * OB5-01, the first thing a signed-out phone shows: Moni on the Mint field and one line. Get
- * started opens account creation; I have an account opens sign in. Nothing is recorded here, since
- * there is no account yet.
+ * OB5-01, the one way in (#262): Moni on the Mint field, Continue with Google as the one pill and
+ * Continue with email under it. Moni works out new or returning, and signing out comes back here.
+ * Nothing is recorded, since there is no account yet.
  */
 export default function WelcomeScreen() {
   const tokens = useThemeTokens();
   const insets = useSafeAreaInsets();
   const splashGone = useSplashGone();
   const [waitedForSplash] = useState(!splashGone);
+  const { signInWithGoogle } = useAuth();
+  const [{ status }, dispatch] = useReducer(loginReducer, initialLoginState);
+  const google = Platform.OS !== 'web' && isGoogleSignInConfigured();
+  const busy = status.kind === 'busy';
+  const withEmail = () => router.push('/(auth)/email');
+
+  const continueWithGoogle = async () => {
+    dispatch({ type: 'started', via: 'google' });
+    const { error } = await signInWithGoogle();
+    // A pick signs in, and AuthGuard fades into Home or the guide.
+    dispatch(error ? { type: 'googleFailed', message: error.message } : { type: 'signedIn' });
+  };
+
   return (
     <View
       className="flex-1 bg-field-bottom px-5"
@@ -48,26 +66,42 @@ export default function WelcomeScreen() {
       <Animated.View entering={FadeInUp.delay(200).duration(360)}>
         <Text
           accessibilityRole="header"
-          className="mb-10 text-center font-display-bold text-[44px] leading-[46px] tracking-[-1px] text-on-field"
+          className="mb-8 text-center font-display-bold text-[44px] leading-[46px] tracking-[-1px] text-on-field"
         >
           See where you spend
         </Text>
       </Animated.View>
       <View className="gap-2">
-        <FieldButton
-          testID={tid('welcome', 'get-started')}
-          label="Get started"
-          onPress={() => router.push('/(auth)/create-account')}
-        />
-        <Press
-          testID={tid('welcome', 'sign-in')}
-          accessibilityLabel="I have an account"
-          className="h-12 items-center justify-center"
-          pressedClassName="bg-transparent opacity-70"
-          onPress={() => router.push('/(auth)/welcome-back')}
-        >
-          <Text className="text-[15px] font-display-semibold text-on-field">I have an account</Text>
-        </Press>
+        <LoginNotice status={status} />
+        {google ? (
+          <FieldButton
+            testID={tid('welcome', 'google')}
+            icon="google"
+            label="Continue with Google"
+            busy={busy}
+            onPress={() => void continueWithGoogle()}
+          />
+        ) : (
+          <FieldButton
+            testID={tid('welcome', 'email')}
+            icon="email-outline"
+            label="Continue with email"
+            onPress={withEmail}
+          />
+        )}
+        {google ? (
+          <Press
+            testID={tid('welcome', 'email')}
+            accessibilityLabel="Continue with email"
+            className="h-12 items-center justify-center"
+            pressedClassName="bg-transparent opacity-70"
+            disabled={busy}
+            onPress={withEmail}
+          >
+            <Text className="text-[15px] font-display-semibold text-on-field">Continue with email</Text>
+          </Press>
+        ) : null}
+        <TermsLine screen="welcome" />
       </View>
     </View>
   );

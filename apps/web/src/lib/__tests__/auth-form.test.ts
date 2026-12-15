@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authErrorStatus, canCreate, checkSignIn } from '../auth-form';
+import { authErrorStatus, canCreate, checkSignIn, emailCheckStatus } from '../auth-form';
 
 const filled = { name: 'Kai', email: 'kai@example.com', password: 'password1' };
 
@@ -30,10 +30,22 @@ describe('authErrorStatus', () => {
     ['signIn', 'Invalid login credentials', { kind: 'wrongDetails' }],
     ['signIn', 'TypeError: Failed to fetch', { kind: 'offline' }],
     ['signIn', 'Email not confirmed', { kind: 'failed', message: 'Confirm your email first. Open the link Moni sent you.' }],
-    ['createAccount', 'User already registered', { kind: 'failed', message: 'That email already has an account. Sign in instead.' }],
+    ['createAccount', 'User already registered', { kind: 'failed', message: 'That email already has an account. Go back and sign in.' }],
     ['createAccount', 'Unable to validate email address: invalid format', { kind: 'badEmail' }],
     ['createAccount', 'Something odd', { kind: 'failed', message: "Moni couldn't create your account. Try again." }],
   ] as const)('%s: %s', (mode, message, expected) => {
     expect(authErrorStatus(mode, message)).toEqual(expected);
+  });
+});
+
+describe('emailCheckStatus', () => {
+  it.each([
+    ['TypeError: Failed to fetch', { kind: 'offline' }],
+    [
+      'Too many email checks. Try again in a few minutes.',
+      { kind: 'failed', message: 'Too many email checks. Try again in a few minutes.' },
+    ],
+  ])('%s', (message, expected) => {
+    expect(emailCheckStatus(message)).toEqual(expected);
   });
 });

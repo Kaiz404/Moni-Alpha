@@ -98,8 +98,8 @@ tags:
     id: profile.sign-out
 - extendedWaitUntil:
     visible:
-      id: auth.email
+      id: welcome.email
     timeout: 15000
-- assertVisible: Welcome back
+- assertVisible: See where you spend
 - takeScreenshot: k1-l5-signed-out
 - runFlow: ../../subflows/sign-in.yaml

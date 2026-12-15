@@ -1,6 +1,7 @@
 import { looksLikeEmail, MIN_PASSWORD_LENGTH, SHORT_PASSWORD } from '@repo/core';
 
-export type LoginMode = 'signIn' | 'createAccount';
+/** Which page of the way in: the email, the password of an account Moni has, or a new account. */
+export type LoginMode = 'email' | 'signIn' | 'createAccount';
 
 export type LoginVia = 'password' | 'google';
 
@@ -25,13 +26,11 @@ export type LoginDetails = {
 };
 
 export type LoginEvent =
-  | { type: 'setMode'; mode: LoginMode }
   | { type: 'edited' }
   | { type: 'started'; via: LoginVia }
   | { type: 'rejected'; status: LoginStatus }
-  | { type: 'passwordFailed'; message: string; email: string }
+  | { type: 'authFailed'; message: string; email: string }
   | { type: 'googleFailed'; message: string }
-  | { type: 'accountNeedsConfirmation'; email: string }
   | { type: 'signedIn' };
 
 export const initialLoginState: LoginState = {
@@ -41,24 +40,24 @@ export const initialLoginState: LoginState = {
 
 const NETWORK = /network request failed|failed to fetch|fetch failed|network error|timed out|offline/i;
 
-/** Checks the form before it reaches Supabase, so Zod's wording never shows. */
+/** Checks the page before it reaches Supabase, so Zod's wording never shows. */
 export function checkDetails(
   mode: LoginMode,
   details: LoginDetails,
 ): LoginStatus | null {
   const email = details.email.trim();
+  if (mode === 'email') {
+    if (!email) return { kind: 'failed', message: 'Add your email.' };
+    return looksLikeEmail(email) ? null : { kind: 'badEmail' };
+  }
   if (mode === 'createAccount') {
-    if (!details.name.trim() || !email || !details.password) {
-      return { kind: 'failed', message: 'Add your name, email and a password.' };
+    if (!details.name.trim() || !details.password) {
+      return { kind: 'failed', message: 'Add your name and a password.' };
     }
-    if (!looksLikeEmail(email)) return { kind: 'badEmail' };
     if (details.password.length < MIN_PASSWORD_LENGTH) return { kind: 'failed', message: SHORT_PASSWORD };
     return null;
   }
-  if (!email || !details.password) {
-    return { kind: 'failed', message: 'Add your email and password.' };
-  }
-  if (!looksLikeEmail(email)) return { kind: 'badEmail' };
+  if (!details.password) return { kind: 'failed', message: 'Add your password.' };
   if (details.password.length < MIN_PASSWORD_LENGTH) return { kind: 'wrongDetails' };
   return null;
 }
@@ -67,6 +66,7 @@ export function checkDetails(
 export function classifyAuthError(mode: LoginMode, message: string, email: string): LoginStatus {
   if (NETWORK.test(message)) return { kind: 'offline' };
   if (/email not confirmed/i.test(message)) return { kind: 'confirmEmail', email };
+  if (mode === 'email') return { kind: 'failed', message: /too many/i.test(message) ? message : "Moni couldn't check that email. Try again." };
   if (mode === 'signIn') {
     if (/invalid login credentials|invalid email|password/i.test(message)) {
       return { kind: 'wrongDetails' };
@@ -74,19 +74,14 @@ export function classifyAuthError(mode: LoginMode, message: string, email: strin
     return { kind: 'failed', message: "Moni couldn't sign you in. Try again." };
   }
   if (/already (registered|exists)/i.test(message)) {
-    return { kind: 'failed', message: 'That email already has an account. Sign in instead.' };
+    return { kind: 'failed', message: 'That email already has an account. Go back and sign in.' };
   }
   if (/password/i.test(message)) return { kind: 'failed', message: SHORT_PASSWORD };
-  if (/email/i.test(message)) {
-    return { kind: 'badEmail' };
-  }
   return { kind: 'failed', message: "Moni couldn't create your account. Try again." };
 }
 
 export function loginReducer(state: LoginState, event: LoginEvent): LoginState {
   switch (event.type) {
-    case 'setMode':
-      return event.mode === state.mode ? state : { mode: event.mode, status: { kind: 'idle' } };
     case 'edited':
       return state.status.kind === 'wrongDetails' ||
         state.status.kind === 'badEmail' ||
@@ -97,15 +92,13 @@ export function loginReducer(state: LoginState, event: LoginEvent): LoginState {
       return { ...state, status: { kind: 'busy', via: event.via } };
     case 'rejected':
       return { ...state, status: event.status };
-    case 'passwordFailed':
+    case 'authFailed':
       return { ...state, status: classifyAuthError(state.mode, event.message, event.email) };
     case 'googleFailed':
       return {
         ...state,
         status: NETWORK.test(event.message) ? { kind: 'offline' } : { kind: 'googleDidNotFinish' },
       };
-    case 'accountNeedsConfirmation':
-      return { mode: 'signIn', status: { kind: 'confirmEmail', email: event.email } };
     case 'signedIn':
       return { ...state, status: { kind: 'idle' } };
   }

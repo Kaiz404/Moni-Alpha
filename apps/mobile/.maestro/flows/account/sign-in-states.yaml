@@ -1,5 +1,6 @@
-# K1 sign-in states: mode toggle, password reveal, wrong details, Google did not finish.
-# Starts signed out. Ends signed in through the sign-in subflow.
+# K1 sign-in states on the one way in (#262): the welcome page, a new email's page, the password
+# page with reveal and wrong details, and Google did not finish.
+# Starts signed in. Ends signed in through the sign-in subflow.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/sign-in-states.yaml
 appId: com.monicat.android.e2e
 name: K1 sign-in states
@@ -9,45 +10,68 @@ tags:
 ---
 - runFlow: ../../subflows/launch.yaml
 - runFlow: ../../subflows/sign-out.yaml
+- assertVisible: See where you spend
+- assertVisible:
+    id: welcome.terms
+- assertNotVisible: I have an account
+- assertNotVisible: Get started
+- takeScreenshot: k1-welcome
+
+# An email Moni has no account for asks for a name and a new password.
+- tapOn:
+    id: welcome.email
 - extendedWaitUntil:
     visible:
       id: auth.email
-    timeout: 15000
-- assertVisible: Welcome back
-
-# Create account shows the name field and the 8-character hint.
-- tapOn:
-    id: auth.mode.create-account
-- assertVisible: Create your Moni account
-- takeScreenshot: k1-create-account-heading
-- assertVisible:
-    id: auth.name
-- assertVisible: At least 8 characters
-- scrollUntilVisible:
-    element:
-      id: auth.swap-mode
-- tapOn:
-    id: auth.swap-mode
-- assertVisible: Welcome back
-- assertNotVisible:
-    id: auth.name
-
-# A wrong password shows the wrong-details line and stays on the page.
+    timeout: 10000
 - tapOn:
     id: auth.email
-# Once the e2e sign-in is saved, Email gaining focus opens Google's "Use your saved password" dialog,
-# which takes the keys typed next. Answer it as a user does.
 - tapOn:
     text: No thanks
     optional: true
-- assertVisible:
+- inputText: nobody.moni.e2e@example.com
+- hideKeyboard
+- tapOn:
+    id: auth.continue
+- extendedWaitUntil:
+    visible:
+      id: auth.name
+    timeout: 15000
+- assertVisible: Create your account
+- assertVisible: At least 8 characters
+- assertNotVisible:
+    id: auth.forgot-password
+- takeScreenshot: k1-new-account
+
+# Back to the welcome page, then the e2e account's email opens its password page.
+- pressKey: Back
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      id: welcome.email
+    timeout: 10000
+- tapOn:
+    id: welcome.email
+- tapOn:
     id: auth.email
-    focused: true
+- tapOn:
+    text: No thanks
+    optional: true
 - inputText: ${E2E_EMAIL}
+- hideKeyboard
+- tapOn:
+    id: auth.continue
+- extendedWaitUntil:
+    visible:
+      id: auth.password
+    timeout: 15000
+- assertVisible: Welcome back
+- assertVisible:
+    id: auth.forgot-password
+
+# A wrong password shows the wrong-details line and stays on the page.
 - tapOn:
     id: auth.password
-# Under half the field wide: a tap lands mid-field, eraseText deletes backwards from there, and a
-# longer text keeps its tail. The tail then trails the real password and the sign-in fails.
 - inputText: not-it-99
 - tapOn:
     id: auth.password.reveal
@@ -63,19 +87,26 @@ tags:
     visible: "That email and password don't match. Check both and try again."
     timeout: 15000
 - assertVisible:
-    id: auth.email
+    id: auth.password
 - takeScreenshot: k1-l6-wrong
 
-# Pressing back in the Google sheet shows the did-not-finish state.
+# Pressing back in the Google sheet shows the did-not-finish state on the welcome page.
+- pressKey: Back
+- pressKey: Back
+- extendedWaitUntil:
+    visible:
+      id: welcome.google
+    timeout: 10000
 - tapOn:
-    id: auth.continue-with-google
+    id: welcome.google
 - waitForAnimationToEnd
 - pressKey: Back
 - extendedWaitUntil:
     visible: "Google sign-in didn't finish. Try again, or use your email and a password."
     timeout: 15000
+- assertVisible: Continue with Google
 - takeScreenshot: k1-l8-google-cancel
 
-# Relaunch for an empty form: a tap lands mid-field, so eraseText would keep the typed email's tail.
+# Relaunch for an empty form.
 - runFlow: ../../subflows/launch.yaml
 - takeScreenshot: k1-l1-signed-in

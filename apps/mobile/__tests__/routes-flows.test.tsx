@@ -51,7 +51,7 @@ import {
 } from './support/fake-backend';
 
 describe('a new Google sign-up (#190)', () => {
-  it.each(['/', '/login'])(
+  it.each(['/', '/welcome'])(
     '%s opens the app, with no birth month step',
     async (href) => {
       await visit(
@@ -62,44 +62,41 @@ describe('a new Google sign-up (#190)', () => {
   );
 });
 
-describe('signing up from the welcome page (#164)', () => {
-  it('Get started opens Create your account, and email opens the sign-up form alone', async () => {
+describe('the one way in (#262)', () => {
+  const continueWithEmail = async (address: string) => {
     await mount('/welcome', {
       profile: 'empty',
       theme: 'light',
       signedOut: true,
     });
-    await fireEvent.press(screen.getByTestId('welcome.get-started'));
+    expect(screen.queryByText('Get started')).toBeNull();
+    expect(screen.queryByText('I have an account')).toBeNull();
+    expect(screen.queryByTestId('welcome.terms')).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('welcome.email'));
     await settle();
-    expect(screen.queryAllByText('Create your account')).toHaveLength(
-      1,
-    );
-    await fireEvent.press(screen.getByTestId('create-account.email'));
+    await fireEvent.changeText(screen.getByTestId('auth.email'), address);
+    await fireEvent.press(screen.getByTestId('auth.continue'));
     await settle();
-    expect(screen.queryByTestId('auth.name')).not.toBeNull();
-    expect(screen.queryByTestId('auth.swap-mode')).toBeNull();
-    expect(screen.queryByTestId('auth.mode.sign-in')).toBeNull();
-    expect(screen.queryByText('See where you spend.')).toBeNull();
+  };
+
+  it('Continue with email finds the account and asks for its password, with no way to switch modes', async () => {
+    await continueWithEmail(' kai@example.com ');
+    expect(screen.queryAllByText('Welcome back')).toHaveLength(1);
+    expect(screen.queryByText('kai@example.com')).not.toBeNull();
+    expect(screen.queryByTestId('auth.password')).not.toBeNull();
+    expect(screen.queryByTestId('auth.forgot-password')).not.toBeNull();
+    expect(screen.queryByTestId('auth.name')).toBeNull();
+    expect(screen.queryByText(/Create an account|Sign in instead/)).toBeNull();
     expect(noise).toEqual([]);
   });
 
-  it('I have an account opens the sign-in twin of Create your account, and email opens sign in alone', async () => {
-    await mount('/welcome', {
-      profile: 'empty',
-      theme: 'light',
-      signedOut: true,
-    });
-    await fireEvent.press(screen.getByTestId('welcome.sign-in'));
-    await settle();
-    expect(screen.queryAllByText('Welcome back')).toHaveLength(1);
-    expect(screen.queryByTestId('welcome-back.swap')).not.toBeNull();
-    await fireEvent.press(screen.getByTestId('welcome-back.email'));
-    await settle();
-    expect(screen.queryByTestId('auth.email')).not.toBeNull();
-    expect(screen.queryByTestId('auth.sign-in')).not.toBeNull();
-    expect(screen.queryByTestId('auth.name')).toBeNull();
-    expect(screen.queryByTestId('auth.swap-mode')).toBeNull();
-    expect(screen.queryByText('See where you spend.')).toBeNull();
+  it('an email Moni has no account for asks for a name and a new password', async () => {
+    await continueWithEmail('new@example.com');
+    expect(screen.queryAllByText('Create your account')).toHaveLength(1);
+    expect(screen.queryByText('new@example.com')).not.toBeNull();
+    expect(screen.queryByTestId('auth.name')).not.toBeNull();
+    expect(screen.queryByText('At least 8 characters')).not.toBeNull();
+    expect(screen.queryByTestId('auth.forgot-password')).toBeNull();
     expect(noise).toEqual([]);
   });
 
@@ -150,19 +147,6 @@ describe('signing up from the welcome page (#164)', () => {
     await settle();
     expect(screen.queryByLabelText('Moni, happy')).not.toBeNull();
     expect(noise).toEqual([]);
-  });
-
-  it("the welcome-back page's link opens Create your account", async () => {
-    await mount('/welcome-back', {
-      profile: 'empty',
-      theme: 'light',
-      signedOut: true,
-    });
-    await fireEvent.press(screen.getByTestId('welcome-back.swap'));
-    await settle();
-    expect(screen.queryAllByText('Create your account')).toHaveLength(
-      1,
-    );
   });
 });
 

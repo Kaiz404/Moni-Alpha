@@ -13,7 +13,7 @@ export function MdiIcon({ path, size = 22, className }: { path: string; size?: n
 }
 
 /** Where "Use it on the web" goes: create account, since a signed-in visitor sees "Open Moni" instead. */
-export const WEB_APP_HREF = '/login?mode=create';
+export const WEB_APP_HREF = '/login';
 
 /**
  * The pill standing in for the official Google Play badge. Until the listing's link is confirmed it links

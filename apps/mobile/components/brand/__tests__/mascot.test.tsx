@@ -1,6 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
 
-import { Lockup } from '@/components/brand/lockup';
 import {
   MASCOT_ART,
   MASCOT_MONO,
@@ -103,18 +102,9 @@ describe('Mascot', () => {
 });
 
 describe('brand marks', () => {
-  it('reads the wordmark, the lockup and a labelled glyph as Moni', async () => {
+  it('reads the wordmark and a labelled glyph as Moni', async () => {
     await render(<Wordmark size={40} />);
     expect(screen.getByLabelText('Moni')).toBeOnTheScreen();
-    await render(
-      <Lockup
-        kind="stacked"
-        size={64}
-      />,
-    );
-    expect(
-      screen.getByRole('header', { name: 'Moni' }),
-    ).toBeOnTheScreen();
     await render(<MoniGlyph accessibilityLabel="Moni" />);
     expect(screen.getByLabelText('Moni')).toBeOnTheScreen();
   });

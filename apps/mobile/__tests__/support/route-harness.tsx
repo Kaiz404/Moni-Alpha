@@ -319,16 +319,16 @@ const differ = (
 
 /** Every route file in app/. A new route without a row here fails routes-mount's first test. */
 export const ROUTES: Record<string, RouteSpec> = {
-  '(auth)/create-account.tsx': {
-    ...same('/create-account', 'Create your account'),
+  '(auth)/email.tsx': {
+    ...same('/email', 'Continue with email'),
     signedOut: true,
   },
-  '(auth)/login.tsx': {
-    ...same('/login', 'Welcome back'),
+  '(auth)/new-account.tsx': {
+    ...same('/new-account?email=new%40example.com', 'Create your account'),
     signedOut: true,
   },
-  '(auth)/welcome-back.tsx': {
-    ...same('/welcome-back', 'New to Moni? Create an account'),
+  '(auth)/password.tsx': {
+    ...same('/password?email=kai%40example.com', 'Welcome back'),
     signedOut: true,
   },
   '(auth)/welcome.tsx': {
