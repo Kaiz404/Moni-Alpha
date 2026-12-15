@@ -1095,6 +1095,31 @@ describe('leaving a form with unsaved changes asks first (#264)', () => {
     expect(onForm()).toBe(false);
   });
 
+  it('New bill with a name typed and the keyboard closed asks on Back, and Discard leaves', async () => {
+    const hidden: (() => void)[] = [];
+    const addListener = Keyboard.addListener.bind(Keyboard);
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: () => void) => {
+      if (event !== 'keyboardDidHide') return addListener(event as 'keyboardDidShow', listener);
+      hidden.push(listener);
+      return { remove: () => hidden.splice(hidden.indexOf(listener), 1) };
+    }) as unknown as typeof Keyboard.addListener);
+    const billName = tid('budget', 'bill-new', 'name');
+    await mount('/budget', { profile: 'full', theme: 'light' });
+    await act(() => router.push('/bill/new'));
+    await settle();
+    await fireEvent(screen.getByTestId(billName), 'focus');
+    await type(billName, 'Indah Water');
+    await act(() => [...hidden].forEach((listener) => listener()));
+    await settle();
+
+    await press(tid('budget', 'back'));
+    expect(screen.getByText('Discard changes?')).toBeTruthy();
+    await press(tid('sheet', 'confirm'));
+    expect(screen.queryByTestId(billName)).toBeNull();
+    expect(screen.getPathname()).toBe('/budget');
+    jest.restoreAllMocks();
+  });
+
   it('Discard leaves without saving, and Save changes leaves with no sheet', async () => {
     await mount('/wallets', { profile: 'full', theme: 'light' });
     await openEdit();
