@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { adoptMainCurrency, moveDefaultWallet, updateProfilePreferences } from '../profile';
+import { adoptMainCurrency, moveDefaultWallet, saveViewPref, updateProfilePreferences } from '../profile';
 import { fakeSupabase } from './fake-supabase';
 
 const { server, supabase } = fakeSupabase();
@@ -57,6 +57,31 @@ describe('updateProfilePreferences', () => {
       'User ID required',
     );
     expect(server.tables.get('profiles')).toEqual([{ id: 'user-1', preferences: { currency: 'SGD' } }]);
+  });
+});
+
+describe('saveViewPref', () => {
+  it("stores one pick beside the account's other picks and settings", async () => {
+    server.tables.set('profiles', [
+      { id: 'user-1', preferences: { currency: 'SGD', view_prefs: { home_categories: '90d', from_a_newer_build: 'x' } } },
+    ]);
+    await saveViewPref(supabase, 'home_ring', 'month');
+
+    expect(server.tables.get('profiles')).toEqual([
+      {
+        id: 'user-1',
+        preferences: { currency: 'SGD', view_prefs: { home_categories: '90d', from_a_newer_build: 'x', home_ring: 'month' } },
+      },
+    ]);
+  });
+
+  it('starts the picks on an account that has none', async () => {
+    server.tables.set('profiles', [{ id: 'user-1', preferences: { theme: 'dark' } }]);
+    await saveViewPref(supabase, 'activity_sort', { key: 'amount', dir: 'asc' });
+
+    expect(server.tables.get('profiles')).toEqual([
+      { id: 'user-1', preferences: { theme: 'dark', view_prefs: { activity_sort: { key: 'amount', dir: 'asc' } } } },
+    ]);
   });
 });
 

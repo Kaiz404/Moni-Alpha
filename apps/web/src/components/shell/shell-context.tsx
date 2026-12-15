@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext } from 'react';
+import type { ViewPrefs } from '@repo/types';
 import type { CommandAction } from '@/lib/commands';
 import type { ShortcutAction } from '@/lib/keys';
 import type { GuideSeed } from '@/lib/onboarding/guide-start';
@@ -19,6 +20,8 @@ export type ShellUser = {
   currencyStored: boolean;
   /** The profile's finance timezone; null reads days in the browser's zone. */
   zone: string | null;
+  /** The account's view choices as the server read them, for the first render. */
+  viewPrefs: ViewPrefs;
 };
 
 export type Pane = 'chat' | 'add' | null;

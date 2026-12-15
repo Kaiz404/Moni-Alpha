@@ -2,11 +2,11 @@ import { internal, observable, observe, syncState, when, type Observable, type O
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
 import { firstWalletCurrency, toFinanceWallet, type FinanceWallet, type FirstPull } from '@repo/core';
-import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
+import { VIEW_PREF_DEFAULTS, type OnboardingMark, type OnboardingPlatform, type OnboardingStep, type UserPreferences, type ViewPrefKey, type ViewPrefs } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
 import type { MoniPersist } from './persist';
-import { adoptMainCurrency, fetchProfilePreferences, recordOnboardingStep } from './profile';
+import { adoptMainCurrency, fetchProfilePreferences, recordOnboardingStep, saveViewPref } from './profile';
 import { createRowSync } from './row-sync';
 import type { StoredRow, SyncedTable } from '@repo/core';
 
@@ -230,6 +230,25 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     }),
   );
 
+  /** This session's view choices, laid over the account's until sign-out, so a pull that left before a pick never undoes it. */
+  const viewPrefPicks$ = observable<Partial<ViewPrefs>>({});
+  let viewPrefWrites: Promise<unknown> = Promise.resolve();
+  /**
+   * A view choice shows at once and is sent in the background, one write after another so quick picks
+   * land in order. A failed write is dropped without a word; the pick still holds on this device until sign-out.
+   */
+  function setViewPref<K extends ViewPrefKey>(key: K, value: ViewPrefs[K]): void {
+    viewPrefPicks$.assign({ [key]: value });
+    const preferences = profilePreferences$.peek();
+    if (preferences) profilePreferences$.set({ ...preferences, view_prefs: { ...(preferences.view_prefs ?? VIEW_PREF_DEFAULTS), [key]: value } });
+    viewPrefWrites = viewPrefWrites.then(() => saveViewPref(supabase, key, value)).catch(() => {});
+  }
+
+  /** One view choice: this session's pick, else the account's, else undefined while the profile isn't on the device. */
+  function viewPref<K extends ViewPrefKey>(key: K): ViewPrefs[K] | undefined {
+    return (viewPrefPicks$[key].get() as ViewPrefs[K] | undefined) ?? profilePreferences$.get()?.view_prefs?.[key];
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each table's row type differs; callers that walk them all only sync or clear.
   const all: Observable<any>[] = [...Object.values(tables), profilePreferences$];
 
@@ -391,6 +410,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     unanswered$.set({});
     refusedPulls$.set({});
     pulled$.set({});
+    viewPrefPicks$.set({});
   }
 
   /**
@@ -450,6 +470,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     refusedPulls$,
     firstPull,
     retryNow,
+    setViewPref,
+    viewPref,
     startSync,
     enableStoreSync,
     whenStoreSynced,

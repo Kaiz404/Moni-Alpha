@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import { LinearTransition } from 'react-native-reanimated';
 
@@ -7,6 +7,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { springs } from '@repo/design';
+import { useViewPref } from '@/lib/store/view-prefs';
 import { tid } from '@/lib/test-ids';
 import { compactWalletNames } from '@repo/core';
 
@@ -22,7 +23,6 @@ import {
   type FinanceTransaction,
   type FinanceWallet,
   CHART_RANGES,
-  type ChartRange,
   formatMoney,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
@@ -61,8 +61,8 @@ export function NetWorthChart({
   transactions: readonly FinanceTransaction[];
 }) {
   const tokens = useThemeTokens();
-  const [range, setRange] = useState<ChartRange>('30d');
-  const [chosenView, setView] = useState<NetWorthView>('total');
+  const [range, setRange] = useViewPref('net_worth_range');
+  const [chosenView, setView] = useViewPref('net_worth_view');
   const view = wallets.length > 1 ? chosenView : 'total';
 
   const index = useMemo(

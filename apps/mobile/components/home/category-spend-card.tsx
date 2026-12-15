@@ -32,6 +32,7 @@ import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens, type ThemeTokens } from '@/hooks/use-theme-tokens';
 import { scrubStep } from '@/lib/haptics';
+import { useViewPref } from '@/lib/store/view-prefs';
 import { tid } from '@/lib/test-ids';
 import { withAlpha } from '@/lib/theme/glyph-on';
 import { fontFaces } from '@repo/design';
@@ -453,7 +454,8 @@ export type CategorySpendHandle = {
   showAll: (period: SpendPeriod) => void;
 };
 
-type CardView = { period: SpendPeriod; pick: number | null; expanded: boolean };
+/** `shown` is the hero's period while Other has opened the card on it; null is the saved choice. */
+type CardView = { shown: SpendPeriod | null; pick: number | null; expanded: boolean };
 
 /**
  * Spent by category: stacked bars in category colours under their own period picker, then the
@@ -472,7 +474,9 @@ export function CategorySpendCard({
   ref?: Ref<CategorySpendHandle>;
 }) {
   const tokens = useThemeTokens();
-  const [{ period, pick, expanded }, setView] = useState<CardView>({ period: '7d', pick: null, expanded: false });
+  const [saved, save] = useViewPref('home_categories');
+  const [{ shown, pick, expanded }, setView] = useState<CardView>({ shown: null, pick: null, expanded: false });
+  const period = shown ?? saved;
   const setPick = useCallback(
     (next: number | null) => setView((view) => (view.pick === next ? view : { ...view, pick: next })),
     [],
@@ -486,7 +490,7 @@ export function CategorySpendCard({
         if (!touchedHere.current) setPick(null);
         touchedHere.current = false;
       },
-      showAll: (next) => setView({ period: next, pick: null, expanded: true }),
+      showAll: (next) => setView({ shown: next, pick: null, expanded: true }),
     }),
     [setPick],
   );
@@ -531,7 +535,10 @@ export function CategorySpendCard({
           tone="card"
           options={SPEND_PERIODS}
           value={period}
-          onChange={(next) => setView({ period: next, pick: null, expanded: false })}
+          onChange={(next) => {
+            save(next);
+            setView({ shown: null, pick: null, expanded: false });
+          }}
         />
       </View>
       <Animated.View

@@ -217,6 +217,7 @@ export const iconNames = [
   'sync',
   'sync-alert',
   'tab',
+  'table',
   'table-column',
   'tag-outline',
   'target',

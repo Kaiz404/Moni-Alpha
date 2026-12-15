@@ -12,6 +12,7 @@ import { useShellApi } from '@/components/shell/shell-context';
 import { setShell, useShell } from '@/components/shell/shell-store';
 import { activityItems } from '@/lib/activity-items';
 import { parseActivityQuery } from '@/lib/activity-query';
+import { useViewPref } from '@/lib/view-prefs';
 import { addOffer, recordedSplit } from '@/lib/chat-agent';
 import { chatStarters } from '@/lib/chat-starters';
 import { lookingAt, questionBefore, reportableAnswer, type ChatMessage } from '@/lib/chat-thread';
@@ -200,7 +201,12 @@ export function ChatPane() {
   };
 
   const onActivity = destinationOf(pathname) === 'activity';
-  const query = useMemo(() => (onActivity ? parseActivityQuery(new URLSearchParams(params.toString())) : null), [onActivity, params]);
+  const [show] = useViewPref('activity_show');
+  const [sorted] = useViewPref('activity_sort');
+  const query = useMemo(
+    () => (onActivity ? parseActivityQuery(new URLSearchParams(params.toString()), { show, sort: sorted.key, dir: sorted.dir }) : null),
+    [onActivity, params, show, sorted.key, sorted.dir],
+  );
   const items = useMemo(() => activityItems(ledger), [ledger]);
   const context = lookingAt(pathname, new URLSearchParams(params.toString()), onActivity ? ticked.length : 0, {
     category: (id) => ledger.projection.categoriesById[id]?.name,

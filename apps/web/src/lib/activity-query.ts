@@ -1,13 +1,14 @@
 import { formatMoney, monthName, textCell, valueCell, type ActivityKind } from '@repo/core';
-import { minorToNumber } from '@repo/types';
+import { activitySortKeySchema, minorToNumber, type ActivitySortKey } from '@repo/types';
 import { SOURCE_LABELS } from './ledger/format';
 
 /**
  * Activity's view of the ledger as the URL holds it (W2-Responsive: where you are lives in the URL), so
- * a reload, a shared link or a resize keeps the view, the filters, the sort and the page.
+ * a reload, a shared link or a resize keeps the filters and the page. List or Table and the sort are
+ * the account's saved choice (`view_prefs`); the URL holds them only when a link asks for another.
  */
-export const SORT_KEYS = ['date', 'merchant', 'category', 'wallet', 'source', 'amount'] as const;
-export type SortKey = (typeof SORT_KEYS)[number];
+export const SORT_KEYS = activitySortKeySchema.options;
+export type SortKey = ActivitySortKey;
 export const SOURCE_KEYS = ['manual', 'voice', 'moni', 'notification', 'camera', 'auto'] as const;
 export type SourceFilter = (typeof SOURCE_KEYS)[number];
 export const BUILT_IN_VIEWS = ['all', 'check', 'auto'] as const;
@@ -50,7 +51,10 @@ export const NO_FILTERS: ActivityFilters = {
   q: '',
 };
 
-export const DEFAULT_QUERY: ActivityQuery = { ...NO_FILTERS, show: 'table', saved: 'all', sort: 'date', dir: 'desc', page: 1 };
+export type ActivityView = Pick<ActivityQuery, 'show' | 'sort' | 'dir'>;
+const DEFAULT_VIEW: ActivityView = { show: 'table', sort: 'date', dir: 'desc' };
+
+export const DEFAULT_QUERY: ActivityQuery = { ...NO_FILTERS, ...DEFAULT_VIEW, saved: 'all', page: 1 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const list = (value: string | null) => (value ? value.split(',').filter(Boolean) : []);
@@ -61,14 +65,14 @@ const number = (value: string | null) => {
 const oneOf = <T extends string>(choices: readonly T[], value: string | null, fallback: T): T =>
   choices.includes(value as T) ? (value as T) : fallback;
 
-export function parseActivityQuery(params: URLSearchParams): ActivityQuery {
+export function parseActivityQuery(params: URLSearchParams, view: ActivityView = DEFAULT_VIEW): ActivityQuery {
   const from = params.get('from');
   const to = params.get('to');
   return {
-    show: params.get('show') === 'list' ? 'list' : 'table',
+    show: oneOf(['table', 'list'] as const, params.get('show'), view.show),
     saved: params.get('view') || 'all',
-    sort: oneOf(SORT_KEYS, params.get('sort'), 'date'),
-    dir: params.get('dir') === 'asc' ? 'asc' : 'desc',
+    sort: oneOf(SORT_KEYS, params.get('sort'), view.sort),
+    dir: oneOf(['asc', 'desc'] as const, params.get('dir'), view.dir),
     page: Math.max(1, Math.floor(number(params.get('page')) ?? 1)),
     from: from && DAY.test(from) ? from : null,
     to: to && DAY.test(to) ? to : null,
@@ -82,18 +86,18 @@ export function parseActivityQuery(params: URLSearchParams): ActivityQuery {
   };
 }
 
-/** The query as URL parameters, leaving out every default so a plain Activity link stays `/activity`. */
-export function activityQueryString(query: ActivityQuery, keep?: URLSearchParams): string {
+/** The query as URL parameters, leaving out every default and the saved `view` so a plain Activity link stays `/activity`. */
+export function activityQueryString(query: ActivityQuery, keep?: URLSearchParams, view: ActivityView = DEFAULT_VIEW): string {
   const params = new URLSearchParams();
   const pane = keep?.get('pane');
   if (pane) params.set('pane', pane);
   const set = (key: string, value: string | null, fallback = '') => {
     if (value !== null && value !== fallback) params.set(key, value);
   };
-  set('show', query.show, 'table');
+  set('show', query.show, view.show);
   set('view', query.saved, 'all');
-  set('sort', query.sort, 'date');
-  set('dir', query.dir, 'desc');
+  set('sort', query.sort, view.sort);
+  set('dir', query.dir, view.dir);
   set('page', String(query.page), '1');
   set('from', query.from);
   set('to', query.to);

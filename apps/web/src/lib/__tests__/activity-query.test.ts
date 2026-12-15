@@ -64,6 +64,14 @@ describe('the URL', () => {
     expect(activityQueryString(DEFAULT_QUERY, new URLSearchParams('pane=chat'))).toBe('?pane=chat');
     expect(parseActivityQuery(new URLSearchParams('sort=colour&page=-3&from=yesterday&type=gift&min=abc'))).toEqual(DEFAULT_QUERY);
   });
+
+  it("reads the account's saved List or Table and sort when the URL names none, and leaves them out of it", () => {
+    const saved = { show: 'list', sort: 'amount', dir: 'asc' } as const;
+    expect(parseActivityQuery(new URLSearchParams(''), saved)).toEqual({ ...DEFAULT_QUERY, ...saved });
+    expect(parseActivityQuery(new URLSearchParams('show=table&sort=merchant'), saved)).toMatchObject({ show: 'table', sort: 'merchant', dir: 'asc' });
+    expect(activityQueryString({ ...DEFAULT_QUERY, ...saved, page: 2 }, undefined, saved)).toBe('?page=2');
+    expect(activityQueryString(DEFAULT_QUERY, undefined, saved)).toBe('?show=table&sort=date&dir=desc');
+  });
 });
 
 describe('selectActivity', () => {

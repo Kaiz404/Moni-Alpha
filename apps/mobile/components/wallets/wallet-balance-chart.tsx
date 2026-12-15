@@ -6,6 +6,7 @@ import { PagerStep } from '@/components/activity/paged-transactions';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
+import { useViewPref } from '@/lib/store/view-prefs';
 import { tid } from '@/lib/test-ids';
 
 import { BalancePlot } from './balance-plot';
@@ -120,10 +121,8 @@ export function WalletBalanceChart({
   now: Date;
 }) {
   const tokens = useThemeTokens();
-  const [{ range, back }, setWindow] = useState<{ range: ChartRange; back: number }>({
-    range: '1m',
-    back: 0,
-  });
+  const [range, setRange] = useViewPref('wallet_range');
+  const [back, setBack] = useState(0);
   const index = useMemo(
     () =>
       balanceIndex({
@@ -207,14 +206,14 @@ export function WalletBalanceChart({
               icon="chevron-left"
               label="Earlier"
               enabled={hasOlderWindow(index, now, range, back, deviceCalendar)}
-              onPress={() => setWindow({ range, back: back + 1 })}
+              onPress={() => setBack(back + 1)}
             />
             <PagerStep
               testID={tid('wallet', 'chart', 'later')}
               icon="chevron-right"
               label="Later"
               enabled={back > 0}
-              onPress={() => setWindow({ range, back: back - 1 })}
+              onPress={() => setBack(back - 1)}
             />
           </Animated.View>
         )}
@@ -264,7 +263,10 @@ export function WalletBalanceChart({
         options={CHART_RANGES}
         value={range}
         accessibilityLabel="Time range"
-        onChange={(next) => setWindow({ range: next, back: 0 })}
+        onChange={(next) => {
+          setRange(next);
+          setBack(0);
+        }}
       />
     </View>
   );

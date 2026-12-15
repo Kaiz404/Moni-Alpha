@@ -6,6 +6,7 @@ import { Bubble } from '@/components/ledger/glyph';
 import { useQueryParams } from '@/components/ledger/use-query-param';
 import { Block } from '@/components/states/skeleton';
 import { readPlacesQuery } from '@/lib/places-view';
+import { useViewPref } from '@/lib/view-prefs';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { DayGrid } from './day-grid';
 
@@ -29,7 +30,9 @@ function ChipBlocks({ label, icon, picked }: { label: string; icon: string; pick
  */
 export function PlacesBlocks({ ledger }: { ledger: Ledger }) {
   const [params, setParams] = useQueryParams();
-  const query = readPlacesQuery(params);
+  const [savedRange, saveRange] = useViewPref('places_range');
+  const [savedSort, saveSort] = useViewPref('places_sort');
+  const query = readPlacesQuery(params, { range: savedRange, sort: savedSort });
   const ranges = placeRanges(ledger.now, ledger.calendar);
   const range = placeRange(query.range, ledger.now, ledger.calendar);
   const days = ledger.mounted && range.span ? placeDays(placesSpan(range, [], ledger.calendar.dayKey(ledger.now), ledger.calendar)) : [];
@@ -40,7 +43,10 @@ export function PlacesBlocks({ ledger }: { ledger: Ledger }) {
           <span className="pseg" role="radiogroup" aria-label="Range">
             <span className="pseg-pill" aria-hidden="true" style={{ width: 'calc((100% - 6px) / 3)', transform: `translateX(${ranges.findIndex((each) => each.key === range.key) * 100}%)` }} />
             {ranges.map((each) => (
-              <button key={each.key} type="button" role="radio" aria-checked={each.key === range.key} onClick={() => setParams({ range: each.key === '30d' ? null : each.key })}>
+              <button key={each.key} type="button" role="radio" aria-checked={each.key === range.key} onClick={() => {
+                  saveRange(each.key);
+                  setParams({ range: null });
+                }}>
                 {each.label}
               </button>
             ))}
@@ -77,10 +83,16 @@ export function PlacesBlocks({ ledger }: { ledger: Ledger }) {
               <span className="caps">Places</span>
               <span className="pseg pseg-sm" role="radiogroup" aria-label="Sort places">
                 <span className="pseg-pill" aria-hidden="true" style={{ transform: `translateX(${query.sort === 'visits' ? 100 : 0}%)` }} />
-                <button type="button" role="radio" aria-checked={query.sort === 'spent'} onClick={() => setParams({ sort: null })}>
+                <button type="button" role="radio" aria-checked={query.sort === 'spent'} onClick={() => {
+                    saveSort('spent');
+                    setParams({ sort: null });
+                  }}>
                   Spent
                 </button>
-                <button type="button" role="radio" aria-checked={query.sort === 'visits'} onClick={() => setParams({ sort: 'visits' })}>
+                <button type="button" role="radio" aria-checked={query.sort === 'visits'} onClick={() => {
+                    saveSort('visits');
+                    setParams({ sort: null });
+                  }}>
                   Visits
                 </button>
               </span>

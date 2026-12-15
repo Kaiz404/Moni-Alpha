@@ -52,10 +52,12 @@ import {
   viewQuery,
   type ActivityFilters,
   type ActivityQuery,
+  type ActivityView,
   type SavedView,
   type SortKey,
 } from '@/lib/activity-query';
 import { splitByChat } from '@/lib/chat-agent';
+import { useViewPref } from '@/lib/view-prefs';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { loadState } from '@/lib/ledger/load-state';
@@ -157,7 +159,13 @@ export function ActivityScreen() {
   const pathname = usePathname();
   const params = useSearchParams();
   const { id: openId } = useParams<{ id?: string }>();
-  const query = useMemo(() => parseActivityQuery(new URLSearchParams(params.toString())), [params]);
+  const [show, saveShow] = useViewPref('activity_show');
+  const [sorted, saveSort] = useViewPref('activity_sort');
+  const view: ActivityView = { show, sort: sorted.key, dir: sorted.dir };
+  const query = useMemo(
+    () => parseActivityQuery(new URLSearchParams(params.toString()), { show, sort: sorted.key, dir: sorted.dir }),
+    [params, show, sorted.key, sorted.dir],
+  );
   const items = useMemo(() => activityItems(ledger), [ledger]);
   const [views, setViews] = useState<SavedView[]>([]);
   const { ticked: tickedIds, split: splitAsk } = useShell();
@@ -199,14 +207,23 @@ export function ActivityScreen() {
   const openIndex = all.findIndex((item) => item.id === openId);
   const openLoading = !ledger.loaded && Boolean(openId);
 
-  const go = (next: Partial<ActivityQuery>, path = pathname) => {
-    router.replace(`${path}${activityQueryString({ ...query, ...next }, new URLSearchParams(params.toString()))}`, { scroll: false });
+  const go = (next: Partial<ActivityQuery>, path = pathname, kept = view) => {
+    router.replace(`${path}${activityQueryString({ ...query, ...next }, new URLSearchParams(params.toString()), kept)}`, { scroll: false });
+  };
+  const pickShow = (next: ActivityView['show']) => {
+    saveShow(next);
+    go({ show: next }, pathname, { ...view, show: next });
+  };
+  const pickSort = (key: SortKey) => {
+    const next = nextSort(query, key);
+    saveSort({ key: next.sort, dir: next.dir });
+    go({ ...next, page: 1 }, pathname, { ...view, ...next });
   };
   const openRow = (id: string | null) => {
     setMenu(null);
     setShell({ split: null });
     const path = id ? `/activity/${id}` : '/activity';
-    if (path !== pathname) router[id && !openId ? 'push' : 'replace'](`${path}${activityQueryString(query, new URLSearchParams(params.toString()))}`, { scroll: false });
+    if (path !== pathname) router[id && !openId ? 'push' : 'replace'](`${path}${activityQueryString(query, new URLSearchParams(params.toString()), view)}`, { scroll: false });
   };
   const close = useStepBack(Boolean(openId), () => openRow(null));
   // Split it yourself (#209, #211) is a step inside the first bill's panel, opened by `openSplit` from here, the bulk bar or Moni chat.
@@ -237,7 +254,7 @@ export function ActivityScreen() {
     const next = all[Math.max(0, Math.min(all.length - 1, index))];
     if (!next) return;
     const nextPage = Math.floor(all.indexOf(next) / 25) + 1;
-    router[openId ? 'replace' : 'push'](`/activity/${next.id}${activityQueryString({ ...query, page: nextPage }, new URLSearchParams(params.toString()))}`, { scroll: false });
+    router[openId ? 'replace' : 'push'](`/activity/${next.id}${activityQueryString({ ...query, page: nextPage }, new URLSearchParams(params.toString()), view)}`, { scroll: false });
     requestAnimationFrame(() => document.querySelector(`[data-row-id="${next.id}"]`)?.scrollIntoView({ block: 'nearest' }));
   };
   const toggle = (id: string) =>
@@ -535,7 +552,7 @@ export function ActivityScreen() {
       </span>
       {COLUMNS.map(({ key: sortKey, label }) => (
         <span role="columnheader" key={sortKey} aria-sort={query.sort === sortKey ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-          <button type="button" className="th" data-right={sortKey === 'amount' || undefined} onClick={() => go({ ...nextSort(query, sortKey), page: 1 })}>
+          <button type="button" className="th" data-right={sortKey === 'amount' || undefined} onClick={() => pickSort(sortKey)}>
             {label}
             <Glyph name={query.sort === sortKey && query.dir === 'asc' ? 'arrow-up' : 'arrow-down'} size={15} className={query.sort === sortKey ? 'sort-on' : 'sort-off'} />
           </button>
@@ -564,11 +581,11 @@ export function ActivityScreen() {
       actions={
         <span className="toggle toggle-lg" role="radiogroup" aria-label="Show as" data-only="sidebar rail">
           <span className="toggle-pill" aria-hidden="true" data-at={query.show} />
-          <button type="button" role="radio" aria-checked={query.show === 'list'} onClick={() => go({ show: 'list' })}>
+          <button type="button" role="radio" aria-checked={query.show === 'list'} onClick={() => pickShow('list')}>
             <Glyph name="format-list-bulleted" size={18} />
             List
           </button>
-          <button type="button" role="radio" aria-checked={query.show === 'table'} onClick={() => go({ show: 'table' })}>
+          <button type="button" role="radio" aria-checked={query.show === 'table'} onClick={() => pickShow('table')}>
             <Glyph name="table-large" size={18} />
             Table
           </button>

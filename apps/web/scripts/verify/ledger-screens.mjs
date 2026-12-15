@@ -21,6 +21,14 @@ const shows = (page, selector) =>
     .then(() => true, () => false);
 
 /** The seed's rows for the e2e user, and the day the seed was written for (its newest transaction's day). */
+/** Resolves true once the next view choice reaches the account (`profiles.preferences.view_prefs`). */
+export function viewPrefSaved(page) {
+  return page
+    .waitForResponse((res) => res.url().includes('/rest/v1/profiles') && res.request().method() === 'PATCH', { timeout: 10_000 })
+    .then((res) => res.ok())
+    .catch(() => false);
+}
+
 export async function readSeed({ supabaseUrl, publishable, token }) {
   const get = async (path) => {
     const res = await fetch(`${supabaseUrl}/rest/v1/${path}`, { headers: { apikey: publishable, Authorization: `Bearer ${token}` } });
@@ -105,7 +113,7 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const usual = h.getByRole('button', { name: /^Approve all \d+ usual$/ });
   check('"Approve all usual" sits at the foot of the review card', await usual.isVisible().catch(() => false));
 
-  // The rings hero (#171): Today first, This month from the panel's period capsule.
+  // The rings hero (#171): 30 days on an account with no saved pick (#265), This month from the panel's period capsule.
   const spending = (from, to) =>
     seed.transactions
       .filter((row) => row.type === 'expense' && !row.analysis_excluded && !row.debt_activity_id && row.currency === seed.currency)
@@ -115,22 +123,24 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const todayMinor = spending(seed.seedDay, seed.seedDay);
   const hero = h.locator('.home-hero .spent-hero');
   const heroLabel = async () => (await hero.getAttribute('aria-label').catch(() => '')) ?? '';
+  const thirtyMinor = spending(dayBefore(29), seed.seedDay);
   check(
-    `the hero says ${money(todayMinor)} spent today, the seed's spending on ${seed.seedDay}`,
-    todayMinor ? (await heroLabel()).startsWith(`${money(todayMinor)} spent today`) : (await heroLabel()) === 'Nothing spent today',
+    `the hero says ${money(thirtyMinor)} spent in the last 30 days, the seed's spending to ${seed.seedDay}`,
+    (await heroLabel()).startsWith(`${money(thirtyMinor)} spent in the last 30 days`),
     await heroLabel(),
   );
   const arcs = await hero.locator('.ring-arc').count();
   const legend = await hero.locator('.hero-legend-row').count();
-  check('the hero draws a ring a legend row, four at most', arcs === legend && arcs <= 4 && (todayMinor === 0 || arcs > 0), { arcs, legend });
+  check('the hero draws a ring a legend row, four at most', arcs === legend && arcs <= 4 && (thirtyMinor === 0 || arcs > 0), { arcs, legend });
   const heroPick = h.locator('.home-hero-head .period-pick');
-  check('the hero opens on Today', ((await heroPick.textContent()) ?? '').trim() === 'Today');
+  check('the hero opens on 30 days', ((await heroPick.textContent()) ?? '').trim() === '30 days');
   await heroPick.click();
   const heroOptions = await h.getByRole('option').allTextContents();
   check('the hero offers the seven periods', heroOptions.map((text) => text.trim()).join('|') === 'Today|7 days|30 days|This month|90 days|1 year|All time', heroOptions);
   await shot(h, 'home-1440-hero-menu');
+  const heroSaved = viewPrefSaved(h);
   await h.getByRole('option', { name: 'This month' }).click();
-  await h.waitForTimeout(300);
+  check("the hero's pick is saved on the account", await heroSaved);
   check(`This month's hero says ${want.spent}, the seed's spend this month by ${seed.seedDay}`, (await heroLabel()).startsWith(`${want.spent} spent this month`), await heroLabel());
   check('the legend runs high to low', await hero.evaluate((el) => {
     // Other always comes last, whatever its size.
@@ -213,7 +223,13 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
     check('the hero keeps its own period', (await heroLabel()).startsWith(`${want.spent} spent this month`));
   }
   await bars.locator('.period-pick').click();
+  const weekSaved = viewPrefSaved(h);
   await h.getByRole('option', { name: '7 days' }).click();
+  await weekSaved;
+  await heroPick.click();
+  const thirtySaved = viewPrefSaved(h);
+  await h.getByLabel('Spent', { exact: true }).getByRole('option', { name: '30 days' }).click();
+  check('30 days and 7 days go back for the checks after', (await weekSaved) && (await thirtySaved));
 
   // Customise: hide a card, swap two, Esc ends it; Reset puts everything back.
   await h.getByRole('button', { name: 'Customise Home' }).click();
@@ -299,12 +315,13 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   );
   const cutDates = await a.locator('.activity-table [role="row"][data-row-id] .td-meta').evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent));
   check('every date in the table shows whole, Today and Yesterday included', cutDates.length === 0, cutDates);
+  const amountHead = a.locator('.activity-table [role="columnheader"]').filter({ hasText: 'Amount' });
+  let sortSaved = viewPrefSaved(a);
   await a.getByRole('button', { name: 'Amount', exact: true }).click();
-  await a.waitForURL(/sort=amount/).catch(() => {});
-  check('a column head sorts and the sort goes in the URL', a.url().includes('sort=amount'), a.url());
+  check('a column head sorts, saved on the account and kept out of the URL', (await amountHead.getAttribute('aria-sort')) === 'descending' && (await sortSaved) && !a.url().includes('sort='), a.url());
+  sortSaved = viewPrefSaved(a);
   await a.getByRole('button', { name: 'Amount', exact: true }).click();
-  await a.waitForURL(/dir=asc/).catch(() => {});
-  check('a second click flips the sort', a.url().includes('dir=asc'), a.url());
+  check('a second click flips the sort', (await amountHead.getAttribute('aria-sort')) === 'ascending' && (await sortSaved));
   const categoryHead = a.locator('.activity-table [role="columnheader"]').filter({ hasText: 'Category' });
   const headWidth = async () => Math.round((await categoryHead.boundingBox())?.width ?? 0);
   const headBefore = await headWidth();
@@ -661,13 +678,19 @@ export async function driveLedgerScreens({ browser, storage, base, check, shot, 
   const undone = (await a.locator(`[data-row-id="${rowId}"] .cell-text`).first().textContent()) ?? '';
   check('Ctrl Z puts the category back', undone === before, { before, undone });
 
+  const listSaved = viewPrefSaved(a);
   await a.getByRole('radio', { name: 'List' }).click();
-  await a.waitForURL(/show=list/).catch(() => {});
-  check('List shows the rows grouped by day, and the URL keeps it', a.url().includes('show=list') && (await a.locator('.activity-days').isVisible()));
+  check('List shows the rows grouped by day, and the account keeps it', (await listSaved) && (await a.locator('.activity-days').isVisible()));
   await a.reload();
   await waitLoaded(a, '.activity');
-  check('a reload keeps the list', (await a.getByRole('radio', { name: 'List' }).getAttribute('aria-checked')) === 'true');
+  check('a reload keeps the list, and the sort', (await a.getByRole('radio', { name: 'List' }).getAttribute('aria-checked')) === 'true' && !a.url().includes('show='));
   await shot(a, 'activity-1440-list');
+  const tableSaved = viewPrefSaved(a);
+  await a.getByRole('radio', { name: 'Table' }).click();
+  await tableSaved;
+  const dateSaved = viewPrefSaved(a);
+  await a.getByRole('button', { name: 'Date', exact: true }).click();
+  check('Table and newest first go back for the checks after', (await tableSaved) && (await dateSaved));
   await actCtx.close();
 
   // ---------- a half-typed cell edit crosses 700 and back ----------

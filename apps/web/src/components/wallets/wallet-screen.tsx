@@ -136,7 +136,7 @@ function WalletBlocks({ ledger }: { ledger: Ledger }) {
               </button>
             </div>
           </section>
-          <BalanceCard ledger={ledger} index={null} series="total" currency={ledger.currency} label="Balance" head={<span className="caps">Balance</span>} />
+          <BalanceCard rangePref="wallet_range" ledger={ledger} index={null} series="total" currency={ledger.currency} label="Balance" head={<span className="caps">Balance</span>} />
           <section className="card wallet-transactions" aria-label="Transactions">
             <div className="section-head">
               <h2 className="card-title">Transactions</h2>
@@ -329,7 +329,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
             )}
           </section>
           {wallet.currency === currency && (
-            <BalanceCard
+            <BalanceCard rangePref="wallet_range"
               ledger={ledger}
               index={index}
               series={wallet.id}

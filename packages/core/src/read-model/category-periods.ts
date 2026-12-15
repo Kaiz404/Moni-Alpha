@@ -1,4 +1,4 @@
-import type { CurrencyCode } from '@repo/types';
+import type { CurrencyCode, SpendPeriod } from '@repo/types';
 
 import {
   addDays,
@@ -16,7 +16,7 @@ import { countsAsSpending, spendOf } from '../ledger';
 import type { FinanceTransaction } from './types';
 
 /** The periods Home reads spending over (docs/REDESIGN.md § Locked look). One period covers the same days on the hero and the card. */
-export type SpendPeriod = 'today' | '7d' | '30d' | 'month' | '90d' | '1y' | 'all';
+export type { SpendPeriod };
 
 const PERIOD_LABEL: Record<SpendPeriod, string> = {
   today: 'Today',

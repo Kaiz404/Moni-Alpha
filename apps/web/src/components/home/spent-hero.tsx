@@ -112,8 +112,11 @@ export function SpentHero({
   );
 }
 
-/** The rings hero before the first pull: the Spent label at once, blocks where the rings, figure and top category land. */
-export function SpentHeroBlocks() {
+/**
+ * The rings hero before the first pull: the Spent label at once, blocks where the rings, figure and
+ * legend land. `rows` is how many legend rows the hero usually shows: one for today, four over any longer period.
+ */
+export function SpentHeroBlocks({ rows }: { rows: 1 | 4 }) {
   return (
     <div className="spent-hero" aria-busy="true" aria-label="Spent">
       <Block h={BOX} shape="circle" tone="field" />
@@ -122,10 +125,14 @@ export function SpentHeroBlocks() {
         <span className="hero-amount hero-amount-sk">
           <Block w={132} h={36} tone="field" />
         </span>
-        <span className="hero-legend hero-legend-sk">
-          <Block h={22} shape="circle" tone="field" />
-          <Block w={72} h={12} tone="field" />
-          <Block w={64} h={14} tone="field" style={{ marginLeft: 'auto' }} />
+        <span className="hero-legend">
+          {[72, 60, 84, 48].slice(0, rows).map((width, index) => (
+            <span key={index} className="hero-legend-sk">
+              <Block h={22} shape="circle" tone="field" />
+              <Block w={width} h={12} tone="field" />
+              <Block w={64} h={14} tone="field" style={{ marginLeft: 'auto' }} />
+            </span>
+          ))}
         </span>
       </div>
     </div>

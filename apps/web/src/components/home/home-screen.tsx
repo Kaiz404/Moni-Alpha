@@ -1,6 +1,6 @@
 'use client';
 
-import { SPEND_PERIODS, categoryLedger, formatMoney, headerDate, type SpendPeriod } from '@repo/core';
+import { SPEND_PERIODS, categoryLedger, formatMoney, headerDate } from '@repo/core';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -38,6 +38,7 @@ import { SpentHero, SpentHeroBlocks } from './spent-hero';
 import { WalletStrip, WalletStripBlocks } from './wallet-strip';
 import './home.css';
 import { prefersReducedMotion } from '@/lib/dom';
+import { useViewPref } from '@/lib/view-prefs';
 
 const LAYOUT_KEY = 'moni-home-layout';
 
@@ -112,7 +113,7 @@ export function HomeScreen() {
   const ledger = useLedger();
   const { user, run, guide } = useShellApi();
   const guided = useGuideHolds(guide);
-  const [period, setPeriod] = useState<SpendPeriod>('today');
+  const [period, setPeriod] = useViewPref('home_ring');
   const bars = useRef<CategoryBarsHandle>(null);
   const [editing, setEditing] = useState(false);
   const [layout, setLayout] = useState<HomeLayout>(DEFAULT_HOME_LAYOUT);
@@ -232,7 +233,7 @@ export function HomeScreen() {
                 onOther={() => bars.current?.showAll(period)}
               />
             ) : (
-              <SpentHeroBlocks />
+              <SpentHeroBlocks rows={period === 'today' ? 1 : 4} />
             )}
           </div>
           <Link href="/home/wallets" className="net-worth-row press" data-on-field>

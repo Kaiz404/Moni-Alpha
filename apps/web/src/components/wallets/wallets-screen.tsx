@@ -69,7 +69,7 @@ function WalletsBlocks({ ledger }: { ledger: Ledger }) {
     >
       <div className="ledger" data-screen="wallets" aria-busy="true">
         <div className="ledger-main">
-          <BalanceCard
+          <BalanceCard rangePref="net_worth_range"
             ledger={ledger}
             index={null}
             series="total"
@@ -171,7 +171,7 @@ function WalletsLoaded({ ledger, late }: { ledger: Ledger; late: boolean }) {
     <Frame actions={actions}>
       <div className="ledger" data-screen="wallets">
         <div className="ledger-main">
-          <BalanceCard
+          <BalanceCard rangePref="net_worth_range"
             ledger={ledger}
             index={index}
             series="total"

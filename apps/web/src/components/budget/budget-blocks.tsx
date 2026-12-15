@@ -3,6 +3,7 @@
 import { budgetCalendar, monthName } from '@repo/core';
 import { Page } from '@/components/shell/page';
 import { Block } from '@/components/states/skeleton';
+import { useViewPref } from '@/lib/view-prefs';
 import { useQueryParams } from '@/components/ledger/use-query-param';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { MonthNav, ViewSwitch } from './month-nav';
@@ -26,12 +27,17 @@ export function BudgetGridHead() {
 /** Budget's first load (W2-States): the header, card titles and column heads at once, a block for every value. */
 export function BudgetBlocks({ ledger }: { ledger: Ledger }) {
   const [params, setParams] = useQueryParams();
-  const view = params.get('view') === 'calendar' ? 'calendar' : 'month';
+  const [savedView, saveView] = useViewPref('budget_view');
+  const linked = params.get('view');
+  const view = linked === 'calendar' || linked === 'month' ? linked : savedView;
   const current = ledger.mounted ? ledger.calendar.monthKey(ledger.now) : null;
   const month = current && (params.get('month') ?? current);
   const setMonth = (next: string) => setParams({ month: next === current ? null : next });
   const monthNav = <MonthNav month={month} first={month ?? ''} current={current ?? ''} onChange={setMonth} />;
-  const viewSwitch = <ViewSwitch view={view} onChange={(value) => setParams({ view: value === 'month' ? null : value })} />;
+  const viewSwitch = <ViewSwitch view={view} onChange={(value) => {
+        saveView(value);
+        setParams({ view: null });
+      }} />;
   return (
     <Page
       title="Budget"

@@ -21,3 +21,4 @@ export * from './ai';
 export * from './finance-snapshot';
 export * from './places';
 export * from './onboarding';
+export * from './view-prefs';

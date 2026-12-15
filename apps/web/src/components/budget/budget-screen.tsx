@@ -36,6 +36,7 @@ import { showToast } from '@/components/shell/shell-store';
 import { useLayout } from '@/components/shell/use-layout';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { TxnRow } from '@/components/ledger/txn-row';
+import { useViewPref } from '@/lib/view-prefs';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { parseBudgetDraft, type BudgetLine } from '@/lib/budget-view';
@@ -78,7 +79,9 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
   const [params, setParams] = useQueryParams();
   const [setup, setSetup] = useState(false);
   const data = useBudget(ledger, params.get('month'), setup);
-  const view = params.get('view') === 'calendar' ? 'calendar' : 'month';
+  const [savedView, saveView] = useViewPref('budget_view');
+  const linked = params.get('view');
+  const view = linked === 'calendar' || linked === 'month' ? linked : savedView;
   const [edit, setEdit] = useState<BudgetEdit | null>(null);
   const [totalDraft, setTotalDraft] = useState<string | null>(null);
   const { pane, run } = useShellApi();
@@ -217,7 +220,10 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
     setParams({ month: next === current ? null : next });
   };
   const monthNav = <MonthNav month={month} first={data.firstMonth} current={current} onChange={setMonth} />;
-  const viewSwitch = <ViewSwitch view={view} onChange={(value) => setParams({ view: value === 'month' ? null : value })} />;
+  const viewSwitch = <ViewSwitch view={view} onChange={(value) => {
+        saveView(value);
+        setParams({ view: null });
+      }} />;
 
   const paneEditing = Boolean(edit && selected && edit.categoryId === selected.categoryId && edit.at === 'pane');
   const payments = selected ? data.monthSpend(selected.categoryId) : [];

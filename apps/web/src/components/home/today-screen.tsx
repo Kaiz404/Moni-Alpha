@@ -111,7 +111,7 @@ export function TodayScreen() {
             ) : state === 'ready' ? (
               <SpentHero spend={spend} period="today" categoriesById={projection.categoriesById} currency={currency} />
             ) : (
-              <SpentHeroBlocks />
+              <SpentHeroBlocks rows={1} />
             )}
           </div>
           <div className="today-chain" data-on-field>

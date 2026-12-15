@@ -27,6 +27,7 @@ import { Block } from '@/components/states/skeleton';
 import { categoryLook } from '@/lib/home-charts';
 import { PeriodPicker } from './period-picker';
 import { prefersReducedMotion } from '@/lib/dom';
+import { useViewPref } from '@/lib/view-prefs';
 
 const LIST_MOST = 6;
 const ROW_HEIGHT = 34;
@@ -69,7 +70,10 @@ export function CategoryBarsCard({
   loading?: boolean;
   ref?: Ref<CategoryBarsHandle>;
 }) {
-  const [period, setPeriod] = useState<SpendPeriod>('7d');
+  const [saved, save] = useViewPref('home_categories');
+  // The hero's period while its Other has opened the card on it; a pick here goes back to the saved one.
+  const [shown, setShown] = useState<SpendPeriod | null>(null);
+  const period = shown ?? saved;
   const [chosen, setChosen] = useState<Pick | null>(null);
   const [opened, setOpened] = useState(false);
   const [focus, setFocus] = useState<number | null>(null);
@@ -102,7 +106,8 @@ export function CategoryBarsCard({
   const clear = () => setChosen(null);
   const toggle = (index: number) => setChosen((current) => (current?.held && current.index === index ? null : { index, held: true }));
   const show = (next: SpendPeriod, all: boolean) => {
-    setPeriod(next);
+    if (!all) save(next);
+    setShown(all ? next : null);
     clear();
     setFocus(null);
     setOpened(all);

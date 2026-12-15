@@ -17,9 +17,10 @@ import {
   shortDate,
   walletTint,
 } from '@repo/core';
+import type { ViewPrefs } from '@repo/types';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
-export type NetWorthView = 'total' | 'by-wallet';
+export type NetWorthView = ViewPrefs['net_worth_view'];
 
 export type WalletLineStyle = { color: string; dash: number[] | undefined };
 

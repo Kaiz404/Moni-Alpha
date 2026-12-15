@@ -46,9 +46,12 @@ const names: Record<string, string> = { groceries: 'Groceries', food: 'Food & Di
 const box = { width: 800, height: 600 };
 
 describe('readPlacesQuery', () => {
-  it('reads the URL, with Last 30 days, Pins and Spent when it says nothing', () => {
-    expect(readPlacesQuery(new URLSearchParams(''))).toEqual({ range: '30d', categoryId: null, walletId: null, view: 'pins', layer: 'map', sort: 'spent', placeId: null });
-    expect(readPlacesQuery(new URLSearchParams('range=7d&category=food&wallet=w1&view=heat&sort=visits&layer=satellite&place=3.1300,101.6710'))).toEqual({
+  const saved = { range: '30d', sort: 'spent' } as const;
+
+  it('reads the URL, with the saved range and sort, Pins and the map when it says nothing', () => {
+    expect(readPlacesQuery(new URLSearchParams(''), saved)).toEqual({ range: '30d', categoryId: null, walletId: null, view: 'pins', layer: 'map', sort: 'spent', placeId: null });
+    expect(readPlacesQuery(new URLSearchParams(''), { range: 'all', sort: 'visits' })).toMatchObject({ range: 'all', sort: 'visits' });
+    expect(readPlacesQuery(new URLSearchParams('range=7d&category=food&wallet=w1&view=heat&sort=visits&layer=satellite&place=3.1300,101.6710'), saved)).toEqual({
       range: '7d',
       categoryId: 'food',
       walletId: 'w1',
@@ -57,7 +60,7 @@ describe('readPlacesQuery', () => {
       sort: 'visits',
       placeId: '3.1300,101.6710',
     });
-    expect(readPlacesQuery(new URLSearchParams('range=year')).range).toBe('30d');
+    expect(readPlacesQuery(new URLSearchParams('range=year&sort=colour'), { range: '7d', sort: 'visits' })).toMatchObject({ range: '7d', sort: 'visits' });
   });
 });
 

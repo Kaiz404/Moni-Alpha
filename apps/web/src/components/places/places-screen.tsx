@@ -1,6 +1,6 @@
 'use client';
 
-import { formatMoney, placeRanges, type PlaceRangeKey } from '@repo/core';
+import { formatMoney, placeRanges } from '@repo/core';
 import { useState, type ReactNode } from 'react';
 import { Select } from '@/components/controls/select';
 import { Bubble } from '@/components/ledger/glyph';
@@ -9,6 +9,7 @@ import { Page } from '@/components/shell/page';
 import { useLayout } from '@/components/shell/use-layout';
 import { ScreenLoadError } from '@/components/states/load-error';
 import { useScreenKeys } from '@/lib/screen-keys';
+import { useViewPref } from '@/lib/view-prefs';
 import { FIT, type MapView } from '@/lib/places-view';
 import { loadState } from '@/lib/ledger/load-state';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
@@ -91,7 +92,9 @@ function FilterChip({ label, options, value, onPick, currency }: {
 function PlacesLoaded({ ledger }: { ledger: Ledger }) {
   const layout = useLayout();
   const [params, setParams] = useQueryParams();
-  const data = usePlaces(ledger, params);
+  const [savedRange, saveRange] = useViewPref('places_range');
+  const [savedSort, saveSort] = useViewPref('places_sort');
+  const data = usePlaces(ledger, params, { range: savedRange, sort: savedSort });
   const { query, places, selected, range } = data;
   const [hoverId, setHoverId] = useState<string | null>(null);
   const [move, setMove] = useState<MapMove>({ view: FIT, glide: true });
@@ -137,7 +140,10 @@ function PlacesLoaded({ ledger }: { ledger: Ledger }) {
           <span className="pseg" role="radiogroup" aria-label="Range">
             <span className="pseg-pill" aria-hidden="true" style={{ width: 'calc((100% - 6px) / 3)', transform: `translateX(${ranges.findIndex((each) => each.key === range.key) * 100}%)` }} />
             {ranges.map((each) => (
-              <button key={each.key} type="button" role="radio" aria-checked={each.key === range.key} onClick={() => setParams({ range: each.key === '30d' ? null : (each.key as PlaceRangeKey) })}>
+              <button key={each.key} type="button" role="radio" aria-checked={each.key === range.key} onClick={() => {
+                  saveRange(each.key);
+                  setParams({ range: null });
+                }}>
                 {each.label}
               </button>
             ))}
@@ -186,7 +192,10 @@ function PlacesLoaded({ ledger }: { ledger: Ledger }) {
         hoverId={hoverId}
         onPick={pick}
         onHover={setHoverId}
-        onSort={(sort) => setParams({ sort: sort === 'spent' ? null : sort })}
+        onSort={(sort) => {
+          saveSort(sort);
+          setParams({ sort: null });
+        }}
         categoryWords={categoryWords}
         selected={selected}
         onClose={close}

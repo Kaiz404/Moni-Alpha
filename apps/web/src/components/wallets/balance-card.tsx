@@ -1,10 +1,11 @@
 'use client';
 
-import { balanceChart, balanceIndex, CHART_RANGES, formatMoney, type BalanceIndex, type ChartRange } from '@repo/core';
-import { useMemo, useState, type ReactNode } from 'react';
+import { balanceChart, balanceIndex, CHART_RANGES, formatMoney, type BalanceIndex } from '@repo/core';
+import { useMemo, type ReactNode } from 'react';
 import { AxisLabels, Callout, TickRow, useHoverDay, useSize } from '@/components/ledger/chart-parts';
 import { Block } from '@/components/states/skeleton';
 import type { Ledger } from '@/lib/ledger/use-ledger';
+import { useViewPref } from '@/lib/view-prefs';
 
 /**
  * The balance over a range ending today, as a line: net worth on All wallets, one wallet's balance on
@@ -24,6 +25,7 @@ export function BalanceCard({
   currency,
   label,
   head,
+  rangePref,
 }: {
   ledger: Ledger;
   index: BalanceIndex | null;
@@ -31,8 +33,10 @@ export function BalanceCard({
   currency: string;
   label: string;
   head: ReactNode;
+  /** Net worth's range or a wallet page's, each remembered on its own. */
+  rangePref: 'net_worth_range' | 'wallet_range';
 }) {
-  const [range, setRange] = useState<ChartRange>('30d');
+  const [range, setRange] = useViewPref(rangePref);
   const [ref, size] = useSize<HTMLDivElement>();
   const box = { width: size.width, height: Math.max(size.height - 22, 80), axis: size.width < 480 ? 56 : 72, top: 12, bottom: 2 };
   const chart = useMemo(

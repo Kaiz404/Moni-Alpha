@@ -2,6 +2,7 @@
 // motion, the 700 crossing with a half-typed budget and repayment, and the numbers against the e2e
 // user's rows. Every write goes to the e2e user and is undone with Ctrl Z before the part ends.
 import { join } from 'node:path';
+import { viewPrefSaved } from './ledger-screens.mjs';
 
 /** "RM1,116.20", "−RM45.90" or "RM20 over" to a number of ringgit; NaN when there is none. */
 function ringgit(text) {
@@ -326,14 +327,18 @@ export async function verifyBudgetDebts(t) {
     }
   }
 
+  const calendarSaved = viewPrefSaved(p);
   await p.getByRole('radio', { name: 'Calendar' }).click();
-  await p.waitForURL(/view=calendar/);
+  check('Calendar is saved on the account', await calendarSaved);
   const days = await p.locator('.budget-cal-day').count();
   const inMonth = await p.locator('.budget-cal-day:not([data-kind="outside"])').count();
   check('Calendar is six full Monday-first rows with every day of the month', days === 42 && inMonth >= 28 && inMonth <= 31, `${days} tiles, ${inMonth} in the month`);
   await p.locator('.budget-cal-day[data-kind="counted"]').first().click();
   check('a picked day shows its date, total and line under the grid', /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) 1 /.test((await p.locator('.budget-cal-picked h2').textContent()) ?? '') && (await p.locator('.budget-cal-picked-line').isVisible()));
   await shot(p, 'budget-1440-light-calendar');
+  const monthSaved = viewPrefSaved(p);
+  await p.getByRole('radio', { name: 'Month' }).click();
+  check('Month goes back for the checks after', await monthSaved);
   await ctx.close();
 
   // ---------- Debts: numbers against the rows, repay and record, undone ----------

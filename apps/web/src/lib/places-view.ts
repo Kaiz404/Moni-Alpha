@@ -16,15 +16,17 @@ export type PlacesQuery = {
 
 const RANGES: readonly PlaceRangeKey[] = ['7d', '30d', 'all'];
 
-export function readPlacesQuery(params: URLSearchParams): PlacesQuery {
+/** The URL's range and sort win; without them the account's saved ones (`view_prefs`) apply. */
+export function readPlacesQuery(params: URLSearchParams, saved: Pick<PlacesQuery, 'range' | 'sort'>): PlacesQuery {
   const range = params.get('range');
+  const sort = params.get('sort');
   return {
-    range: RANGES.includes(range as PlaceRangeKey) ? (range as PlaceRangeKey) : '30d',
+    range: RANGES.includes(range as PlaceRangeKey) ? (range as PlaceRangeKey) : saved.range,
     categoryId: params.get('category'),
     walletId: params.get('wallet'),
     view: params.get('view') === 'heat' ? 'heat' : 'pins',
     layer: params.get('layer') === 'satellite' ? 'satellite' : 'map',
-    sort: params.get('sort') === 'visits' ? 'visits' : 'spent',
+    sort: sort === 'visits' || sort === 'spent' ? sort : saved.sort,
     placeId: params.get('place'),
   };
 }

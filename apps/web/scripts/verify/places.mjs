@@ -5,6 +5,7 @@
 // crossing keeping the place, reduced motion on the swap, and Home's tile covered edge to edge at 1000,
 // 1440 and 2400 wide. The one write is undone before the part ends.
 import { join } from 'node:path';
+import { viewPrefSaved } from './ledger-screens.mjs';
 
 function ringgit(text) {
   const match = /(−|-)?RM([\d,]+(?:\.\d+)?)/.exec(text ?? '');
@@ -187,12 +188,14 @@ export async function verifyPlaces(t) {
   const weekends = await p.locator('.day-axis .day-col[data-weekend]').count();
   check('Day by day has a column a day for 30 days, weekends shaded, and a row a place', dayCols === 30 && weekends >= 8 && weekends <= 10 && (await p.locator('.day-row').count()) === month.places, { dayCols, weekends });
 
+  const weekSaved = viewPrefSaved(p);
   await p.locator('.pseg[aria-label="Range"] button', { hasText: 'Last 7 days' }).click();
-  await p.waitForURL(/range=7d/);
+  check('a range pick is saved on the account', await weekSaved);
   const s7 = await summary();
   check(`Last 7 days counts only that week: ${cents(week.totalMinor)} at ${week.places}`, Math.round(s7.total * 100) === week.totalMinor && s7.rows === week.places && (await p.locator('.day-axis .day-col').count()) === 7, s7);
+  const allSaved = viewPrefSaved(p);
   await p.locator('.pseg[aria-label="Range"] button', { hasText: 'All time' }).click();
-  await p.waitForURL(/range=all/);
+  await allSaved;
   const sAll = await summary();
   check(`All time counts every located expense: ${cents(ever.totalMinor)}`, Math.round(sAll.total * 100) === ever.totalMinor && sAll.rows === ever.places, sAll);
   await p.locator('.place-row').first().click();
@@ -205,8 +208,9 @@ export async function verifyPlaces(t) {
     allTimeChart,
   );
   await p.keyboard.press('Escape');
+  const monthSaved = viewPrefSaved(p);
   await p.locator('.pseg[aria-label="Range"] button', { hasText: 'Last 30 days' }).click();
-  await p.waitForURL((url) => !url.search.includes('range='));
+  await monthSaved;
 
   const firstId = await p.locator('.place-row').first().getAttribute('data-place');
   await p.locator('.place-row').first().hover();
@@ -389,11 +393,14 @@ export async function verifyPlaces(t) {
   check("the browser's Back closes the place too, and stays on Where you spend", new URL(p.url()).pathname === '/home/places' && !p.url().includes('place='), p.url());
   await p.keyboard.press('f');
 
+  const visitsSaved = viewPrefSaved(p);
   await p.getByRole('radio', { name: 'Visits' }).click();
-  await p.waitForURL(/sort=visits/);
+  check('a sort pick is saved on the account', await visitsSaved);
   const visitCounts = await p.locator('.place-row .row-meta').evaluateAll((els) => els.map((el) => Number(/^(\d+) visits? for /.exec(el.textContent)?.[1])));
   check('Visits sorts by visits', visitCounts.length > 0 && visitCounts.every((count, index) => Number.isInteger(count) && (index === 0 || visitCounts[index - 1] >= count)), visitCounts);
+  const spentSaved = viewPrefSaved(p);
   await p.getByRole('radio', { name: 'Spent' }).click();
+  await spentSaved;
 
   await p.getByRole('combobox', { name: /^Category/ }).click();
   const option = p.locator('.map-popover [role="option"]').nth(1);

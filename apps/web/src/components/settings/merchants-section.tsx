@@ -16,9 +16,10 @@ import { Icon } from '@/components/icon';
 import { Bubble } from '@/components/ledger/glyph';
 import { Block } from '@/components/states/skeleton';
 import { commit, planContext } from '@/lib/ledger/commit';
-import { merchantPage, type MerchantFilter, type MerchantSort } from '@/lib/merchant-names-view';
+import { merchantPage, type MerchantFilter } from '@/lib/merchant-names-view';
 import { moniStore } from '@/lib/moni-store';
 import { useScreenKeys } from '@/lib/screen-keys';
+import { useViewPref } from '@/lib/view-prefs';
 import { useMerchantNames } from './use-merchant-names';
 import { pluralGrouped } from '@/lib/plural';
 
@@ -54,7 +55,7 @@ export function MerchantsSection() {
   const { toName, named, ledger } = useMerchantNames();
   const [filter, setFilter] = useState<MerchantFilter>('all');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<MerchantSort>('payments');
+  const [sort, setSort] = useViewPref('merchants_sort');
   const [pageNumber, setPageNumber] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [renaming, setRenaming] = useState<string | null>(null);

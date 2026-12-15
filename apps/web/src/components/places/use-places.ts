@@ -47,11 +47,11 @@ function totalsBy(places: readonly Place[], key: (transaction: FinanceTransactio
 }
 
 /** Where you spend from the read model: the URL's filters over `groupPlaces` and the expenses with no place. */
-export function usePlaces(ledger: Ledger, params: URLSearchParams): PlacesData {
+export function usePlaces(ledger: Ledger, params: URLSearchParams, saved: Pick<PlacesQuery, 'range' | 'sort'>): PlacesData {
   const { transactions, currency, calendar, now, projection, wallets } = ledger;
   const search = params.toString();
   return useMemo(() => {
-    const query = readPlacesQuery(new URLSearchParams(search));
+    const query = readPlacesQuery(new URLSearchParams(search), { range: saved.range, sort: saved.sort });
     const range = placeRange(query.range, now, calendar);
     const base = { currency: currency as CurrencyCode, range: range.span };
     const everywhere = groupPlaces(transactions, { currency }, calendar);
@@ -88,5 +88,5 @@ export function usePlaces(ledger: Ledger, params: URLSearchParams): PlacesData {
       walletOptions,
       locationOff: wallets.length > 0 && wallets.every((wallet) => wallet.recordLocation === false),
     };
-  }, [search, transactions, currency, calendar, now, projection, wallets]);
+  }, [search, saved.range, saved.sort, transactions, currency, calendar, now, projection, wallets]);
 }

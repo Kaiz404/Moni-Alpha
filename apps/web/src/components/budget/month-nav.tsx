@@ -1,11 +1,12 @@
 'use client';
 
 import { monthName, shiftMonth } from '@repo/core';
+import type { ViewPrefs } from '@repo/types';
 import { MonthField } from '@/components/controls/date-picker';
 import { Glyph } from '@/components/ledger/glyph';
 import { Block } from '@/components/states/skeleton';
 
-export type BudgetView = 'month' | 'calendar';
+export type BudgetView = ViewPrefs['budget_view'];
 
 /** The month stepper. `month` is null for the one render before the clock is read, so the server's HTML holds no date. */
 export function MonthNav({

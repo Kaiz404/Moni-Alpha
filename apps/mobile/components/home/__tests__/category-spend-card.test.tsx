@@ -24,6 +24,11 @@ import {
 } from '../category-spend-card';
 
 let mockBlur: () => void = () => undefined;
+// Each test starts on the defaults instead of the picks an earlier test saved in the shared store.
+jest.mock('@/lib/store/view-prefs', () => ({
+  useViewPref: (key: keyof typeof import('@repo/types').VIEW_PREF_DEFAULTS) =>
+    jest.requireActual('react').useState(jest.requireActual('@repo/types').VIEW_PREF_DEFAULTS[key]),
+}));
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual('react');
   return {

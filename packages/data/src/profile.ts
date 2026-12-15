@@ -5,6 +5,8 @@ import {
   type OnboardingPlatform,
   type OnboardingProgress,
   type UserPreferences,
+  type ViewPrefKey,
+  type ViewPrefs,
 } from '@repo/types';
 
 import type { MoniSupabase } from './supabase';
@@ -47,6 +49,23 @@ export async function updateProfilePreferences(
     .single();
   if (error) throw error;
   return userPreferencesSchema.parse(data?.preferences ?? merged);
+}
+
+/**
+ * Stores one view choice and keeps the account's others, including ones this build doesn't know, so
+ * the phone and the web never undo each other's picks.
+ */
+export async function saveViewPref<K extends ViewPrefKey>(supabase: MoniSupabase, key: K, value: ViewPrefs[K]): Promise<void> {
+  const userId = await signedInUserId(supabase);
+  if (!userId) throw new Error('User ID required');
+  const stored = await fetchStoredPreferences(supabase, userId);
+  const kept = stored.view_prefs;
+  const viewPrefs = { ...(typeof kept === 'object' && kept !== null && !Array.isArray(kept) ? kept : {}), [key]: value };
+  const { error } = await supabase
+    .from('profiles')
+    .update({ preferences: { ...stored, view_prefs: viewPrefs } })
+    .eq('id', userId);
+  if (error) throw error;
 }
 
 /**

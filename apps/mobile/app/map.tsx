@@ -36,9 +36,9 @@ import {
   sharePercent,
   zoomMoved,
   type Place,
-  type PlaceRangeKey,
   type Region,
 } from '@repo/core';
+import { useViewPref } from '@/lib/store/view-prefs';
 import { tid } from '@/lib/test-ids';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
@@ -72,7 +72,7 @@ export default function MapScreen() {
   const [hasMap] = useState(mapsAvailable);
 
   const ranges = useMemo(() => placeRanges(new Date(), deviceCalendar), []);
-  const [rangeKey, setRangeKey] = useState<PlaceRangeKey>('30d');
+  const [rangeKey, setRangeKey] = useViewPref('places_range');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [region, setRegion] = useState<Region | null>(null);

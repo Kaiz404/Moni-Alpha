@@ -387,7 +387,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   color: var(--color-on-field);
 }
 
-/* Other opens every category in Spent by category; the finger's 44 reaches past its 28. */
+/* Other opens every category in Spent by category; the finger's 44 reaches past its 28, mostly into the empty space under it. */
 .hero-other {
   position: relative;
   width: 100%;
@@ -398,7 +398,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
 .hero-other::before {
   content: '';
   position: absolute;
-  inset: -2px 0 -16px;
+  inset: -8px 0 -16px;
 }
 
 .hero-other .hero-legend-name {
@@ -1588,7 +1588,7 @@ html[data-layout='phone'] .wallet-strip {
 }
 
 .hero-legend-sk {
-  flex-direction: row;
+  display: flex;
   align-items: center;
   gap: 8px;
   min-height: 28px;

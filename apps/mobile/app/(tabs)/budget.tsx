@@ -47,10 +47,9 @@ import {
 } from '@repo/core';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { pageOf, yearMonthGrid } from '@/lib/dates/grid-pages';
+import { useViewPref } from '@/lib/store/view-prefs';
 import { tid } from '@/lib/test-ids';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
-
-type BudgetView = 'month' | 'calendar';
 
 const VIEWS = [
   { value: 'month', label: 'Month' },
@@ -68,7 +67,7 @@ export default function BudgetScreen() {
   const current = deviceCalendar.monthKey(data.now);
   const [chosen, setChosen] = useState<string | null>(null);
   const month = chosen ?? current;
-  const [view, setView] = useState<BudgetView>('month');
+  const [view, setView] = useViewPref('budget_view');
   const budget = useBudgetMonth(data, month);
   const months = useMemo(
     () =>

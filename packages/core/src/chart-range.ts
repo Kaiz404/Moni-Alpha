@@ -1,7 +1,9 @@
+import type { ChartRange } from '@repo/types';
+
 import { addDays, firstDayOf, monthOf, type DayKey } from './calendar';
 
 /** `1m` is the calendar month so far, which is what sets it apart from `30d`. */
-export type ChartRange = '1m' | '7d' | '30d' | '90d' | '1y' | 'all';
+export type { ChartRange };
 
 export const CHART_RANGES: readonly { value: ChartRange; label: string }[] = [
   { value: '1m', label: '1M' },

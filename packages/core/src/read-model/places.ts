@@ -1,4 +1,4 @@
-import { addMinor, type CurrencyCode, type MinorAmount } from '@repo/types';
+import { addMinor, type CurrencyCode, type MinorAmount, type PlaceRangeKey } from '@repo/types';
 
 import { addDays, type Calendar, dayOfMonth, daysBetween, type DayKey, monthOf, weekday } from '../calendar';
 import { monthShort, shortDate } from '../glossary';
@@ -13,7 +13,7 @@ export type LatLng = { latitude: number; longitude: number };
 /** Local calendar days, both ends inclusive, as `YYYY-MM-DD`. */
 export type DaySpan = { from: string; to: string };
 
-export type PlaceRangeKey = '7d' | '30d' | 'all';
+export type { PlaceRangeKey };
 
 export type PlaceRange = {
   key: PlaceRangeKey;

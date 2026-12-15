@@ -74,6 +74,7 @@ import {
 import { wallets$ } from '@/lib/store';
 import { getRecordValues } from '@/lib/store/helpers';
 import { useLoadState } from '@/lib/store/load-state';
+import { useViewPref } from '@/lib/store/view-prefs';
 import { reorderWallets } from '@/lib/supabase/wallets';
 import { tid } from '@/lib/test-ids';
 import { useOpenSheet } from '@/lib/sheet/sheet-store';
@@ -95,7 +96,6 @@ import {
   walletGroups,
   type FinanceTransaction,
   type RowLookups,
-  type SpendPeriod,
 } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { markFirstScreenDrawn, useSplashGone } from '@/lib/splash';
@@ -163,7 +163,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const tokens = useThemeTokens();
   const field = useFieldBand(EDGE_UNDER_STRIP);
-  const [heroPeriod, setHeroPeriod] = useState<SpendPeriod>('today');
+  const [heroPeriod, setHeroPeriod] = useViewPref('home_ring');
   const reduceMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const contentTop = usePageContentTop();

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { moniToneSchema } from './chat';
+import { viewPrefsSchema } from './view-prefs';
 
 /** How often the evening reminder comes and the chain expects a visit (`docs/redesign/engagement.md`). */
 export const habitRhythmSchema = z.enum(['daily', 'few_days', 'weekly']);
@@ -40,6 +41,8 @@ export const userPreferencesSchema = z.object({
   habit_days: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(HABIT_DAYS_KEPT).optional().catch(undefined),
   /** The last active day of the lapse whose fresh-start card on Home was closed, so it shows once. */
   habit_fresh_start_seen: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().catch(undefined),
+  /** Periods, sorts and view modes; absent until the first pick, and each missing one reads as its default. */
+  view_prefs: viewPrefsSchema.optional().catch(undefined),
 });
 
 // Auth schemas
