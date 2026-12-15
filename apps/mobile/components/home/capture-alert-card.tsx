@@ -1,5 +1,4 @@
 import { View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import type { CaptureAlertModel } from '@/components/capture-sources/use-capture-alert';
 import { Press } from '@/components/ui/press';
@@ -11,11 +10,7 @@ export function CaptureAlertCard({ model }: { model: CaptureAlertModel | null })
   if (!model) return null;
 
   return (
-    <Animated.View
-      entering={FadeIn.duration(180)}
-      exiting={FadeOut.duration(180)}
-      className="gap-3 rounded-card bg-block-lemon p-[18px]"
-    >
+    <View className="gap-3 rounded-card bg-block-lemon p-[18px]">
       <View className="gap-0.5">
         <Text
           variant="caps"
@@ -55,6 +50,6 @@ export function CaptureAlertCard({ model }: { model: CaptureAlertModel | null })
           </Text>
         </Press>
       </View>
-    </Animated.View>
+    </View>
   );
 }

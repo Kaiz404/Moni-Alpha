@@ -54,6 +54,7 @@ import { useTabBarClearance } from '@/components/nav/tab-bar';
 import { LoadErrorTile } from '@/components/providers/load-error-tile';
 import { SyncBanner } from '@/components/providers/sync-banner';
 import { EmptyTile } from '@/components/ui/empty-tile';
+import { GrowIn } from '@/components/ui/grow-in';
 import {
   Page,
   PageScroll,
@@ -111,6 +112,8 @@ function timeAwareGreeting(now: Date): string {
 /** The Mint field's flat edge sits 22 under the wallet strip; the sheet's first card 18 under it. */
 const EDGE_UNDER_STRIP = 22;
 const SHEET_UNDER_EDGE = 18;
+/** The sheet's `gap-3`. */
+const SHEET_GAP = 12;
 const DAY_MS = 86_400_000;
 
 function firstName(value: string | null | undefined): string | null {
@@ -295,6 +298,8 @@ export default function HomeScreen() {
   // above Recent after Home is shown.
   const captureAlert = useCaptureAlert();
   const alertSettled = guideHolds || captureAlert !== 'checking';
+  const alertCard =
+    guideHolds || captureAlert === 'checking' ? null : captureAlert;
   const [contentLaidOut, setContentLaidOut] = useState(false);
   useEffect(() => {
     if (contentLaidOut && alertSettled) markFirstScreenDrawn();
@@ -437,19 +442,29 @@ export default function HomeScreen() {
                 }
               />
             </GuideGlow>
-            <ReviewBlock
-              proposals={proposals}
-              currency={currency}
-              onPress={() =>
-                router.push({
-                  pathname: '/review',
-                  params: { id: proposals[0]!.id },
-                })
-              }
-            />
-            {guideHolds || captureAlert === 'checking' ? null : (
-              <CaptureAlertCard model={captureAlert} />
-            )}
+            <GrowIn
+              shown={proposals.length > 0}
+              gap={SHEET_GAP}
+              instant={!splashGone}
+            >
+              <ReviewBlock
+                proposals={proposals}
+                currency={currency}
+                onPress={() =>
+                  router.push({
+                    pathname: '/review',
+                    params: { id: proposals[0]!.id },
+                  })
+                }
+              />
+            </GrowIn>
+            <GrowIn
+              shown={alertCard !== null}
+              gap={SHEET_GAP}
+              instant={!splashGone}
+            >
+              <CaptureAlertCard model={alertCard} />
+            </GrowIn>
             <View className="h-1" />
             {guideHolds && recent.length === 0 ? null : (
               <RecentList

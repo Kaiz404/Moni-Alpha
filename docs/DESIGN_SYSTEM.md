@@ -178,6 +178,7 @@ Use pills sparingly: filter states, segmented controls, compact metadata, and th
 - `components/ui/segmented.tsx`: `Segmented` in two sizes: the 44 default, and `medium` 48 with 15/600 labels and optional 18 icons (sign-in). Under Reduce Motion the pill cross-fades in 180.
 - `components/ui/rise-in.tsx`: `RiseInGroup` and `RiseIn` play V2F-Motion's list entrance: the first 6 rows rise 8 and fade in 30 apart on first load only; a row that arrives later fades in alone. The + chooser uses it at 120 then 50 apart on `control`.
 - `components/ui/list-motion.tsx`: `ListItemMotion` is the list exit. A deleted row (or an emptied Activity day) fades and shrinks to 0.97 in 160 ms, then the rows, cards (`ListCard settles`) and pager below settle into the gap on `sheet`. Home Recent and every `PagedTransactions` list (Activity, Budget spending) use it; turning a page skips it. Reduce Motion keeps the fade and nothing moves: what stays takes its new place at once.
+- `components/ui/grow-in.tsx`: `GrowIn` is a card the data brings or takes away while the page is shown (M6, L7). It grows in from nothing on `sheet` and pushes what is under it down, and shrinks away to give the space back. A card shown on the first draw, under the splash, or under Reduce Motion is just there. At rest it drops Reanimated's style, so a style stuck at its first frame never leaves an empty gap (#275). Home's Review block and Bank alerts card use it.
 
 ### 5.3 Elevation and material
 
