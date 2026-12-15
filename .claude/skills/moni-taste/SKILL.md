@@ -39,6 +39,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 - **L12.** Edit the real thing, large and in place; customise over the live page. "strive for a minimalist and modern/clean card edit-in-place look" (6 and 7 Dec)
 - **L13.** Show records in one flat list, paged with numbers, searched in full. "I don't want it to be like an infinite scrolling interface" (#50, #134, #170)
 - **L14.** Remember every view choice (periods, sorts, view modes) on the account, phone and web; never search or filters. "i dont like that this is never saved anywhere and effectively doesnt save user preferences anywhere" (#265, 14 Dec)
+- **L15.** Keep one gap between every block on a page, the same top to bottom; a section heading adds no space of its own. "the spacing is inconsistent… the distance between the recents and input text box is so much bigger" (#282, 15 Dec)
 
 ## Inputs (I)
 
@@ -72,7 +73,7 @@ Each rule is an imperative, the owner's words and the source. Cite a rule by its
 
 - **G1.** Give each chart one home, one shared component, and one main chart per page. "the pie chart here looks completely different from the main pie chart" (#79, #125, #159, #173)
 - **G2.** Show no legend or resting numbers; values appear under the finger. "I don't want a legend for any of the charts." (#112, #114; Home's ranked ring list is locked in `REDESIGN.md`)
-- **G3.** Make every chart scrub with haptic ticks, morph smoothly, and reset on blur. "when they scroll or blur out of focus it should go back to showing the total amounts" (#10, #124)
+- **G3.** Make every chart scrub with haptic ticks, morph smoothly, keep the pick after the finger lifts, and reset on a tap elsewhere, a scroll or blur. "when they let go of the finger it still holds the selection until the user unfocuses… or start scrolling" (#284). "when they scroll or blur out of focus it should go back to showing the total amounts" (#10, #124)
 - **G4.** Touching a chart never changes its period or filters. (#42; the hero's Spent side opening every category is the owner's one exception)
 - **G5.** Give every chart a period picker, phone and web. "I dont like that i am not able to pick a time period" (#11, #169)
 - **G6.** Let every category be seen; don't bury most in Other. "Kinda hard to see the categories aside from the top 3, its all collapsed in Other." (#145, #172)
