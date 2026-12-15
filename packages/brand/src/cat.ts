@@ -600,7 +600,7 @@ export function wordmarkHtml(
       `width: ${f(d)}px; height: ${f(d)}px; margin-left: ${f(-d / 2)}px; border-radius: 50%; background: ${dotColor || DEEP}"></span></span>`;
   }
   return (
-    `<div style="display: inline-flex; align-items: baseline; font-family: 'Funnel Display', system-ui, sans-serif; font-size: ${f(size)}px; line-height: 1; font-weight: 700; letter-spacing: -0.035em; color: ${color}; flex: none">` +
+    `<div style="display: inline-flex; direction: ltr; align-items: baseline; font-family: 'Funnel Display', system-ui, sans-serif; font-size: ${f(size)}px; line-height: 1; font-weight: 700; letter-spacing: -0.035em; color: ${color}; flex: none">` +
     `<span>mon</span>${tail}<span>cat</span></div>`
   );
 }
@@ -634,7 +634,7 @@ export function lockupHtml(
   const icon = catSvg('neutral', { size, ground: 'deep', tile: true, label: 'MoniCat' });
   if (kind === 'horizontal') {
     return (
-      `<div style="display: inline-flex; align-items: center; gap: ${f(size * LOCKUP.h_gap)}px">${icon}` +
+      `<div style="display: inline-flex; direction: ltr; align-items: center; gap: ${f(size * LOCKUP.h_gap)}px">${icon}` +
       `<div style="transform: translateY(${f(size * LOCKUP.h_nudge)}px)">${wordmarkHtml(size * LOCKUP.h_word, word)}</div></div>`
     );
   }

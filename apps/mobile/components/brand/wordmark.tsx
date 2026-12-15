@@ -19,7 +19,7 @@ type WordmarkProps = {
   dotColor?: string;
 };
 
-/** "monicat" in Funnel Display Bold, lowercase. The cat never goes inside it. */
+/** "monicat" in Funnel Display Bold, lowercase, left to right on a right-to-left phone too. The cat never goes inside it. */
 export function Wordmark({
   size,
   dot = true,
@@ -39,6 +39,7 @@ export function Wordmark({
   return (
     <View
       className="flex-row"
+      style={{ direction: 'ltr' }}
       accessible
       accessibilityRole="text"
       accessibilityLabel="MoniCat"

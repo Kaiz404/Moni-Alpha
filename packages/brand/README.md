@@ -15,8 +15,8 @@ All art is drawn on a 240-unit grid.
 | `monoFigure(mood, color, maskId)` and `catMonoSvg(mood, { tile, color, … })` | The official one-colour cat: one fill through a mask, so every cut-out is transparent |
 | `catRig(mood, ground)` | The untiled cat taken apart for animation: each ear, inner ear, the eyes, the coin and each paw as separate SVG strings, with the pose, crop and anchors (eye centre, coin, paws) a rig moves them by. At rest it draws `catSvg`'s cat. |
 | `catLiveSvg(mood, { size, ground, label })` | `catSvg`'s page cat with its parts in classed groups for CSS motion (`moni-cat-hop`, `moni-cat-breathe`, `moni-cat-blink`) |
-| `wordmarkHtml(size, { color, dot, dotColor })` | "monicat" in Funnel Display Bold, with the drawn i-dot. This is HTML, because the word is live text. |
-| `lockupHtml(kind, { size, ground, dot })` | The tile beside the wordmark (`horizontal`) or above it (`stacked`), as HTML |
+| `wordmarkHtml(size, { color, dot, dotColor })` | "monicat" in Funnel Display Bold, with the drawn i-dot. This is HTML, because the word is live text. It stays left to right on a right-to-left page. |
+| `lockupHtml(kind, { size, ground, dot })` | The tile beside the wordmark (`horizontal`, the tile always on the left) or above it (`stacked`), as HTML |
 
 `MOODS` lists the nine moods, and `MOOD_NOTES` gives the moment each one belongs to. The palette (`DEEP`, `PAPER`, `INK`, `LEMON`, `PEACH`, `MINTKEY`, …), `LOCKUP` ratios and the geometry constants are exported too.
 

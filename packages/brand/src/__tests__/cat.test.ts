@@ -130,6 +130,11 @@ describe('wordmark and lockups', () => {
     expect(wordmarkHtml(48, { dot: false }).replace(/<[^>]*>/g, '')).toBe('monicat');
   });
 
+  it('keeps the word and the horizontal lockup left to right on a right-to-left page', () => {
+    expect(wordmarkHtml(48)).toMatch(/^<div style="display: inline-flex; direction: ltr;/);
+    expect(lockupHtml('horizontal')).toMatch(/^<div style="display: inline-flex; direction: ltr;/);
+  });
+
   it('draws the i-dot as shares of the font size', () => {
     expect(wordmarkHtml(48)).toContain(
       'top: 6.2px; width: 8.2px; height: 8.2px; margin-left: -4.1px; border-radius: 50%; background: #236B47',

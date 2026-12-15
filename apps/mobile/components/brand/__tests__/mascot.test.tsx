@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import {
   MASCOT_ART,
@@ -107,5 +108,10 @@ describe('brand marks', () => {
     expect(screen.getByLabelText('MoniCat')).toBeOnTheScreen();
     await render(<MoniGlyph accessibilityLabel="Moni" />);
     expect(screen.getByLabelText('Moni')).toBeOnTheScreen();
+  });
+
+  it('lays the wordmark out left to right on a right-to-left phone', async () => {
+    await render(<Wordmark size={40} />);
+    expect(StyleSheet.flatten(screen.getByLabelText('MoniCat').props.style)).toMatchObject({ direction: 'ltr' });
   });
 });
