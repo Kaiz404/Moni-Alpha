@@ -54,7 +54,7 @@ export function DeleteAccountSheet({
     setDeleting(false);
     setFailure(
       result.kind === 'unreachable'
-        ? "Couldn't reach Moni. Check your connection and try again."
+        ? "Couldn't reach MoniCat. Check your connection and try again."
         : `Couldn't delete your account. ${result.message}`,
     );
   };
@@ -65,7 +65,7 @@ export function DeleteAccountSheet({
       onDismiss={dismiss}
       size="fit"
       title="Delete your account"
-      note="Everything Moni keeps for you goes for good, on every device."
+      note="Everything MoniCat keeps for you goes for good, on every device."
       actions={
         <>
           <Button

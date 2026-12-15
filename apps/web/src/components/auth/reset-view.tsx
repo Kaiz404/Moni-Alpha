@@ -21,7 +21,7 @@ export function ResetView() {
     setBusy(true);
     const { error: failed } = await createClient().auth.updateUser({ password });
     setBusy(false);
-    if (failed) return setError("Moni couldn't save it. Open the link from your email again.");
+    if (failed) return setError("MoniCat couldn't save it. Open the link from your email again.");
     router.replace('/home');
     router.refresh();
   }
@@ -29,7 +29,7 @@ export function ResetView() {
   return (
     <AuthFrame panel={<PromoPanel />}>
       <h1 className="auth-title">Set a new password</h1>
-      <p className="auth-lede">Use at least 8 characters. Moni signs you in with it from now on.</p>
+      <p className="auth-lede">Use at least 8 characters. MoniCat signs you in with it from now on.</p>
       <form onSubmit={save} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div>
           <PasswordField

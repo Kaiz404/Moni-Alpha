@@ -5,8 +5,8 @@ import { PanelCat } from './auth-frame';
 /** The panel beside Create account and Check your email: what Moni does, drawn with sample figures. */
 export function PromoPanel() {
   return (
-    <aside className="auth-panel" aria-label="About Moni">
-      <span className="auth-panel-kicker">Moni, on the web and your phone</span>
+    <aside className="auth-panel" aria-label="About MoniCat">
+      <span className="auth-panel-kicker">MoniCat, on the web and your phone</span>
       <h2>See where you spend.</h2>
       <p>Type it, snap a receipt, or let bank alerts do it. Moni sorts every payment into its category.</p>
       <div className="promo-card" aria-hidden="true">

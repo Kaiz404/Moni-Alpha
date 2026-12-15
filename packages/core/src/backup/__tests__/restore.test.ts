@@ -67,7 +67,7 @@ const SYSTEM_ONLY: StoreSnapshot = {
 
 function exported(tables: BackupTables = TABLES): MoniFile {
   const read = readMoniExport(buildMoniExport(tables, USER, NOW, KL).slice(1));
-  if (read.kind !== 'moni') throw new Error('not a Moni export');
+  if (read.kind !== 'moni') throw new Error('not a MoniCat export');
   return read.file;
 }
 
@@ -80,7 +80,7 @@ function afterWrite(store: StoreSnapshot, writes: BackupTables): StoreSnapshot {
   return next;
 }
 
-describe('a Moni export read back', () => {
+describe('a MoniCat export read back', () => {
   it('holds every row of every table, with no problems', () => {
     const file = exported();
     expect(file.problems).toEqual([]);
@@ -158,7 +158,7 @@ describe('a Moni export read back', () => {
       )
       .join('\r\n');
     const read = readMoniExport(saved);
-    if (read.kind !== 'moni') throw new Error('not a Moni export');
+    if (read.kind !== 'moni') throw new Error('not a MoniCat export');
     expect(read.file.problems).toEqual([]);
     expect(planRestore(read.file, SYSTEM_ONLY, USER).writes).toEqual(
       planRestore(exported(), SYSTEM_ONLY, USER).writes,
@@ -195,7 +195,7 @@ describe('a Moni export read back', () => {
       `"${CORRECTION},oops`,
     ].join('\n');
     const read = readMoniExport(csv);
-    if (read.kind !== 'moni') throw new Error('not a Moni export');
+    if (read.kind !== 'moni') throw new Error('not a MoniCat export');
     expect(read.file.problems).toEqual([
       { line: 18, reason: 'A quote never closes' },
       { line: 5, reason: "Id can't be read" },
@@ -262,7 +262,7 @@ describe('a Google place read back', () => {
   it('reads a file from before finishes with none', () => {
     const csv = [`Moni export,1,${USER},x`, '', 'Wallets', 'Id,Name,Type,Currency,Opening balance', `${MAYBANK},Maybank,bank,MYR,1.00`].join('\n');
     const read = readMoniExport(csv);
-    if (read.kind !== 'moni') throw new Error('not a Moni export');
+    if (read.kind !== 'moni') throw new Error('not a MoniCat export');
     expect(read.file.problems).toEqual([]);
     expect(read.file.rows.wallets[0]!.fields.finish).toBeNull();
   });
@@ -276,7 +276,7 @@ describe('a Google place read back', () => {
       `${LUNCH},2026-10-01T00:00:00Z,expense,1.00,MYR,${MAYBANK},3.139,101.6869`,
     ].join('\n');
     const read = readMoniExport(csv);
-    if (read.kind !== 'moni') throw new Error('not a Moni export');
+    if (read.kind !== 'moni') throw new Error('not a MoniCat export');
     expect(read.file.problems).toEqual([]);
     expect(read.file.rows.transactions[0]!.fields).toMatchObject({
       location_latitude: 3.139,
@@ -289,7 +289,7 @@ describe('a Google place read back', () => {
     const read = readMoniExport(
       buildMoniExport(placed({ place_id: PLACE, place_coords_at: 'last week' }), USER, NOW, KL).slice(1),
     );
-    if (read.kind !== 'moni') throw new Error('not a Moni export');
+    if (read.kind !== 'moni') throw new Error('not a MoniCat export');
     expect(read.file.problems.map((problem) => problem.reason)).toEqual(["Place fetched can't be read"]);
   });
 });
@@ -434,8 +434,8 @@ describe('planRestore: rows that point at other rows', () => {
     expect(plan.writes.transactions).toEqual([]);
     expect(plan.writes.debtActivities).toEqual([]);
     expect(plan.problems.map((problem) => problem.reason)).toEqual([
-      'Its debt is not in this file or in Moni',
-      'Its wallet is not in this file or in Moni',
+      'Its debt is not in this file or in MoniCat',
+      'Its wallet is not in this file or in MoniCat',
     ]);
   });
 
@@ -448,7 +448,7 @@ describe('planRestore: rows that point at other rows', () => {
     });
     const plan = planRestore(file, SYSTEM_ONLY, USER);
     expect(plan.writes.categories).toEqual([]);
-    expect(plan.problems[0]!.reason).toBe('This category has an icon or colour Moni does not offer');
+    expect(plan.problems[0]!.reason).toBe('This category has an icon or colour MoniCat does not offer');
   });
 
   it('asks for a debt to be worked out again when it gains activity', () => {
@@ -591,7 +591,7 @@ describe('readImportFile', () => {
   it('refuses an export of another account, whose ids this account can not write', () => {
     expect(readImportFile('moni.csv', bytes(buildMoniExport(TABLES, uuid(5), NOW, KL)), USER)).toEqual({
       kind: 'problem',
-      reason: 'This export is from another Moni account. Sign in to that account to restore it.',
+      reason: 'This export is from another MoniCat account. Sign in to that account to restore it.',
     });
   });
 
@@ -625,7 +625,7 @@ describe('readImportFile', () => {
   });
 });
 
-describe('a split in a Moni export', () => {
+describe('a split in a MoniCat export', () => {
   const SPLIT = uuid(50);
   const BEN = uuid(51);
   const definition = {
@@ -654,7 +654,7 @@ describe('a split in a Moni export', () => {
     expect(planRestore(exported(split), afterWrite(SYSTEM_ONLY, plan.writes), USER).counts.splits).toEqual({ fresh: 0, here: 1 });
   });
 
-  it('counts a bill in full when its split is not in the file or in Moni', () => {
+  it('counts a bill in full when its split is not in the file or in MoniCat', () => {
     const plan = planRestore(exported({ ...split, splits: [] }), SYSTEM_ONLY, USER);
     expect(plan.writes.transactions.find((row) => row.id === LUNCH)).toMatchObject({ split_id: null, my_share: null });
     expect(plan.writes.debts.find((row) => row.id === BEN)).toMatchObject({ split_id: null });

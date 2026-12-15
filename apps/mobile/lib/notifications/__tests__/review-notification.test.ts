@@ -225,7 +225,7 @@ describe('review notification', () => {
     store.wallets$.set({});
     await tap('approve', { kind: 'review', proposalId: 'p1' });
     expect(ledger()).toEqual([]);
-    expect(lastShown().content).toMatchObject({ title: 'Pick a wallet in Moni' });
+    expect(lastShown().content).toMatchObject({ title: 'Pick a wallet in MoniCat' });
   });
 });
 

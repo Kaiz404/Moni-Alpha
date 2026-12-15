@@ -49,7 +49,7 @@ export function ReportDialog({ subject, onClose }: { subject: ReportSubject; onC
       return;
     }
     setSending(false);
-    setFailure(result.kind === 'offline' ? "Couldn't reach Moni. Check your connection and try again." : "Couldn't send it. Try again.");
+    setFailure(result.kind === 'offline' ? "Couldn't reach MoniCat. Check your connection and try again." : "Couldn't send it. Try again.");
   }
 
   return (

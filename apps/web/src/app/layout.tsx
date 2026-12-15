@@ -6,8 +6,8 @@ import { LAYOUT_SCRIPT, layoutCss } from '@/lib/layout';
 import { THEME_SCRIPT } from '@/lib/theme';
 
 export const metadata: Metadata = {
-  title: 'Moni',
-  description: 'Moni keeps your spending, budgets and debts in one calm place.',
+  title: 'MoniCat',
+  description: 'MoniCat keeps your spending, budgets and debts in one calm place.',
 };
 
 export const viewport: Viewport = {

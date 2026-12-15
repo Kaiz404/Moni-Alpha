@@ -60,7 +60,7 @@ describe('a build without a DSN', () => {
   });
 });
 
-describe('Moni E2E', () => {
+describe('MoniCat E2E', () => {
   it('reports nothing with the daily DSN in reach, unless the build opts in', () => {
     expect(sentryBuild({ EXPO_PUBLIC_SENTRY_DSN: DSN, APP_VARIANT: 'e2e' })).toBeNull();
     expect(sentryBuild({ EXPO_PUBLIC_SENTRY_DSN: DSN, APP_VARIANT: 'e2e', SENTRY_ENABLE_E2E: '1' })?.runtime).toEqual({

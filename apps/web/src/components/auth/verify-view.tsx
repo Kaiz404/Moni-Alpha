@@ -45,7 +45,7 @@ export function VerifyView({ email }: { email: string }) {
       <div className="auth-card">
         <div className="auth-card-row">
           <span style={{ color: 'var(--color-ink-2)' }}>
-            {resent === 'sent' ? 'Sent again.' : resent === 'failed' ? "Moni couldn't send it. Try again." : "Didn't get it?"}
+            {resent === 'sent' ? 'Sent again.' : resent === 'failed' ? "MoniCat couldn't send it. Try again." : "Didn't get it?"}
           </span>
           <button type="button" className="btn btn-sand press" style={{ height: 40 }} onClick={resend} disabled={!email || resent === 'sending'}>
             <Icon name="refresh" size={18} />

@@ -36,7 +36,7 @@ export function RequestLinkForm() {
       <div className="request-sent" role="status">
         <Icon name="email-fast-outline" size={24} />
         <p>
-          If <strong>{sent.email}</strong> has a Moni account, a link is on its way. It works for an hour, and sometimes
+          If <strong>{sent.email}</strong> has a MoniCat account, a link is on its way. It works for an hour, and sometimes
           lands in spam.
         </p>
         <button type="button" className="btn btn-sand press" onClick={() => setSent({ kind: 'idle' })}>

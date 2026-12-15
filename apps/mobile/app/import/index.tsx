@@ -10,7 +10,7 @@ import { importReady, pickFile, setImportSession } from '@/lib/backup/import-ses
 import { tid } from '@/lib/test-ids';
 import { readImportFile } from '@repo/core';
 
-/** Import data: choose a file; a Moni export goes to its preview, any other CSV to its columns. */
+/** Import data: choose a file; a MoniCat export goes to its preview, any other CSV to its columns. */
 export default function ImportScreen() {
   const { user } = useAuth();
   const ready = useValue(importReady);
@@ -62,7 +62,7 @@ export default function ImportScreen() {
         <EmptyTile
           icon="file-upload-outline"
           title="Choose a CSV"
-          body="A Moni export restores what it holds. Any other CSV gets a step to match its columns. You see what is new before anything is added."
+          body="A MoniCat export restores what it holds. Any other CSV gets a step to match its columns. You see what is new before anything is added."
           action={
             ready
               ? {

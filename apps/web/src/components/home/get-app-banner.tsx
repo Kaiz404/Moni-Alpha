@@ -32,7 +32,7 @@ export function GetAppBanner() {
     }
   };
   return (
-    <section aria-label="Get the Moni app" className="get-app motion-rise" data-only="phone">
+    <section aria-label="Get the MoniCat app" className="get-app motion-rise" data-only="phone">
       <div className="get-app-top">
         <Cat size={40} ground="deep" tile id="get-app" />
         <span className="get-app-text">

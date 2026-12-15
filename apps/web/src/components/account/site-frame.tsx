@@ -8,13 +8,13 @@ export function SiteFrame({ children }: { children: ReactNode }) {
   return (
     <div className="site">
       <header className="site-head">
-        <Link href="/" className="site-logo" aria-label="Moni">
+        <Link href="/" className="site-logo" aria-label="MoniCat">
           <Cat size={36} ground="deep" tile id="site-logo" />
           <span className="wordmark">
             <Wordmark size={28} />
           </span>
         </Link>
-        <nav className="site-links" aria-label="Moni">
+        <nav className="site-links" aria-label="MoniCat">
           <Link href="/privacy">Privacy</Link>
           <Link href="/terms">Terms</Link>
         </nav>

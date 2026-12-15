@@ -41,7 +41,7 @@ const NETWORK_NOISE = [
   /^AbortError/,
 ];
 
-/** A phone that is offline or on a weak signal, not a bug in Moni. */
+/** A phone that is offline or on a weak signal, not a bug in MoniCat. */
 export function isNetworkNoise(event: ErrorEvent): boolean {
   return (event.exception?.values ?? []).some((exception) => {
     const line = `${exception.type ?? ''}: ${exception.value ?? ''}`;

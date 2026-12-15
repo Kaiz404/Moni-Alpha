@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import { signInCode } from '@/lib/auth/sign-in-link';
 import { tid } from '@/lib/test-ids';
 
-/** Profile › Scan to sign in: the camera reads the QR on the Moni website and hands its code to `/sign-in`. */
+/** Profile › Scan to sign in: the camera reads the QR on the MoniCat website and hands its code to `/sign-in`. */
 export default function ScanToSignInScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [wrongCode, setWrongCode] = useState(false);
@@ -38,7 +38,7 @@ export default function ScanToSignInScreen() {
           variant="body"
           className="text-ink-2"
         >
-          On the Moni website, choose Sign in with your phone, then point the camera at the code.
+          On the MoniCat website, choose Sign in with your phone, then point the camera at the code.
         </Text>
 
         {permission?.granted ? (
@@ -57,7 +57,7 @@ export default function ScanToSignInScreen() {
               variant="body"
               className="text-foreground"
             >
-              Moni needs the camera to read the code.
+              MoniCat needs the camera to read the code.
             </Text>
             {permission.canAskAgain ? (
               <Button
@@ -83,7 +83,7 @@ export default function ScanToSignInScreen() {
             className="text-over"
             accessibilityLiveRegion="polite"
           >
-            {"That isn't a Moni sign-in code."}
+            {"That isn't a MoniCat sign-in code."}
           </Text>
         ) : null}
       </View>

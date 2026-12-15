@@ -12,7 +12,7 @@ const usage = () => `usage: seed.mjs [--user <${Object.keys(USERS).join('|')}>] 
 
 /**
  * Each test lane owns one user, so a phone run that reseeds never changes rows under a web check.
- * `phone` is Maestro's user on Moni E2E; `web` is web-verify's; `onboard` and `web-onboard` are
+ * `phone` is Maestro's user on MoniCat E2E; `web` is web-verify's; `onboard` and `web-onboard` are
  * brand-new accounts for the phone's and the web's onboarding, named from the phone's and the web's
  * addresses (`onboardEmail`).
  */

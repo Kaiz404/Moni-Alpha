@@ -106,7 +106,7 @@ function exportNow(): string {
 
 function planFromFile(csv: string) {
   const read = readMoniExport(csv.slice(1));
-  if (read.kind !== 'moni') throw new Error('not a Moni export');
+  if (read.kind !== 'moni') throw new Error('not a MoniCat export');
   return planRestore(read.file, readStoreSnapshot(store), USER);
 }
 

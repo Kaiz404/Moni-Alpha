@@ -25,7 +25,7 @@ export async function readBatteryExemption(): Promise<BatteryExemption> {
 }
 
 /**
- * Moni's App info, falling back to Android's battery list, where the user exempts Moni. Play
+ * MoniCat's App info, falling back to Android's battery list, where the user exempts Moni. Play
  * doesn't let a budgeting app ask directly. False when neither page opened.
  */
 export async function openBatterySettings(): Promise<boolean> {
@@ -36,7 +36,7 @@ export async function openBatterySettings(): Promise<boolean> {
 export type BatteryAsk = 'done' | 'skipped';
 
 /**
- * The "Catch every alert" sheet, then Moni's App info. Skips the sheet when Moni is already exempt,
+ * The "Catch every alert" sheet, then MoniCat's App info. Skips the sheet when Moni is already exempt,
  * and reads the setting again once the user is back from settings. Onboarding's alerts step calls this.
  */
 export async function askForBatteryExemption(): Promise<BatteryAsk> {
@@ -73,9 +73,9 @@ export function autostartFallbackMessage(opened: AutostartOpened): string | null
     case 'autostart':
       return null;
     case 'app_details':
-      return "This phone has no Autostart page Moni can open. Look for Autostart on Moni's App info page.";
+      return "This phone has no Autostart page MoniCat can open. Look for Autostart on MoniCat's App info page.";
     case 'none':
-      return "Moni couldn't open Settings. Open Settings and search for Autostart.";
+      return "MoniCat couldn't open Settings. Open Settings and search for Autostart.";
   }
 }
 

@@ -32,14 +32,14 @@ function useSignedIn(): boolean {
   return signedIn;
 }
 
-/** The landing page's top bar: the lockup, the section links, and Sign in or, once signed in, Open Moni. */
+/** The landing page's top bar: the lockup, the section links, and Sign in or, once signed in, Open MoniCat. */
 export function SiteHeader() {
   const signedIn = useSignedIn();
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="lp-top">
-      <Link href="#top" className="lp-logo" aria-label="Moni home">
+      <Link href="#top" className="lp-logo" aria-label="MoniCat home">
         <Cat size={34} ground="deep" tile id="lp-logo" />
         <Wordmark size={27} />
       </Link>
@@ -53,7 +53,7 @@ export function SiteHeader() {
       <span className="lp-grow" />
       {signedIn ? (
         <Link href={SIGNED_IN_HOME} className="btn btn-ink pr lp-open">
-          Open Moni
+          Open MoniCat
           <MdiIcon path={mdiArrowRight} size={20} />
         </Link>
       ) : (
@@ -83,7 +83,7 @@ export function SiteHeader() {
           </a>
         ))}
         <Link href={signedIn ? SIGNED_IN_HOME : WEB_APP_HREF} className="btn btn-ink lp-full">
-          {signedIn ? 'Open Moni' : 'Open the web app'}
+          {signedIn ? 'Open MoniCat' : 'Open the web app'}
         </Link>
       </nav>
     </header>

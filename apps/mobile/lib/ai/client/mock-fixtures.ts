@@ -1,5 +1,5 @@
 /**
- * Fixed AI answers for the Moni E2E build, so Maestro flows that say, scan, or chat get the
+ * Fixed AI answers for the MoniCat E2E build, so Maestro flows that say, scan, or chat get the
  * same result on every run without the Go backend. `mock.ts` consults them only when
  * `isE2eBuild()` is true; any other input keeps the mock's `unavailable` result.
  */

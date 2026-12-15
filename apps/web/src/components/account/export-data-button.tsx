@@ -9,7 +9,7 @@ import { downloadCsv } from '@/lib/download';
 import { moniStore } from '@/lib/moni-store';
 
 /**
- * Export data (issue #70): the phone's Moni export of everything the store holds for the user, as one
+ * Export data (issue #70): the phone's MoniCat export of everything the store holds for the user, as one
  * CSV that Import data restores. It waits for the store's first pull, or the file would miss rows.
  */
 export function ExportDataButton({

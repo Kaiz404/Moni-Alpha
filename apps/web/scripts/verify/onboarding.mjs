@@ -198,7 +198,7 @@ export async function verifyOnboarding({ browser, base, check, shot, settle, see
       const dialog = p.getByRole('dialog', { name: 'Get the app' });
       check(
         `${at}: Get the app shows the Play listing as a QR and the Play link`,
-        (await dialog.getByRole('img', { name: 'Moni on Google Play' }).count()) === 1 && (await dialog.getByText('Google Play').first().isVisible()),
+        (await dialog.getByRole('img', { name: 'MoniCat on Google Play' }).count()) === 1 && (await dialog.getByText('Google Play').first().isVisible()),
       );
       await settle(p);
       await shot(p, `onboarding-06b-get-the-app-${tag}`);

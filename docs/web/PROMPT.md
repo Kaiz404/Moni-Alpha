@@ -1,4 +1,4 @@
-# Prompt: build the Moni web app
+# Prompt: build the MoniCat web app
 
 Copy everything below the line into a new agent session started in the repository root (`/home/kaiz404/projects/moni`).
 
@@ -25,7 +25,7 @@ You are building Moni's web app and the shared packages it needs, in this Turbor
 - Work phase by phase from `docs/web/PLAN.md`. Each phase ends in a verifiable state; verify it before starting the next.
 - Commit straight to `main` with conventional, descriptive messages, one logical change per commit, and push. No feature branches or PRs. Use git worktrees if you run parallel subagents, and land their commits on `main` yourself. Never add Co-Authored-By or "Generated with" lines to commits.
 - When code moves into a package, migrate every caller and delete the old copy in the same change. No re-export shims, no compatibility layers, no duplicate implementations left behind.
-- Keep the phone app working after every phase: its jest suites pass, `pnpm turbo check-types` and lint pass, and any screen a change could affect is proved on the device with the `moni-device` skill (Moni E2E build). Mobile behaviour must not change except the bug fixes the plan names.
+- Keep the phone app working after every phase: its jest suites pass, `pnpm turbo check-types` and lint pass, and any screen a change could affect is proved on the device with the `moni-device` skill (MoniCat E2E build). Mobile behaviour must not change except the bug fixes the plan names.
 - Tests call a module's interface with literal inputs and assert literal outputs. A test that would pass if the module returned `undefined` is not a test.
 - Pushes touching `apps/backend/**` deploy to Cloud Run automatically. Make backend changes small, tested, and only in the phases that call for them. The linked Supabase project is the dev project: push migrations to it directly, and generate types from it.
 - Update the docs in the same change as the code, per `.cursor/rules/docs-maintenance.mdc`. `docs/WEB.md`'s status line says what is built.

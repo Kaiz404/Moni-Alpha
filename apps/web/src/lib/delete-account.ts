@@ -5,7 +5,7 @@ import type { IconName } from './icons';
 export const DELETED: readonly { icon: IconName; text: string }[] = [
   { icon: 'receipt-text', text: 'Transactions, wallets and balances' },
   { icon: 'chart-box', text: 'Budgets, debts, rules and merchant names' },
-  { icon: 'bell-outline', text: "Captures and the alert text stored in Moni's cloud database" },
+  { icon: 'bell-outline', text: "Captures and the alert text stored in MoniCat's cloud database" },
   { icon: 'camera-outline', text: 'Receipt photos' },
   { icon: 'message-outline', text: 'Moni chat history' },
   { icon: 'account-outline', text: 'Your sign-in, on every device' },
@@ -24,7 +24,7 @@ export function deletionFailure(result: FunctionResult<unknown>): string | null 
     case 'ok':
       return null;
     case 'unreachable':
-      return "Couldn't reach Moni. Check your connection and try again.";
+      return "Couldn't reach MoniCat. Check your connection and try again.";
     case 'refused':
       return `Couldn't delete your account. ${result.message}`;
   }

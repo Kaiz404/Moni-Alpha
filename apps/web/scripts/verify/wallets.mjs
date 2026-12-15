@@ -96,7 +96,7 @@ export async function verifyWallets(t) {
     check('Ctrl Z puts the wallet order back', back.map((card) => card.id).join() === atRest.map((card) => card.id).join(), back);
   }
   check('Home in landscape has the wallet strip and no Wallets card or check-in', (await p.locator('section[aria-label="Wallets"]').count()) === 0 && !(await p.getByRole('region', { name: 'Check-in' }).isVisible()));
-  const nav = p.getByRole('navigation', { name: 'Moni' });
+  const nav = p.getByRole('navigation', { name: 'MoniCat' });
   await nav.getByRole('link', { name: 'Map', exact: true }).click();
   await p.waitForURL(/\/home\/places$/);
   check("the sidebar's Map opens Where you spend and lights itself, not Home", (await nav.getByRole('link', { name: 'Map', exact: true }).getAttribute('aria-current')) === 'page' && (await nav.getByRole('link', { name: 'Home', exact: true }).getAttribute('aria-current')) === null, p.url());

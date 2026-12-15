@@ -156,7 +156,7 @@ export function planRestore(file: MoniFile, store: StoreSnapshot, userId: string
       type: fields.type,
     });
     if (!valid.success) {
-      note(line, 'This category has an icon or colour Moni does not offer');
+      note(line, 'This category has an icon or colour MoniCat does not offer');
       continue;
     }
     categoryIds.set(id, id);
@@ -171,7 +171,7 @@ export function planRestore(file: MoniFile, store: StoreSnapshot, userId: string
     if (known.budgets.has(String(fields.id))) {
       counts.budgets.here += 1;
     } else if (!categoryId) {
-      note(line, 'Its category is not in this file or in Moni');
+      note(line, 'Its category is not in this file or in MoniCat');
     } else if (budgetKeys.has(budgetKey(categoryId, fields.currency))) {
       counts.budgets.here += 1;
     } else {
@@ -215,9 +215,9 @@ export function planRestore(file: MoniFile, store: StoreSnapshot, userId: string
     if (known.debtActivities.has(String(fields.id))) {
       counts.debtActivities.here += 1;
     } else if (!debtIds.has(debtId)) {
-      note(line, 'Its debt is not in this file or in Moni');
+      note(line, 'Its debt is not in this file or in MoniCat');
     } else if (fields.wallet_id && !walletIds.has(String(fields.wallet_id))) {
-      note(line, 'Its wallet is not in this file or in Moni');
+      note(line, 'Its wallet is not in this file or in MoniCat');
     } else {
       counts.debtActivities.fresh += 1;
       writes.debtActivities.push(owned(fields));
@@ -232,11 +232,11 @@ export function planRestore(file: MoniFile, store: StoreSnapshot, userId: string
       continue;
     }
     if (!walletIds.has(String(fields.wallet_id))) {
-      note(line, 'Its wallet is not in this file or in Moni');
+      note(line, 'Its wallet is not in this file or in MoniCat');
       continue;
     }
     if (fields.transfer_to_wallet_id && !walletIds.has(String(fields.transfer_to_wallet_id))) {
-      note(line, 'Its wallet is not in this file or in Moni');
+      note(line, 'Its wallet is not in this file or in MoniCat');
       continue;
     }
     const metadata = (fields.metadata ?? {}) as Record<string, unknown>;

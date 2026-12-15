@@ -149,7 +149,7 @@ type Sheets = {
   notificationAccess: { request: object; result: true };
   /** "Where you pay": the disclosure before Android's background location request. */
   backgroundLocation: { request: { route: LocationRoute }; result: true };
-  /** "Catch every alert": why Moni wants Unrestricted battery, before Moni's App info. */
+  /** "Catch every alert": why Moni wants Unrestricted battery, before MoniCat's App info. */
   batteryExemption: { request: object; result: true };
   /** What a permission is for, before Android's prompt (`askForPermission`). `blocked`: only Settings can turn it on. */
   permission: { request: { permission: PermissionKind; blocked: boolean }; result: true };

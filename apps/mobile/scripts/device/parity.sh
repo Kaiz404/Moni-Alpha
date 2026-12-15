@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Proves a change leaves the phone app looking the same: builds Moni E2E at two commits with the
+# Proves a change leaves the phone app looking the same: builds MoniCat E2E at two commits with the
 # boards' pinned clock, runs the same flow areas on the same seed with each, and compares every
 # named screenshot. Exit 0 only when nothing changed or went missing.
 set -euo pipefail

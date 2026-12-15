@@ -1,5 +1,5 @@
 name: Bug
-description: Something in Moni broke or did the wrong thing
+description: Something in MoniCat broke or did the wrong thing
 labels: [bug]
 body:
   - type: textarea
@@ -27,4 +27,4 @@ body:
     id: build
     attributes:
       label: Build
-      options: [Moni (daily), Moni E2E (dev)]
+      options: [MoniCat (daily), MoniCat E2E (dev)]

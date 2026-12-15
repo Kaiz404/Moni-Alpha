@@ -51,7 +51,7 @@ export function LandingPrivacy() {
           <div className="pv-group">
             <div className="pv-row">
               <span className="pv-row-text">
-                <span className="pv-row-title">Stored in Moni’s cloud database</span>
+                <span className="pv-row-title">Stored in MoniCat’s cloud database</span>
                 <span className="pv-row-sub">
                   Encrypted in transit and at rest.<span hidden> <Fact name="dataRegion" /></span>
                 </span>

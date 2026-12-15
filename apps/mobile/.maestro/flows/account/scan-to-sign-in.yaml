@@ -17,7 +17,7 @@ tags:
 - takeScreenshot: scan-sign-in-row
 - tapOn:
     id: profile.row.scan-sign-in
-- assertVisible: On the Moni website, choose Sign in with your phone, then point the camera at the code.
+- assertVisible: On the MoniCat website, choose Sign in with your phone, then point the camera at the code.
 - takeScreenshot: scan-sign-in-camera
 - pressKey: Back
 

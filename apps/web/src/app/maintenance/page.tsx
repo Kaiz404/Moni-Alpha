@@ -23,7 +23,7 @@ export default function MaintenancePage() {
         </>
       }
     >
-      <StatusLink label="Check Moni status" className="btn btn-sand press" />
+      <StatusLink label="Check MoniCat status" className="btn btn-sand press" />
       <Link href="/" className="btn btn-out press">
         <Glyph name="refresh" size={20} />
         Try again

@@ -1,6 +1,6 @@
 ---
 name: moni-verify
-description: The verification contract for any change to the Moni monorepo, run by agents without the owner. The static gate (types, lint, tests, mobile lints, Go vet, web build), render parity and the affected areas that prove the phone app did not change without the phone, screenshot parity on the phone for what they can't see, device evidence for changes that should show, and the web checks. Use before every commit, for "verify", "prove it", "is mobile unchanged", or when briefing a subagent.
+description: The verification contract for any change to the MoniCat monorepo, run by agents without the owner. The static gate (types, lint, tests, mobile lints, Go vet, web build), render parity and the affected areas that prove the phone app did not change without the phone, screenshot parity on the phone for what they can't see, device evidence for changes that should show, and the web checks. Use before every commit, for "verify", "prove it", "is mobile unchanged", or when briefing a subagent.
 ---
 
 # Verify a Moni change
@@ -46,7 +46,7 @@ It prints each changed file that reaches a phone screen with its areas, then `re
 
 ### Screenshot parity
 
-`parity.sh` builds Moni E2E at both commits with the boards' pinned clock (14 Oct 2026), runs each area's flows on a fresh seed, and compares every named `takeScreenshot` by file name. It ignores the status bar and antialiasing noise. The last line is `parity same …` or `parity CHANGED …` with the evidence folder. Every changed screenshot gets a side-by-side PNG (base left, head right) under `diff/<area>/`. Open each one and explain it, as for render parity. Name areas to run only those, pass `--affected`, or omit both to run all of them. Areas are the folders in `apps/mobile/.maestro/flows/`.
+`parity.sh` builds MoniCat E2E at both commits with the boards' pinned clock (14 Oct 2026), runs each area's flows on a fresh seed, and compares every named `takeScreenshot` by file name. It ignores the status bar and antialiasing noise. The last line is `parity same …` or `parity CHANGED …` with the evidence folder. Every changed screenshot gets a side-by-side PNG (base left, head right) under `diff/<area>/`. Open each one and explain it, as for render parity. Name areas to run only those, pass `--affected`, or omit both to run all of them. Areas are the folders in `apps/mobile/.maestro/flows/`.
 
 Builds are cached by commit, so a base you already built costs only the flows. The phone has one lock; when another lane holds it, the script waits.
 

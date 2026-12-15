@@ -41,7 +41,7 @@ export function SyncBanner({
       body={
         retry
           ? "It's safe on this phone."
-          : "It's safe on this phone. Moni tries again next time it opens."
+          : "It's safe on this phone. MoniCat tries again next time it opens."
       }
       action={
         retry

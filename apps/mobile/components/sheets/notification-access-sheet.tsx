@@ -31,7 +31,7 @@ const POINTS: { icon: IconSymbolName; text: string }[] = [
   },
   {
     icon: 'cloud-outline',
-    text: "The alerts it keeps go to Moni's AI to read the payment, and are saved to Moni's cloud database with your account.",
+    text: "The alerts it keeps go to Moni's AI to read the payment, and are saved to MoniCat's cloud database with your account.",
   },
 ];
 

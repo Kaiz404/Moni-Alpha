@@ -19,4 +19,4 @@ Settings › Profile, then the last row, Delete your account, in Over red. Or op
 
 - Never let a click reach the real `delete-account` for the e2e user: every context that can press Delete my account calls `stubDeletion` first. `supabase/functions/_check/live-check.mjs` deletes a throwaway user for real.
 - The logout stub matters too: a real global sign-out would end the e2e user's other sessions, including the storage state later checks reuse.
-- Signed in, the note's Export data downloads the Moni export (issue #70) once the store has pulled; the public page mounts `StoreSync` for it. Signed out, the page says to sign in or use the phone. `settings.mjs` checks the download from the dialog on `/settings/profile`.
+- Signed in, the note's Export data downloads the MoniCat export (issue #70) once the store has pulled; the public page mounts `StoreSync` for it. Signed out, the page says to sign in or use the phone. `settings.mjs` checks the download from the dialog on `/settings/profile`.

@@ -22,7 +22,7 @@ import { QrPanel } from './qr-panel';
 type Step = 'door' | 'email' | 'password' | 'create';
 
 /** What `?error=auth` on /login opens with: the callback failed. */
-const CALLBACK_FAILED: FormStatus = { kind: 'failed', message: "Moni couldn't finish signing you in. Try again." };
+const CALLBACK_FAILED: FormStatus = { kind: 'failed', message: "MoniCat couldn't finish signing you in. Try again." };
 
 /**
  * W2-Auth's one way in (#262): Google first, email as plain text under it. Email asks for the address,
@@ -129,7 +129,7 @@ export function LoginView({ next, initialEmail, error }: { next: string; initial
     <AuthFrame panel={<QrPanel next={next} />}>
       {step === 'door' && (
         <div key="door" className="auth-door auth-step">
-          <h1 className="auth-title">Welcome to Moni</h1>
+          <h1 className="auth-title">Welcome to MoniCat</h1>
           <FormError message={message} />
           <Actions
             main={
@@ -156,7 +156,7 @@ export function LoginView({ next, initialEmail, error }: { next: string; initial
       {step === 'email' && (
         <form key="email" onSubmit={checkEmail} noValidate className="auth-door auth-step">
           {back('door')}
-          <h1 className="auth-title">Welcome to Moni</h1>
+          <h1 className="auth-title">Welcome to MoniCat</h1>
           <div>
             <TextField
               id="email"
@@ -259,7 +259,7 @@ function Actions({ main, aside }: { main: ReactNode; aside?: ReactNode }) {
       {main}
       <div className="auth-aside">{aside}</div>
       <p className="auth-terms">
-        By continuing, you agree to Moni&apos;s{' '}
+        By continuing, you agree to MoniCat&apos;s{' '}
         <Link className="link" href="/terms">
           Terms
         </Link>{' '}

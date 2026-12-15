@@ -1,6 +1,6 @@
-# Moni Architecture
+# MoniCat Architecture
 
-Moni is a local-first personal finance app: an Expo mobile client (primary), a Go AI backend, a Supabase project (database + auth + storage), and a Next.js web app being rebuilt on shared packages ([`WEB.md`](WEB.md), [`web/PLAN.md`](web/PLAN.md)).
+MoniCat is a local-first personal finance app: an Expo mobile client (primary), a Go AI backend, a Supabase project (database + auth + storage), and a Next.js web app being rebuilt on shared packages ([`WEB.md`](WEB.md), [`web/PLAN.md`](web/PLAN.md)).
 
 ## System diagram
 

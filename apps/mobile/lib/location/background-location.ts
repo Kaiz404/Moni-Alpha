@@ -16,7 +16,7 @@ export type LocationAccess = 'always' | 'in_use' | 'off';
  * prompt is all the time. `android_page`: with location already allowed while in use, Android opens
  * its own page (a prompt on Android 10) that offers Allow all the time. `app_settings`: from
  * Android 10 on, the in-use prompt never offers Allow all the time and Android refuses the
- * background request until in-use is allowed, so Moni's App info, where Location offers it in one
+ * background request until in-use is allowed, so MoniCat's App info, where Location offers it in one
  * pick, is the one place that matches the sheet. Also the way once Android stops asking.
  * `ios_prompts`: iOS asks for while using first, then offers Change to Always Allow; `ios_settings`
  * once iOS stops asking.

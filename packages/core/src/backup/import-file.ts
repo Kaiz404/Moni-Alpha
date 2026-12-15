@@ -19,7 +19,7 @@ export type GenericChoices = {
   wallet: { id: string; currency: string } | null;
 };
 
-/** A chosen file between Import data's steps: a Moni export to restore, or a CSV to match columns for. */
+/** A chosen file between Import data's steps: a MoniCat export to restore, or a CSV to match columns for. */
 export type ImportSession =
   | { kind: 'restore'; fileName: string; file: MoniFile }
   | { kind: 'generic'; fileName: string; table: GenericTable; choices: GenericChoices };
@@ -42,7 +42,7 @@ export function readImportFile(fileName: string, bytes: Uint8Array, userId: stri
 
   const moni = readMoniExport(decoded.text);
   if (moni.kind === 'newer') {
-    return { kind: 'problem', reason: 'This export is from a newer Moni. Update Moni, then try again.' };
+    return { kind: 'problem', reason: 'This export is from a newer MoniCat. Update MoniCat, then try again.' };
   }
   if (moni.kind === 'moni') {
     // Its ids belong to that account's rows, which this account can never write to.
@@ -50,7 +50,7 @@ export function readImportFile(fileName: string, bytes: Uint8Array, userId: stri
       ? { kind: 'ok', session: { kind: 'restore', fileName, file: moni.file } }
       : {
           kind: 'problem',
-          reason: 'This export is from another Moni account. Sign in to that account to restore it.',
+          reason: 'This export is from another MoniCat account. Sign in to that account to restore it.',
         };
   }
 

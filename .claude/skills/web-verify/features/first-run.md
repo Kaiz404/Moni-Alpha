@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-Every screen's empty state (W2-Empty): Activity (the flat chart, No spending yet with Add a transaction; filters that match nothing named in words), Review (Nothing to review and where captures come from, until something was decided today), Budget (No budgets yet), Debts (No debts yet, no idle pane), Where you spend (No places yet), Merchant names, Moni chat's first open, and Ctrl K with no match. Home's first run says "Welcome to Moni" until the first transaction. An account made before onboarding sees no guide; the old `/welcome` lands on Home.
+Every screen's empty state (W2-Empty): Activity (the flat chart, No spending yet with Add a transaction; filters that match nothing named in words), Review (Nothing to review and where captures come from, until something was decided today), Budget (No budgets yet), Debts (No debts yet, no idle pane), Where you spend (No places yet), Merchant names, Moni chat's first open, and Ctrl K with no match. Home's first run says "Welcome to MoniCat" until the first transaction. An account made before onboarding sees no guide; the old `/welcome` lands on Home.
 
 ## How to get to it (user POV)
 

@@ -1,11 +1,11 @@
 ---
 name: moni-device
-description: Drive the Moni E2E Android app on the owner's Redmi phone over Tailscale from WSL, the way a user does. Connect adb, run the doctor, build and install the e2e APK, reset the e2e seed, run Maestro flows or the smoke suite, and collect screenshots, JUnit reports, and logs beside the design board renders. Use for any Moni change that alters what the phone shows, for a device check, a smoke run, or a screenshot.
+description: Drive the MoniCat E2E Android app on the owner's Redmi phone over Tailscale from WSL, the way a user does. Connect adb, run the doctor, build and install the e2e APK, reset the e2e seed, run Maestro flows or the smoke suite, and collect screenshots, JUnit reports, and logs beside the design board renders. Use for any Moni change that alters what the phone shows, for a device check, a smoke run, or a screenshot.
 ---
 
 # Drive Moni on the phone
 
-This skill drives **Moni E2E** (`com.monicat.android.e2e`), the dev and test app, which installs beside the owner's daily `com.monicat.android` app (a preview build). For tests it is a release build that runs without Metro. The phone is the owner's Redmi Note 13 Pro 5G (HyperOS, Android 16) on the tailnet at `100.127.128.74`. adb, Maestro, and Gradle run in WSL. Every command below runs from the repo root of your git worktree.
+This skill drives **MoniCat E2E** (`com.monicat.android.e2e`), the dev and test app, which installs beside the owner's daily `com.monicat.android` app (a preview build). For tests it is a release build that runs without Metro. The phone is the owner's Redmi Note 13 Pro 5G (HyperOS, Android 16) on the tailnet at `100.127.128.74`. adb, Maestro, and Gradle run in WSL. Every command below runs from the repo root of your git worktree.
 
 This directory is a real directory in `.claude/skills/`. The pstack entries beside it (`poteto-mode`, `how`, `principle-*`, and the rest) are symlinks to `.cursor/skills/`, so read those through either path. `.cursor/skills/moni-device` is a symlink back to this directory, so Cursor loads it too. Edit this skill here.
 
@@ -81,7 +81,7 @@ Build with `EXPO_PUBLIC_E2E_NOW=2026-10-14T14:06:00+08:00 apps/mobile/scripts/de
 
 It takes the device lock and runs the doctor. Then it keeps Maestro's two driver apps on the phone with `install-driver.sh` and passes `--no-reinstall-driver`, because Maestro's default installs and removes them on every run and each install needs the operator. Then it installs the key if the phone has a different one, resets the e2e user's data with `seed.mjs --reset --profile <full|empty>` (default `full`), clears the app's data, grants the camera, microphone, and location permissions again, and pushes the receipt fixtures to `/sdcard/Pictures/moni-e2e/`. Then it runs Maestro with JUnit output. Each flow signs in on its own through `.maestro/subflows/launch.yaml`.
 
-It grants Moni E2E notification access for the run and takes it away afterwards, except with `--tag needs-access-off`, which keeps it off. It leaves out flows tagged with the other seed and flows tagged `needs-speech`, `needs-posted-alert`, `needs-ai`, `needs-scanner`, `perf`, or `needs-access-off`. Pass `--tag <that tag>` to include one. Areas are the folders under `apps/mobile/.maestro/flows/`. Run `run-flows.sh --area x` to list them.
+It grants MoniCat E2E notification access for the run and takes it away afterwards, except with `--tag needs-access-off`, which keeps it off. It leaves out flows tagged with the other seed and flows tagged `needs-speech`, `needs-posted-alert`, `needs-ai`, `needs-scanner`, `perf`, or `needs-access-off`. Pass `--tag <that tag>` to include one. Areas are the folders under `apps/mobile/.maestro/flows/`. Run `run-flows.sh --area x` to list them.
 
 The smoke suite is `flows/smoke/`: `launch`, `sign-in`, `tabs`, `chooser`, `transaction`, and `review`. Run it after any change to the app shell, sign-in, or navigation.
 
@@ -110,7 +110,7 @@ The e2e build has no AI backend. The mock client answers fixed inputs from `apps
 
 ### Bank alerts
 
-The `full` seed links Maybank to `com.android.shell`, so a notification that adb posts acts as a Maybank alert. Moni E2E needs notification access first. Try the command, and ask the operator to grant **Moni E2E** in Android settings if it fails (operator action O5):
+The `full` seed links Maybank to `com.android.shell`, so a notification that adb posts acts as a Maybank alert. MoniCat E2E needs notification access first. Try the command, and ask the operator to grant **MoniCat E2E** in Android settings if it fails (operator action O5):
 
 ```bash
 apps/mobile/scripts/device/with-device.sh -- adb shell cmd notification allow_listener com.monicat.android.e2e/com.lesimoes.androidnotificationlistener.RNAndroidNotificationListener

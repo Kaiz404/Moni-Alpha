@@ -7,8 +7,8 @@ import { StoreSync } from '@/components/store/store-sync';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
-  title: 'Delete your Moni account | Moni',
-  description: 'Delete your Moni account and everything Moni keeps for you, with or without the app.',
+  title: 'Delete your MoniCat account | MoniCat',
+  description: 'Delete your MoniCat account and everything MoniCat keeps for you, with or without the app.',
 };
 
 /**
@@ -23,11 +23,11 @@ export default async function DeleteAccountPage() {
   return (
     <SiteFrame>
       <span className="caps">Account</span>
-      <h1 className="site-title">Delete your Moni account</h1>
+      <h1 className="site-title">Delete your MoniCat account</h1>
       {data?.claims ? (
         <>
           <p className="site-lede">
-            Signed in as <strong>{email ?? 'you'}</strong>. Type DELETE below and Moni deletes the account at once.
+            Signed in as <strong>{email ?? 'you'}</strong>. Type DELETE below and MoniCat deletes the account at once.
           </p>
           <StoreSync />
           <WhatIsDeleted />
@@ -37,7 +37,7 @@ export default async function DeleteAccountPage() {
       ) : (
         <>
           <p className="site-lede">
-            For anyone who no longer has the app. Enter the email you sign in with. Moni sends a link; opening it shows
+            For anyone who no longer has the app. Enter the email you sign in with. MoniCat sends a link; opening it shows
             what is deleted and asks you to type DELETE.
           </p>
           <RequestLinkForm />

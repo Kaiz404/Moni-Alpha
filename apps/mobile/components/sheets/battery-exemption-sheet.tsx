@@ -5,7 +5,7 @@ import { isXiaomiPhone } from '@/lib/notifications/battery';
 import { AskSheet } from './ask-sheet';
 
 /**
- * "Catch every alert" (OB5-12b): why Moni wants Unrestricted battery, before Moni's App info. HyperOS
+ * "Catch every alert" (OB5-12b): why Moni wants Unrestricted battery, before MoniCat's App info. HyperOS
  * names it No restrictions, under Power.
  */
 export function BatteryExemptionSheet({
@@ -24,7 +24,7 @@ export function BatteryExemptionSheet({
       <Text className="text-[15px] leading-[21px] text-ink-2">
         {isXiaomiPhone()
           ? 'Tap Power, then No restrictions, so payments land within seconds even while your phone sleeps.'
-          : 'Set Moni to Unrestricted so payments land within seconds, even while your phone sleeps.'}
+          : 'Set MoniCat to Unrestricted so payments land within seconds, even while your phone sleeps.'}
       </Text>
     </AskSheet>
   );

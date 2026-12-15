@@ -62,7 +62,7 @@ export function countdown(codeExpiresAt: number, now: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** What the QR holds. The phone's scanner reads `moni://` (daily) and `moni-e2e://` (Moni E2E). */
+/** What the QR holds. The phone's scanner reads `moni://` (daily) and `moni-e2e://` (MoniCat E2E). */
 export function signInLink(code: string, scheme: string): string {
   return `${scheme}://sign-in?code=${encodeURIComponent(code)}`;
 }

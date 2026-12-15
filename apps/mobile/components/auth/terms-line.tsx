@@ -8,7 +8,7 @@ import { tid, type Screen } from '@/lib/test-ids';
 export function TermsLine({ screen }: { screen: Screen }) {
   return (
     <Text className="text-center text-[13px] leading-[18px] text-on-field">
-      By continuing, you agree to Moni&apos;s{' '}
+      By continuing, you agree to MoniCat&apos;s{' '}
       <Text
         testID={tid(screen, 'terms')}
         accessibilityRole="link"

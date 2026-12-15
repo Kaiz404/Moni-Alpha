@@ -48,7 +48,7 @@ export function ForgotView({ initialEmail }: { initialEmail: string }) {
         Back to sign in
       </Link>
       <h1 className="auth-title">Reset your password</h1>
-      <p className="auth-lede">Enter the email you signed up with. Moni sends a link to set a new password.</p>
+      <p className="auth-lede">Enter the email you signed up with. MoniCat sends a link to set a new password.</p>
       <form onSubmit={send} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         <TextField
           id="email"

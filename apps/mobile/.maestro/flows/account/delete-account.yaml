@@ -17,7 +17,7 @@ tags:
 - takeScreenshot: delete-account-row
 - tapOn:
     id: profile.row.delete-account
-- assertVisible: Everything Moni keeps for you goes for good, on every device.
+- assertVisible: Everything MoniCat keeps for you goes for good, on every device.
 - assertVisible:
     id: profile.delete.export
 - assertVisible:

@@ -127,7 +127,7 @@ include=()
 ((${#tags[@]})) && include=(--include-tags "$(IFS=,; echo "${tags[*]}")")
 
 # Notification access only for the run: Home draws its access card without it, and the phone is the
-# operator's, so Moni E2E does not keep reading its notifications afterwards.
+# operator's, so MoniCat E2E does not keep reading its notifications afterwards.
 # A needs-access-off run keeps it off, for the disclosure sheet that asks for it.
 listener=$package/com.lesimoes.androidnotificationlistener.RNAndroidNotificationListener
 if [[ " ${tags[*]-} " == *" needs-access-off "* ]]; then

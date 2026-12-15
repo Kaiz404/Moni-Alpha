@@ -92,7 +92,7 @@ export async function verifyFirstRun({ browser, base, storage, check, shot, sett
       check('the old set-up address lands on Home', sp.url() === `${base}/home`, sp.url());
       await sp.locator('h1:visible').first().waitFor({ timeout: 20_000 });
       await sp.waitForFunction(() => document.querySelector('h1')?.textContent?.startsWith('Welcome'), null, { timeout: 20_000 }).catch(() => {});
-      check('Home welcomes the empty account', (await sp.locator('h1:visible').first().textContent()) === 'Welcome to Moni, Kai');
+      check('Home welcomes the empty account', (await sp.locator('h1:visible').first().textContent()) === 'Welcome to MoniCat, Kai');
       await sp.waitForTimeout(1500);
       check('an account made before onboarding sees no guide bar and no ring', (await sp.locator('.guide-bar').count()) === 0 && !(await sp.evaluate(() => document.documentElement.dataset.guideGlow)));
       for (const size of widths) {
@@ -345,7 +345,7 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
         const where = `${size.width}x${size.height} ${theme}`;
         const res = await p.goto(`${base}/no-such-page`);
         check(
-          `404 at ${where}: thinking, the title, Back to Home and Search Moni, no sideways scroll`,
+          `404 at ${where}: thinking, the title, Back to Home and Search MoniCat, no sideways scroll`,
           res?.status() === 404 &&
             (await p.getByRole('heading', { name: "This page isn't here" }).isVisible()) &&
             (await p.getByRole('link', { name: 'Back to Home' }).getAttribute('href')) === '/home' &&
@@ -363,11 +363,11 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     const nf = await pinned({ viewport: { width: 1440, height: 900 } });
     const np = await nf.newPage();
     await np.goto(`${base}/no-such-page`);
-    await np.getByRole('link', { name: /Search Moni/ }).click();
+    await np.getByRole('link', { name: /Search MoniCat/ }).click();
     await np.getByRole('dialog', { name: 'Search or ask Moni' }).waitFor({ timeout: 15_000 }).catch(() => {});
     // The parameter goes in a router transition that can land after the dialog opens.
     await np.waitForURL(`${base}/home`, { timeout: 5_000 }).catch(() => {});
-    check("404's Search Moni opens Ctrl K on Home", np.url() === `${base}/home` && (await np.getByRole('dialog', { name: 'Search or ask Moni' }).isVisible()), np.url());
+    check("404's Search MoniCat opens Ctrl K on Home", np.url() === `${base}/home` && (await np.getByRole('dialog', { name: 'Search or ask Moni' }).isVisible()), np.url());
     await nf.close();
     const anon = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const ap = await anon.newPage();
@@ -583,7 +583,7 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     const ctx = await pinned({ viewport: { width: 390, height: 844 }, userAgent: android });
     const p = await ctx.newPage();
     await p.goto(`${base}/home`);
-    const banner = p.getByRole('region', { name: 'Get the Moni app' });
+    const banner = p.getByRole('region', { name: 'Get the MoniCat app' });
     await banner.waitFor({ timeout: 20_000 }).catch(() => {});
     check('an Android phone sees Get the app under the greeting on Home', await banner.isVisible());
     await shot(p, 'states-get-app-390');
@@ -596,7 +596,7 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     const d = await desk.newPage();
     await d.goto(`${base}/home`);
     await d.locator('.home[data-loaded]').waitFor({ timeout: 30_000 }).catch(() => {});
-    check('a browser that is not Android never sees it', (await d.getByRole('region', { name: 'Get the Moni app' }).count()) === 0);
+    check('a browser that is not Android never sees it', (await d.getByRole('region', { name: 'Get the MoniCat app' }).count()) === 0);
     await desk.close();
   });
 }

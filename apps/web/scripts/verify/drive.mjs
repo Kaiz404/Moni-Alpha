@@ -61,7 +61,7 @@ const WIDTHS = [
   { width: 390, height: 844, layout: 'phone' },
 ];
 const ROUTES = [
-  { path: '/home', title: /^(Morning|Afternoon|Evening|Welcome to Moni), / },
+  { path: '/home', title: /^(Morning|Afternoon|Evening|Welcome to MoniCat), / },
   { path: '/activity', title: /^Activity$/ },
   { path: '/budget', title: /^Budget$/ },
   { path: '/debts', title: /^Debts$/ },
@@ -352,15 +352,15 @@ try {
   await pair('auth-sign-in', 'r3/W2-Auth.png', await shot(page, 'auth-sign-in-1440'));
 
   check(
-    'the door is Welcome to Moni: Google, Continue with email as plain text, then the terms line',
-    (await page.getByRole('heading', { name: 'Welcome to Moni' }).isVisible()) &&
+    'the door is Welcome to MoniCat: Google, Continue with email as plain text, then the terms line',
+    (await page.getByRole('heading', { name: 'Welcome to MoniCat' }).isVisible()) &&
       (await page.locator('.auth-actions > button').first().textContent()) === 'Continue with Google' &&
       (await page.locator('.auth-aside .link').textContent()) === 'Continue with email' &&
-      (await page.getByText("By continuing, you agree to Moni's Terms and Privacy policy.").isVisible()),
+      (await page.getByText("By continuing, you agree to MoniCat's Terms and Privacy policy.").isVisible()),
   );
   check(
     'one way in: no Sign in / Create account swap anywhere (#262)',
-    (await page.getByText(/New to Moni|Create an account|I have an account/).count()) === 0,
+    (await page.getByText(/New to MoniCat|Create an account|I have an account/).count()) === 0,
   );
   // A 204 cancels the redirect to Google, so the door stays on screen in its opening state.
   await page.route('**/auth/v1/authorize**', (route) => route.fulfill({ status: 204 }));
@@ -555,7 +555,7 @@ try {
       await a.goto(`${base}/delete-account`);
       const anonState = {
         url: a.url(),
-        title: await a.getByRole('heading', { name: 'Delete your Moni account' }).isVisible(),
+        title: await a.getByRole('heading', { name: 'Delete your MoniCat account' }).isVisible(),
         list: await a.getByText('Receipt photos').isVisible(),
         undone: await a.getByText("It goes at once and can't be undone.").isVisible(),
         signIn: await a.getByRole('link', { name: 'sign in' }).getAttribute('href'),
@@ -585,7 +585,7 @@ try {
             asked.body?.email === 'kai@example.com' &&
             asked.body?.create_user === false &&
             new URL(asked.url).searchParams.get('redirect_to') === `${base}/auth/callback?next=%2Fdelete-account` &&
-            (await a.getByText('has a Moni account, a link is on its way').isVisible()),
+            (await a.getByText('has a MoniCat account, a link is on its way').isVisible()),
           asked,
         );
         await shot(a, 'delete-account-public-sent-1440-light');
@@ -598,7 +598,7 @@ try {
       const p = await ctx.newPage();
       for (const [path, name, opens, says] of [
         ['/delete-account', 'public-signed-in', null, 'Your sign-in, on every device'],
-        ['/settings/profile', 'in-app', 'Delete your account', 'Everything Moni keeps for you goes for good, on every device.'],
+        ['/settings/profile', 'in-app', 'Delete your account', 'Everything MoniCat keeps for you goes for good, on every device.'],
       ]) {
         await p.goto(`${base}${path}`);
         if (opens) {

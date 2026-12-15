@@ -14,12 +14,12 @@ import { SITE_FACTS, TAGLINE, factText } from '@/lib/site-facts';
 import '@/components/marketing/landing.css';
 
 export const metadata: Metadata = {
-  title: 'Moni | See where you spend',
+  title: 'MoniCat | See where you spend',
   description:
     'Type it, snap it, say it, or let Moni read your bank alerts. Moni files each payment by category. Android and the web.',
 };
 
-/** W2-LandingFinal: the public landing page, static, the same for everyone; a signed-in visitor gets Open Moni. */
+/** W2-LandingFinal: the public landing page, static, the same for everyone; a signed-in visitor gets Open MoniCat. */
 export default function LandingPage() {
   return (
     <div className="lp" id="top">
@@ -37,7 +37,7 @@ export default function LandingPage() {
               <br />
               one payment.
             </h2>
-            <p className="lp-body">Moni is still being built. Use it in your browser today, and the Android app is coming soon.</p>
+            <p className="lp-body">MoniCat is still being built. Use it in your browser today, and the Android app is coming soon.</p>
             <div className="lp-actions">
               <StorePill />
               <WebButton />
@@ -50,9 +50,9 @@ export default function LandingPage() {
       </main>
       <footer className="lp-foot">
         <div className="lp-foot-row">
-          <span className="lp-foot-line">{TAGLINE} Moni is not a bank and never moves money.</span>
+          <span className="lp-foot-line">{TAGLINE} MoniCat is not a bank and never moves money.</span>
           <div className="lp-foot-cols">
-            <nav className="lp-foot-col" aria-label="Moni">
+            <nav className="lp-foot-col" aria-label="MoniCat">
               <a className="lp-flink" href="#how">
                 How it works
               </a>
@@ -93,7 +93,7 @@ export default function LandingPage() {
                 <SupportEmail />
               </span>
               <span className="lp-foot-small lp-foot-copy">
-                © 2026 Moni
+                © 2026 MoniCat
               </span>
               <span className="lp-foot-small" hidden>
                 Google Play is a trademark of Google LLC.

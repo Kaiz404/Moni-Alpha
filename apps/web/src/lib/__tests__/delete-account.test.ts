@@ -23,7 +23,7 @@ describe('deletionFailure', () => {
   });
 
   it('asks to check the connection when Moni is unreachable', () => {
-    expect(deletionFailure({ kind: 'unreachable' })).toBe("Couldn't reach Moni. Check your connection and try again.");
+    expect(deletionFailure({ kind: 'unreachable' })).toBe("Couldn't reach MoniCat. Check your connection and try again.");
   });
 
   it("passes on the function's own refusal", () => {

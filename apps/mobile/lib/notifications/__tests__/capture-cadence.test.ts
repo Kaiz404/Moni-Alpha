@@ -338,7 +338,7 @@ describe('captureAlertCopy', () => {
       copy({ kind: 'listener_stopped', apps: [MAYBANK], silentDays: 3, fix: 'battery' }),
     ).toEqual({
       title: 'Moni stopped reading alerts',
-      body: 'No notification from any app for 3 days. Android may be stopping Moni to save battery.',
+      body: 'No notification from any app for 3 days. Android may be stopping MoniCat to save battery.',
       actionLabel: 'Allow',
       dismissLabel: 'Nothing missed',
     });
@@ -347,7 +347,7 @@ describe('captureAlertCopy', () => {
   it('says Android stopped sending when nothing has been silent a day yet', () => {
     expect(
       copy({ kind: 'listener_stopped', apps: [MAYBANK], silentDays: 0, fix: 'open_access' }).body,
-    ).toMatch(/^Android stopped sending notifications to Moni\./);
+    ).toMatch(/^Android stopped sending notifications to MoniCat\./);
   });
 
   it('uses the permission words when access is off', () => {

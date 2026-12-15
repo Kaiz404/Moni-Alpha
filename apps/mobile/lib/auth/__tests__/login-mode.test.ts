@@ -93,7 +93,7 @@ describe('checkDetails on the email page', () => {
 
 describe('classifyAuthError', () => {
   it("says the email check failed, or the server's limit in its own words", () => {
-    expect(classifyAuthError('email', 'boom', 'kai@x')).toEqual({ kind: 'failed', message: "Moni couldn't check that email. Try again." });
+    expect(classifyAuthError('email', 'boom', 'kai@x')).toEqual({ kind: 'failed', message: "MoniCat couldn't check that email. Try again." });
     expect(classifyAuthError('email', 'Too many email checks. Try again in a few minutes.', 'kai@x')).toEqual({
       kind: 'failed',
       message: 'Too many email checks. Try again in a few minutes.',

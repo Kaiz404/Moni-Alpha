@@ -15,10 +15,10 @@ describe('Autostart', () => {
 
   it('is honest when the page could not open', () => {
     expect(autostartFallbackMessage('app_details')).toBe(
-      "This phone has no Autostart page Moni can open. Look for Autostart on Moni's App info page.",
+      "This phone has no Autostart page MoniCat can open. Look for Autostart on MoniCat's App info page.",
     );
     expect(autostartFallbackMessage('none')).toBe(
-      "Moni couldn't open Settings. Open Settings and search for Autostart.",
+      "MoniCat couldn't open Settings. Open Settings and search for Autostart.",
     );
   });
 });

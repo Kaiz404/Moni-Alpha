@@ -147,7 +147,7 @@ function RowList({ title, rows, currency, today }: { title: string; rows: readon
 /**
  * Settings › Import and export (W2-Data): choose or drop a file, match a CSV's columns beside a live
  * preview of how Moni reads its first rows, then check the new and already-here rows before Add writes
- * them. A Moni export goes straight to Check the file. Nothing is written before Add, and the toast's
+ * them. A MoniCat export goes straight to Check the file. Nothing is written before Add, and the toast's
  * Undo soft-deletes exactly the rows it added.
  */
 export function ImportSection() {
@@ -278,7 +278,7 @@ export function ImportSection() {
         <span className="file-meta num">
           {session.kind === 'generic'
             ? `${pluralGrouped(session.table.rows.length, 'row')} and ${pluralGrouped(session.table.headers.length, 'column')}. Not a Moni export, so match its columns.`
-            : 'A Moni export from this account. It restores what this browser doesn’t hold.'}
+            : 'A MoniCat export from this account. It restores what this browser doesn’t hold.'}
         </span>
       </span>
       <button type="button" className="text-link press" onClick={chooseAnother} disabled={flow.step === 'check' && flow.writing !== null}>
@@ -301,7 +301,7 @@ export function ImportSection() {
 
       <p className="desktop-only-note set-note">
         <b>Import from a computer</b>
-        <span>Matching a CSV&apos;s columns needs a bigger screen. Open Moni on a computer to import a file; Export data works here.</span>
+        <span>Matching a CSV&apos;s columns needs a bigger screen. Open MoniCat on a computer to import a file; Export data works here.</span>
       </p>
 
       <div className="import-flow desktop-only">
@@ -330,7 +330,7 @@ export function ImportSection() {
               <h3>{ready ? 'Drop a CSV here' : 'Moni is still loading your data'}</h3>
               <p>
                 {ready
-                  ? 'A bank statement, another app’s export, or a Moni export to restore. You see what is new before anything is added.'
+                  ? 'A bank statement, another app’s export, or a MoniCat export to restore. You see what is new before anything is added.'
                   : 'Importing opens once every row has arrived, so Moni can tell new rows from ones it already has.'}
               </p>
               <input
@@ -456,7 +456,7 @@ export function ImportSection() {
                   ? `${flow.writing.done} of ${flow.writing.total} added`
                   : counts?.fresh
                     ? `Only the new ${counts.fresh === 1 ? 'row is' : 'rows are'} added${wallet ? `, to ${wallet.name}` : ''}. Undo takes them out again.`
-                    : 'Everything in this file is already in Moni.'}
+                    : 'Everything in this file is already in MoniCat.'}
               </span>
               <button type="button" className="btn btn-sand press" onClick={back} disabled={flow.writing !== null}>
                 Back
@@ -566,7 +566,7 @@ function MatchColumns({
     <div className="import-body">
       <div className="map-fields">
         <span className="caps" style={{ color: 'var(--color-muted)' }}>
-          Match Moni fields to your file
+          Match MoniCat fields to your file
         </span>
         <MapRow label="Wallet">
           <Picker
@@ -624,7 +624,7 @@ function MatchColumns({
               </div>
             ))}
             <div role="columnheader" className="pth p-status" data-align="end" style={{ color: 'var(--color-muted)' }}>
-              In Moni
+              In MoniCat
             </div>
           </div>
           {preview.map((row) => (

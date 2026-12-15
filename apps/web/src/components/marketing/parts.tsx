@@ -12,7 +12,7 @@ export function MdiIcon({ path, size = 22, className }: { path: string; size?: n
   );
 }
 
-/** Where "Use it on the web" goes: create account, since a signed-in visitor sees "Open Moni" instead. */
+/** Where "Use it on the web" goes: create account, since a signed-in visitor sees "Open MoniCat" instead. */
 export const WEB_APP_HREF = '/login';
 
 /**

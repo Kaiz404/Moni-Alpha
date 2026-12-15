@@ -29,7 +29,7 @@ describe('the app picker rows', () => {
     const rows = appPickerRows(
       [
         app('com.monicat.android', 'Moni'),
-        app('com.monicat.android.e2e', 'Moni E2E'),
+        app('com.monicat.android.e2e', 'MoniCat E2E'),
         app('com.example.anybank', 'Any Bank'),
       ],
       null,

@@ -70,7 +70,7 @@ export function ReviewCard({ ledger }: { ledger: Ledger }) {
           <Glyph name="cloud-off-outline" size={24} />
           <b>Review needs a connection</b>
           <span>
-            The {waiting.length === 1 ? 'capture waits' : `${waiting.length} captures wait`} in Moni&apos;s cloud. They&apos;ll be here when you&apos;re back.
+            The {waiting.length === 1 ? 'capture waits' : `${waiting.length} captures wait`} in MoniCat&apos;s cloud. They&apos;ll be here when you&apos;re back.
           </span>
         </div>
       )}

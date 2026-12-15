@@ -39,7 +39,7 @@ it('says what the microphone is for, and goes on only on Allow', async () => {
     />,
   );
 
-  expect(screen.getByText('Moni needs the microphone')).toBeTruthy();
+  expect(screen.getByText('MoniCat needs the microphone')).toBeTruthy();
   expect(
     screen.getByText(
       'So you can say what you bought instead of typing it.',
@@ -67,7 +67,7 @@ it('offers Open settings once Android stops asking', async () => {
       blocked
     />,
   );
-  expect(screen.getByText('Moni needs notifications')).toBeTruthy();
+  expect(screen.getByText('MoniCat needs notifications')).toBeTruthy();
   expect(screen.getByText('Open settings')).toBeTruthy();
   expect(screen.queryByTestId('sheet.permission.allow')).toBeNull();
 });

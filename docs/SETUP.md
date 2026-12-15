@@ -70,7 +70,7 @@ SENTRY_ORG=<org-slug>
 SENTRY_PROJECT=<project-slug>
 ```
 
-Sentry is read by `app.config.ts` (`lib/observability/sentry-build.js`). With `EXPO_PUBLIC_SENTRY_DSN` set, prebuild adds `@sentry/react-native/expo` with `useNativeInit`, so `MainApplication.onCreate` starts the native SDK in every process, the headless capture one included. Without `SENTRY_AUTH_TOKEN` the plugin turns the upload off, so `build-apk.sh`, `expo run:android` and EAS builds still pass. Make the organization with the EU (Frankfurt) data storage location, which cannot change later, and turn on **Prevent Storing of IP Addresses** in the project's security settings. The Moni E2E build reports nothing unless `SENTRY_ENABLE_E2E=1`. `@sentry/react-native` is pinned at 8.x, over Expo 57's 7.11 pin, and `expo.install.exclude` in `apps/mobile/package.json` keeps `expo install --check` from downgrading it.
+Sentry is read by `app.config.ts` (`lib/observability/sentry-build.js`). With `EXPO_PUBLIC_SENTRY_DSN` set, prebuild adds `@sentry/react-native/expo` with `useNativeInit`, so `MainApplication.onCreate` starts the native SDK in every process, the headless capture one included. Without `SENTRY_AUTH_TOKEN` the plugin turns the upload off, so `build-apk.sh`, `expo run:android` and EAS builds still pass. Make the organization with the EU (Frankfurt) data storage location, which cannot change later, and turn on **Prevent Storing of IP Addresses** in the project's security settings. The MoniCat E2E build reports nothing unless `SENTRY_ENABLE_E2E=1`. `@sentry/react-native` is pinned at 8.x, over Expo 57's 7.11 pin, and `expo.install.exclude` in `apps/mobile/package.json` keeps `expo install --check` from downgrading it.
 
 ### `apps/mobile/.env.e2e`
 
@@ -135,7 +135,7 @@ Widen a production rollout only after a day with no new crash in Sentry for that
 
 ### Over-the-air updates
 
-EAS Update ships JavaScript to installed builds without Play. Each build asks one channel for updates: `production` is the Play build, `preview` is the daily app from `build-apk.sh --preview`, and `e2e` is Moni E2E. The app checks at launch in the background and runs a new update from the next launch, so a tester gets a fix on their second open. A native change still needs a Play release: a new native module, a config plugin, a native setting in `app.json`, or an SDK upgrade.
+EAS Update ships JavaScript to installed builds without Play. Each build asks one channel for updates: `production` is the Play build, `preview` is the daily app from `build-apk.sh --preview`, and `e2e` is MoniCat E2E. The app checks at launch in the background and runs a new update from the next launch, so a tester gets a fix on their second open. A native change still needs a Play release: a new native module, a config plugin, a native setting in `app.json`, or an SDK upgrade.
 
 Sign in once with `eas login` as `kaiz404`, or set `EXPO_TOKEN`. The three channels exist; `eas channel:create <name>` makes a missing one.
 
@@ -163,7 +163,7 @@ The account is on the Free plan: 1,000 monthly active users of updates, with no 
 
 The CI job **PR preview** runs after the gate on every pull request from a branch of this repository. It publishes the branch as EAS Update branch `pr-<n>` and comments a QR code on the PR, then edits that same comment on each new push. A fork's PR never runs it, because it uses the `EXPO_TOKEN` secret.
 
-The QR opens the update in the Moni E2E dev client without Metro. To try a PR:
+The QR opens the update in the MoniCat E2E dev client without Metro. To try a PR:
 
 1. Install the dev client once: `build-apk.sh --dev`, then `install.sh <key>` (`apps/mobile/README.md` › Two apps on the phone). A test run installs the test release over it, so install the dev client again after one.
 2. Scan the QR in the PR's comment with the phone's camera.
@@ -175,7 +175,7 @@ The PR's runtime must equal the dev client's, so a PR that changes native code n
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-NEXT_PUBLIC_MONI_APP_SCHEME=moni   # what the sign-in QR opens; moni-e2e for the Moni E2E app
+NEXT_PUBLIC_MONI_APP_SCHEME=moni   # what the sign-in QR opens; moni-e2e for the MoniCat E2E app
 NEXT_PUBLIC_AI_API_URL=            # the Go AI gateway; unset, the web has no AI
 NEXT_PUBLIC_MONI_AGENT=            # off: Moni chat asks /v1/chat/analyze instead of running tools, and Split offers no chat route
 NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=   # browser Maps key (Google Maps below); unset, the maps read Map unavailable

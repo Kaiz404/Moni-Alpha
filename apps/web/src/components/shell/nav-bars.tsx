@@ -15,9 +15,9 @@ export function Sidebar() {
   const online = useOnline();
   const current = destinationOf(usePathname());
   return (
-    <nav aria-label="Moni" className="sidebar" data-only="sidebar">
+    <nav aria-label="MoniCat" className="sidebar" data-only="sidebar">
       <div className="sidebar-top">
-      <Link href={hrefWithPane('/home')} className="sidebar-logo" aria-label="Moni home">
+      <Link href={hrefWithPane('/home')} className="sidebar-logo" aria-label="MoniCat home">
         <Cat size={36} ground="deep" tile id="sb-logo" />
         <span className="wordmark">
           <Wordmark size={28} onInk />
@@ -82,8 +82,8 @@ export function Rail() {
   const { user, run, hrefWithPane, pane } = useShellApi();
   const current = destinationOf(usePathname());
   return (
-    <nav aria-label="Moni" className="rail" data-only="rail rail-one-column">
-      <Link href={hrefWithPane('/home')} aria-label="Moni home" style={{ paddingBottom: 6 }}>
+    <nav aria-label="MoniCat" className="rail" data-only="rail rail-one-column">
+      <Link href={hrefWithPane('/home')} aria-label="MoniCat home" style={{ paddingBottom: 6 }}>
         <Cat size={40} ground="deep" tile id="rail-logo" />
       </Link>
       <button type="button" className="nav-fold press" data-fold aria-label="Open the sidebar" title="Open the sidebar ([)" onClick={() => run({ kind: 'fold' })}>
@@ -148,7 +148,7 @@ export function TabBar() {
     </Link>
   );
   return (
-    <nav aria-label="Moni" className="tabbar" data-only="phone">
+    <nav aria-label="MoniCat" className="tabbar" data-only="phone">
       {cell(home)}
       {cell(activity)}
       <span className="tab-plus-cell">

@@ -197,8 +197,8 @@ const FIX_LABEL: Record<CaptureFix, string> = {
 };
 
 const FIX_REASON: Partial<Record<CaptureFix, string>> = {
-  battery: 'Android may be stopping Moni to save battery.',
-  autostart: 'Check Autostart is on for Moni.',
+  battery: 'Android may be stopping MoniCat to save battery.',
+  autostart: 'Check Autostart is on for MoniCat.',
   open_access: 'Turning notification access off and on restarts it.',
   report_missed: 'Add anything Moni missed.',
 };
@@ -232,7 +232,7 @@ export function captureAlertCopy(alert: CaptureAlert): CaptureAlertCopy {
         'Moni stopped reading alerts',
         alert.silentDays > 0
           ? `No notification from any app for ${days(alert.silentDays)}.`
-          : 'Android stopped sending notifications to Moni.',
+          : 'Android stopped sending notifications to MoniCat.',
       );
     case 'app_quiet':
       return finish(

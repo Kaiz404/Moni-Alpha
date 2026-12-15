@@ -280,7 +280,7 @@ export async function verifySettings(t) {
   await shot(p, 'settings-import-1440-choose');
   await p.locator('input[type="file"]').setInputFiles({ name: `${wallet.name.toLowerCase().replace(/\W+/g, '-')}-statement.csv`, mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n')) });
   await p.locator('[data-import-step="match"]').waitFor({ timeout: 10_000 }).catch(() => {});
-  check('a CSV that is not a Moni export opens at Match columns', (await p.locator('[data-import-step="match"]').count()) === 1);
+  check('a CSV that is not a MoniCat export opens at Match columns', (await p.locator('[data-import-step="match"]').count()) === 1);
   check('Check the file waits for a wallet', await p.getByRole('button', { name: /^Check the file/ }).isDisabled());
   await p.getByRole('combobox', { name: /^Wallet to add to/ }).click();
   await p.getByRole('option', { name: wallet.name, exact: true }).click();

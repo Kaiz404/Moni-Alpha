@@ -45,7 +45,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('mock AI client in the Moni E2E build', () => {
+describe('mock AI client in the MoniCat E2E build', () => {
   const client = () => loadMock('e2e');
 
   it('reads the parking sentence the Say it and chat flows use', async () => {

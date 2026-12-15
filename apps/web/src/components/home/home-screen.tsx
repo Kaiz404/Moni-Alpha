@@ -152,7 +152,7 @@ export function HomeScreen() {
     : !ledger.mounted
       ? user.name
       : firstRun
-        ? `Welcome to Moni, ${user.name}`
+        ? `Welcome to MoniCat, ${user.name}`
         : `${greeting(ledger.now, zone)}, ${user.name}`;
   const date = ledger.mounted ? headerDate(ledger.now, ledger.calendar) : '';
   // Balances add the transactions to each wallet's start, so they are unknown until both arrive: a false RM0.00

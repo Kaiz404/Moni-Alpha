@@ -7,7 +7,7 @@ import './faq.css';
 /** `hidden` questions wait for an answer the owner hasn't confirmed; they stay in the page, unrendered. */
 const QUESTIONS: readonly { q: string; a: ReactNode; open?: boolean; hidden?: boolean }[] = [
   {
-    q: 'Which banks does Moni work with?',
+    q: 'Which banks does MoniCat work with?',
     a: (
       <>
         Any bank, card or e-wallet, because you can type, snap or say any payment. On Android, Moni can also read the payment alerts from
@@ -27,7 +27,7 @@ const QUESTIONS: readonly { q: string; a: ReactNode; open?: boolean; hidden?: bo
     open: true,
   },
   {
-    q: 'Where can I get Moni?',
+    q: 'Where can I get MoniCat?',
     a: (
       <>
         On the web in any browser, today. The Android app is coming soon, with the same account on both. Reading bank alerts will need

@@ -22,7 +22,7 @@ type Step =
 
 function failure(result: Exclude<FunctionResult<unknown>, { kind: 'ok' }>): Step {
   if (result.kind === 'unreachable') {
-    return { kind: 'failed', message: "Couldn't reach Moni. Check your connection and scan again." };
+    return { kind: 'failed', message: "Couldn't reach MoniCat. Check your connection and scan again." };
   }
   if (result.status === 410) return { kind: 'failed', message: 'This code has expired. Scan the new one.' };
   if (result.status === 409) return { kind: 'failed', message: 'This code was already used. Scan the new one.' };
@@ -39,7 +39,7 @@ export default function WebSignInScreen() {
   const tokens = useThemeTokens();
   const { code } = useLocalSearchParams<{ code?: string }>();
   const [step, setStep] = useState<Step>(
-    code ? { kind: 'checking' } : { kind: 'failed', message: "That isn't a Moni sign-in code." },
+    code ? { kind: 'checking' } : { kind: 'failed', message: "That isn't a MoniCat sign-in code." },
   );
 
   useEffect(() => {
@@ -101,7 +101,7 @@ export default function WebSignInScreen() {
                 variant="body"
                 className="text-center text-ink-2"
               >
-                That browser opens your Moni account. Approve only a code you just scanned from your own screen.
+                That browser opens your MoniCat account. Approve only a code you just scanned from your own screen.
               </Text>
             </>
           ) : (

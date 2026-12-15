@@ -107,7 +107,7 @@ describe('Import data', () => {
     expect(screen.queryByTestId('import.choose')).toBeNull();
   });
 
-  it('sends a Moni export to its preview', async () => {
+  it('sends a MoniCat export to its preview', async () => {
     (pickFile as jest.Mock).mockResolvedValue({
       name: 'moni.csv',
       bytes: bytes(

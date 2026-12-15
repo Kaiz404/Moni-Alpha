@@ -2,7 +2,7 @@
 
 ## Sub-features
 
-One way in (#262): the door ("Welcome to Moni") with Continue with Google as the main button, Continue with email as plain text under it, and the terms line under both. Continue with email asks for the address; Moni checks it (`emailHasAccount`, the `email_has_account` RPC) and goes to Welcome back (password, Forgot password) or Create your account (name, new password; no birth month, #190). No Sign in / Create account switch. Forgot password (`/login/forgot`); Check your email (`/login/verify?email=`); Set a new password (`/login/reset`, where the reset link lands). `/login?email=` opens on the email step with the address filled. The QR panel sits on the right of every step from 1024 wide.
+One way in (#262): the door ("Welcome to MoniCat") with Continue with Google as the main button, Continue with email as plain text under it, and the terms line under both. Continue with email asks for the address; Moni checks it (`emailHasAccount`, the `email_has_account` RPC) and goes to Welcome back (password, Forgot password) or Create your account (name, new password; no birth month, #190). No Sign in / Create account switch. Forgot password (`/login/forgot`); Check your email (`/login/verify?email=`); Set a new password (`/login/reset`, where the reset link lands). `/login?email=` opens on the email step with the address filled. The QR panel sits on the right of every step from 1024 wide.
 
 ## How to get to it (user POV)
 

@@ -44,7 +44,7 @@ export function GetTheApp({ link }: { link: string | null }) {
 export function GetTheAppCard({ link }: { link: string }) {
   return (
     <>
-      <QrCode value={link} size={168} label="Moni on Google Play" />
+      <QrCode value={link} size={168} label="MoniCat on Google Play" />
       <b>Point your phone&apos;s camera here</b>
       <a className="get-the-app-store press" href={link} target="_blank" rel="noreferrer" data-focus-first>
         <Glyph name="google-play" size={22} />

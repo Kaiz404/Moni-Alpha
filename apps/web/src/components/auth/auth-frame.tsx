@@ -7,7 +7,7 @@ export function AuthFrame({ panel, children }: { panel: ReactNode; children: Rea
   return (
     <div className="auth">
       <div className="auth-side">
-        <Link href="/" className="auth-logo" aria-label="Moni">
+        <Link href="/" className="auth-logo" aria-label="MoniCat">
           <Cat size={36} ground="deep" tile id="auth-logo" />
           <span className="wordmark">
             <Wordmark size={28} />

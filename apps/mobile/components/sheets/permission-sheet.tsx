@@ -7,17 +7,17 @@ import { AskSheet } from './ask-sheet';
 
 const COPY: Record<PermissionKind, { title: string; line: string; icon: IconSymbolName }> = {
   microphone: {
-    title: 'Moni needs the microphone',
+    title: 'MoniCat needs the microphone',
     line: 'So you can say what you bought instead of typing it.',
     icon: 'microphone',
   },
   camera: {
-    title: 'Moni needs the camera',
-    line: 'So you can scan the sign-in code on the Moni website.',
+    title: 'MoniCat needs the camera',
+    line: 'So you can scan the sign-in code on the MoniCat website.',
     icon: 'camera-outline',
   },
   notifications: {
-    title: 'Moni needs notifications',
+    title: 'MoniCat needs notifications',
     line: 'So Moni can remind you before a bill is due.',
     icon: 'bell-outline',
   },

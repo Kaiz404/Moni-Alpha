@@ -14,7 +14,7 @@ const WORDS: Record<Lang, { updated: string; contents: string; locale: string }>
 
 export function legalMetadata(id: LegalPageId): Metadata {
   const page = legalPage(id);
-  return { title: `${page.doc.title} | Moni`, alternates: { canonical: page.path } };
+  return { title: `${page.doc.title} | MoniCat`, alternates: { canonical: page.path } };
 }
 
 /** `2026-11-28` as "28 November 2026", or the same in Malay. */

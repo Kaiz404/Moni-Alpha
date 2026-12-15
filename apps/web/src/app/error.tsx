@@ -13,7 +13,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
     <FullPage
       mood="neutral"
       title="Something went wrong on our side"
-      line="Nothing you added is lost. Try again in a minute; if it keeps happening, Moni status says what's going on."
+      line="Nothing you added is lost. Try again in a minute; if it keeps happening, MoniCat status says what's going on."
     >
       <button type="button" className="btn btn-ink press" onClick={reset}>
         <Glyph name="refresh" size={20} />

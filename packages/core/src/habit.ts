@@ -292,12 +292,12 @@ export function eveningWords(
       body: first ? `${first.label}, about ${guessAmount(first)}, ${first.reason}?` : 'Type what you spent, or see today.',
     };
   }
-  if (facts.spentMinor === null) return { title: `Your ${name} in Moni`, body: "See today's spending and what Moni caught." };
+  if (facts.spentMinor === null) return { title: `Your ${name} in MoniCat`, body: "See today's spending and what Moni caught." };
   const top = facts.spentMinor > 0 && facts.topCategory ? `${facts.topCategory} on top.` : facts.spentMinor > 0 ? '' : 'Nothing spent yet.';
   const review = facts.toReview > 0 ? `${facts.toReview} to review.` : '';
   return {
     title: `Your ${name}: ${formatMoney(facts.spentMinor, facts.currency)}`,
-    body: [top, review].filter(Boolean).join(' ') || 'See today in Moni.',
+    body: [top, review].filter(Boolean).join(' ') || 'See today in MoniCat.',
   };
 }
 

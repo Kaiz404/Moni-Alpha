@@ -29,7 +29,7 @@ export const TABLE_ORDER: readonly TableName[] = [
   'transactions',
 ];
 
-/** The synced table behind each table of a Moni export. */
+/** The synced table behind each table of a MoniCat export. */
 export const STORE_TABLE_NAMES = {
   wallets: 'wallets',
   categories: 'categories',

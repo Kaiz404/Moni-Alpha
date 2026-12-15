@@ -25,7 +25,7 @@ const PANEL_QUERY = '(min-width: 1024px)';
 function startFailure(error: { context?: unknown }): string {
   return error.context instanceof Response && error.context.status === 429
     ? 'Too many sign-in codes. Try again in a few minutes.'
-    : "Moni couldn't make a sign-in code.";
+    : "MoniCat couldn't make a sign-in code.";
 }
 
 function useShown(): boolean {
@@ -57,7 +57,7 @@ export function QrPanel({ next }: { next: string }) {
         if (error) dispatch({ type: 'failed', message: startFailure(error) });
         else dispatch({ type: 'started', start: parseQrStart(data) });
       })
-      .catch(() => live && dispatch({ type: 'failed', message: "Moni couldn't make a sign-in code." }));
+      .catch(() => live && dispatch({ type: 'failed', message: "MoniCat couldn't make a sign-in code." }));
     return () => {
       live = false;
     };
@@ -106,7 +106,7 @@ export function QrPanel({ next }: { next: string }) {
     createClient()
       .auth.verifyOtp({ token_hash: state.tokenHash, type: 'magiclink' })
       .then(({ error }) => {
-        if (error) dispatch({ type: 'failed', message: "Moni couldn't finish signing you in." });
+        if (error) dispatch({ type: 'failed', message: "MoniCat couldn't finish signing you in." });
         else {
           router.replace(next);
           router.refresh();
@@ -149,7 +149,7 @@ export function QrPanel({ next }: { next: string }) {
       <div className="qr-steps">
         <span className="qr-step">
           <Icon name="cellphone" size={18} />
-          Open Moni on your phone
+          Open MoniCat on your phone
         </span>
         <Icon name="chevron-right" size={18} />
         <span className="qr-step">

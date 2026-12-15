@@ -167,7 +167,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
     return () => data.subscription.unsubscribe();
   }, []);
 
-  // The 404 page's Search Moni lands on /home?palette=open: open the command bar and drop the parameter.
+  // The 404 page's Search MoniCat lands on /home?palette=open: open the command bar and drop the parameter.
   useEffect(() => {
     if (searchParams.get('palette') !== 'open') return;
     openOverlay('palette');

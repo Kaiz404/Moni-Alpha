@@ -10,7 +10,7 @@ export const PHONE_SIZES = [
   { width: 667, height: 375 },
 ];
 
-const GREETING = /^(Morning|Afternoon|Evening|Welcome to Moni), /;
+const GREETING = /^(Morning|Afternoon|Evening|Welcome to MoniCat), /;
 const LAYER = '.side-panel[data-open], .pane';
 
 /**

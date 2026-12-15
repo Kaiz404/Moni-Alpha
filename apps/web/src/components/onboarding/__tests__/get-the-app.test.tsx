@@ -15,7 +15,7 @@ describe('Get the app', () => {
 
   it('shows the listing as a QR and links the Play badge to it', () => {
     const html = renderToStaticMarkup(<GetTheAppCard link={LISTING} />);
-    expect(html).toContain('aria-label="Moni on Google Play"');
+    expect(html).toContain('aria-label="MoniCat on Google Play"');
     expect(html).toContain(`href="${LISTING}"`);
   });
 });

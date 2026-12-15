@@ -1,15 +1,15 @@
-# Moni Design Language
+# MoniCat Design Language
 
 **Version:** 1.0  
 **Status:** v1, the design the app ships today. **Redesign v2 is replacing it:** read [`REDESIGN.md`](REDESIGN.md) before building or changing any screen. Its principles below still hold; where its visual rules conflict with v2, v2 wins for new work, and this file is rewritten section by section as v2 screens ship.  
-**Product:** Moni — local-first, AI-assisted budget tracking  
-**Audience:** designers, product engineers, and AI agents creating Moni screens, flows, or components
+**Product:** MoniCat — local-first, AI-assisted budget tracking  
+**Audience:** designers, product engineers, and AI agents creating MoniCat screens, flows, or components
 
 ## 0. Read this first
 
-Moni is not a bank dashboard and not an AI chat app with finance bolted on. It is a calm, optimistic personal-finance companion that makes financial capture and review feel **clear, tactile, and under the user’s control**.
+MoniCat is not a bank dashboard and not an AI chat app with finance bolted on. It is a calm, optimistic personal-finance companion that makes financial capture and review feel **clear, tactile, and under the user’s control**.
 
-The product promise is simple: Moni reduces the effort of tracking expenses from receipts, transcribed speech, and notifications. It can propose a transaction, budget, or debt record quickly, but it never makes a financial change without a person explicitly approving, modifying, or declining it.
+The product promise is simple: MoniCat reduces the effort of tracking expenses from receipts, transcribed speech, and notifications. It can propose a transaction, budget, or debt record quickly, but it never makes a financial change without a person explicitly approving, modifying, or declining it.
 
 ### Non-negotiable rules
 
@@ -37,7 +37,7 @@ Moni is **cross-platform premium neutral**, built with Expo React Native and Uni
 
 **Calm, capable, optimistic, quietly companionable.**
 
-Moni should feel like a well-organized desk with a little warmth—not a banking portal, surveillance tool, or overly cheerful game. A future small cat-like mascot may become a brand signature, but the visual system must work without it. Until then, use low-key brand moments: a subtle orb, curved mark, soft gradient haze, or small friendly glyph.
+MoniCat should feel like a well-organized desk with a little warmth—not a banking portal, surveillance tool, or overly cheerful game. A future small cat-like mascot may become a brand signature, but the visual system must work without it. Until then, use low-key brand moments: a subtle orb, curved mark, soft gradient haze, or small friendly glyph.
 
 ### Voice
 
@@ -64,7 +64,7 @@ Moni combines the strongest themes in the mood board:
 - **Tactile restraint:** off-white or near-black base surfaces, subtle noise or fog, rounded but not balloon-like geometry, and minimal shadows.
 - **Actionable animation:** a memorable central FAB, short capture processing, clear transitions into review, and optional voice-mode gradient motion.
 
-### What Moni must _not_ become
+### What MoniCat must _not_ become
 
 - A rainbow dashboard where every element competes for attention.
 - A generic purple/blue “AI finance” template.
@@ -304,7 +304,7 @@ Home begins with the user’s financial orientation, not an AI alert. v2 (`V2H-H
 - The ask box opens Moni chat (D4); Home has no Moni header button.
 - The Lilac review block appears only while captures wait.
 - Recent: three main-currency rows (press and hold for Edit category, Change wallet, Delete) and **See all**; the bills strip; the Lemon check-in for one stale main-currency balance (**That's right**, **Fix it**, **Not now**, each answer with **Undo**); a Lemon capture alert (no board) above Recent when a linked app has gone quiet, with one fix and **Nothing missed**.
-- First run (`V2H-HomeFirstRun`, no wallets and no transactions): "Welcome to Moni", the three setup steps on Mint, the chart's empty shape with a hint, and empty tiles for transactions and bills. The setup steps stay until the user has a transaction.
+- First run (`V2H-HomeFirstRun`, no wallets and no transactions): "Welcome to MoniCat", the three setup steps on Mint, the chart's empty shape with a hint, and empty tiles for transactions and bills. The setup steps stay until the user has a transaction.
 
 Do not force a converted aggregate across currencies. Wallets (`V2H-Wallets`) lists the main currency first with its closing-balance line, then each other currency in its own section with the "Kept apart" note.
 

@@ -29,10 +29,10 @@ describe('authErrorStatus', () => {
   it.each([
     ['signIn', 'Invalid login credentials', { kind: 'wrongDetails' }],
     ['signIn', 'TypeError: Failed to fetch', { kind: 'offline' }],
-    ['signIn', 'Email not confirmed', { kind: 'failed', message: 'Confirm your email first. Open the link Moni sent you.' }],
+    ['signIn', 'Email not confirmed', { kind: 'failed', message: 'Confirm your email first. Open the link MoniCat sent you.' }],
     ['createAccount', 'User already registered', { kind: 'failed', message: 'That email already has an account. Go back and sign in.' }],
     ['createAccount', 'Unable to validate email address: invalid format', { kind: 'badEmail' }],
-    ['createAccount', 'Something odd', { kind: 'failed', message: "Moni couldn't create your account. Try again." }],
+    ['createAccount', 'Something odd', { kind: 'failed', message: "MoniCat couldn't create your account. Try again." }],
   ] as const)('%s: %s', (mode, message, expected) => {
     expect(authErrorStatus(mode, message)).toEqual(expected);
   });
@@ -47,7 +47,7 @@ describe('emailCheckStatus', () => {
     ],
     [
       'Could not find the function public.email_has_account(email) in the schema cache',
-      { kind: 'failed', message: "Moni couldn't check that email. Try again." },
+      { kind: 'failed', message: "MoniCat couldn't check that email. Try again." },
     ],
   ])('%s', (message, expected) => {
     expect(emailCheckStatus(message)).toEqual(expected);

@@ -55,7 +55,7 @@ export function ReportSheet({
     setSending(false);
     setFailure(
       result.kind === 'offline'
-        ? "Couldn't reach Moni. Check your connection and try again."
+        ? "Couldn't reach MoniCat. Check your connection and try again."
         : "Couldn't send it. Try again.",
     );
   };

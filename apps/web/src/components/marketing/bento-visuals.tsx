@@ -175,7 +175,7 @@ export function BentoDebts() {
       <div className="bn-nt">
         <Cat size={40} ground="deep" tile id="lp-bento-debt" />
         <span className="bn-nt-text">
-          <span className="bn-nt-app">Moni, Thu 29 Oct</span>
+          <span className="bn-nt-app">MoniCat, Thu 29 Oct</span>
           <b className="bn-nt-title">Aiman pays you back tomorrow</b>
           <span className="bn-nt-line">RM150.00 for the Penang trip hotel share.</span>
         </span>

@@ -35,8 +35,8 @@ fi
 exec 7>"$git_dir/moni-build-apk.lock"
 flock 7
 
-# The default is Moni E2E as a release on the mock AI, for agents and Maestro.
-# --dev is Moni E2E as a dev client on the real AI backend, loading its code from Metro.
+# The default is MoniCat E2E as a release on the mock AI, for agents and Maestro.
+# --dev is MoniCat E2E as a dev client on the real AI backend, loading its code from Metro.
 # --preview is the owner's daily Moni (com.monicat.android): a release build from .env, signed with
 # the EAS key so it installs over the daily app and keeps its data.
 # MONI_ABIS replaces arm64-v8a for the non-AAB builds, such as x86_64 for an emulator.

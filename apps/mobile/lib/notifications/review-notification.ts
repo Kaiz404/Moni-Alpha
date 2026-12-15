@@ -386,7 +386,7 @@ async function act(action: string, data: ReviewData): Promise<void> {
   await present(
     buildOpenAppNotification({
       ...shown,
-      reason: result.status === 'needsInput' ? 'Pick a wallet in Moni' : "Couldn't save. Tap to review",
+      reason: result.status === 'needsInput' ? 'Pick a wallet in MoniCat' : "Couldn't save. Tap to review",
     }),
   );
 }

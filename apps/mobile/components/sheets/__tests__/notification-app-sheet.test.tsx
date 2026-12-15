@@ -239,7 +239,7 @@ describe('the app sheet', () => {
 
     expect(
       screen.getByText(
-        'Listing the apps on this phone needs a new build of Moni.',
+        'Listing the apps on this phone needs a new build of MoniCat.',
       ),
     ).toBeTruthy();
     expect(screen.getByTestId('sheet.option.none')).toBeTruthy();
@@ -259,7 +259,7 @@ describe('the app sheet', () => {
 
     expect(
       screen.getByText(
-        'This build of Moni lists only the finance apps it knows. A new build lists every app.',
+        'This build of MoniCat lists only the finance apps it knows. A new build lists every app.',
       ),
     ).toBeTruthy();
     expect(screen.getByText('MAE')).toBeTruthy();

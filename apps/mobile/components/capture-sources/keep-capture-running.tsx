@@ -64,7 +64,7 @@ export function KeepCaptureRunning() {
               variant="meta"
               className="text-muted"
             >
-              {"Your phone can stop Moni after a restart. Moni can't check this setting, so make sure it's on."}
+              {"Your phone can stop MoniCat after a restart. MoniCat can't check this setting, so make sure it's on."}
             </Text>
           </View>
           <IconSymbol

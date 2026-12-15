@@ -206,7 +206,7 @@ function readRow(
   return { problem: `${column?.header ?? 'A cell'} can't be read` };
 }
 
-/** Reads a file as a Moni export: one line naming it, then a titled section per table. */
+/** Reads a file as a MoniCat export: one line naming it, then a titled section per table. */
 export function readMoniExport(text: string): MoniFileRead {
   const { rows, brokenLines } = parseCsv(text);
   const first = rows[0];

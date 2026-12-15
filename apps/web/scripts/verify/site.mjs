@@ -193,12 +193,12 @@ export async function verifySite(t) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: storage });
     const p = await ctx.newPage();
     await p.goto(`${base}/`);
-    const open = p.locator('header.lp-top').getByRole('link', { name: 'Open Moni' });
+    const open = p.locator('header.lp-top').getByRole('link', { name: 'Open MoniCat' });
     await open.waitFor({ timeout: 10_000 }).catch(() => {});
-    check('signed in, / stays on the landing page with Open Moni', new URL(p.url()).pathname === '/' && (await open.isVisible()), p.url());
+    check('signed in, / stays on the landing page with Open MoniCat', new URL(p.url()).pathname === '/' && (await open.isVisible()), p.url());
     await open.click();
     await p.waitForURL(`${base}/home`, { timeout: 15_000 }).catch(() => {});
-    check('Open Moni goes to /home', new URL(p.url()).pathname === '/home', p.url());
+    check('Open MoniCat goes to /home', new URL(p.url()).pathname === '/home', p.url());
     await p.goto(`${base}/settings`);
     const rows = await p.evaluate(() => ['/privacy', '/terms'].map((h) => document.querySelector(`main a[href="${h}"]`)?.textContent?.trim()));
     check('Settings links the privacy policy and the terms', rows[0] === 'Privacy policy' && rows[1] === 'Terms', rows);

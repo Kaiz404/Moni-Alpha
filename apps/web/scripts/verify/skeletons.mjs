@@ -59,7 +59,7 @@ const EMPTY_WORDS = [
   'No places yet',
   'No codes to name yet',
   'No wallets yet',
-  'Welcome to Moni',
+  'Welcome to MoniCat',
   'Nothing caught yet',
   'No categories yet',
 ];

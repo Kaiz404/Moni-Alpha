@@ -77,7 +77,7 @@ describe('Delete your account sheet', () => {
     expect(screen.getByText('Delete your account')).toBeTruthy();
     expect(
       screen.getByText(
-        'Everything Moni keeps for you goes for good, on every device.',
+        'Everything MoniCat keeps for you goes for good, on every device.',
       ),
     ).toBeTruthy();
     await fireEvent.press(
@@ -160,7 +160,7 @@ describe('Delete your account sheet', () => {
     await act(async () => await fireEvent.press(submit()));
     expect(
       screen.getByText(
-        "Couldn't reach Moni. Check your connection and try again.",
+        "Couldn't reach MoniCat. Check your connection and try again.",
       ),
     ).toBeTruthy();
     expect(screen.getByTestId('profile.delete.confirm')).toBeTruthy();

@@ -66,18 +66,18 @@ export function checkDetails(
 export function classifyAuthError(mode: LoginMode, message: string, email: string): LoginStatus {
   if (NETWORK.test(message)) return { kind: 'offline' };
   if (/email not confirmed/i.test(message)) return { kind: 'confirmEmail', email };
-  if (mode === 'email') return { kind: 'failed', message: /too many/i.test(message) ? message : "Moni couldn't check that email. Try again." };
+  if (mode === 'email') return { kind: 'failed', message: /too many/i.test(message) ? message : "MoniCat couldn't check that email. Try again." };
   if (mode === 'signIn') {
     if (/invalid login credentials|invalid email|password/i.test(message)) {
       return { kind: 'wrongDetails' };
     }
-    return { kind: 'failed', message: "Moni couldn't sign you in. Try again." };
+    return { kind: 'failed', message: "MoniCat couldn't sign you in. Try again." };
   }
   if (/already (registered|exists)/i.test(message)) {
     return { kind: 'failed', message: 'That email already has an account. Go back and sign in.' };
   }
   if (/password/i.test(message)) return { kind: 'failed', message: SHORT_PASSWORD };
-  return { kind: 'failed', message: "Moni couldn't create your account. Try again." };
+  return { kind: 'failed', message: "MoniCat couldn't create your account. Try again." };
 }
 
 export function loginReducer(state: LoginState, event: LoginEvent): LoginState {

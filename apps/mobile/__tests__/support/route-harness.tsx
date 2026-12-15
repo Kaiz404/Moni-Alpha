@@ -435,11 +435,11 @@ export const ROUTES: Record<string, RouteSpec> = {
   ),
   'sign-in/index.tsx': same(
     '/sign-in',
-    "That isn't a Moni sign-in code.",
+    "That isn't a MoniCat sign-in code.",
   ),
   'sign-in/scan.tsx': same(
     '/sign-in/scan',
-    'Moni needs the camera to read the code.',
+    'MoniCat needs the camera to read the code.',
   ),
   'summary.tsx': same('/summary', 'Today'),
   'transaction/[id]/index.tsx': differ(

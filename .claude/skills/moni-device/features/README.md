@@ -1,4 +1,4 @@
-# Moni E2E verification map
+# MoniCat E2E verification map
 
 This directory holds the recipes for verifying Moni's user-facing features on the phone. Read this index, then the feature file, before you drive a feature. The flows the recipes name live in `apps/mobile/.maestro/flows/`.
 

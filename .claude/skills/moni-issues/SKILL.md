@@ -45,7 +45,7 @@ Add `needs-info` when an agent cannot act on the issue yet. Ask the owner the on
    **Expected**
    **Where** Screen or route, e.g. Home, Say it check page, `/budget/[categoryId]`
    **Steps**
-   **Build** Moni (daily) <sha> | Moni E2E (dev)
+   **Build** MoniCat (daily) <sha> | MoniCat E2E (dev)
    **Notes** Suspected files, related issues, owner quotes
    **Also on** The web screen (`apps/web`, `docs/WEB.md` board) and the canvas boards for the same feature, or "phone only"
    ```
@@ -92,7 +92,7 @@ When the owner asks to work through issues:
    Give untriaged issues a type and priority first. Skip `needs-info` issues.
 
 2. Take issues in that order unless the owner named some. For several independent issues, run one subagent per issue, each in its own git worktree, as in the redesign workflow.
-3. For each issue, `gh issue view <n> --comments`, then fix it the repo's usual way: read the matching `.cursor/rules/` and docs, find the root cause, and keep the change to that issue. Prove it on Moni E2E with the `moni-device` skill when the fix changes what the phone shows. For a `bug`, add a test that fails without the fix when there is a cheap test target.
+3. For each issue, `gh issue view <n> --comments`, then fix it the repo's usual way: read the matching `.cursor/rules/` and docs, find the root cause, and keep the change to that issue. Prove it on MoniCat E2E with the `moni-device` skill when the fix changes what the phone shows. For a `bug`, add a test that fails without the fix when there is a cheap test target.
 4. Commit straight to `main`, one commit per issue, with `Fixes #<n>` on its own line in the message body. GitHub closes the issue when `main` is pushed.
 5. If you cannot fix it, comment on the issue with what you found, add `needs-info` when you need the owner, and move on.
 6. Report at the end: fixed (number, title, commit), skipped and why, and what needs the owner.

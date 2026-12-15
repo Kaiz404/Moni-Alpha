@@ -43,8 +43,8 @@ export const SITE_FACTS = {
   postalAddress: fact('No. 11, Jalan Midah 7, Taman Midah, 56000 Kuala Lumpur, Malaysia'),
   /** The Play Store listing, https://play.google.com/store/apps/details?id=<package>; the package is still a placeholder. */
   googlePlayUrl: confirm('Google Play link'),
-  /** The public status page the 404, 500 and maintenance pages link to as Moni status. */
-  statusPage: confirm('Moni status page'),
+  /** The public status page the 404, 500 and maintenance pages link to as MoniCat status. */
+  statusPage: confirm('MoniCat status page'),
   /** The AI providers' retention terms, as OpenRouter's zero-data-retention routing promises them. */
   aiNoRetention: confirm('AI providers keep nothing and never train on it'),
   /** The AI gateway's request logs: Cloud Logging's `_Default` bucket keeps 30 days (`gcloud logging buckets describe _Default`, 7 Dec 2026). */

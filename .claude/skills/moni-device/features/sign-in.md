@@ -11,7 +11,7 @@ A signed-out user sees the sign-in page ("Welcome back"), types an email and pas
 
 ## How to get to it (user POV)
 
-- Open Moni E2E with no session, for example after `run-flows.sh` clears the app's data.
+- Open MoniCat E2E with no session, for example after `run-flows.sh` clears the app's data.
 - Tap the avatar on Home, scroll to Sign out, and tap it.
 
 ## Driving it with run-flows.sh

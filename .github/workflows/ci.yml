@@ -53,7 +53,7 @@ jobs:
         run: jq -r '.tasks[] | "\(.execution.endTime - .execution.startTime | . / 1000 | floor)s \(.taskId)"' .turbo/runs/*.json | sort -rn | head -12
 
   # Publishes the PR's JS as an EAS Update on branch pr-<n> and comments a QR code that opens it in the
-  # Moni E2E dev client (build-apk.sh --dev) with no Metro. Only for branches of this repository: a
+  # MoniCat E2E dev client (build-apk.sh --dev) with no Metro. Only for branches of this repository: a
   # fork's PR must never run with EXPO_TOKEN.
   pr-preview:
     name: PR preview

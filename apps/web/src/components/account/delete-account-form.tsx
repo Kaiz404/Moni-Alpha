@@ -33,10 +33,10 @@ export function WhatIsDeleted() {
   );
 }
 
-export const FOR_GOOD = "It goes at once and can't be undone. Copies in Moni's backups are gone within 7 days.";
+export const FOR_GOOD = "It goes at once and can't be undone. Copies in MoniCat's backups are gone within 7 days.";
 
 /** The one line the Settings dialog says about what goes, as the phone's sheet does. */
-const WHAT_GOES = 'Everything Moni keeps for you goes for good, on every device.';
+const WHAT_GOES = 'Everything MoniCat keeps for you goes for good, on every device.';
 
 /** Cancel leaves for a page on the public site, or closes the dialog in Settings. */
 type Cancel = { href: string } | { close: () => void };

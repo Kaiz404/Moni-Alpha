@@ -653,7 +653,7 @@ export function PersonSheet({
 
 const APP_LISTING_NOTE: Record<'not_android' | 'needs_rebuild', string> = {
   not_android: 'Linking an app works on Android only.',
-  needs_rebuild: 'Listing the apps on this phone needs a new build of Moni.',
+  needs_rebuild: 'Listing the apps on this phone needs a new build of MoniCat.',
 };
 
 export function NotificationAppSheet({
@@ -726,7 +726,7 @@ export function NotificationAppSheet({
         listing.kind === 'not_android' || listing.kind === 'needs_rebuild'
           ? APP_LISTING_NOTE[listing.kind]
           : listing.kind === 'listed' && !listing.everyApp
-            ? 'This build of Moni lists only the finance apps it knows. A new build lists every app.'
+            ? 'This build of MoniCat lists only the finance apps it knows. A new build lists every app.'
             : 'Moni reads spending alerts only from the app you pick.'
       }
       searchPlaceholder={searchable ? 'Search apps' : undefined}
