@@ -38,7 +38,7 @@ jest.mock('react-native-reanimated', () => ({
 const TALLEST_PHONE = 1000;
 
 describe.each(['fit', 'large'] as const)('Sheet size %s', (size) => {
-  it('hangs Cream below its bottom edge, past any overshoot, out of the layout', async () => {
+  it('hangs the sheet colour below its bottom edge, past any overshoot, out of the layout', async () => {
     await render(
       <Sheet
         open
@@ -58,7 +58,7 @@ describe.each(['fit', 'large'] as const)('Sheet size %s', (size) => {
     expect(-bleed.bottom).toBeGreaterThanOrEqual(TALLEST_PHONE);
     expect(
       screen.getByTestId('sheet.bleed').props.className,
-    ).toContain('bg-canvas');
+    ).toContain('bg-sheet');
   });
 });
 
@@ -159,7 +159,7 @@ describe('Sheet over a live page', () => {
         size="fit"
       />,
     );
-    expect(screen.getByTestId('sheet.scrim')).toBeTruthy();
+    expect(screen.getByTestId('sheet.scrim').props.className).toContain('bg-scrim');
     expect(screen.getByRole('header').props.children).toBe('Wallet');
   });
 });

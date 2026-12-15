@@ -32,6 +32,12 @@
       --color-surface-2: #ece5d6;
       --color-surface-raised: #fffdf8;
       --color-surface-tray: #efe8da;
+      /* A bottom sheet: Cream in light; in dark a step above the page, so it reads as a layer (#278). */
+      --color-sheet: #f6f2e9;
+      /* Over the page under a sheet or modal: Ink at 32% in light, black at 60% in dark, so the page dims. */
+      --color-scrim: #17181a52;
+      /* The web's overlays: Ink at 18% in light. */
+      --color-scrim-soft: #17181a2e;
 
       --color-foreground: #17181a;
       --color-muted: #6b665c;
@@ -155,6 +161,9 @@
       --color-surface-2: #2d2a27;
       --color-surface-raised: #1d1b19;
       --color-surface-tray: #252320;
+      --color-sheet: #151412;
+      --color-scrim: #00000099;
+      --color-scrim-soft: #00000099;
 
       --color-foreground: #f6f3ed;
       --color-muted: #a39c90;

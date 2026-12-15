@@ -14,11 +14,20 @@ describe('colour roles', () => {
     expect(darkColors['on-category']).toBe('#17181a');
   });
 
+  it('dims the page under a sheet and lifts the sheet off it in dark, as light already does', () => {
+    expect([lightColors.sheet, lightColors.scrim]).toEqual(['#f6f2e9', '#17181a52']);
+    expect([darkColors.sheet, darkColors.scrim, darkColors['scrim-soft']]).toEqual([
+      '#151412',
+      '#00000099',
+      '#00000099',
+    ]);
+  });
+
   it('gives every role a value in both themes', () => {
-    expect(colorRoleNames).toHaveLength(100);
+    expect(colorRoleNames).toHaveLength(103);
     for (const name of colorRoleNames) {
-      expect(lightColors[name]).toMatch(/^#[0-9a-f]{6}$/);
-      expect(darkColors[name]).toMatch(/^#[0-9a-f]{6}$/);
+      expect(lightColors[name]).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/);
+      expect(darkColors[name]).toMatch(/^#[0-9a-f]{6}([0-9a-f]{2})?$/);
     }
   });
 });

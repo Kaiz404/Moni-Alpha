@@ -48,12 +48,11 @@ import {
 } from '@repo/design';
 import { tid } from '@/lib/test-ids';
 
-const SCRIM = 'rgba(23,24,26,0.32)';
 /** A large sheet stops 154 from the top of an 844 phone with a 48 inset. */
 const LARGE_TOP_BELOW_INSET = 106;
 const OFFSCREEN = 2000;
 /**
- * Cream hanging below the sheet, so the rise's overshoot and an upward drag
+ * The sheet's colour hanging below it, so the rise's overshoot and an upward drag
  * never show the page under it. The drag rubber-bands towards the sheet's own
  * height at most, and no sheet is taller than a screen.
  */
@@ -195,7 +194,7 @@ export type SheetFrameProps = Pick<
 >;
 
 /**
- * The one sheet surface from tokens.md: Cream, top radius 32, a 36 × 5
+ * The one sheet surface from tokens.md: `sheet` (Cream in light), top radius 32, a 36 × 5
  * grabber, a 22/26 title, and a scrim over the page and the tab bar (or none, `scrim={false}`). It rises
  * on the `sheet` spring, follows the finger 1:1 from its header, or from its body
  * when the body's list is at its top, and closes when a release projects past
@@ -368,15 +367,10 @@ export function Sheet({
       pointerEvents={scrim ? 'auto' : 'box-none'}
     >
       {scrim ? (
-        <Animated.View
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: SCRIM },
-            scrimStyle,
-          ]}
-        >
+        <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
           <Pressable
             testID={tid('sheet', 'scrim')}
+            className="bg-scrim"
             accessibilityRole="button"
             accessibilityLabel="Close"
             onPress={onDismiss}
@@ -395,7 +389,7 @@ export function Sheet({
         <Animated.View
           accessibilityViewIsModal={scrim}
           accessibilityLabel={controls ? title : undefined}
-          className="rounded-t-sheet bg-canvas px-5 pt-2"
+          className="rounded-t-sheet bg-sheet px-5 pt-2"
           style={[
             styles.sheet,
             size === 'large' ? styles.large : styles.fit,
@@ -418,7 +412,7 @@ export function Sheet({
           <View
             testID={tid('sheet', 'bleed')}
             pointerEvents="none"
-            className="bg-canvas"
+            className="bg-sheet"
             style={styles.bleed}
           />
           <GestureDetector gesture={header}>

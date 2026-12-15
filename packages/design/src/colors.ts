@@ -15,6 +15,19 @@ export const colorGroups = [
     ['surface-2', '#ece5d6', '#2d2a27'],
     ['surface-raised', '#fffdf8', '#1d1b19'],
     ['surface-tray', '#efe8da', '#252320'],
+    [
+      'sheet',
+      '#f6f2e9',
+      '#151412',
+      'A bottom sheet: Cream in light; in dark a step above the page, so it reads as a layer (#278).',
+    ],
+    [
+      'scrim',
+      '#17181a52',
+      '#00000099',
+      'Over the page under a sheet or modal: Ink at 32% in light, black at 60% in dark, so the page dims.',
+    ],
+    ['scrim-soft', '#17181a2e', '#00000099', "The web's overlays: Ink at 18% in light."],
   ],
   [
     ['foreground', '#17181a', '#f6f3ed'],
