@@ -283,11 +283,12 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   margin: 0;
 }
 
+/* The phone's 196, so up to three wrapped legend names fit without moving the cards below (#184, #273). */
 .spent-hero {
   display: flex;
   align-items: center;
   gap: 18px;
-  min-height: 148px;
+  min-height: 196px;
 }
 
 .hero-rings {
@@ -390,8 +391,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   animation: rise var(--duration-sheet) var(--ease-sheet) both;
 }
 
-/* A long name (Bills & Utilities) wraps to a second line rather than losing its end on a phone (#184). Its two
-   lines fit the row's 28, so a wrapped name grows nothing and the hero keeps the loading blocks' size (#273). */
+/* A long name (Bills & Utilities) wraps to a second line rather than losing its end on a phone (#184). */
 .hero-legend-name {
   flex: 1 1 auto;
   min-width: 0;
@@ -401,7 +401,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: 13px;
-  line-height: 14px;
+  line-height: 18px;
   font-weight: 600;
   color: var(--color-on-field-2);
 }

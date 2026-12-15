@@ -242,8 +242,8 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
     await shot(b, 'states-card-error-1440');
     failing = false;
     await alert.getByRole('button', { name: 'Try again' }).click();
-    await b.locator('.wallet-strip .wallet-card').first().waitFor({ timeout: 20_000 }).catch(() => {});
-    check('Try again loads the wallets in place', (await b.locator('.wallet-strip .wallet-card').count()) > 0);
+    await b.locator('.wallet-strip a.wallet-card').first().waitFor({ timeout: 20_000 }).catch(() => {});
+    check('Try again loads the wallets in place', (await b.locator('.wallet-strip a.wallet-card').count()) > 0);
     await broken.close();
   });
 
@@ -260,7 +260,7 @@ export async function verifyStates({ browser, base, storage, check, shot, pair, 
       .catch(() => false);
     check(
       'first load: a debts pull with no answer never holds Home on its blocks; the wallets and Recent show',
-      opened && (await c.locator('.home .sk').count()) === 0 && (await c.locator('.wallet-strip .wallet-card').count()) > 0 && (await c.locator('.recent-card .txn-row').count()) > 0,
+      opened && (await c.locator('.home .sk').count()) === 0 && (await c.locator('.wallet-strip a.wallet-card').count()) > 0 && (await c.locator('.recent-card .txn-row').count()) > 0,
     );
     await shot(c, 'states-first-load-no-answer-1440');
     await cut.close();

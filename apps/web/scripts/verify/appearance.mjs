@@ -40,7 +40,7 @@ export async function verifyAppearance(t) {
   const ctx = await pinned({ viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
   await open(p, '/home');
-  await p.locator('.home[data-loaded] .wallet-card').first().waitFor({ timeout: 30_000 });
+  await p.locator('.home[data-loaded] a.wallet-card').first().waitFor({ timeout: 30_000 });
   check('Home starts on Mint and Grain', (await fieldTop(p)) === themes.mint.light.fieldTop && (await fieldBackground(p)) === 'grain', {
     top: await fieldTop(p),
     background: await fieldBackground(p),
@@ -140,7 +140,7 @@ export async function verifyAppearance(t) {
     await open(q, '/settings/profile');
     await q.getByRole('button', { name: 'Appearance' }).click();
     await panel(q).waitFor();
-    await q.locator('.home[data-loaded] .wallet-card').first().waitFor({ timeout: 30_000 });
+    await q.locator('.home[data-loaded] a.wallet-card').first().waitFor({ timeout: 30_000 });
     await shot(q, `appearance-drawer-390-${scheme}`);
     await phone.close();
   }
@@ -149,11 +149,11 @@ export async function verifyAppearance(t) {
   await withFinishes(wallets, cors);
   const w = await wallets.newPage();
   await open(w, '/home');
-  await w.locator('.wallet-card').first().waitFor({ timeout: 20_000 });
-  const drawn = await w.locator('.wallet-card .finish').evaluateAll((layers) => layers.map((layer) => layer.dataset.finish));
+  await w.locator('a.wallet-card').first().waitFor({ timeout: 20_000 });
+  const drawn = await w.locator('a.wallet-card .finish').evaluateAll((layers) => layers.map((layer) => layer.dataset.finish));
   check('Home draws each wallet card in its finish', new Set(drawn).size >= Math.min(3, drawn.length) && drawn.every((each) => FINISHES.includes(each)), drawn);
   await shot(w, 'finish-home-1440-light');
-  const href = await w.locator('.wallet-card').nth(1).getAttribute('href');
+  const href = await w.locator('a.wallet-card').nth(1).getAttribute('href');
   await open(w, href);
   await w.locator('.wallet-hero .finish').waitFor();
   const saved = await w.locator('.wallet-hero .finish').getAttribute('data-finish');
@@ -185,9 +185,9 @@ export async function verifyAppearance(t) {
   await withFinishes(phoneWallets, cors);
   const pw = await phoneWallets.newPage();
   await open(pw, '/home');
-  await pw.locator('.wallet-card').first().waitFor({ timeout: 20_000 });
+  await pw.locator('a.wallet-card').first().waitFor({ timeout: 20_000 });
   await shot(pw, 'finish-home-390-light');
-  await open(pw, (await pw.locator('.wallet-card').nth(1).getAttribute('href')) ?? '/home/wallets');
+  await open(pw, (await pw.locator('a.wallet-card').nth(1).getAttribute('href')) ?? '/home/wallets');
   await pw.locator('.tint-paint').waitFor();
   await shot(pw, 'finish-wallet-page-390-light');
   await phoneWallets.close();
@@ -205,7 +205,7 @@ export async function verifyAppearance(t) {
   });
   const f = await fresh.newPage();
   await open(f, '/home');
-  await f.locator('.home[data-loaded] .wallet-card').first().waitFor({ timeout: 30_000 });
+  await f.locator('.home[data-loaded] a.wallet-card').first().waitFor({ timeout: 30_000 });
   const unpicked = await shown(f);
   check('with no pick, a dark browser opens Home dark', unpicked.attribute === null && unpicked.top === themes.mint.dark.fieldTop, unpicked);
   await f.getByRole('button', { name: 'Appearance' }).click();
@@ -224,7 +224,7 @@ export async function verifyAppearance(t) {
   });
   const l = await lightPick.newPage();
   await open(l, '/home');
-  await l.locator('.home[data-loaded] .wallet-card').first().waitFor({ timeout: 30_000 });
+  await l.locator('.home[data-loaded] a.wallet-card').first().waitFor({ timeout: 30_000 });
   const kept = await shown(l);
   check('a picked Light stays light in a dark browser', kept.attribute === 'light' && kept.top === themes.mint.light.fieldTop, kept);
   await shot(l, 'appearance-picked-light-1440-system-dark');

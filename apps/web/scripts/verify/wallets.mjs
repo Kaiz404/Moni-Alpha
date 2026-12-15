@@ -61,9 +61,9 @@ export async function verifyWallets(t) {
   const p = await ctx.newPage();
   await open(p, '/home');
   const strip = p.locator('.wallet-strip');
-  await strip.locator('.wallet-card').first().waitFor({ timeout: 20_000 });
+  await strip.locator('a.wallet-card').first().waitFor({ timeout: 20_000 });
   const cards = () =>
-    strip.locator('.wallet-card').evaluateAll((links) =>
+    strip.locator('a.wallet-card').evaluateAll((links) =>
       links.map((link) => ({ id: link.dataset.wallet, label: link.getAttribute('aria-label'), x: link.getBoundingClientRect().left })).sort((a, b) => a.x - b.x),
     );
   const atRest = await cards();

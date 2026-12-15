@@ -74,7 +74,7 @@ export function SpentHero({
   const lift = () => setPicked(null);
   const innermost = rings.radii[rings.radii.length - 1]!;
   const rows = parts.slice(0, LIST_ROWS).map(({ slice, look }, index) => (
-    <span key={index} className="hero-legend-row" data-block="hero-legend-row" style={{ animationDelay: `${400 + index * 60}ms` }}>
+    <span key={index} className="hero-legend-row" style={{ animationDelay: `${400 + index * 60}ms` }}>
       <Bubble icon={look.icon} color={look.color} size={22} glyph={12} />
       <span className="hero-legend-name">{look.name}</span>
       <span className="hero-legend-amount num" style={{ '--chars': money(slice.amountMinor).length } as CSSProperties}>
@@ -182,7 +182,7 @@ export function SpentHeroBlocks({ rings }: { rings: 1 | 4 }) {
         </span>
         <span className="hero-legend">
           {[72, 60, 84].slice(0, Math.min(rings, LIST_ROWS)).map((width, index) => (
-            <span key={index} className="hero-legend-row" data-block="hero-legend-row">
+            <span key={index} className="hero-legend-row">
               <Block h={22} shape="circle" tone="field" />
               <Block w={width} h={12} tone="field" />
               <Block w={64} h={14} tone="field" style={{ marginLeft: 'auto' }} />
