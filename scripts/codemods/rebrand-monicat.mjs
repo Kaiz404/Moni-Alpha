@@ -63,6 +63,8 @@ const SKIP = [
   /^docs\/redesign\/glossary\.md$/,
   /^apps\/mobile\/scripts\/lint\/(copy-rules|check-copy\.test)\.mjs$/,
   /^apps\/mobile\/app\.(json|config\.ts)$/,
+  // Read by app.config.ts as a config plugin, so even a comment changes the runtime fingerprint and cuts OTA off.
+  /^apps\/mobile\/lib\/observability\/sentry-build\.js$/,
   /^apps\/mobile\/components\/brand\//,
   /^apps\/web\/src\/components\/brand\.tsx$/,
   /^packages\/brand\//,
