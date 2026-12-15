@@ -6,6 +6,7 @@ import { walletFinishes } from '@repo/design';
 import { GuideGlow } from '@/components/onboarding/guide-glow';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
+import { blockId, Bone } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { ReorderItem, useReorder, type EdgeScroll } from '@/components/wallets/reorder';
 import { WALLET_CARD_HEIGHT, WALLET_CARD_WIDTH, WalletCard } from '@/components/wallets/wallet-card';
@@ -27,6 +28,8 @@ const TILE = 96;
  * while guided: the room overlaps Net worth's touch area above.
  */
 const GLOW_ROOM = 16;
+const STRIP_FRAME = '-mx-5';
+const STRIP_BLOCK = blockId('wallet-strip');
 
 type Props = {
   groups: readonly WalletGroup[];
@@ -73,7 +76,8 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
       ref={ref}
       horizontal
       accessibilityLabel="Wallets"
-      className="-mx-5"
+      nativeID={STRIP_BLOCK}
+      className={STRIP_FRAME}
       style={guided ? { marginVertical: -GLOW_ROOM } : undefined}
       contentContainerStyle={{ paddingHorizontal: PAD, paddingVertical: guided ? GLOW_ROOM : 0, gap: GAP, alignItems: 'center' }}
       showsHorizontalScrollIndicator={false}
@@ -107,6 +111,34 @@ export function WalletStrip({ groups, balances, onOpen, onAdd, onReorder, moving
         <NewWalletTile onPress={onAdd} />
       </GuideGlow>
     </Animated.ScrollView>
+  );
+}
+
+/** The strip before the wallets load: blocks where the cards land, or where a newcomer's New wallet tile does. */
+export function WalletStripBlank({ newcomer }: { newcomer: boolean }) {
+  return (
+    <View
+      nativeID={STRIP_BLOCK}
+      className={`${STRIP_FRAME} flex-row`}
+      style={{ paddingHorizontal: PAD, gap: GAP }}
+    >
+      {newcomer ? (
+        <Bone
+          tone="field"
+          className="rounded-[22px]"
+          style={{ width: TILE, height: TILE }}
+        />
+      ) : (
+        [0, 1, 2].map((card) => (
+          <Bone
+            key={card}
+            tone="field"
+            className="rounded-[22px]"
+            style={{ width: WALLET_CARD_WIDTH, height: WALLET_CARD_HEIGHT }}
+          />
+        ))
+      )}
+    </View>
   );
 }
 

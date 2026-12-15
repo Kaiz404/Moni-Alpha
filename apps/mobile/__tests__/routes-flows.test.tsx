@@ -161,7 +161,7 @@ describe('Home on a slow first read of the guide (#259)', () => {
       );
     await mount('/', { profile: 'full', theme: 'light' });
     expect(screen.queryByLabelText('Loading')).not.toBeNull();
-    expect(screen.queryByText(/^recent$/i)).toBeNull();
+    expect(screen.queryByText(/^spent by category$/i)).toBeNull();
 
     await act(async () =>
       answer({

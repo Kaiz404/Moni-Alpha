@@ -15,6 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Press } from '@/components/ui/press';
+import { blockId, Bone, BoneLine } from '@/components/ui/skeleton';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens, type ThemeTokens } from '@/hooks/use-theme-tokens';
@@ -25,6 +26,7 @@ import {
   formatMoney,
   currencySymbol,
   heroRingAt,
+  heroRingTracks,
   heroRings,
   HERO_RINGS_MOST,
   totalOf,
@@ -46,6 +48,13 @@ const FADE = 0.28;
 const FADE_TIMING = { duration: 150 };
 /** The ranked list beside the rings stops here; the rest are on the rings and behind the side's tap. */
 const LIST_ROWS = 3;
+const HERO_FRAME = 'min-h-[196px] flex-row items-center gap-[18px]';
+const HERO_BLOCK = blockId('hero');
+const LEGEND_FRAME = 'min-h-7 flex-row items-center gap-2';
+const LEGEND_BLOCK = blockId('hero-legend-row');
+/** The tallest figure's line, so a long total keeps the legend where the loading blocks held it. */
+const AMOUNT_FRAME = 'mt-1 min-h-[42px]';
+const LABEL_TEXT = 'min-w-0 shrink font-display-semibold text-[14px] leading-[18px] text-on-field-2';
 const HOLD_MS = 200;
 /** A finger this far up or down is scrolling the page. */
 const SCROLL_PX = 12;
@@ -273,7 +282,10 @@ const UNSAID = { accessibilityElementsHidden: true, importantForAccessibility: '
 
 function LegendRow({ part, currency }: { part: HeroPart; currency: string }) {
   return (
-    <View className="min-h-7 flex-row items-center gap-2">
+    <View
+      nativeID={LEGEND_BLOCK}
+      className={LEGEND_FRAME}
+    >
       <TintBubble
         icon={part.icon}
         color={part.color}
@@ -378,7 +390,7 @@ export function SpentHero({
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          className="min-w-0 shrink font-display-semibold text-[14px] leading-[18px] text-on-field-2"
+          className={LABEL_TEXT}
         >
           {shown ? shown.name : 'Spent'}
         </Text>
@@ -390,7 +402,7 @@ export function SpentHero({
           />
         ) : null}
       </View>
-      <View className="mt-1">
+      <View className={AMOUNT_FRAME}>
         <BigAmount
           amountMinor={shown ? shown.amountMinor : totalMinor}
           currency={currency}
@@ -400,7 +412,10 @@ export function SpentHero({
     </View>
   );
   return (
-    <View className="min-h-[196px] flex-row items-center gap-[18px]">
+    <View
+      nativeID={HERO_BLOCK}
+      className={HERO_FRAME}
+    >
       <GestureDetector gesture={scrub}>
         <View
           collapsable={false}
@@ -438,6 +453,77 @@ export function SpentHero({
       ) : (
         <View className="min-w-0 flex-1">{side}</View>
       )}
+    </View>
+  );
+}
+
+/** Legend name widths while the hero loads. */
+const BLANK_LEGEND = [72, 60, 84] as const;
+
+/**
+ * The hero before the first pull: the empty tracks of `rings` rings, Spent, and blocks where the figure and
+ * the legend rows land, on the loaded hero's frames.
+ */
+export function SpentHeroBlank({ rings }: { rings: number }) {
+  const tokens = useThemeTokens();
+  const tracks = heroRingTracks(rings, BOX);
+  const track = withAlpha(tokens.onField, 0.11);
+  return (
+    <View
+      nativeID={HERO_BLOCK}
+      className={HERO_FRAME}
+    >
+      <Svg
+        width={BOX}
+        height={BOX}
+      >
+        {tracks.radii.map((radius) => (
+          <Circle
+            key={radius}
+            cx={BOX / 2}
+            cy={BOX / 2}
+            r={radius}
+            fill="none"
+            stroke={track}
+            strokeWidth={tracks.stroke}
+          />
+        ))}
+      </Svg>
+      <View className="min-w-0 flex-1">
+        <Text className={LABEL_TEXT}>Spent</Text>
+        <View className={`${AMOUNT_FRAME} justify-center`}>
+          <Bone
+            tone="field"
+            className="h-9 w-[132px] rounded-full"
+          />
+        </View>
+        <View className="mt-3 gap-0.5">
+          {BLANK_LEGEND.slice(0, Math.min(rings, LIST_ROWS)).map((width) => (
+            <View
+              key={width}
+              nativeID={LEGEND_BLOCK}
+              className={LEGEND_FRAME}
+            >
+              <Bone
+                tone="field"
+                className="h-[22px] w-[22px] rounded-full"
+              />
+              <View className="min-w-0 flex-1">
+                <BoneLine
+                  variant={{ size: 13, line: 18 }}
+                  width={width}
+                  tone="field"
+                />
+              </View>
+              <BoneLine
+                variant={{ size: 15, line: 20 }}
+                width={64}
+                tone="field"
+              />
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }

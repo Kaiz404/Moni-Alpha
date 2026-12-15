@@ -11,6 +11,11 @@ import { blockId, BONE_ID } from '@/components/ui/skeleton';
  */
 const SCREENS = [
   {
+    route: '/',
+    hold: /\/rest\/v1\/(wallets|transactions|debt_activities)\b/,
+    blocks: ['hero', 'hero-legend-row', 'net-worth', 'wallet-strip', 'recent-head', 'transaction-row'],
+  },
+  {
     route: '/activity',
     hold: /\/rest\/v1\/(wallets|transactions|debt_activities)\b/,
     blocks: ['day-header', 'transaction-row'],

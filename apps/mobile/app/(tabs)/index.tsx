@@ -29,8 +29,8 @@ import {
 } from '@/components/map/map-teaser';
 import { CheckInCard } from '@/components/home/check-in-card';
 import { FreshStartCard } from '@/components/home/fresh-start-card';
-import { NetWorth } from '@/components/home/net-worth';
-import { RecentList } from '@/components/home/recent-list';
+import { NetWorth, NetWorthBlank } from '@/components/home/net-worth';
+import { RecentList, RecentListBlank } from '@/components/home/recent-list';
 import { ReviewBlock } from '@/components/home/review-block';
 import {
   SetupTiles,
@@ -42,8 +42,8 @@ import {
 } from '@/components/home/category-spend-card';
 import { useFieldBand } from '@/components/home/home-field';
 import { PeriodMenu } from '@/components/home/period-menu';
-import { SpentHero, spentHero } from '@/components/home/spent-hero';
-import { WalletStrip } from '@/components/home/wallet-strip';
+import { SpentHero, SpentHeroBlank, spentHero } from '@/components/home/spent-hero';
+import { WalletStrip, WalletStripBlank } from '@/components/home/wallet-strip';
 import {
   useBudgetData,
   useBudgetMonth,
@@ -61,8 +61,7 @@ import {
 } from '@/components/ui/page';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
-  Bone,
-  SKELETON_DELAY_MS,
+  Blank,
   SkeletonHandoff,
 } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/auth/auth-context';
@@ -334,11 +333,12 @@ export default function HomeScreen() {
         fades={splashGone && !reduceMotion}
         skeleton={
           <PageScroll scrollEnabled={false}>
-            {newAccount ? (
-              <NewcomerSkeleton onBandLayout={field.onBandLayout} />
-            ) : (
-              <HomeSkeleton />
-            )}
+            <HomeSkeleton
+              newcomer={newAccount}
+              rings={heroPeriod === 'today' ? 1 : 4}
+              onBandLayout={field.onBandLayout}
+              onSeeAll={() => router.navigate('/activity')}
+            />
           </PageScroll>
         }
         onContentLayout={() => setContentLaidOut(true)}
@@ -549,92 +549,50 @@ function monthLong(date: Date): string {
   return date.toLocaleDateString('en-GB', { month: 'long' });
 }
 
-/** First sync on a new phone only, after 300 ms; shapes follow the real layout. */
-function useSkeletonShown(): boolean {
-  const [shown, setShown] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setShown(true), SKELETON_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return shown;
-}
-
-function HomeSkeleton() {
-  const shown = useSkeletonShown();
-  if (!shown) return null;
-  return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading"
-      className="gap-3 px-5"
-    >
-      <Bone className="h-3 w-24 rounded-full" />
-      <Bone className="h-12 w-56 rounded-full" />
-      <View className="h-[270px] rounded-card bg-card p-[18px]">
-        <Bone className="h-3 w-32 rounded-full" />
-        <Bone className="mt-4 flex-1 rounded-tile" />
-      </View>
-      <View className="h-12 rounded-full bg-card" />
-      <View className="h-[200px] rounded-card bg-card" />
-    </View>
-  );
-}
-
-/** A first-day account loads into the newcomer's Home: the empty hero, the New wallet tile, Ask. */
-function NewcomerSkeleton({
+/**
+ * Home before the first pull (#273): the loaded layout with its content blank, on the same frames, so the
+ * field band, the sheet and every block sit where the data lands. A first-day account gets the newcomer's
+ * Home: one empty ring, the New wallet tile and no Recent.
+ */
+function HomeSkeleton({
+  newcomer,
+  rings,
   onBandLayout,
+  onSeeAll,
 }: {
+  newcomer: boolean;
+  rings: number;
   onBandLayout: (event: LayoutChangeEvent) => void;
+  onSeeAll: () => void;
 }) {
-  const shown = useSkeletonShown();
-  if (!shown) return null;
   return (
-    <View
-      accessibilityRole="progressbar"
-      accessibilityLabel="Loading"
-      className="gap-3 px-5"
-    >
+    <Blank>
       <View
-        className="mt-1"
-        onLayout={onBandLayout}
+        accessibilityRole="progressbar"
+        accessibilityLabel="Loading"
+        className="gap-3 px-5"
       >
-        <View className="min-h-[196px] flex-row items-center gap-[18px]">
-          <Bone
-            tone="field"
-            className="h-[148px] w-[148px] rounded-full"
-          />
-          <View className="gap-2">
-            <Bone
-              tone="field"
-              className="h-3 w-14 rounded-full"
-            />
-            <Bone
-              tone="field"
-              className="h-12 w-12 rounded-full"
-            />
+        <View
+          className="mt-1"
+          onLayout={onBandLayout}
+        >
+          <SpentHeroBlank rings={newcomer ? 0 : rings} />
+          <View className="mt-6 gap-2.5">
+            <NetWorthBlank />
+            <WalletStripBlank newcomer={newcomer} />
           </View>
         </View>
-        <View className="mt-6 gap-2.5">
-          <View className="h-[22px] flex-row items-center justify-between">
-            <Bone
-              tone="field"
-              className="h-3 w-20 rounded-full"
-            />
-            <Bone
-              tone="field"
-              className="h-3 w-12 rounded-full"
-            />
-          </View>
-          <Bone
-            tone="field"
-            className="h-[96px] w-[96px] rounded-[22px]"
-          />
-        </View>
+        <View
+          style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }}
+        />
+        <AskBox
+          onPress={() =>
+            router.push({ pathname: '/chat', params: { focus: '1' } })
+          }
+        />
+        <View className="h-1" />
+        {newcomer ? null : <RecentListBlank onSeeAll={onSeeAll} />}
       </View>
-      <View
-        style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }}
-      />
-      <View className="h-12 rounded-full bg-card" />
-    </View>
+    </Blank>
   );
 }

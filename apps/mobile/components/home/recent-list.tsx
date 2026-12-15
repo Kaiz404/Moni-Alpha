@@ -6,11 +6,12 @@ import { ListCard } from '@/components/ui/list-card';
 import { ListItemMotion } from '@/components/ui/list-motion';
 import { Press } from '@/components/ui/press';
 import { RiseIn, RiseInGroup } from '@/components/ui/rise-in';
+import { blockId } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import {
   useTransactionHold,
 } from '@/components/transaction/use-transaction-hold';
-import { TransactionRow } from '@/components/ui/transaction-row';
+import { TransactionRow, TransactionRowBlank } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
   type FinanceTransaction,
@@ -33,36 +34,10 @@ export function RecentList({
   onSeeAll: () => void;
   onAdd: () => void;
 }) {
-  const tokens = useThemeTokens();
   const hold = useTransactionHold('home');
   return (
     <View className="gap-2">
-      <View className="flex-row items-center justify-between">
-        <Text
-          variant="sectionTitle"
-          className="text-foreground"
-          accessibilityRole="header"
-        >
-          Recent
-        </Text>
-        {transactions.length ? (
-          <Press
-            testID={tid('home', 'recent', 'see-all')}
-            onPress={onSeeAll}
-            pressedClassName="bg-transparent"
-            className="min-h-11 flex-row items-center gap-0.5"
-          >
-            <Text className="text-[15px] font-display-semibold text-deep-mint">
-              See all
-            </Text>
-            <IconSymbol
-              name="chevron-right"
-              size={18}
-              color={tokens.deepMint}
-            />
-          </Press>
-        ) : null}
-      </View>
+      <RecentHead onSeeAll={transactions.length ? onSeeAll : undefined} />
       {transactions.length ? (
         <ListCard settles>
           <RiseInGroup>
@@ -104,6 +79,59 @@ export function RecentList({
         />
       )}
       {hold.menu}
+    </View>
+  );
+}
+
+/** Recent's heading, with See all once there is something to see. */
+function RecentHead({ onSeeAll }: { onSeeAll?: () => void }) {
+  const tokens = useThemeTokens();
+  return (
+    <View
+      nativeID={blockId('recent-head')}
+      className="flex-row items-center justify-between"
+    >
+      <Text
+        variant="sectionTitle"
+        className="text-foreground"
+        accessibilityRole="header"
+      >
+        Recent
+      </Text>
+      {onSeeAll ? (
+        <Press
+          testID={tid('home', 'recent', 'see-all')}
+          onPress={onSeeAll}
+          pressedClassName="bg-transparent"
+          className="min-h-11 flex-row items-center gap-0.5"
+        >
+          <Text className="text-[15px] font-display-semibold text-deep-mint">
+            See all
+          </Text>
+          <IconSymbol
+            name="chevron-right"
+            size={18}
+            color={tokens.deepMint}
+          />
+        </Press>
+      ) : null}
+    </View>
+  );
+}
+
+/** Recent before the first pull: the heading and See all, then three blank rows. */
+export function RecentListBlank({ onSeeAll }: { onSeeAll: () => void }) {
+  return (
+    <View className="gap-2">
+      <RecentHead onSeeAll={onSeeAll} />
+      <ListCard>
+        {[0, 1, 2].map((index) => (
+          <TransactionRowBlank
+            key={index}
+            index={index}
+          />
+        ))}
+      </ListCard>
     </View>
   );
 }
