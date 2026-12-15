@@ -112,7 +112,7 @@ export function Wordmark({
       });
   return (
     <span
-      aria-label="moni"
+      aria-label="MoniCat"
       style={{ display: 'inline-flex', lineHeight: 0 }}
       dangerouslySetInnerHTML={{ __html: html }}
     />

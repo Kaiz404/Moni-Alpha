@@ -102,7 +102,7 @@ export default function LandingPage() {
           </div>
         </div>
         <div className="lp-bigmark" aria-hidden="true">
-          <Wordmark size={380} />
+          <Wordmark size={234} />
         </div>
       </footer>
     </div>

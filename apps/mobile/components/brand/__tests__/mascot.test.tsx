@@ -102,9 +102,9 @@ describe('Mascot', () => {
 });
 
 describe('brand marks', () => {
-  it('reads the wordmark and a labelled glyph as Moni', async () => {
+  it('reads the wordmark as MoniCat and a labelled glyph as Moni', async () => {
     await render(<Wordmark size={40} />);
-    expect(screen.getByLabelText('Moni')).toBeOnTheScreen();
+    expect(screen.getByLabelText('MoniCat')).toBeOnTheScreen();
     await render(<MoniGlyph accessibilityLabel="Moni" />);
     expect(screen.getByLabelText('Moni')).toBeOnTheScreen();
   });

@@ -312,8 +312,8 @@
 }
 
 .lp-bigmark {
-  height: 330px;
-  margin-left: -10px;
+  height: 204px;
+  margin-left: -6px;
 }
 
 /* ---------- tablet ---------- */
@@ -353,7 +353,7 @@
   }
 
   .lp-bigmark {
-    height: 250px;
+    height: 154px;
   }
 
   .lp-bigmark > span {
@@ -497,8 +497,8 @@
   }
 
   .lp-bigmark {
-    height: 120px;
-    margin-left: -4px;
+    height: 74px;
+    margin-left: -2px;
   }
 
   .lp-bigmark > span {

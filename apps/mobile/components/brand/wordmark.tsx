@@ -19,8 +19,13 @@ type WordmarkProps = {
   dotColor?: string;
 };
 
-/** "moni" in Funnel Display Bold, lowercase. The cat never goes inside it. */
-export function Wordmark({ size, dot = true, color, dotColor }: WordmarkProps) {
+/** "monicat" in Funnel Display Bold, lowercase. The cat never goes inside it. */
+export function Wordmark({
+  size,
+  dot = true,
+  color,
+  dotColor,
+}: WordmarkProps) {
   const dark = useUniwind().theme === 'dark';
   const tokens = useThemeTokens();
   const style = {
@@ -36,37 +41,47 @@ export function Wordmark({ size, dot = true, color, dotColor }: WordmarkProps) {
       className="flex-row"
       accessible
       accessibilityRole="text"
-      accessibilityLabel="Moni"
+      accessibilityLabel="MoniCat"
     >
       <Text
         className="font-display-bold"
         style={style}
       >
-        {dot ? 'mon' : 'moni'}
+        {dot ? 'mon' : 'monicat'}
       </Text>
       {dot ? (
-        <View>
+        <>
+          <View>
+            <Text
+              className="font-display-bold"
+              style={style}
+            >
+              ı
+            </Text>
+            <View
+              style={{
+                position: 'absolute',
+                left: '50%',
+                top: size * WORDMARK.dotTop,
+                width: d,
+                height: d,
+                marginLeft: -d / 2,
+                borderRadius: d / 2,
+                backgroundColor:
+                  dotColor ??
+                  (dark
+                    ? BRAND_COLORS.mintKey
+                    : BRAND_COLORS.deepMint),
+              }}
+            />
+          </View>
           <Text
             className="font-display-bold"
             style={style}
           >
-            ı
+            cat
           </Text>
-          <View
-            style={{
-              position: 'absolute',
-              left: '50%',
-              top: size * WORDMARK.dotTop,
-              width: d,
-              height: d,
-              marginLeft: -d / 2,
-              borderRadius: d / 2,
-              backgroundColor:
-                dotColor ??
-                (dark ? BRAND_COLORS.mintKey : BRAND_COLORS.deepMint),
-            }}
-          />
-        </View>
+        </>
       ) : null}
     </View>
   );

@@ -125,6 +125,11 @@ describe('the one-colour cat', () => {
 });
 
 describe('wordmark and lockups', () => {
+  it('spells monicat with the drawn dot on its i', () => {
+    expect(wordmarkHtml(48).replace(/<[^>]*>/g, '')).toBe('monıcat');
+    expect(wordmarkHtml(48, { dot: false }).replace(/<[^>]*>/g, '')).toBe('monicat');
+  });
+
   it('draws the i-dot as shares of the font size', () => {
     expect(wordmarkHtml(48)).toContain(
       'top: 6.2px; width: 8.2px; height: 8.2px; margin-left: -4.1px; border-radius: 50%; background: #236B47',
@@ -140,6 +145,7 @@ describe('wordmark and lockups', () => {
     const lockup = lockupHtml('stacked', { size: 80, ground: 'dark' });
     expect(lockup).toMatch(/^<div style="[^"]*gap: 12\.8px"><svg width="80" height="80" /);
     expect(lockup).toContain('<span>mon</span>');
+    expect(lockup).toContain('<span>cat</span></div>');
     expect(lockup.split('<span>mon</span>')[1]).not.toContain('<svg');
     expect(lockup).toContain('color: #F6F3ED');
     expect(lockup).toContain('background: #8ECF9D');

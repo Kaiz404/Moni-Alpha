@@ -587,7 +587,7 @@ export type WordmarkOptions = {
   readonly dotColor?: string;
 };
 
-/** "moni" in Funnel Display Bold, lowercase, tracking −3.5%, as HTML (the word is live text). */
+/** "monicat" in Funnel Display Bold, lowercase, tracking −3.5%, as HTML (the word is live text). */
 export function wordmarkHtml(
   size: number,
   { color = INK, dot = true, dotColor }: WordmarkOptions = {},
@@ -601,7 +601,7 @@ export function wordmarkHtml(
   }
   return (
     `<div style="display: inline-flex; align-items: baseline; font-family: 'Funnel Display', system-ui, sans-serif; font-size: ${f(size)}px; line-height: 1; font-weight: 700; letter-spacing: -0.035em; color: ${color}; flex: none">` +
-    `<span>mon</span>${tail}</div>`
+    `<span>mon</span>${tail}<span>cat</span></div>`
   );
 }
 
@@ -631,7 +631,7 @@ export function lockupHtml(
 ) {
   const light = ground !== 'dark';
   const word = { color: light ? INK : DARK_TEXT, dot, dotColor: light ? DEEP : MINTKEY };
-  const icon = catSvg('neutral', { size, ground: 'deep', tile: true, label: 'Moni' });
+  const icon = catSvg('neutral', { size, ground: 'deep', tile: true, label: 'MoniCat' });
   if (kind === 'horizontal') {
     return (
       `<div style="display: inline-flex; align-items: center; gap: ${f(size * LOCKUP.h_gap)}px">${icon}` +
