@@ -77,15 +77,16 @@ describe('pulling a table larger than the server returns in one response', () =>
     expect(heldIds()).toHaveLength(1000);
   });
 
-  it('asks for pages from where the last one stopped, ending on an empty page', async () => {
+  it('asks for pages from where the last one stopped, ending once it holds the rows the server counted', async () => {
     server.tables.set('transactions', rows(2500));
     await launch();
-    expect(pullsOfTransactions()).toEqual([
-      'transactions 0-999',
-      'transactions 1000-1999',
-      'transactions 2000-2999',
-      'transactions 2500-3499',
-    ]);
+    expect(pullsOfTransactions()).toEqual(['transactions 0-999', 'transactions 1000-1999', 'transactions 2000-2999']);
+  });
+
+  it('asks once for a table smaller than a page', async () => {
+    server.tables.set('transactions', rows(44));
+    await launch();
+    expect(pullsOfTransactions()).toEqual(['transactions 0-999']);
   });
 
   it('removes a row soft-deleted past the first page, and keeps the rest', async () => {
@@ -104,18 +105,14 @@ describe('pulling a table larger than the server returns in one response', () =>
     await syncState(store.transactions$).get().sync?.();
     await settle();
     expect(heldIds()).toHaveLength(2300);
-    expect(pullsOfTransactions()).toEqual([
-      'transactions 0-999',
-      'transactions 1000-1999',
-      'transactions 1100-2099',
-    ]);
+    expect(pullsOfTransactions()).toEqual(['transactions 0-999', 'transactions 1000-1999']);
   });
 
   it('keeps what the device holds when a later page fails offline, then pulls again', async () => {
     server.tables.set('transactions', rows(1500));
     await launch();
     expect(heldIds()).toHaveLength(1500);
-    server.tables.set('transactions', rows(2500));
+    server.tables.set('transactions', rows(3500));
     server.requests = 0;
     server.failOnRequest = 2;
     // Legend-State's retry waits a real second, then doubles; this clock runs it without the wait.
@@ -124,6 +121,6 @@ describe('pulling a table larger than the server returns in one response', () =>
     expect(heldIds()).toHaveLength(1500);
 
     await vi.advanceTimersByTimeAsync(2_600);
-    expect(heldIds()).toHaveLength(2500);
+    expect(heldIds()).toHaveLength(3500);
   });
 });

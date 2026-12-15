@@ -104,16 +104,16 @@ export function createRowGateway(client: MoniSupabase) {
     /**
      * PostgREST cuts a response at the server's `max_rows` and reports no error, so one request
      * leaves a larger table short. Pages run in id order, which an edit never changes, so no row
-     * moves between pages. Only an empty page ends the pull: a page shorter than asked may just
-     * mean the server's cap is lower than the page size. A page with no answer in time, or still out
-     * when `cut` fires, ends the pull as a lost request.
+     * moves between pages. A page shorter than asked may just mean the server's cap is lower than
+     * the page size, so the pull ends once it holds as many rows as the server counted, or on an
+     * empty page when no count came. A page with no answer in time, or still out when `cut` fires,
+     * ends the pull as a lost request.
      */
     async list(table: SyncedTable, changedSince?: number, cut?: AbortSignal): Promise<ListResult> {
       const rows: Row[] = [];
       while (true) {
-        const query = changedSince
-          ? supabase.from(table).select().gt('updated_at', new Date(changedSince).toISOString())
-          : supabase.from(table).select();
+        const all = supabase.from(table).select('*', { count: 'exact' });
+        const query = changedSince ? all.gt('updated_at', new Date(changedSince).toISOString()) : all;
         const request = deadline(PAGE_TIMEOUT, cut);
         const page = await query
           .order('id')
@@ -123,6 +123,7 @@ export function createRowGateway(client: MoniSupabase) {
         if (page.error) return failure('read', page.error, page.status);
         if (!page.data.length) return { ok: true, rows };
         rows.push(...page.data);
+        if (page.count !== null && rows.length >= page.count) return { ok: true, rows };
       }
     },
   };

@@ -4,7 +4,7 @@ import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
 import { firstWalletCurrency, toFinanceWallet, type FinanceWallet, type FirstPull } from '@repo/core';
 import { VIEW_PREF_DEFAULTS, type OnboardingMark, type OnboardingPlatform, type OnboardingStep, type UserPreferences, type ViewPrefKey, type ViewPrefs } from '@repo/types';
 
-import { createRowGateway, type Failure, type Row } from './gateway';
+import { createRowGateway, type Failure, type ListResult, type Row } from './gateway';
 import type { MoniPersist } from './persist';
 import { adoptMainCurrency, fetchProfilePreferences, recordOnboardingStep, saveViewPref } from './profile';
 import { createRowSync } from './row-sync';
@@ -29,6 +29,8 @@ const PULL_RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDe
 const HELD_ACCOUNT = 'held-account';
 /** Marks a table a pull has landed for on this device since its rows were last cleared. */
 const landedFlag = (table: SyncedTable) => `landed:${table}`;
+/** How long a table's first pull, on a device no pull of it has reached, may go without landing before it counts as lost (M5). */
+const FIRST_PULL_WAIT = 10_000;
 
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
@@ -103,6 +105,9 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   const refusedPulls$ = observable<Partial<Record<SyncedTable, boolean>>>({});
   /** Tables a pull has landed for since this account's rows came onto the device. */
   const pulled$ = observable<Partial<Record<SyncedTable, boolean>>>({});
+  /** Tables whose first pull of this session has gone `FIRST_PULL_WAIT` without landing. */
+  const overdue$ = observable<Partial<Record<SyncedTable, boolean>>>({});
+  const overdueTimers = new Map<SyncedTable, ReturnType<typeof setTimeout>>();
 
   // The row is copied as it is now: Legend-State hands over the live object, which later edits change.
   const create = (table: SyncedTable) => async (input: Row, params: WriteParams) => {
@@ -138,21 +143,41 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     return [...rows, ...gone.map((id) => ({ id, deleted: true }))];
   }
 
-  const fullList = async (table: SyncedTable) => {
+  const fullList = async (table: SyncedTable, cut: AbortSignal): Promise<ListResult> => {
     const heldBefore = Object.keys((tables[table].peek() as Record<string, unknown> | undefined) ?? {});
     const seq = rowSync.seq();
-    const result = await gateway.list(table, undefined, rowSync.woken());
+    const result = await gateway.list(table, undefined, cut);
     if (!result.ok) return result;
     fullPulls.delete(table);
     return { ok: true as const, rows: leavingOnlyServerRows(table, heldBefore, rowSync.landedSince(table, seq), result.rows) };
   };
 
+  /**
+   * Each pull of a table still out, under the wake it started in. A sign-in asks for every table twice
+   * at once (the screens' wait for auth and `pullAll`), and a pull asked for while one is out joins it.
+   */
+  const pullsOut = new Map<SyncedTable, { cut: AbortSignal; result: Promise<ListResult> }>();
+  function pull(table: SyncedTable, lastSync: number | undefined): Promise<ListResult> {
+    const cut = rowSync.woken();
+    const out = pullsOut.get(table);
+    if (out?.cut === cut) return out.result;
+    if (!overdueTimers.has(table) && !persist.flags.getString(landedFlag(table))) {
+      overdueTimers.set(table, setTimeout(() => overdue$[table].set(true), FIRST_PULL_WAIT));
+    }
+    const result = (fullPulls.has(table) ? fullList(table, cut) : gateway.list(table, lastSync, cut)).finally(() => {
+      if (pullsOut.get(table)?.result === result) pullsOut.delete(table);
+    });
+    pullsOut.set(table, { cut, result });
+    return result;
+  }
+
   // `wake` (Retry, the network or the app coming back) drops a pull still waiting, as it does a write.
   const list = (table: SyncedTable) => async (params: ListParams) => {
-    const result = await (fullPulls.has(table) ? fullList(table) : gateway.list(table, params.lastSync, rowSync.woken()));
+    const result = await pull(table, params.lastSync);
     unanswered$[table].set(!result.ok && result.retryable);
     refusedPulls$[table].set(!result.ok && !result.retryable);
     if (result.ok) {
+      clearTimeout(overdueTimers.get(table));
       pulled$[table].set(true);
       persist.flags.set(landedFlag(table), '1');
       return result.rows;
@@ -225,9 +250,19 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     splits: observable(syncTable('splits')),
   } satisfies Record<SyncedTable, Observable<unknown>>;
 
+  /** The profile's read still out and the account it is for; a read asked for meanwhile joins it, as a table's pull does. */
+  let profileOut: { account: number; result: Promise<UserPreferences> } | null = null;
+  function readProfile(): Promise<UserPreferences> {
+    if (profileOut?.account === accountNumber) return profileOut.result;
+    const result = fetchProfilePreferences(supabase).finally(() => {
+      if (profileOut?.result === result) profileOut = null;
+    });
+    profileOut = { account: accountNumber, result };
+    return result;
+  }
   const profilePreferences$ = observable<UserPreferences | undefined>(
     synced({
-      get: () => fetchProfilePreferences(supabase),
+      get: readProfile,
       persist: { name: 'profile_preferences', ...persistOptions },
       waitFor: waitForAuth,
     }),
@@ -269,8 +304,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   function firstPull(table: SyncedTable): FirstPull {
     if (syncState(tables[table]).isLoaded.get()) return 'landed';
     if (refusedPulls$[table].get()) return 'refused';
-    if (!unanswered$[table].get()) return 'out';
-    return persist.flags.getString(landedFlag(table)) ? 'unanswered' : 'lost';
+    if (!persist.flags.getString(landedFlag(table))) return overdue$[table].get() ? 'lost' : 'out';
+    return unanswered$[table].get() ? 'unanswered' : 'out';
   }
 
   /**
@@ -414,6 +449,9 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     unanswered$.set({});
     refusedPulls$.set({});
     pulled$.set({});
+    overdueTimers.forEach(clearTimeout);
+    overdueTimers.clear();
+    overdue$.set({});
     viewPrefPicks$.set({});
   }
 

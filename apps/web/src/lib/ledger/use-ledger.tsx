@@ -118,8 +118,8 @@ function useTables() {
       // The phone's rule (`loadStateOf`), with wallets as the table a screen is drawn from: a table settles
       // once its pull lands or is refused, and one with no answer stops holding the screens once wallets
       // hold rows, so a pull that never answers can't keep every screen on its blocks. Wallets and
-      // transactions make the balances, so a lost pull of either waits: drawn alone, each wallet would show
-      // only its opening balance.
+      // transactions make the balances, so a lost pull of either says it couldn't load: drawn alone, each
+      // wallet would show only its opening balance.
       loaded:
         loadStateOf([read('wallets'), read('transactions')]) !== 'loading' &&
         (

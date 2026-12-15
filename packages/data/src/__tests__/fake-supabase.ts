@@ -1,7 +1,7 @@
 import type { MoniSupabase } from '../supabase';
 
 type Row = Record<string, unknown>;
-type Result = { data: Row[] | null; error: { message: string; code?: string } | null; status?: number };
+type Result = { data: Row[] | null; error: { message: string; code?: string } | null; status?: number; count?: number };
 
 /** What a request made offline reports on the phone: the words of Expo's fetch on Android. */
 export const OFFLINE_MESSAGE =
@@ -65,7 +65,7 @@ export function fakeSupabase() {
   /** What PostgREST's client answers when a request's abort signal fires before its answer comes. */
   const aborted: Result = { data: null, error: { message: 'AbortError: This operation was aborted', code: '' }, status: 0 };
 
-  function query(table: string, op: string, run: (rows: Row[]) => Row[], inserting?: Row[], columns?: string, patch?: Row) {
+  function query(table: string, op: string, run: (rows: Row[]) => Row[], inserting?: Row[], columns?: string, patch?: Row, counted = false) {
     const filters: ((row: Row) => boolean)[] = [];
     let orderBy: string | null = null;
     let window: [number, number] | null = null;
@@ -176,7 +176,8 @@ export function fakeSupabase() {
         all.sort((a, b) => String(a[field]).localeCompare(String(b[field])));
       }
       const asked = window ? all.slice(window[0], window[1] + 1) : all;
-      return { data: asked.slice(0, Math.min(server.maxRows, limit ?? Infinity)).map((row) => ({ ...row })), error: null };
+      const data = asked.slice(0, Math.min(server.maxRows, limit ?? Infinity)).map((row) => ({ ...row }));
+      return { data, error: null, ...(counted ? { count: all.length } : {}) };
     }
     return builder;
   }
@@ -192,7 +193,8 @@ export function fakeSupabase() {
 
   const client = {
     from: (table: string) => ({
-      select: (columns?: string) => query(table, 'list', (rows) => [...rows], undefined, columns),
+      select: (columns?: string, options?: { count?: 'exact' }) =>
+        query(table, 'list', (rows) => [...rows], undefined, columns, undefined, options?.count === 'exact'),
       insert: (row: Row | Row[]) => query(table, 'insert', () => [], Array.isArray(row) ? row : [row]),
       update: (patch: Row) => {
         const sent = structuredClone(patch);

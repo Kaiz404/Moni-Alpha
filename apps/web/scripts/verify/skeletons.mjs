@@ -167,7 +167,8 @@ export async function verifySkeletons({ browser, base, storage, check, shot, set
         try {
           await p.goto(`${base}${path}`);
           await p.waitForFunction(() => document.documentElement.dataset.shellReady === 'true', null, { timeout: 30_000 }).catch(() => {});
-          await p.locator('.sk').first().waitFor({ timeout: 15_000 }).catch(() => {});
+          // The first block in the page can be the other width's, hidden; a lost first pull ends the blocks after 10 s.
+          await p.locator('.sk:visible').first().waitFor({ timeout: 8_000 }).catch(() => {});
           await p.waitForTimeout(600);
           const loading = await p.evaluate(readLoading, EMPTY_WORDS);
           check(

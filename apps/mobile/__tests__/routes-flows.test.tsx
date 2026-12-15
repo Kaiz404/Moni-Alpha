@@ -267,7 +267,7 @@ describe('Home when a first read gets no answer or is refused', () => {
   };
   afterEach(() => setNetwork(true));
 
-  it('keeps the skeleton, never the opening balances, when a first sign-in gets no answer for the transactions', async () => {
+  it('keeps the skeleton, never the opening balances, when a first sign-in gets no answer for the transactions, and after 10 s says it could not load', async () => {
     // The debt entries too: once they land, Moni rebuilds their cash rows into the transactions.
     const release = holdTables(
       /\/rest\/v1\/(transactions|debt_activities)\b/,
@@ -277,6 +277,16 @@ describe('Home when a first read gets no answer or is refused', () => {
     await release();
     await settle();
     expect(screen.queryByLabelText('Loading')).not.toBeNull();
+    expect(
+      screen.queryByTestId(tid('home', 'net-worth', 'amount')),
+    ).toBeNull();
+
+    for (let step = 0; step < 6; step += 1) await settle();
+    expect(screen.queryByLabelText('Loading')).toBeNull();
+    expect(
+      screen.queryByText("Couldn't load your spending"),
+    ).not.toBeNull();
+    expect(screen.queryByTestId(tid('home', 'load', 'retry'))).not.toBeNull();
     expect(
       screen.queryByTestId(tid('home', 'net-worth', 'amount')),
     ).toBeNull();

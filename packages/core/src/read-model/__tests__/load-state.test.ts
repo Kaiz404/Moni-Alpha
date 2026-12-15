@@ -13,9 +13,13 @@ describe('loadStateOf, wallets first and then transactions', () => {
     expect(loadStateOf([{ pull: 'out', rows: 2 }, { pull: 'out', rows: 0 }])).toBe('loading');
   });
 
-  it('waits on a first sign-in whose transactions pull got no answer, rather than draw opening balances', () => {
-    expect(loadStateOf([{ pull: 'landed', rows: 3 }, { pull: 'lost', rows: 0 }])).toBe('loading');
-    expect(loadStateOf([{ pull: 'lost', rows: 0 }, { pull: 'landed', rows: 12 }])).toBe('loading');
+  it('waits on a first sign-in whose transactions are still coming, rather than draw opening balances', () => {
+    expect(loadStateOf([{ pull: 'landed', rows: 3 }, { pull: 'out', rows: 0 }])).toBe('loading');
+  });
+
+  it('says it failed on a first sign-in whose pull is lost, rather than wait for ever (M5)', () => {
+    expect(loadStateOf([{ pull: 'landed', rows: 3 }, { pull: 'lost', rows: 0 }])).toBe('failed');
+    expect(loadStateOf([{ pull: 'lost', rows: 0 }, { pull: 'landed', rows: 12 }])).toBe('failed');
   });
 
   it('says it failed when a refused table holds nothing, and not when it holds rows', () => {
