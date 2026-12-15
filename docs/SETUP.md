@@ -159,6 +159,17 @@ A rollback reaches each tester on the same schedule as an update: fetched at one
 
 The account is on the Free plan: 1,000 monthly active users of updates, with no overage, at $0. A user counts once in a billing cycle when their install downloads at least one update. Past 1,000, the other installs get no updates until the next cycle and keep running the code they have. Check the count at expo.dev › kaiz404 › Usage. Move to Starter ($19 a month for 3,000, then $0.005 each) when a month passes about 800. Code signing needs the Production plan, so updates are not signed.
 
+#### Try a pull request on the phone
+
+The CI job **PR preview** runs after the gate on every pull request from a branch of this repository. It publishes the branch as EAS Update branch `pr-<n>` and comments a QR code on the PR, then edits that same comment on each new push. A fork's PR never runs it, because it uses the `EXPO_TOKEN` secret.
+
+The QR opens the update in the Moni E2E dev client without Metro. To try a PR:
+
+1. Install the dev client once: `build-apk.sh --dev`, then `install.sh <key>` (`apps/mobile/README.md` › Two apps on the phone). A test run installs the test release over it, so install the dev client again after one.
+2. Scan the QR in the PR's comment with the phone's camera.
+
+The PR's runtime must equal the dev client's, so a PR that changes native code needs a new dev client built from that PR. The job's env repeats the settings that change the fingerprint (`APP_VARIANT=e2e`, the Maps key, and the Google web client ID), so keep the `ANDROID_GOOGLE_MAPS_API_KEY` secret and the `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` variable equal to `apps/mobile/.env`. A mismatch shows as a runtime error in the dev client, and the comment prints the PR's runtime to compare.
+
 ### `apps/web/.env`
 
 ```bash
