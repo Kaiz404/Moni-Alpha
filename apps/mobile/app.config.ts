@@ -69,7 +69,9 @@ export default {
   expo: {
     ...base,
     extra: { ...base.extra, ...(sentry ? { sentry: sentry.runtime } : {}) },
-    runtimeVersion: { policy: 'fingerprint' },
+    // eas update:embedded:upload resolves the fingerprint policy to the native placeholder
+    // "file:fingerprint", not the hash, so android.sh passes the AAB's own runtime for that command.
+    runtimeVersion: process.env.MONI_EMBEDDED_RUNTIME ?? { policy: 'fingerprint' },
     // Checked at launch in the background and run from the next launch, so the first open never waits.
     updates: {
       url: `https://u.expo.dev/${projectId}`,

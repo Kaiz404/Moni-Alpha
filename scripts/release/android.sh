@@ -118,7 +118,7 @@ else
   git tag -a "$tag" -m "$tag" -m "$(node "$here/ota.mjs" runtime-line "$runtime")" -m "$notes" "$sha"
   git push -q origin "refs/tags/$tag"
   step "embedded bundle to EAS Update"
-  (cd "$build_dir/apps/mobile" && npx --yes eas-cli@28.3.1 update:embedded:upload --platform android \
+  (cd "$build_dir/apps/mobile" && MONI_EMBEDDED_RUNTIME=$runtime npx --yes eas-cli@28.3.1 update:embedded:upload --platform android \
     --bundle "$embedded/index.android.bundle" --manifest "$embedded/app.manifest" --channel production \
     --non-interactive) || echo "warning: the embedded bundle upload failed; fresh installs download whole updates until the next release" >&2
 fi
