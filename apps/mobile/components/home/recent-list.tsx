@@ -103,7 +103,8 @@ function RecentHead({ onSeeAll }: { onSeeAll?: () => void }) {
           testID={tid('home', 'recent', 'see-all')}
           onPress={onSeeAll}
           pressedClassName="bg-transparent"
-          className="min-h-11 flex-row items-center gap-0.5"
+          hitSlop={{ top: 11, bottom: 11 }}
+          className="flex-row items-center gap-0.5"
         >
           <Text className="text-[15px] font-display-semibold text-deep-mint">
             See all

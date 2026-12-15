@@ -460,7 +460,6 @@ export default function HomeScreen() {
             >
               <CaptureAlertCard model={alertCard} />
             </GrowIn>
-            <View className="h-1" />
             {guideHolds && recent.length === 0 ? null : (
               <RecentList
                 transactions={recent}
@@ -589,7 +588,6 @@ function HomeSkeleton({
           router.push({ pathname: '/chat', params: { focus: '1' } })
         }
       />
-      <View className="h-1" />
       {newcomer ? null : <RecentListBlank onSeeAll={onSeeAll} />}
     </Blank>
   );
