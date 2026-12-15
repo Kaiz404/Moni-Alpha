@@ -157,12 +157,7 @@ export async function verifySite(t) {
     check('a mistyped email shows its line under Email, as on the phone', emailLine.invalid === 'true' && emailLine.under === 'Check the email address and try again.', emailLine);
 
     await p.goto(`${base}/`);
-    const switchRow = p.getByRole('switch');
-    await switchRow.click();
-    const off = await switchRow.getAttribute('aria-checked');
-    const offLine = await p.getByText('Off. Typing still works.').isVisible();
-    await switchRow.click();
-    check("the Your data card's AI switch turns off and on", off === 'false' && offLine && (await switchRow.getAttribute('aria-checked')) === 'true', { off, offLine });
+    check("the Your data card has no AI switch, since AI comes with the account (#263)", (await p.getByRole('switch').count()) === 0);
 
     const question = p.locator('#faq details').first();
     await question.locator('summary').click();
