@@ -169,6 +169,11 @@ export async function verifyAppearance(t) {
   check('the band wears the unsaved finish before Save', (await w.locator('.wallet-hero .finish').getAttribute('data-finish')) === picked.toLowerCase());
   await shot(w, 'finish-edit-wallet-1440-light');
   await w.keyboard.press('Escape');
+  const discard = w.getByRole('alertdialog', { name: 'Discard changes?' });
+  await discard.waitFor({ timeout: 5000 }).catch(() => {});
+  check('Esc on Edit wallet with a new finish asks Discard changes? (#264)', await discard.isVisible());
+  await shot(w, 'discard-edit-wallet-1440-light');
+  await discard.getByRole('button', { name: 'Discard' }).click();
   await finishes.waitFor({ state: 'hidden' });
   await w.goForward();
   await finishes.waitFor();

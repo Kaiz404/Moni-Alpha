@@ -19,6 +19,7 @@ import { Glyph } from '@/components/ledger/glyph';
 export function ConfirmDialog({
   title,
   line,
+  cancel = 'Cancel',
   action,
   icon,
   children,
@@ -26,7 +27,8 @@ export function ConfirmDialog({
   onConfirm,
 }: {
   title: string;
-  line: string;
+  line?: string;
+  cancel?: string;
   action: string;
   icon: string;
   children?: React.ReactNode;
@@ -49,10 +51,10 @@ export function ConfirmDialog({
       >
         <AlertDialogTitle className="dialog-title">{title}</AlertDialogTitle>
         {children}
-        <AlertDialogDescription className="confirm-line">{line}</AlertDialogDescription>
+        {line && <AlertDialogDescription className="confirm-line">{line}</AlertDialogDescription>}
         <div className="confirm-actions">
           <AlertDialogClose value="cancel" className="btn btn-sand press">
-            Cancel
+            {cancel}
             <span className="kbd">Esc</span>
           </AlertDialogClose>
           <AlertDialogClose value="confirm" className="btn confirm-danger press">

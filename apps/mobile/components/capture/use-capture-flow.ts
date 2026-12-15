@@ -4,6 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { walletChoices } from '@repo/core';
 
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { processQueue } from '@/lib/ai/queue-processor';
 import { releaseHeld } from '@/lib/ai/processing-queue';
 import { useUserId } from '@/lib/auth/use-user-id';
@@ -48,6 +49,8 @@ export function useCaptureFlow(source: CaptureSource) {
   const categories = useValue(categoriesForUser$(userId));
   const history = useValue(transactions$({ userId, limit: HISTORY }));
 
+  // A read not yet approved is unsaved work.
+  const leave = useDiscardGuard(stage.name === 'result');
   const heldId = useRef<string | null>(null);
   const left = useRef(false);
   // Onboarding's first entry goes straight back to Home, where it lands (OB5-10).
@@ -150,7 +153,7 @@ export function useCaptureFlow(source: CaptureSource) {
       if (transaction && stage.quote.source === 'camera')
         void keepScannedReceipt(stage.quote.imageUri, transaction.id).catch(() => {});
       if (guided) {
-        router.dismissTo('/');
+        leave(() => router.dismissTo('/'));
         return;
       }
       setAdded(true);

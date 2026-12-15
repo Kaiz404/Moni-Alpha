@@ -50,6 +50,7 @@ export function DetailPane({
   onClose,
   onDelete,
   onMakeBill,
+  onChanged,
 }: {
   ledger: Ledger;
   transaction: FinanceTransaction;
@@ -59,10 +60,16 @@ export function DetailPane({
   /** Asks to confirm, then deletes (W2-Parts). */
   onDelete: () => void;
   onMakeBill: () => void;
+  /** Whether a value being edited in place holds typing not yet saved. */
+  onChanged: (changed: boolean) => void;
 }) {
   const { projection, walletNames, aliases, calendar, now, userId, wallets } = ledger;
   const [editing, setEditing] = useState<'merchant' | 'amount' | 'note' | null>(null);
   const [draft, setDraft] = useState('');
+  const [openedDraft, setOpenedDraft] = useState('');
+  const changed = editing !== null && draft !== openedDraft;
+  useEffect(() => onChanged(changed), [changed, onChanged]);
+  useEffect(() => () => onChanged(false), [onChanged]);
   const [creating, setCreating] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const splitButton = useRef<HTMLButtonElement>(null);
@@ -97,6 +104,7 @@ export function DetailPane({
 
   const inPlace = (kind: 'merchant' | 'amount', initial: string) => {
     setDraft(initial);
+    setOpenedDraft(initial);
     setEditing(kind);
   };
   const commitDraft = () => {
@@ -366,7 +374,7 @@ export function DetailPane({
         {editing === 'note' ? (
           editor('Note', 'in-place-note')
         ) : (
-          <button type="button" className="pane-note press" onClick={() => (setDraft(transaction.notes ?? ''), setEditing('note'))}>
+          <button type="button" className="pane-note press" onClick={() => (setDraft(transaction.notes ?? ''), setOpenedDraft(transaction.notes ?? ''), setEditing('note'))}>
             <Glyph name="note-text-outline" size={20} />
             {transaction.notes ?? 'Add a note'}
           </button>

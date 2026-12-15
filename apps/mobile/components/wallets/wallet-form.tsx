@@ -20,6 +20,7 @@ import { WalletNotificationLinkSection } from '@/components/wallets/wallet-notif
 import { WalletAlerts, WalletDefault } from '@/components/wallets/wallet-sections';
 import { getWalletCardStyle } from '@/constants/wallet-card-styles';
 import { getWalletTypeIcon, type WalletKind } from '@/constants/wallet-form';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { openSheet } from '@/lib/sheet/sheet-store';
 import { currentGuide } from '@/lib/onboarding/guide-store';
@@ -32,7 +33,7 @@ import {
   useWalletNamesLinkedTo,
   type WalletAlertLink,
 } from '@/lib/wallets/wallet-link';
-import { type FinanceWallet, fitTypedAmount, formatMoney, parseTypedAmount, walletTint } from '@repo/core';
+import { type FinanceWallet, fitTypedAmount, formChanged, formatMoney, parseTypedAmount, walletTint } from '@repo/core';
 import { DEFAULT_WALLET_FINISH, type WalletFinish } from '@repo/design';
 
 export type WalletFormValues = {
@@ -88,6 +89,7 @@ export function WalletForm({
 }) {
   const tokens = useThemeTokens();
   const editing = mode.kind === 'edit';
+  const [opened] = useState(initial);
   const [values, setValues] = useState(initial);
   const [startingBalance, setStartingBalance] = useState('');
   const [saving, setSaving] = useState(false);
@@ -108,6 +110,7 @@ export function WalletForm({
   });
   const hasWallet = useHasWallet();
   const [firstWallet] = useState(() => mode.kind === 'new' && !hasWallet);
+  const leave = useDiscardGuard(formChanged(opened, values) || startingBalance !== '');
 
   const pickType = async () => {
     const picked = await openSheet({
@@ -171,7 +174,7 @@ export function WalletForm({
       try {
         await createWallet(parsed.data);
         if (trimmed || firstWallet) void adoptFirstWalletCurrency(parsed.data.currency);
-        router.back();
+        leave(() => router.back());
       } catch (error) {
         setSaving(false);
         Alert.alert(
@@ -194,7 +197,7 @@ export function WalletForm({
     setSaving(true);
     try {
       await editWallet(mode.wallet.id, { ...fields(), finish: values.finish });
-      router.back();
+      leave(() => router.back());
     } catch (error) {
       setSaving(false);
       Alert.alert(
@@ -210,7 +213,7 @@ export function WalletForm({
       mode.wallet,
       mode.transactionCount,
     );
-    if (deleted) router.back();
+    if (deleted) leave(() => router.back());
   };
 
   return (

@@ -137,7 +137,7 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
     if (!ready) return;
     const plan = planAdd({ ...form, walletId }, ledger.projection, ledger.calendar, planContext(ledger.userId), new Date());
     if (!commit(plan, copy.added)) return;
-    run({ kind: 'closePane' });
+    run({ kind: 'closePane', saved: true });
   };
 
   const pick = <T extends string>(

@@ -1,6 +1,6 @@
 'use client';
 
-import { nextWalletOrder, planWalletCreate } from '@repo/core';
+import { formChanged, nextWalletOrder, planWalletCreate } from '@repo/core';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { SidePanel } from '@/components/ledger/side-panel';
@@ -10,6 +10,7 @@ import { firstWalletCurrency } from '@/lib/currencies';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { adoptFirstWalletCurrency } from '@/lib/main-currency';
 import { useScreenKeys } from '@/lib/screen-keys';
+import { useDiscardGuard } from '@/components/use-discard-guard';
 import { newWalletDraft, WalletForm, walletToCreate, type WalletDraft } from './wallet-form';
 import '@/components/ledger/ledger.css';
 import '@/components/ledger/table-pane.css';
@@ -22,11 +23,16 @@ export function NewWalletPanel({ ledger, back }: { ledger: Ledger; back: string 
   const close = useStepBack(adding, () => setParams({ new: null }));
   const router = useRouter();
   const [draft, setDraft] = useState<WalletDraft | null>(null);
+  const [opened, setOpened] = useState<WalletDraft | null>(null);
   // The first wallet sets the main currency, so it starts in the browser's own; which it is waits on the wallets.
   const first = ledger.wallets.length === 0;
-  if (adding && !draft && ledger.loaded)
-    setDraft(newWalletDraft(first ? firstWalletCurrency(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone ?? '') : ledger.currency));
+  if (adding && !draft && ledger.loaded) {
+    const fresh = newWalletDraft(first ? firstWalletCurrency(navigator.language, Intl.DateTimeFormat().resolvedOptions().timeZone ?? '') : ledger.currency);
+    setDraft(fresh);
+    setOpened(fresh);
+  }
   if (!adding && draft) setDraft(null);
+  const leave = useDiscardGuard(adding && formChanged(opened, draft), close);
 
   const save = () => {
     if (!draft) return;
@@ -42,17 +48,20 @@ export function NewWalletPanel({ ledger, back }: { ledger: Ledger; back: string 
 
   useScreenKeys((key) => {
     if (key === 'Escape' && adding) {
-      close();
+      leave.ask();
       return true;
     }
     return false;
   });
 
   return (
-    <SidePanel name="wallet" label="New wallet" back={back} open={adding} onClose={close}>
-      {adding && draft && (
-        <WalletForm editing={false} draft={draft} onDraft={setDraft} onSave={save} onClose={close} />
-      )}
-    </SidePanel>
+    <>
+      <SidePanel name="wallet" label="New wallet" back={back} open={adding} onClose={() => leave.ask()}>
+        {adding && draft && (
+          <WalletForm editing={false} draft={draft} onDraft={setDraft} onSave={save} onClose={() => leave.ask()} />
+        )}
+      </SidePanel>
+      {leave.dialog}
+    </>
   );
 }

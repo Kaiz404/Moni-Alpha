@@ -23,6 +23,7 @@ import {
   billSeriesKey,
   currencySymbol,
   dateLabel,
+  formChanged,
   formatMoney,
   merchantName,
   parseDayKey,
@@ -31,6 +32,7 @@ import {
 } from '@repo/core';
 import { billNameSchema, type CurrencyCode } from '@repo/types';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type Often = 'monthly' | 'once';
@@ -92,6 +94,13 @@ function BillForm({ prefill }: { prefill: Prefill | null }) {
   const [saving, setSaving] = useState(false);
   const [dueOpen, setDueOpen] = useState(false);
 
+  const leave = useDiscardGuard(
+    formChanged(
+      { often: 'monthly', typed: prefill?.typed ?? '', name: prefill?.name ?? '', due: prefill?.due ?? null },
+      { often, typed, name, due },
+    ),
+  );
+
   const amountMinor = readAmount(typed, currency).minor;
   const named = billSeriesKey(name, currency) !== null;
   const fits = billNameSchema.safeParse(name).success;
@@ -120,7 +129,7 @@ function BillForm({ prefill }: { prefill: Prefill | null }) {
         from: prefill?.from,
       });
       showToast({ text: `${name.trim()} added to bills` });
-      router.back();
+      leave(() => router.back());
     } catch (error) {
       showToast({
         text:

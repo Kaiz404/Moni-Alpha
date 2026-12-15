@@ -4,7 +4,9 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTheme } from '@/components/use-theme';
 import { INITIAL_KEY_STATE, keyStep, type KeyState } from '@/lib/keys';
+import { formChanged } from '@repo/core';
 import { EMPTY_ADD_FORM } from '@/lib/add-entry';
+import { useDiscardGuard } from '@/components/use-discard-guard';
 import { navItem } from '@/lib/nav';
 import { CommandPalette } from './command-palette';
 import { Rail, Sidebar, TabBar } from './nav-bars';
@@ -39,7 +41,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const pane = parsePane(searchParams.get('pane'));
-  const { overlay, chatFocus } = useShell();
+  const { overlay, chatFocus, addForm } = useShell();
   const { pref, setTheme } = useTheme();
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const keys = useRef<KeyState>(INITIAL_KEY_STATE);
@@ -60,10 +62,17 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
 
   // Closing Add, however it closes, starts the next Add on the chooser with nothing typed.
   const lastPane = useRef(pane);
+  const [addOpened, setAddOpened] = useState(EMPTY_ADD_FORM);
   useEffect(() => {
     if (lastPane.current === 'add' && pane !== 'add') setShell({ addMode: 'choose', addDraft: '', addForm: EMPTY_ADD_FORM });
+    if (lastPane.current !== 'add' && pane === 'add') setAddOpened(getShell().addForm);
     lastPane.current = pane;
   }, [pane]);
+  // Type it, typed in or read by Moni and not added yet, asks before Add closes (#264).
+  const leaveAdd = useDiscardGuard(pane === 'add' && formChanged(addOpened, addForm), () => setPane(null));
+  const leaveRef = useRef(leaveAdd.ask);
+  leaveRef.current = leaveAdd.ask;
+  const leavePane = useCallback((then: () => void = () => setPane(null)) => (pane === 'add' ? leaveRef.current(then) : then()), [pane, setPane]);
 
   // `askMoniAbout` asks for Moni chat from anywhere; the pane takes the focus once it is open.
   useEffect(() => {
@@ -96,13 +105,13 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
         case 'close':
           if (overlay === 'session') return;
           if (overlay !== 'none') return closeOverlay();
-          if (pane) return setPane(null);
+          if (pane) return leavePane();
           return;
         case 'closePane':
-          return setPane(null);
+          return action.saved ? setPane(null) : leavePane();
         case 'ask':
           setShell({ overlay: 'none' });
-          return setPane(pane === 'chat' && overlay !== 'palette' ? null : 'chat');
+          return leavePane(() => setPane(pane === 'chat' && overlay !== 'palette' ? null : 'chat'));
         case 'add': {
           const mode = 'mode' in action && action.mode ? action.mode : pane === 'add' ? getShell().addMode : 'choose';
           setShell({
@@ -116,7 +125,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
           setShell({ overlay: 'none' });
           const href = navItem(action.to).href;
           // Review is a drawer that Moni chat would cover, so going there leaves chat.
-          return router.push(pane === 'chat' && !href.includes('?') ? `${href}?pane=chat` : href);
+          return leavePane(() => router.push(pane === 'chat' && !href.includes('?') ? `${href}?pane=chat` : href));
         }
         case 'theme': {
           setShell({ overlay: 'none' });
@@ -147,7 +156,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
           return;
       }
     },
-    [closeOverlay, hrefWithPane, openOverlay, overlay, pane, pathname, pref, router, setPane, setTheme],
+    [closeOverlay, hrefWithPane, leavePane, openOverlay, overlay, pane, pathname, pref, router, setPane, setTheme],
   );
 
   // A session that ends without Sign out (it expired, or another tab signed out) asks to sign in again over the page.
@@ -208,7 +217,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
           {pane === 'chat' && <ChatPane />}
           {pane === 'add' && (
             <>
-              <div className="scrim scrim-pane" data-only="sidebar rail rail-one-column" onMouseDown={() => setPane(null)} />
+              <div className="scrim scrim-pane" data-only="sidebar rail rail-one-column" onMouseDown={() => leavePane()} />
               <AddPane />
             </>
           )}
@@ -221,6 +230,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
           {overlay === 'session' && <SessionDialog />}
           <SplitRoute />
           {overlay === 'appearance' && <AppearancePanel />}
+          {leaveAdd.dialog}
           <Toaster />
         </div>
       </LedgerProvider>

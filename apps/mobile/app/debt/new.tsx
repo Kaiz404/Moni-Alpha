@@ -20,6 +20,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { PickerField } from '@/components/ui/picker-field';
 import { Press } from '@/components/ui/press';
 import { Segmented } from '@/components/ui/segmented';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { readAmount } from '@/lib/amount/amount-input';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -28,7 +29,7 @@ import { openSheet } from '@/lib/sheet/sheet-store';
 import { createDebt } from '@/lib/supabase/debts';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
-import { type DebtSide, formatMoney, SIDE_WORDS } from '@repo/core';
+import { type DebtSide, formChanged, formatMoney, SIDE_WORDS } from '@repo/core';
 
 const DIRECTIONS = ['owed_to_me', 'i_owe'] as const;
 
@@ -59,6 +60,12 @@ export default function NewDebtScreen() {
   const ready = who.length > 0 && amountMinor > 0;
   const walletLabel = words.principalWallet;
   const people = pastPeople(lines, direction);
+  const leave = useDiscardGuard(
+    formChanged(
+      { name: '', direction: 'owed_to_me', typed: '', chosen: null, dueDate: null, note: '' },
+      { name, direction, typed, chosen, dueDate, note },
+    ),
+  );
 
   const pickPerson = async () => {
     Keyboard.dismiss();
@@ -86,7 +93,7 @@ export default function NewDebtScreen() {
         note: note.trim() || null,
       });
       showToast({ text: words.saved(who, amount) });
-      router.back();
+      leave(() => router.back());
     } catch (error) {
       setSaving(false);
       showToast({

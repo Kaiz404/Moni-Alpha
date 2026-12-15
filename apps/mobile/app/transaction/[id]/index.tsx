@@ -97,6 +97,7 @@ import {
   walletChoices,
 } from '@repo/core';
 import { pickNewCategory } from '@/lib/categories/new-category';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import {
@@ -186,6 +187,10 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
   useEffect(() => {
     if (tx.debtActivityId) router.dismissTo('/debts');
   }, [tx.debtActivityId]);
+
+  // Fields save as they are picked or confirmed, so only an open field's typing is unsaved.
+  const [fieldChanged, setFieldChanged] = useState(false);
+  const leave = useDiscardGuard(fieldChanged);
 
   const [note, setNote] = useState(tx.notes ?? '');
   const noteRef = useRef({ draft: note, saved: tx.notes ?? '', id: tx.id });
@@ -399,7 +404,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
     });
     if (!confirmed) return;
     await deleteTransaction(tx.id);
-    router.back();
+    leave(() => router.back());
   };
 
   const compactNames = compactWalletNames(wallets);
@@ -595,7 +600,7 @@ function Detail({ transaction: tx }: { transaction: FinanceTransaction }) {
         )
       }
     >
-      <InPlaceGroup>
+      <InPlaceGroup onDraftChanged={setFieldChanged}>
         <PageScroll
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="gap-3 px-screen pb-8"

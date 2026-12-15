@@ -63,6 +63,7 @@ jest.mock('expo-router', () => ({
     jest
       .requireActual<typeof import('react')>('react')
       .useEffect(effect, [effect]),
+  usePreventRemove: () => () => {},
 }));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),

@@ -55,6 +55,7 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
   useLocalSearchParams: () => ({ id: 't1' }),
   useFocusEffect: jest.fn(),
+  usePreventRemove: () => () => {},
 }));
 jest.mock('@/components/ui/page', () => ({
   ...jest.requireActual('@/components/ui/page'),

@@ -6,7 +6,7 @@ import type { CommandAction } from '@/lib/commands';
 import type { ShortcutAction } from '@/lib/keys';
 import type { GuideSeed } from '@/lib/onboarding/guide-start';
 
-export type ShellAction = CommandAction | ShortcutAction | { kind: 'account' } | { kind: 'closePane' };
+export type ShellAction = CommandAction | ShortcutAction | { kind: 'account' } | { kind: 'closePane'; saved?: true };
 
 export type ShellUser = {
   id: string;

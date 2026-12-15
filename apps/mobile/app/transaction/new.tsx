@@ -69,6 +69,7 @@ import {
   compactWalletNames,
   type FinanceWallet,
   dayLabel,
+  formChanged,
   parseDayKey,
   walletChoices,
 } from '@repo/core';
@@ -76,6 +77,7 @@ import { pickNewCategory } from '@/lib/categories/new-category';
 import { pickDate as pickNativeDate } from '@/lib/sheet/pick-date';
 import { resolveDefaultWalletId } from '@/lib/wallets/default-wallet';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 
 type Kind = 'expense' | 'income' | 'transfer';
@@ -125,18 +127,22 @@ export default function TypeItScreen() {
   }>();
   const paramType = first(params.type);
 
-  const [kind, setKind] = useState<Kind>(
-    paramType === 'income' ? 'income' : 'expense',
-  );
-  const [typed, setTyped] = useState(first(params.amount) ?? '');
+  const [opened] = useState(() => ({
+    kind: (paramType === 'income' ? 'income' : 'expense') as Kind,
+    typed: first(params.amount) ?? '',
+    date: first(params.date) ?? deviceCalendar.dayKey(new Date()),
+    note: first(params.note) ?? '',
+  }));
+  const [kind, setKind] = useState<Kind>(opened.kind);
+  const [typed, setTyped] = useState(opened.typed);
   const [saveOnPick, setSaveOnPick] = useState(false);
   const [categoryId, setCategoryId] = useState<string | null>(
     first(params.categoryId) ?? null,
   );
   const [walletId, setWalletId] = useState<string | null>(null);
   const [toWalletId, setToWalletId] = useState<string | null>(null);
-  const [date, setDate] = useState(() => first(params.date) ?? deviceCalendar.dayKey(new Date()));
-  const [note, setNote] = useState(first(params.note) ?? '');
+  const [date, setDate] = useState(opened.date);
+  const [note, setNote] = useState(opened.note);
   const [here, setHere] = useState<EntryLocation>({ status: 'none' });
   const [place, setPlace] = useState<EntryPlace>(AUTO_PLACE);
   const [timezone, setTimezone] = useState('UTC');
@@ -202,22 +208,39 @@ export default function TypeItScreen() {
     void prefetchTransactionLocation(setHere);
   }, []);
 
+  const askedWalletId = first(params.walletId);
+  const openedWalletId =
+    (askedWalletId && wallets.some((item) => item.id === askedWalletId) ? askedWalletId : null) ??
+    resolveDefaultWalletId(wallets) ??
+    wallets[0]?.id ??
+    null;
   useEffect(() => {
     if (walletId && wallets.some((item) => item.id === walletId)) return;
-    const asked = first(params.walletId);
-    setWalletId(
-      (asked && wallets.some((item) => item.id === asked) ? asked : null) ??
-        resolveDefaultWalletId(wallets) ??
-        wallets[0]?.id ??
-        null,
-    );
-  }, [params.walletId, walletId, wallets]);
+    setWalletId(openedWalletId);
+  }, [openedWalletId, walletId, wallets]);
 
+  const recentCategoryId = recentCategories[0]?.id ?? null;
   useEffect(() => {
     if (categoryId || kind !== 'expense') return;
-    const recent = recentCategories[0]?.id;
-    if (recent) setCategoryId(recent);
-  }, [categoryId, kind, recentCategories]);
+    if (recentCategoryId) setCategoryId(recentCategoryId);
+  }, [categoryId, kind, recentCategoryId]);
+
+  const openedCategoryId = first(params.categoryId) ?? (opened.kind === 'expense' ? recentCategoryId : null);
+  const leave = useDiscardGuard(
+    formChanged(
+      { ...opened, walletId: openedWalletId, toWalletId: null, categoryId: openedCategoryId, place: AUTO_PLACE },
+      {
+        kind,
+        typed,
+        date,
+        note,
+        walletId: walletId ?? openedWalletId,
+        toWalletId,
+        categoryId: categoryId ?? openedCategoryId,
+        place,
+      },
+    ),
+  );
 
   const sentence = useMemo((): AmountSentence | null => {
     if (kind === 'transfer') {
@@ -332,7 +355,7 @@ export default function TypeItScreen() {
       ...(kind === 'expense'
         ? {
             onTransfer: () => changeKind('transfer'),
-            onDebtPayment: () => router.dismissTo('/debts'),
+            onDebtPayment: () => leave(() => router.dismissTo('/debts')),
           }
         : {}),
     });
@@ -466,7 +489,7 @@ export default function TypeItScreen() {
       const missedFrom = first(params.missedFrom);
       if (missedFrom) recordMissedTransaction(missedFrom);
       approve();
-      router.back();
+      leave(() => router.back());
     } catch (error) {
       Alert.alert(
         'Could not add this',
@@ -668,7 +691,7 @@ export default function TypeItScreen() {
           onExited={() => setDuplicate(null)}
           onReview={() => {
             closeDuplicate();
-            router.replace(
+            leave(() => router.replace(
               duplicate.targetKind === 'proposal'
                 ? {
                     pathname: '/review',
@@ -678,7 +701,7 @@ export default function TypeItScreen() {
                     pathname: '/transaction/[id]',
                     params: { id: duplicate.targetId },
                   },
-            );
+            ));
           }}
           onAddAnyway={() => {
             closeDuplicate();

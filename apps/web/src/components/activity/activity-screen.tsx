@@ -72,6 +72,7 @@ import { useStepBack } from '@/components/ledger/use-query-param';
 import { FromTo } from '@/components/ledger/from-to';
 import { COLUMN_SPANS, parseColumnWidths, type ColumnWidths, type ResizableColumn } from '@/lib/sizes';
 import { BillForm } from './bill-form';
+import { useDiscardGuard } from '@/components/use-discard-guard';
 import { ConfirmDelete } from './confirm-delete';
 import { DetailPane, DetailPaneLoading } from './detail-pane';
 import { DatesChip, FilterBar } from './filters';
@@ -235,6 +236,9 @@ export function ActivityScreen() {
     if (billFor && billFor !== openId) setBillFor(null);
   }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
   const makingBill = Boolean(open) && billFor === open?.id && !splitting;
+  // The open bill form or in-place value reports unsaved typing; every way off it asks first (#264).
+  const [panelChanged, setPanelChanged] = useState(false);
+  const leave = useDiscardGuard(panelChanged, () => (endSplit(), close()));
   const billOf = (transaction: FinanceTransaction) =>
     paymentBill(
       transaction,
@@ -310,15 +314,15 @@ export function ActivityScreen() {
           setNaming(null);
         } else if (selected.size) setSelected(new Set());
         else if (splitting) endSplit();
-        else if (makingBill) setBillFor(null);
-        else if (openId) close();
+        else if (makingBill) leave.ask(() => setBillFor(null));
+        else if (openId) leave.ask();
         else return false;
         return true;
       case 'j':
-        move(1);
+        leave.ask(() => move(1));
         return true;
       case 'k':
-        move(-1);
+        leave.ask(() => move(-1));
         return true;
       case 'x':
         if (!current) return false;
@@ -787,7 +791,7 @@ export function ActivityScreen() {
                       data-draft={drafted.has(item.id) || undefined}
                       data-menu={menu?.id === item.id || undefined}
                       data-edit={cell?.id === item.id || undefined}
-                      onClick={() => openRow(item.id)}
+                      onClick={() => leave.ask(() => openRow(item.id))}
                       onContextMenu={(event) => rowMenu(event, item)}
                     >
                       <span role="gridcell">{checkbox(item)}</span>
@@ -844,7 +848,7 @@ export function ActivityScreen() {
                           aria-selected={item.id === openId}
                           data-checked={selected.has(item.id) || undefined}
                           data-draft={drafted.has(item.id) || undefined}
-                          onClick={() => openRow(item.id)}
+                          onClick={() => leave.ask(() => openRow(item.id))}
                           onContextMenu={(event) => rowMenu(event, item)}
                         >
                           <span data-only="sidebar rail rail-one-column">{checkbox(item)}</span>
@@ -912,7 +916,7 @@ export function ActivityScreen() {
                   <Glyph name="magnify" size={18} />
                   <span className="popover-row-text">Show all from {menuItem.title}</span>
                 </button>
-                <button type="button" role="menuitem" className="popover-row" onClick={() => openRow(menuItem.id)}>
+                <button type="button" role="menuitem" className="popover-row" onClick={() => leave.ask(() => openRow(menuItem.id))}>
                   <Glyph name="dock-right" size={18} />
                   Open details
                   <span className="kbd menu-key">Enter</span>
@@ -1013,8 +1017,8 @@ export function ActivityScreen() {
         name="transaction"
         item={splitting ? `${open?.id}/split` : makingBill ? `${open?.id}/bill` : openId}
         back={splitting || makingBill ? 'Transaction' : 'Activity'}
-        onBack={splitting ? endSplit : makingBill ? () => setBillFor(null) : undefined}
-        steps={makingBill || splitting ? undefined : { noun: 'transaction', position: openIndex === -1 ? '' : `${openIndex + 1} of ${all.length}`, onMove: move, first: openIndex === 0, last: openIndex === all.length - 1 }}
+        onBack={splitting ? endSplit : makingBill ? () => leave.ask(() => setBillFor(null)) : undefined}
+        steps={makingBill || splitting ? undefined : { noun: 'transaction', position: openIndex === -1 ? '' : `${openIndex + 1} of ${all.length}`, onMove: (by) => leave.ask(() => move(by)), first: openIndex === 0, last: openIndex === all.length - 1 }}
         actions={
           open && open.debtActivityId === null && !makingBill && !splitting ? (
             <button type="button" className="icon-round icon-round-line icon-round-key side-panel-step press" aria-label="Delete transaction (Del)" onClick={() => removeRows([open.id], `${items.find((item) => item.id === open.id)?.title ?? 'Transaction'} deleted`)}>
@@ -1029,7 +1033,7 @@ export function ActivityScreen() {
           ) : undefined
         }
         open={(Boolean(open) || openLoading) && !pane}
-        onClose={() => (endSplit(), close())}
+        onClose={() => leave.ask()}
       >
         {open && splitting && splitAsk ? (
           <SplitView
@@ -1044,13 +1048,14 @@ export function ActivityScreen() {
             }}
           />
         ) : open && makingBill ? (
-          <BillForm key={open.id} ledger={ledger} transaction={open} onClose={() => setBillFor(null)} />
+          <BillForm key={open.id} ledger={ledger} transaction={open} onClose={() => leave.ask(() => setBillFor(null))} onSaved={() => setBillFor(null)} onChanged={setPanelChanged} />
         ) : open ? (
           <DetailPane
             ledger={ledger}
             transaction={open}
             bill={billOf(open)}
-            onClose={close}
+            onClose={() => leave.ask(close)}
+            onChanged={setPanelChanged}
             onDelete={() => removeRows([open.id], `${items.find((item) => item.id === open.id)?.title ?? 'Transaction'} deleted`)}
             onMakeBill={() => setBillFor(open.id)}
           />
@@ -1058,6 +1063,7 @@ export function ActivityScreen() {
           <DetailPaneLoading onClose={close} />
         ) : null}
       </SidePanel>
+      {leave.dialog}
       {creating && (
         <NewCategoryDialog
           ledger={ledger}

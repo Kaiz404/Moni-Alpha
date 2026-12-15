@@ -56,6 +56,7 @@ jest.mock('expo-router', () => ({
   },
   useLocalSearchParams: () => ({}),
   useFocusEffect: () => {},
+  usePreventRemove: () => () => {},
 }));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),

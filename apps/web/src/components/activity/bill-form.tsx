@@ -1,8 +1,8 @@
 'use client';
 
-import { amountDraft, billDueFrom, billSeriesKey, currencySymbol, merchantName, parseTypedAmount, planAddBill, seriesKey, type FinanceTransaction, type NewBill, type RecurringOverrideRow } from '@repo/core';
+import { amountDraft, billDueFrom, formChanged, billSeriesKey, currencySymbol, merchantName, parseTypedAmount, planAddBill, seriesKey, type FinanceTransaction, type NewBill, type RecurringOverrideRow } from '@repo/core';
 import { billNameSchema } from '@repo/types';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { DateField } from '@/components/controls/date-picker';
 import { Icon } from '@/components/icon';
@@ -21,14 +21,36 @@ const OFTEN = [
  * amount and currency, due on its day of the month next time. It saves under the payment's own series with its
  * wallet and category, through the same plan the phone writes with.
  */
-export function BillForm({ ledger, transaction, onClose }: { ledger: Ledger; transaction: FinanceTransaction; onClose: () => void }) {
+export function BillForm({
+  ledger,
+  transaction,
+  onClose,
+  onSaved,
+  onChanged,
+}: {
+  ledger: Ledger;
+  transaction: FinanceTransaction;
+  /** Leaving without saving: the screen asks first while `onChanged` last said true. */
+  onClose: () => void;
+  onSaved: () => void;
+  onChanged: (changed: boolean) => void;
+}) {
   const { calendar, now, aliases, userId } = ledger;
   const today = calendar.dayKey(now);
   const currency = transaction.currency;
-  const [name, setName] = useState(() => merchantName(transaction.merchant, aliases) ?? transaction.merchant ?? '');
-  const [amount, setAmount] = useState(() => amountDraft(transaction.amountMinor, currency));
-  const [often, setOften] = useState<'monthly' | 'once'>('monthly');
-  const [due, setDue] = useState(() => billDueFrom(calendar.dayKey(transaction.transactionDate), today));
+  const [opened] = useState(() => ({
+    name: merchantName(transaction.merchant, aliases) ?? transaction.merchant ?? '',
+    amount: amountDraft(transaction.amountMinor, currency),
+    often: 'monthly' as 'monthly' | 'once',
+    due: billDueFrom(calendar.dayKey(transaction.transactionDate), today),
+  }));
+  const [name, setName] = useState(opened.name);
+  const [amount, setAmount] = useState(opened.amount);
+  const [often, setOften] = useState(opened.often);
+  const [due, setDue] = useState(opened.due);
+  const changed = formChanged(opened, { name, amount, often, due });
+  useEffect(() => onChanged(changed), [changed, onChanged]);
+  useEffect(() => () => onChanged(false), [onChanged]);
 
   const amountMinor = parseTypedAmount(amount, currency);
   const named = billSeriesKey(name, currency) !== null;
@@ -50,7 +72,7 @@ export function BillForm({ ledger, transaction, onClose }: { ledger: Ledger; tra
     const rows = Object.values((moniStore().recurringOverrides$.peek() ?? {}) as Record<string, RecurringOverrideRow | undefined>).filter(
       (row): row is RecurringOverrideRow => Boolean(row),
     );
-    if (commit(planAddBill(rows, bill, planContext(userId)), `${name.trim()} added to bills`)) onClose();
+    if (commit(planAddBill(rows, bill, planContext(userId)), `${name.trim()} added to bills`)) onSaved();
   };
   const keys = (event: React.KeyboardEvent) => {
     if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {

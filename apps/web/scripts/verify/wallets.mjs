@@ -171,8 +171,12 @@ export async function verifyWallets(t) {
   yen.symbol = await form.locator('.wallet-face-amount').textContent();
   check('New wallet in yen shows ¥0 and ignores a typed point and what follows it', yen.placeholder === '0' && yen.inputMode === 'numeric' && yen.typed === '1234.' && yen.symbol?.startsWith('¥'), yen);
   await p.keyboard.press('Escape');
+  const discard = p.getByRole('alertdialog', { name: 'Discard changes?' });
+  await discard.waitFor({ timeout: 5000 }).catch(() => {});
+  check('Esc on a filled New wallet asks Discard changes? first (#264)', (await discard.isVisible()) && (await form.isVisible()));
+  await discard.getByRole('button', { name: 'Discard' }).click();
   await form.waitFor({ state: 'detached' }).catch(() => {});
-  check('New wallet opens in the side panel and Esc closes it', !(await form.isVisible()) && !p.url().includes('new='), p.url());
+  check('New wallet opens in the side panel and Discard closes it', !(await form.isVisible()) && !p.url().includes('new='), p.url());
 
   const first = p.locator('.wallet-line').first();
   const name = await first.locator('.row-title').textContent();

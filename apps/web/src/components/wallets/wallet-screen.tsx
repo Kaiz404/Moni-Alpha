@@ -4,6 +4,7 @@ import {
   amountDraft,
   balanceIndex,
   correctBalance,
+  formChanged,
   formatMoney,
   formatSignedMoney,
   merchantName,
@@ -19,6 +20,7 @@ import {
   WALLET_TYPES,
   type FinanceWallet,
 } from '@repo/core';
+import { useDiscardGuard } from '@/components/use-discard-guard';
 import type { MinorAmount } from '@repo/types';
 import { moveDefaultWallet } from '@repo/data';
 import Link from 'next/link';
@@ -174,12 +176,18 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   const editing = params.get('edit') === 'wallet';
   const close = useStepBack(editing, () => setParams({ edit: null }));
   const [draft, setDraft] = useState<WalletDraft>(() => editWalletDraft(wallet));
+  const [opened, setOpened] = useState(draft);
   // Edit wallet starts from the wallet as saved each time it opens, by the button or the browser's Forward.
   const [draftFor, setDraftFor] = useState(editing);
   if (draftFor !== editing) {
     setDraftFor(editing);
-    if (editing) setDraft(editWalletDraft(wallet));
+    if (editing) {
+      const fresh = editWalletDraft(wallet);
+      setDraft(fresh);
+      setOpened(fresh);
+    }
   }
+  const leave = useDiscardGuard(editing && formChanged(opened, draft), close);
   const [amount, setAmount] = useState<string | null>(params.get('edit') === 'balance' ? '' : null);
   const [confirming, setConfirming] = useState(false);
   const [page, setPage] = useState(1);
@@ -254,7 +262,7 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
   useScreenKeys((key) => {
     if (key !== 'Escape') return false;
     if (confirming) setConfirming(false);
-    else if (editing) close();
+    else if (editing) leave.ask();
     else if (amount !== null) setAmount(null);
     else return false;
     return true;
@@ -399,10 +407,11 @@ function WalletLoaded({ ledger, wallet }: { ledger: Ledger; wallet: FinanceWalle
             )}
           </section>
         </div>
-        <SidePanel name="wallet" label="Edit wallet" back={wallet.name} open={editing} onClose={close}>
-          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={close} balanceMinor={balanceMinor} alertsFrom={alertsFrom} linked={wallet} />}
+        <SidePanel name="wallet" label="Edit wallet" back={wallet.name} open={editing} onClose={() => leave.ask()}>
+          {editing && <WalletForm editing draft={draft} onDraft={setDraft} onSave={saveEdit} onClose={() => leave.ask()} balanceMinor={balanceMinor} alertsFrom={alertsFrom} linked={wallet} />}
         </SidePanel>
       </div>
+      {leave.dialog}
       {confirming && <ConfirmDeleteWallet name={wallet.name} count={deleteCount} onCancel={() => setConfirming(false)} onDelete={remove} />}
     </Frame>
   );

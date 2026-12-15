@@ -27,6 +27,7 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | It's a transfer, It's spending, It's income | The Review card's controls when a capture looks like the other side of a transfer between the user's own wallets, or was read as a transfer and wasn't. |
 | Trying again, Couldn't reach Moni, Retry | A capture the backend could not read. Trying again: Moni keeps it and tries by itself. Couldn't reach Moni: it tried for 7 days and stopped. Retry is the control on both, and Capture sources counts them: "2 couldn't reach Moni". Never Ignored, which means not a payment. |
 | Keep it for Review, Kept for Review | The button on Say it and Scan's failed page, and its toast. Moni reads the capture once it is back, and it lands in Review. |
+| Discard changes?, Keep editing, Discard | The sheet (the web's confirm dialog) when the user leaves an edit or create page with unsaved changes, its default button that stays, and the one that leaves without saving. |
 | even pace | The month's budget ÷ days in the month ("Even pace RM58"). "a day" may follow only "even pace". |
 | bills | Recurring bills still due this month. Debts are not bills. |
 | Make it a bill | A transaction's action that opens New bill filled from that payment (#136). |

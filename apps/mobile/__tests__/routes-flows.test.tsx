@@ -1013,3 +1013,66 @@ it.each([
     expect(screen.queryByText('Note saved')).toBeNull();
   },
 );
+
+describe('leaving a form with unsaved changes asks first (#264)', () => {
+  const press = async (testID: string) => {
+    await fireEvent.press(screen.getByTestId(testID));
+    await settle();
+  };
+  const type = async (testID: string, text: string) => {
+    await act(() => fireEvent.changeText(screen.getByTestId(testID), text));
+    await settle();
+  };
+  const openEdit = async () => {
+    await act(() => router.push({ pathname: '/wallet/edit', params: { id: WALLET } }));
+    await settle();
+  };
+  const name = tid('wallet', 'form', 'name');
+  const onForm = () => screen.queryByTestId(name) !== null;
+
+  it('Back with nothing changed leaves at once', async () => {
+    await mount('/wallets', { profile: 'full', theme: 'light' });
+    await openEdit();
+    await press(tid('wallet', 'back'));
+    expect(screen.queryByText('Discard changes?')).toBeNull();
+    expect(onForm()).toBe(false);
+  });
+
+  it('Back with a change shows the sheet; Keep editing stays, and changing it back leaves with no sheet', async () => {
+    await mount('/wallets', { profile: 'full', theme: 'light' });
+    await openEdit();
+    const opened = screen.getByTestId(name).props.value;
+    await type(name, 'Holiday fund');
+    await press(tid('wallet', 'back'));
+    expect(screen.getByText('Discard changes?')).toBeTruthy();
+    expect(textsOf(screen.getByTestId(tid('sheet', 'cancel')))).toEqual(['Keep editing']);
+    expect(textsOf(screen.getByTestId(tid('sheet', 'confirm')))).toEqual(['Discard']);
+
+    await press(tid('sheet', 'cancel'));
+    expect(screen.queryByText('Discard changes?')).toBeNull();
+    expect(screen.getByTestId(name).props.value).toBe('Holiday fund');
+
+    await type(name, opened);
+    await press(tid('wallet', 'back'));
+    expect(screen.queryByText('Discard changes?')).toBeNull();
+    expect(onForm()).toBe(false);
+  });
+
+  it('Discard leaves without saving, and Save changes leaves with no sheet', async () => {
+    await mount('/wallets', { profile: 'full', theme: 'light' });
+    await openEdit();
+    const opened = screen.getByTestId(name).props.value;
+    await type(name, 'Holiday fund');
+    await press(tid('wallet', 'back'));
+    await press(tid('sheet', 'confirm'));
+    expect(onForm()).toBe(false);
+    expect(walletById$(WALLET).get()?.name).toBe(opened);
+
+    await openEdit();
+    await type(name, 'Holiday fund');
+    await press(tid('wallet', 'form', 'submit'));
+    expect(screen.queryByText('Discard changes?')).toBeNull();
+    expect(onForm()).toBe(false);
+    expect(walletById$(WALLET).get()?.name).toBe('Holiday fund');
+  });
+});

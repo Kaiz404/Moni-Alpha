@@ -9,6 +9,7 @@ import {
   daysBetween,
   dayOfMonth,
   firstDayOf,
+  formChanged,
   formatMoney,
   lastDayOf,
   monthName,
@@ -37,6 +38,7 @@ import { useLayout } from '@/components/shell/use-layout';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { TxnRow } from '@/components/ledger/txn-row';
 import { useViewPref } from '@/lib/view-prefs';
+import { useDiscardGuard } from '@/components/use-discard-guard';
 import { useQueryParams, useStepBack } from '@/components/ledger/use-query-param';
 import { useScreenKeys } from '@/lib/screen-keys';
 import { parseBudgetDraft, type BudgetLine } from '@/lib/budget-view';
@@ -105,7 +107,11 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
     if (!lines.length) return;
     const next = index < 0 ? (by === 1 ? 0 : lines.length - 1) : Math.min(lines.length - 1, Math.max(0, index + by));
     select(lines[next]!.categoryId);
-  };
+  };  // A budget typed in the open category's pane and not saved yet asks before the pane closes or moves on (#264).
+  const paneChanged = Boolean(selected && edit?.at === 'pane' && edit.categoryId === selected.categoryId && formChanged(wholeText(selected.budgetMinor), edit.draft));
+  const leave = useDiscardGuard(paneChanged, close);
+  const pickOrAsk = (categoryId: string) => leave.ask(() => pick(categoryId));
+
   const startEdit = (line: BudgetLine, at: BudgetEdit['at']) => {
     if (!editable) return;
     setTotalDraft(null);
@@ -190,10 +196,10 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
   useScreenKeys((key) => {
     switch (key) {
       case 'j':
-        move(1);
+        leave.ask(() => move(1));
         return true;
       case 'k':
-        move(-1);
+        leave.ask(() => move(-1));
         return true;
       case 'e': {
         if (!showTable) {
@@ -247,14 +253,14 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
             {monthNav}
           </div>
           <div className="budget-top">
-            <RingCard data={data} currency={currency} onPick={pick} />
+            <RingCard data={data} currency={currency} onPick={pickOrAsk} />
             {view === 'month' && money.isCurrent && <BillsCard data={data} ledger={ledger} />}
           </div>
           {view === 'calendar' ? (
             <CalendarCard data={data} ledger={ledger} />
           ) : (
             <>
-              <ByCategory lines={lines} currency={currency} selectedId={selectedId} onPick={pick} />
+              <ByCategory lines={lines} currency={currency} selectedId={selectedId} onPick={pickOrAsk} />
               {!showTable && (
                 <section className="card budgets-empty-card" aria-label="Budgets" data-only="phone">
                   <NoBudgets data={data} currency={currency} onStart={() => setSetup(true)} />
@@ -290,7 +296,7 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
                     selectedId={selectedId}
                     edit={edit}
                     editable={editable}
-                    onPick={pick}
+                    onPick={pickOrAsk}
                     onEdit={(line) => startEdit(line, 'table')}
                     onDraft={(draft) => setEdit((current) => current && { ...current, draft })}
                     onSave={save}
@@ -315,9 +321,9 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
           name="category"
           item={selected?.categoryId}
           back="Budget"
-          steps={{ noun: 'category', position: `${index + 1} of ${lines.length}`, onMove: move, first: index === 0, last: index === lines.length - 1 }}
+          steps={{ noun: 'category', position: `${index + 1} of ${lines.length}`, onMove: (by) => leave.ask(() => move(by)), first: index === 0, last: index === lines.length - 1 }}
           open={Boolean(selected)}
-          onClose={close}
+          onClose={() => leave.ask()}
         >
           {selected && (
             <CategoryPane
@@ -339,10 +345,11 @@ function BudgetLoaded({ ledger }: { ledger: Ledger }) {
               onDraft={(draft) => setEdit((current) => current && { ...current, draft })}
               onSave={save}
               onCancel={() => setEdit(null)}
-              onClose={close}
+              onClose={() => leave.ask()}
             />
           )}
         </SidePanel>
+        {leave.dialog}
       </div>
     </Page>
   );

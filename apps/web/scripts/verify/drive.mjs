@@ -905,6 +905,14 @@ try {
   await amount.fill('9.40');
   check("Moni's note shows on its read and goes once the user changes a field", evidenceShown && !(await addPane.locator('.add-evidence').isVisible()));
   await d.keyboard.press('Escape');
+  const discard = d.getByRole('alertdialog', { name: 'Discard changes?' });
+  await discard.waitFor({ timeout: 5000 }).catch(() => {});
+  check('Esc on a filled Type it asks Discard changes? and keeps Add open (#264)', (await discard.isVisible()) && (await addPane.isVisible()));
+  await shot(d, 'add-discard-1440');
+  await d.keyboard.press('Escape');
+  check('Keep editing (Esc) keeps what was typed', !(await discard.isVisible()) && (await amount.inputValue().catch(() => '')) === '9.40');
+  await d.keyboard.press('Escape');
+  await discard.getByRole('button', { name: 'Discard' }).click();
   await addPane.waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   await d.keyboard.press('n');
   await addPane.locator('.add-choice').first().waitFor({ timeout: 5000 }).catch(() => {});

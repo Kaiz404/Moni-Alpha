@@ -43,6 +43,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { usePageLift } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
+import { askingToDiscard } from '@/hooks/use-discard-guard';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { springs } from '@repo/design';
 import { tid, type TestId } from '@/lib/test-ids';
@@ -115,6 +116,7 @@ const UNMEASURED = -1;
 type Group = {
   editing: TestId | null;
   setEditing: (id: TestId | null) => void;
+  onDraftChanged?: (changed: boolean) => void;
 };
 
 const GroupContext = createContext<Group | null>(null);
@@ -122,15 +124,17 @@ const GroupContext = createContext<Group | null>(null);
 /**
  * One field edits at a time inside a group, and every pencil in it hides while one does.
  * Pass `editing` and `onEditingChange` when the page opens a field itself or needs to know
- * which one is open.
+ * which one is open, and `onDraftChanged` to learn whether the open field holds a typed change.
  */
 export function InPlaceGroup({
   editing: controlled,
   onEditingChange,
+  onDraftChanged,
   children,
 }: {
   editing?: TestId | null;
   onEditingChange?: (id: TestId | null) => void;
+  onDraftChanged?: (changed: boolean) => void;
   children: ReactNode;
 }) {
   const [own, setOwn] = useState<TestId | null>(null);
@@ -138,13 +142,14 @@ export function InPlaceGroup({
   const setEditing = useCallback(
     (id: TestId | null) => {
       if (controlled === undefined) setOwn(id);
+      onDraftChanged?.(false);
       onEditingChange?.(id);
     },
-    [controlled, onEditingChange],
+    [controlled, onEditingChange, onDraftChanged],
   );
   const group = useMemo(
-    () => ({ editing, setEditing }),
-    [editing, setEditing],
+    () => ({ editing, setEditing, onDraftChanged }),
+    [editing, setEditing, onDraftChanged],
   );
   return (
     <GroupContext.Provider value={group}>
@@ -358,6 +363,12 @@ export function InPlaceField(given: InPlaceFieldProps) {
     );
   };
 
+  const draftChanged = editing && draft !== initialDraft(props);
+  const { onDraftChanged } = group;
+  useEffect(() => {
+    if (editing) onDraftChanged?.(draftChanged);
+  }, [editing, draftChanged, onDraftChanged]);
+
   const bound = bind(props, draft);
   const { setEditing } = group;
   const open = useCallback(
@@ -511,7 +522,7 @@ function useCancelOnDismiss(cancel: () => void) {
       shown = true;
     });
     const hide = Keyboard.addListener('keyboardDidHide', () => {
-      if (shown) latest.current();
+      if (shown && !askingToDiscard()) latest.current();
     });
     const back = BackHandler.addEventListener(
       'hardwareBackPress',
@@ -669,7 +680,7 @@ function Editor({
         const action = afterBlur.current;
         afterBlur.current = null;
         if (action) action();
-        else cancel();
+        else if (!askingToDiscard()) cancel();
       }}
       onSubmitEditing={finish(onSave)}
       submitBehavior="submit"

@@ -6,6 +6,7 @@ import {
   type CategoryIconName,
   type CustomCategoryColor,
 } from '@repo/types';
+import { formChanged } from '@repo/core';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -23,6 +24,7 @@ import { Page, PageActions, PageScroll } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useAuth } from '@/lib/auth/auth-context';
 import { settleNewCategory } from '@/lib/categories/new-category';
@@ -67,16 +69,16 @@ export default function CategoryFormScreen() {
     categories.find(
       (category) => category.id === params.id && category.userId === user?.id,
     ) ?? null;
-  const [kind, setKind] = useState<Kind>(
-    existing?.type === 'income' || params.type === 'income' ? 'income' : 'expense',
-  );
-  const [name, setName] = useState(existing?.name ?? '');
-  const [icon, setIcon] = useState<CategoryIconName>(
-    isIcon(existing?.icon) ? existing.icon : 'package-variant',
-  );
-  const [colour, setColour] = useState<CustomCategoryColor>(
-    isColour(existing?.color) ? existing.color : customCategoryColors[8],
-  );
+  const opened = {
+    kind: (existing?.type === 'income' || params.type === 'income' ? 'income' : 'expense') as Kind,
+    name: existing?.name ?? '',
+    icon: isIcon(existing?.icon) ? existing.icon : ('package-variant' as CategoryIconName),
+    colour: isColour(existing?.color) ? existing.color : customCategoryColors[8],
+  };
+  const [kind, setKind] = useState<Kind>(opened.kind);
+  const [name, setName] = useState(opened.name);
+  const [icon, setIcon] = useState<CategoryIconName>(opened.icon);
+  const [colour, setColour] = useState<CustomCategoryColor>(opened.colour);
   const [saving, setSaving] = useState(false);
   const hydrated = useRef(existing !== null);
   useEffect(() => {
@@ -87,6 +89,7 @@ export default function CategoryFormScreen() {
     if (isIcon(existing.icon)) setIcon(existing.icon);
     if (isColour(existing.color)) setColour(existing.color);
   }, [existing]);
+  const leave = useDiscardGuard(formChanged(opened, { kind, name, icon, colour }));
   const named = name.trim().length > 0;
   const waiting = Boolean(params.id) && !existing;
   const iconWidth = Math.floor((width - 40 - ICON_GAP * 6) / 7);
@@ -101,7 +104,7 @@ export default function CategoryFormScreen() {
       if (existing) {
         await updateCategory(existing.id, { name, icon, color: colour });
       } else settleNewCategory(await createCategory({ name, icon, color: colour, type: kind }));
-      router.back();
+      leave(() => router.back());
     } catch (error) {
       Alert.alert(
         'Not saved',
@@ -125,7 +128,7 @@ export default function CategoryFormScreen() {
     if (!confirmed) return;
     try {
       await deleteCategory(existing.id);
-      router.dismissTo('/categories');
+      leave(() => router.dismissTo('/categories'));
     } catch (error) {
       Alert.alert('Not saved', error instanceof Error ? error.message : 'Try again.');
     }

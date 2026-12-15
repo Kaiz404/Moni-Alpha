@@ -65,6 +65,7 @@ jest.mock('expo-router', () => ({
     back: () => mockBack(),
     dismissTo: jest.fn(),
   },
+  usePreventRemove: () => () => {},
 }));
 jest.mock('@/lib/capture/read-capture', () => ({
   readCapture: (quote: CaptureQuote) => mockRead(quote),

@@ -24,6 +24,7 @@ import { Page, PageActions, PageScroll } from '@/components/ui/page';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { pickedSuggestion$ } from '@/lib/budget/suggestion';
 import { PLAN_LIMIT_MINOR } from '@/lib/finance/money';
@@ -34,7 +35,7 @@ import {
 import { tid, type TestId } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
-import { currencySymbol, formatMoney, monthName } from '@repo/core';
+import { currencySymbol, formChanged, formatMoney, monthName } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 const TOTAL = 'total';
@@ -73,6 +74,7 @@ export default function EditBudgetsScreen() {
     data.monthlyTotalMinor === null
       ? null
       : wholeOf(data.monthlyTotalMinor);
+  const [opened] = useState(() => ({ caps: saved, total: savedTotal }));
   const [caps, setCaps] = useState<Record<string, number>>(saved);
   const [total, setTotal] = useState<number | null>(savedTotal);
   const [editing, setEditing] = useState<TestId | null>(null);
@@ -132,6 +134,16 @@ export default function EditBudgetsScreen() {
     (category) => live(category.id) > 0,
   ).length;
   const thisMonth = monthName(deviceCalendar.monthKey(data.now));
+  const leave = useDiscardGuard(
+    formChanged(opened, {
+      caps: Object.fromEntries(
+        Object.keys(caps)
+          .map((id) => [id, live(id)] as const)
+          .filter(([, cap]) => cap > 0),
+      ),
+      total: editing === fieldOf(TOTAL) && typedMinor !== null ? wholeOf(typedMinor) : total,
+    }),
+  );
 
   const ringSlices = useMemo(
     () =>
@@ -184,7 +196,7 @@ export default function EditBudgetsScreen() {
             ? '1 budget saved'
             : `${counted} budgets saved`,
       });
-      router.back();
+      leave(() => router.back());
     } catch {
       showToast({ text: "Couldn't save that. Try again.", tone: 'removed' });
     } finally {

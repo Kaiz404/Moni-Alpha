@@ -41,6 +41,7 @@ jest.mock('@/lib/haptics', () => ({
 }));
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
+  usePreventRemove: () => () => {},
 }));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),

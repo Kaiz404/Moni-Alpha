@@ -12,6 +12,7 @@ export * from './currencies';
 export * from './currency-region';
 export * from './debt-words';
 export * from './error-text';
+export * from './form-changes';
 export * from './glossary';
 export * from './habit';
 export * from './ledger';

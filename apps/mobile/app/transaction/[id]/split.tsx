@@ -7,6 +7,7 @@ import {
   currencySymbol,
   dateLabel,
   fitTypedAmount,
+  formChanged,
   parseTypedAmount,
   definitionOf,
   extrasMinor,
@@ -50,6 +51,7 @@ import { Press } from '@/components/ui/press';
 import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
+import { useDiscardGuard } from '@/hooks/use-discard-guard';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { useAuth } from '@/lib/auth/auth-context';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
@@ -137,6 +139,9 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
     const definition = chatDraft ?? stored?.definition ?? null;
     return startDraft(currency, bills.map(asBill), definition);
   });
+  // What the page opened with, kept in step with the receipt items that land by themselves.
+  const [opened, setOpened] = useState(draft);
+  const leave = useDiscardGuard(formChanged({ ...opened, turn: null }, { ...draft, turn: null }));
   const [focus, setFocus] = useState<string | null>(bills.length === 1 ? bills[0]!.id : null);
   const [whoOpen, setWhoOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -147,7 +152,10 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
   useEffect(() => {
     receipts.forEach((receipt, index) => {
       const bill = draft.bills[index];
-      if (receipt?.lines.length && bill?.items === null) dispatch({ type: 'receipt', bill: bill.transactionId, receipt });
+      if (!receipt?.lines.length || !bill || bill.items !== null) return;
+      const action: SplitAction = { type: 'receipt', bill: bill.transactionId, receipt };
+      dispatch(action);
+      setOpened((before) => splitReducer(before, action));
     });
   }, [receipts, draft.bills]);
 
@@ -180,7 +188,7 @@ function SplitPage({ bills, draft: chatDraft }: { bills: FinanceTransaction[]; d
     setSaving(true);
     try {
       const { undo } = stored ? await editSplit(stored.id, definition) : await recordSplit(definition);
-      router.back();
+      leave(() => router.back());
       showToast({ text: stored ? 'Split saved' : 'Split recorded', undo });
     } catch (error) {
       showToast({ text: error instanceof Error ? error.message : "Couldn't save that", tone: 'removed' });
