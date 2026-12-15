@@ -1,7 +1,7 @@
 // Settings in web-verify (`--only settings`): every section at the four widths in both themes, the
 // keys, the 700 crossing with a half-typed merchant name, and the numbers against the e2e user's rows
-// read over REST. Every write is put back: the import is undone, the rename is undone, the tone and
-// the AI consent end as they began.
+// read over REST. Every write is put back: the import is undone, the rename is undone, the tone ends
+// as it began.
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +9,6 @@ import { join } from 'node:path';
 const SECTIONS = [
   { path: '/settings', name: 'index', phoneTitle: 'Settings' },
   { path: '/settings/profile', name: 'profile', phoneTitle: 'Profile' },
-  { path: '/settings/ai', name: 'ai', phoneTitle: "Moni's AI" },
   { path: '/settings/categories', name: 'categories', phoneTitle: 'Categories' },
   { path: '/settings/merchants', name: 'merchants', phoneTitle: 'Merchant names' },
   { path: '/settings/import', name: 'import', phoneTitle: 'Import and export' },
@@ -143,11 +142,11 @@ export async function verifySettings(t) {
   await ready(p);
   await p.locator('.settings-link').first().focus();
   const order = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     order.push(await p.evaluate(() => `${document.activeElement?.closest('.settings-panel') ? 'panel:' : ''}${document.activeElement?.textContent?.replace(/\d+/g, '').trim() ?? ''}`));
     await p.keyboard.press('Tab');
   }
-  check('Tab walks the section nav in order, then into the section', order.slice(0, 5).join('|') === "Profile|Moni's AI|Categories|Merchant names|Import and export" && order[5].startsWith('panel:'), order);
+  check('Tab walks the section nav in order, then into the section', order.slice(0, 4).join('|') === 'Profile|Categories|Merchant names|Import and export' && order[4].startsWith('panel:'), order);
 
   // ---------- Profile: Moni's tone changed, then put back ----------
   const [profileBefore] = await rest('profiles?select=id,preferences');
@@ -168,84 +167,6 @@ export async function verifySettings(t) {
   }
   const [profileAfter] = await rest('profiles?select=preferences');
   check('the profile preferences end exactly as they began', JSON.stringify(profileAfter.preferences) === JSON.stringify(profileBefore.preferences), profileAfter.preferences);
-
-  // ---------- Moni's AI: flipped and put back ----------
-  const consentBefore = await rest('ai_consent_current?select=use,granted');
-  const asked = consentBefore.some((row) => row.use === 'all');
-  const aiCtx = await pinned({ viewport: { width: 1440, height: 900 } });
-  // With no answer on record a real write could never be taken back, so this browser's consent rows
-  // go to a stand-in that keeps them in memory, and the server's stay untouched.
-  const sent = [];
-  let refuse = false;
-  const sentUntil = async (test) => {
-    const end = Date.now() + 10_000;
-    while (!test() && Date.now() < end) await new Promise((resolve) => setTimeout(resolve, 200));
-  };
-  if (!asked) {
-    await aiCtx.route('**/rest/v1/ai_consents**', (route) => {
-      if (route.request().method() !== 'POST') return route.continue();
-      if (refuse) return route.fulfill({ status: 500, json: { message: 'refused' } });
-      const now = new Date().toISOString();
-      for (const row of route.request().postDataJSON()) sent.push({ use: row.use, granted: row.granted, created_at: now });
-      return route.fulfill({ status: 201, body: '' });
-    });
-    await aiCtx.route('**/rest/v1/ai_consent_current**', (route) => {
-      const latest = new Map();
-      for (const row of sent) latest.set(row.use, row);
-      return route.fulfill({ json: [...latest.values()] });
-    });
-  }
-  const a = await aiCtx.newPage();
-  await a.goto(`${base}/settings/ai`);
-  await ready(a);
-  const master = a.getByRole('switch', { name: 'Let Moni use AI' });
-  const receipts = a.getByRole('switch', { name: 'Receipt photos you scan' });
-  await master.waitFor();
-  await a.locator('section[aria-labelledby="ai-title"]:not([aria-busy])').waitFor({ timeout: 20_000 }).catch(() => {});
-  const masterOn = (await master.getAttribute('aria-checked')) === 'true';
-  check('Moni\'s AI: the four uses are disabled while the master is off', masterOn || (await a.getByRole('switch').evaluateAll((els) => els.slice(1).every((el) => el.disabled))));
-  await shot(a, 'settings-ai-1440-before');
-  if (!asked) {
-    check('unasked, the master reads "Off. Nothing goes to AI."', (await a.getByTestId('ai-master-meta').textContent()) === 'Off. Nothing goes to AI.');
-    await master.click();
-    await a.waitForFunction(() => document.querySelector('[data-testid="ai-master-meta"]')?.textContent?.startsWith('Turned on by you on'), null, { timeout: 10_000 }).catch(() => {});
-    await sentUntil(() => sent.length >= 5);
-    check(
-      'turning the master on records it with every use, as the phone does, and the uses come on',
-      sent.map((row) => `${row.use}:${row.granted}`).sort().join() === 'add:true,alerts:true,all:true,chat:true,receipts:true' &&
-        (await receipts.getAttribute('aria-checked')) === 'true' &&
-        (await receipts.isEnabled()),
-      { sent, meta: await a.getByTestId('ai-master-meta').textContent() },
-    );
-    await shot(a, 'settings-ai-1440-on');
-    refuse = true;
-    await receipts.click();
-    const refused = a.getByRole('status').filter({ hasText: "Couldn't save the change" });
-    await refused.waitFor({ timeout: 10_000 }).catch(() => {});
-    check('a refused change says so and the switch moves back', (await refused.isVisible().catch(() => false)) && (await receipts.getAttribute('aria-checked')) === 'true');
-    refuse = false;
-    await master.click();
-    await a.waitForFunction(() => document.querySelector('[data-testid="ai-master-meta"]')?.textContent?.startsWith('Turned off'), null, { timeout: 10_000 }).catch(() => {});
-    await sentUntil(() => sent.length >= 6);
-    check('turning the master off disables every use again', (await receipts.isDisabled()) && sent.length === 6 && sent[5].use === 'all' && sent[5].granted === false, sent);
-  } else {
-    const target = masterOn ? receipts : master;
-    const name = masterOn ? 'receipts' : 'all';
-    const was = (await target.getAttribute('aria-checked')) === 'true';
-    await target.click();
-    const flipped = await until('ai_consent_current?select=use,granted', (rows) => rows.find((row) => row.use === name)?.granted === !was);
-    check(`flipping ${name} records it`, flipped.ok, flipped.rows);
-    await target.click();
-    const back = await until('ai_consent_current?select=use,granted', (rows) => rows.find((row) => row.use === name)?.granted === was);
-    check(`and flipping it back records the choice as it was`, back.ok, back.rows);
-  }
-  const consentAfter = await rest('ai_consent_current?select=use,granted');
-  check(
-    "the server's AI consent ends exactly as it began",
-    JSON.stringify(consentAfter.map((row) => `${row.use}:${row.granted}`).sort()) === JSON.stringify(consentBefore.map((row) => `${row.use}:${row.granted}`).sort()),
-    { consentBefore, consentAfter },
-  );
-  await aiCtx.close();
 
   // ---------- Categories: the user's order, Reorder's handles and eye, a hide written and put back ----------
   await p.goto(`${base}/settings/categories`);
@@ -429,7 +350,7 @@ export async function verifySettings(t) {
   // ---------- reduced motion ----------
   const still = await pinned({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const r = await still.newPage();
-  await r.goto(`${base}/settings/ai`);
+  await r.goto(`${base}/settings/profile`);
   await ready(r);
   check('under reduce motion a section fades in instead of rising', (await r.locator('.set-card').evaluate((el) => getComputedStyle(el).animationName)) === 'fade-in');
   await still.close();

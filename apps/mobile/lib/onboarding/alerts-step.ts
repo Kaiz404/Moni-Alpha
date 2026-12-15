@@ -1,8 +1,5 @@
 import { router } from 'expo-router';
 
-import { turnOnFor } from '@repo/core';
-
-import { aiUseAllowedNow, changeAiConsent, currentAiConsent } from '@/lib/ai/consent/state';
 import { backInMoni } from '@/lib/back-in-moni';
 import { askForBackgroundLocation } from '@/lib/location/background-location';
 import { askForBatteryExemption } from '@/lib/notifications/battery';
@@ -44,9 +41,6 @@ export async function continueAlerts(walletId: string, link: WalletAlertLink): P
     await askForBackgroundLocation();
   }
   if (!(await notificationAccess())) return;
-  // The + chooser showed the one AI line at the guide's first AI use; granting access is the yes for alerts.
-  if (!(await aiUseAllowedNow('alerts')))
-    await changeAiConsent(turnOnFor(await currentAiConsent(), 'alerts')).catch(() => {});
   markGuideStep('alerts', 'done');
   await runBatteryStep();
 }

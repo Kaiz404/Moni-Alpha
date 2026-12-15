@@ -13,7 +13,6 @@ function clientWith(fetchStandIn: FetchStandIn, options: Partial<AiClientOptions
     baseUrl: 'https://backend.test',
     getAccessToken: async () => 'jwt',
     encodeImage: async () => ({ imageBase64: 'AAAA' }),
-    consent: async () => true,
     ...options,
   });
   return { client, fetch };
@@ -128,14 +127,14 @@ describe('what the backend being down looks like to the queue', () => {
     await expect(pending).resolves.toEqual({ status: 'unavailable', reason: 'AI backend timed out' });
   });
 
-  it('reads a token that says AI is off as the consent reason, which the queue waits on', async () => {
+  it("reads an older backend's consent refusal as its error, like any other refusal", async () => {
     const { client } = clientAnswering(
       403,
       '{"details":{"reason":"consent"},"error":"Moni\'s AI is turned off for this account"}',
     );
     await expect(client.extractFromText(request)).resolves.toEqual({
       status: 'unavailable',
-      reason: 'consent',
+      reason: "Moni's AI is turned off for this account",
     });
   });
 });
@@ -249,55 +248,5 @@ describe('chatStep', () => {
       status: 'unavailable',
       reason: 'Unexpected AI backend response',
     });
-  });
-
-  it('answers unavailable for consent while chat is off, without the network', async () => {
-    const { client, fetch } = clientAnswering(200, '{}', { consent: async () => false });
-    await expect(client.chatStep({ ...stepRequest, turns: [] })).resolves.toEqual({
-      status: 'unavailable',
-      reason: 'consent',
-    });
-    expect(fetch.mock.calls.length).toBe(0);
-  });
-});
-
-describe("a call while that use of Moni's AI is off", () => {
-  it('answers unavailable for consent and never reaches the backend', async () => {
-    const { client, fetch } = clientAnswering(200, '{"status":"skipped","reason":"x"}', {
-      consent: async () => false,
-    });
-    const off = { status: 'unavailable', reason: 'consent' };
-    const calls: Promise<unknown>[] = [
-      client.extractFromText(request),
-      client.extractFromImage({ imageUri: 'file:///r.jpg', wallets: [] }),
-      client.extractFromNotification({
-        notification: { id: 'n', app: 'p', packageName: 'p', title: 't', text: 'x', time: '1', receivedAt: 'r' },
-        wallets: [],
-      }),
-      client.analyzeFinances({
-        message: 'hi',
-        snapshot: { schema: 'finance_assistant_tool_v4', generatedAt: 'g', currencies: {} },
-      }),
-      client.suggestBudget({ category: null, currency: 'MYR', months: [], answers: [] }),
-      client.chatStep({
-        message: 'hi',
-        snapshot: { schema: 'finance_assistant_tool_v4', generatedAt: 'g', currencies: {} },
-        turns: [],
-      }),
-    ];
-    await expect(Promise.all(calls)).resolves.toEqual([off, off, off, off, off, off]);
-    expect(fetch.mock.calls.length).toBe(0);
-  });
-
-  it('reaches the backend once it is on', async () => {
-    let on = false;
-    const { client, fetch } = clientAnswering(200, '{"status":"skipped","reason":"Not a transaction"}', {
-      consent: async () => on,
-    });
-    const send = (): Promise<unknown> => client.extractFromText(request);
-    await send();
-    on = true;
-    await expect(send()).resolves.toEqual({ status: 'skipped', reason: 'Not a transaction' });
-    expect(fetch.mock.calls.length).toBe(1);
   });
 });

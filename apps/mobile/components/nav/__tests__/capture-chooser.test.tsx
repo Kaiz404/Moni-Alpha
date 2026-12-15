@@ -12,10 +12,6 @@ import { SheetHost } from '@/components/ui/sheet/sheet-host';
 import { dismissSheet, getOpenSheet } from '@/lib/sheet/sheet-store';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
-const mockAi = { allowed: true };
-jest.mock('@/lib/ai/consent/state', () => ({
-  aiUseAllowedNow: async () => mockAi.allowed,
-}));
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
   useUniwind: () => ({ theme: 'light' }),
@@ -57,7 +53,6 @@ async function openChooser() {
 
 beforeEach(() => {
   jest.mocked(router.push).mockClear();
-  mockAi.allowed = true;
 });
 afterEach(async () => {
   await act(() => dismissSheet());
@@ -102,19 +97,14 @@ describe('capture chooser', () => {
     expect(getOpenSheet()).toBeNull();
   });
 
-  it("puts the AI opt-in in front of Scan while Moni's AI is off for receipts, and it opens Scan after", async () => {
-    mockAi.allowed = false;
+  it('opens Scan straight away, with no AI ask in front of it', async () => {
     const { chosen } = await openChooser();
 
     await fireEvent.press(screen.getByTestId('nav.chooser.scan'));
     await flush();
     await chosen;
 
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/ai-consent',
-      params: { use: 'receipts', open: '1' },
-    });
-    expect(router.push).not.toHaveBeenCalledWith('/capture/scan');
+    expect(jest.mocked(router.push).mock.calls).toEqual([['/capture/scan']]);
   });
 
   it('pushes Moni chat for Ask Moni', async () => {

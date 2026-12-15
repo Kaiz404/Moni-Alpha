@@ -64,7 +64,7 @@ The queue lives in MMKV, so it survives a kill. An item killed mid-request retur
 
 The Capture log shows **Trying again** while Moni keeps trying and **Couldn't reach Moni** once it gives up, each with Retry, and never Ignored. Capture sources counts what gave up, per app and in total, from the queue, because the log holds only 50 entries.
 
-The web's Add → Ask Moni sends a typed sentence to `/v1/extract/text` under the `add` consent, and `draftFromExtraction` (`@repo/core`, shared with the phone's Say it and Scan) fills Type it from the read for the user to check.
+The web's Add → Ask Moni sends a typed sentence to `/v1/extract/text`, and `draftFromExtraction` (`@repo/core`, shared with the phone's Say it and Scan) fills Type it from the read for the user to check.
 
 Say it and Scan read live, not through the queue, so they hold the capture when a read is `unavailable`: the transcript, or the scan moved out of the cache. The failed page offers Try again on the same capture, Keep it for Review, and Type it instead. Leaving the page or a kill also keeps it, and it arrives as a proposal in Review. A chat receipt reports that it stays queued after the first failed try; a chat sentence stays in the thread for the user to send again.
 
@@ -219,19 +219,14 @@ A receipt's `merchant` is the Shop or note line, the shop's everyday name and up
 
 `type` is `income` | `expense` | `transfer`. Transfers use `walletId` as the source wallet and `transferToWalletId` as the destination (either may be `null` for user completion in the review UI). Receipt and notification extraction remain income/expense only on the wire (the client reads reloads and card payments itself, with no wire change); **text** extraction detects transfers (e.g. "move 500 from Maybank to savings").
 
-Auth: `Authorization: Bearer <supabase-user-jwt>`, verified via JWKS (ES256). The extract, chat and budget routes refuse a token whose `ai_consent` claim is `false` with 403 and `details.reason: "consent"` (see [Consent](#consent)). Errors: `{ error, details? }`. Until the JWKS has loaded, every authenticated request gets a 503 with `Retry-After: 30` and `details.retryAfterSeconds`; no request passes auth without verified keys. The client treats any non-2xx or network failure as `unavailable`. The gateway answers CORS only for the browser origins in `CORS_ALLOWED_ORIGINS` (the web app); the phone sends no `Origin`.
+Auth: `Authorization: Bearer <supabase-user-jwt>`, verified via JWKS (ES256). Errors: `{ error, details? }`. Until the JWKS has loaded, every authenticated request gets a 503 with `Retry-After: 30` and `details.retryAfterSeconds`; no request passes auth without verified keys. The client treats any non-2xx or network failure as `unavailable`. The gateway answers CORS only for the browser origins in `CORS_ALLOWED_ORIGINS` (the web app); the phone sends no `Origin`.
 
 ## Consent
 
-Nothing goes to an AI provider until the user turns Moni's AI on (#57). The choice has a master switch, "Let Moni use AI", and one switch per use: `alerts` (payment alerts), `add` (what the user says in Say it), `receipts` (Scan a receipt) and `chat` (everything sent in Moni chat, its receipt photos included). A use works only when both its switch and the master are on.
+Moni's AI is part of having an account (#263, 14 Dec 2026). Continuing at sign-in agrees to the Terms and Privacy policy, which say what goes to AI providers; there is no opt-in page, no per-use switch and no off switch. A user who wants no AI deletes the account. The one in-app mention is the notification access sheet's line that the alerts Moni keeps go to Moni's AI (Play's prominent disclosure).
 
-- **Record:** `ai_consents` in Postgres, append only, with the notice version and a server timestamp ([DATABASE.md](DATABASE.md)). Not in `profiles.preferences`, whose read-modify-write races across devices.
-- **Server gate:** a Custom Access Token Hook copies the master switch into the access token as `ai_consent`, and the Go middleware refuses extract, chat and budget calls when it is `false`. The backend stays stateless. Per-use switches are enforced on the phone only.
-- **Rollout:** a token without the claim still passes. The daily app shipped before the consent screen, and the hook adds no claim for a user never asked, so that app keeps working. Once every client in use ships the consent screen, make the gate strict: a missing claim refuses too (`auth.RequireAIConsent`).
-- **Phone gate:** `getAiClient(use)` returns `{ status: 'unavailable', reason: 'consent' }` without touching the network when that use is off, and treats a 403 the same way. The queue parks such a capture as `needs_ai` instead of retrying; turning the use on sends it.
-- **Refresh:** after a change the phone calls `refreshSession()`, so the next request carries the new claim.
-- **Asking:** the opt-in page stands in front of the first chat message, Scan or Say it while that use is off, and Turn on sends what was waiting. An alert has no one watching, so it waits as `needs_ai` (Capture log: "AI is off") and the next app open shows the page to a user never asked. Profile › Moni's AI holds the switches. Moni chat's header and both pages carry the AI label.
-- `node scripts/verify/ai-consent-live.mjs` runs the whole path against the dev project and restores the e2e user's consent afterwards.
+- **History:** `ai_consents` keeps the choices made under the old opt-in (#57), untouched ([DATABASE.md](DATABASE.md)).
+- **Older builds:** builds before #263 still gate on consent. `ai_consent_current` answers every use as granted for the signed-in user, so they skip their opt-in page and send, Not now accounts included, and the token hook adds no `ai_consent` claim. The backend reads no claim; a token minted before the change may still say `false` for up to an hour and is served.
 
 ## Model allocation
 

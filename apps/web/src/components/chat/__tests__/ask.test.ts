@@ -1,4 +1,4 @@
-import { applyChange, createCalendar, projectFinance, turnOnFor, UNASKED, type RawTable } from '@repo/core';
+import { createCalendar, projectFinance, type RawTable } from '@repo/core';
 import type { ChatStepRequest, ChatStepResult, CurrencyCode, SplitDefinition } from '@repo/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '@/lib/chat-thread';
@@ -12,8 +12,6 @@ vi.mock('@/lib/moni-store', () => ({ moniStore: () => ({ profilePreferences$: { 
 let live: () => Ledger;
 vi.mock('@/lib/ledger/commit', () => ({ commit: vi.fn(), planContext: vi.fn(), ledgerViewNow: () => live().projection }));
 vi.mock('@/lib/ai', () => ({
-  currentAiConsent: async () => applyChange(UNASKED, turnOnFor(UNASKED, 'chat'), '2026-12-06T00:00:00.000Z'),
-  changeAiConsent: vi.fn(),
   webAiClient: () => ({
     chatStep: async (request: ChatStepRequest) => {
       sent.push(request);

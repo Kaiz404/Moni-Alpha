@@ -1,5 +1,4 @@
 import {
-  AI_CONSENT_REASON,
   dayOfMonth,
   monthShort,
   monthOf,
@@ -29,9 +28,8 @@ type Base = { id: string; at: string };
 
 export type ChatMessage = Base &
   (
-    /** `budget` marks a request for Moni's budget questions, which the consent dialog resumes. */
     /** `bills`: the bills attached as chips when it was sent. */
-    | { role: 'user'; kind: 'text'; text: string; budget?: { target: SuggestTarget }; bills?: readonly string[] }
+    | { role: 'user'; kind: 'text'; text: string; bills?: readonly string[] }
     /** `steps`: each tool's line as it starts, for an agentic question. */
     | { role: 'moni'; kind: 'thinking'; steps?: readonly string[] }
     /**
@@ -171,7 +169,6 @@ export function questionBefore(messages: readonly ChatMessage[], answerId: strin
 /** The thread only shows these; the gateway's reason stays in the console (the phone's `friendlyFailure`). */
 export function friendlyFailure(reason: string): string {
   if (reason === 'no AI gateway') return "Moni can't answer on this site yet. You can still add spends with Add.";
-  if (reason === AI_CONSENT_REASON) return "Moni's AI is off for chat. Turn it on in Settings › Moni's AI.";
   if (/network request failed|failed to fetch|timed? ?out|keys are not loaded|backend error \(5\d\d\)/i.test(reason))
     return "Moni can't answer right now. Check your connection and try again.";
   if (/rate limit|too many/i.test(reason)) return 'Moni is busy right now. Try again in a minute.';

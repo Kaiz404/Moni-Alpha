@@ -14,7 +14,6 @@ export type Screen =
   | 'sheet'
   | 'merchants' | 'sources' | 'capture-log'
   | 'map' | 'import'
-  | 'ai'
   | 'list'
   | 'summary'
   | 'guide'

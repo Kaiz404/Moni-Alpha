@@ -30,7 +30,7 @@ import { classifyMovement, isTrackedMovement } from '@/lib/ai/money-movement';
 import { listAutoAddRules } from '@/lib/supabase/auto-add-rules';
 import { getUserId } from '@/lib/supabase/client';
 import { getAiClient } from '@/lib/ai/client';
-import { aiUseOf, type ProcessingQueueItem } from '@/lib/ai/processing-queue';
+import { type ProcessingQueueItem } from '@/lib/ai/processing-queue';
 import {
   captureClues,
   extractDateContext,
@@ -465,7 +465,7 @@ export async function runExtraction(
   options?: { trace?: TraceLogger },
 ): Promise<RunExtractionResult> {
   const logger = options?.trace;
-  const client = getAiClient(aiUseOf(item));
+  const client = getAiClient();
 
   // A retry after a kill: this item already wrote its row before the queue could record that.
   if (proposalExists(item.id)) {

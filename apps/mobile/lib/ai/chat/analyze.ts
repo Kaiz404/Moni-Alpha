@@ -22,7 +22,7 @@ export async function analyzeUserFinances(message: string): Promise<AnalyzeFinan
       calendar: deviceCalendar,
     });
 
-    const result = await getAiClient('chat').analyzeFinances({
+    const result = await getAiClient().analyzeFinances({
       message,
       snapshot,
       history: exportHistoryForApi(),

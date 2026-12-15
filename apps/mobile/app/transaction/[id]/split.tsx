@@ -51,7 +51,6 @@ import { Segmented } from '@/components/ui/segmented';
 import { Text } from '@/components/ui/text';
 import { TintBubble } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { useAiGate } from '@/lib/ai/consent/use-ai-gate';
 import { useAuth } from '@/lib/auth/auth-context';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { financeProjection$ } from '@/lib/finance/projection';
@@ -806,11 +805,10 @@ function ItemsView({
 function SnapReceipt({ transactionId, onEvenly }: { transactionId: string; onEvenly: () => void }) {
   const tokens = useThemeTokens();
   const reading = useReceiptReading(transactionId);
-  const gate = useAiGate('receipts');
   const [last, setLast] = useState<string | null>(null);
   const read = (uri: string) => {
     setLast(uri);
-    gate(() => void readReceiptFor(transactionId, uri));
+    void readReceiptFor(transactionId, uri);
   };
   const snap = async (way: ReceiptWay) => {
     const picked = await pickReceiptImage(way);

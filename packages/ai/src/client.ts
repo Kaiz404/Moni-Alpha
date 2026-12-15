@@ -1,4 +1,3 @@
-import { AI_CONSENT_REASON } from '@repo/core';
 import {
   budgetSuggestResultSchema,
   chatAnalyzeResultSchema,
@@ -38,8 +37,6 @@ export type ImagePayload = { imageUrl: string } | { imageBase64: string };
 export type AiClientOptions = AiBackend & {
   /** Turns the caller's image URI into a payload, or null when it can't be read. */
   encodeImage: (imageUri: string) => Promise<ImagePayload | null>;
-  /** Asked before every call. False answers `unavailable: consent` without the network. */
-  consent: () => Promise<boolean>;
 };
 
 /** Past the backend's 90s write timeout, so a black-holed host can't hold the queue forever. */
@@ -61,7 +58,8 @@ async function call<T>(
     : { status: 'unavailable', reason: 'Unexpected AI backend response' };
 }
 
-function httpAiClient({ encodeImage, ...backend }: Omit<AiClientOptions, 'consent'>): AiClient {
+/** The client for the Go gateway. */
+export function createAiClient({ encodeImage, ...backend }: AiClientOptions): AiClient {
   return {
     extractFromText: (req) => call(backend, '/v1/extract/text', req, extractResultSchema),
     async extractFromImage(req) {
@@ -76,24 +74,4 @@ function httpAiClient({ encodeImage, ...backend }: Omit<AiClientOptions, 'consen
     chatStep: (req) => call(backend, '/v1/chat/step', req, chatStepResultSchema),
     suggestBudget: (req) => call(backend, '/v1/budget/suggest', req, budgetSuggestResultSchema),
   };
-}
-
-const OFF = { status: 'unavailable', reason: AI_CONSENT_REASON } as const;
-
-/** Every call asks `allowed` first and, while the user has AI off, answers without the network. */
-export function withConsent(client: AiClient, allowed: () => Promise<boolean>): AiClient {
-  return {
-    extractFromText: async (req) => ((await allowed()) ? client.extractFromText(req) : OFF),
-    extractFromImage: async (req) => ((await allowed()) ? client.extractFromImage(req) : OFF),
-    extractFromNotification: async (req) =>
-      (await allowed()) ? client.extractFromNotification(req) : OFF,
-    analyzeFinances: async (req) => ((await allowed()) ? client.analyzeFinances(req) : OFF),
-    chatStep: async (req) => ((await allowed()) ? client.chatStep(req) : OFF),
-    suggestBudget: async (req) => ((await allowed()) ? client.suggestBudget(req) : OFF),
-  };
-}
-
-/** The client for the Go gateway, gated by the caller's consent check. */
-export function createAiClient({ consent, ...options }: AiClientOptions): AiClient {
-  return withConsent(httpAiClient(options), consent);
 }

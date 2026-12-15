@@ -36,13 +36,6 @@ let mockRules: Record<string, unknown>[] = [];
 const mockTasks = new Map<string, () => Promise<unknown>>();
 const mockSync = { signedIn: true, saved: true };
 
-const ALL_ON = {
-  kind: 'answered',
-  on: true,
-  at: '2026-11-01T00:00:00.000Z',
-  uses: { alerts: true, add: true, receipts: true, chat: true },
-} as const;
-const mockConsent: { value: unknown } = { value: ALL_ON };
 jest.mock('react-native-mmkv', () => ({
   createMMKV: ({ id }: { id: string }) => {
     const store = mockStores.get(id) ?? new Map<string, string>();
@@ -95,9 +88,6 @@ const mockStartRunTask = jest.fn(() => true);
 jest.mock('@/modules/moni-android-apps', () => ({
   __esModule: true,
   default: { startQueueRunTask: () => mockStartRunTask() },
-}));
-jest.mock('@/lib/ai/consent/state', () => ({
-  currentAiConsent: async () => mockConsent.value,
 }));
 jest.mock('@/lib/ai/client', () => ({
   getAiClient: () => ({ extractFromNotification: mockExtract }),
@@ -230,7 +220,6 @@ beforeEach(() => {
   mockRules = [];
   mockSync.signedIn = true;
   mockSync.saved = true;
-  mockConsent.value = ALL_ON;
   mockTables.transactions$?.set({});
   mockTables.proposedTransactions$?.set({});
 });
@@ -320,39 +309,22 @@ describe('a capture while the backend is down', () => {
   });
 });
 
-describe("an alert while Moni's AI is off for alerts", () => {
-  const CONSENT_OFF: ExtractResult = { status: 'unavailable', reason: 'consent' };
-  const ALERTS_OFF = { ...ALL_ON, uses: { ...ALL_ON.uses, alerts: false } };
-
-  it('waits as AI is off without a backoff, never gives up, and is read once alerts are on', async () => {
-    const { queue, processor } = launch();
-    mockConsent.value = ALERTS_OFF;
-    const item = alert();
-    logged(item);
-    queue.enqueue(item);
-    queue.enqueue(alert({ id: 'next' }));
-    mockExtract.mockResolvedValue(CONSENT_OFF);
-
-    await processor.processQueue();
-    await settle();
-    expect(mockExtract).toHaveBeenCalledTimes(2);
-    expect(queueState(queue)).toEqual({ status: 'needs_ai', attempts: 0 });
-    expect(queueState(queue, 'next')).toEqual({ status: 'needs_ai', attempts: 0 });
-    expect(logStatus()).toBe('needs_ai');
-
-    await jest.advanceTimersByTimeAsync(8 * DAY);
-    await processor.processQueue();
-    await settle();
-    expect(mockExtract).toHaveBeenCalledTimes(2);
-    expect(queueState(queue)).toEqual({ status: 'needs_ai', attempts: 0 });
-
-    mockConsent.value = ALL_ON;
+describe('an alert an older build parked while AI was off', () => {
+  it('is read on the next run, and its log entry goes from AI is off to the result', async () => {
+    const queue = mockStores.get('moni-processing') ?? new Map<string, string>();
+    mockStores.set('moni-processing', queue);
+    const parked = { ...alert(), status: 'needs_ai' };
+    queue.set('unified_processing_queue', JSON.stringify([parked]));
+    const notifications = mockStores.get('moni-notifications') ?? new Map<string, string>();
+    mockStores.set('moni-notifications', notifications);
+    notifications.set('captured_notifications', JSON.stringify([{ ...parked.notification, id: ID, status: 'needs_ai' }]));
+    const { queue: q, processor } = launch();
     mockExtract.mockResolvedValue(READ);
+
     await processor.processQueue();
     await settle();
-    expect(queueState(queue)).toEqual({ status: 'done', attempts: 0 });
+    expect(queueState(q)).toEqual({ status: 'done', attempts: 0 });
     expect(logStatus()).toBe('waiting_for_review');
-    expect(liveRows('proposedTransactions$').map((row) => row.id)).toContain(ID);
   });
 });
 
@@ -399,29 +371,6 @@ describe('triggers that overlap', () => {
     expect(mockExtract).toHaveBeenCalledTimes(2);
   });
 
-  it('reads an alert released by turning alerts on during a run, before the run ends', async () => {
-    const { queue, processor } = launch();
-    mockConsent.value = { ...ALL_ON, uses: { ...ALL_ON.uses, alerts: false } };
-    queue.enqueue(alert({ id: 'waiting' }));
-    mockExtract.mockResolvedValueOnce({ status: 'unavailable', reason: 'consent' });
-    await processor.processQueue();
-    expect(queueState(queue, 'waiting')).toEqual({ status: 'needs_ai', attempts: 0 });
-
-    queue.enqueue(alert({ id: 'bank' }));
-    const backend = heldAnswer();
-    mockExtract.mockReturnValueOnce(backend.pending).mockResolvedValue(READ);
-    const run = processor.processQueue();
-    await settle();
-    mockConsent.value = ALL_ON;
-    const consentTurnedOn = processor.processQueue();
-
-    backend.answer(READ);
-    await run;
-    expect(queueState(queue, 'bank')).toEqual({ status: 'done', attempts: 0 });
-    expect(queueState(queue, 'waiting')).toEqual({ status: 'done', attempts: 0 });
-    await consentTurnedOn;
-    expect(mockExtract).toHaveBeenCalledTimes(3);
-  });
 
   it('settles with the run in progress, without starting another pass', async () => {
     const { queue, processor } = launch();

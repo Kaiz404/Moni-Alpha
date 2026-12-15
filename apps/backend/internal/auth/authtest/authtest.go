@@ -56,7 +56,7 @@ func SignToken(t testing.TB, priv jwk.Key, sub string, exp time.Time) string {
 	return SignTokenWithClaims(t, priv, sub, exp, nil)
 }
 
-// SignTokenWithClaims adds private claims, such as `ai_consent`, to the token SignToken makes.
+// SignTokenWithClaims adds private claims to the token SignToken makes.
 func SignTokenWithClaims(t testing.TB, priv jwk.Key, sub string, exp time.Time, claims map[string]any) string {
 	t.Helper()
 	b := jwt.NewBuilder().Subject(sub).IssuedAt(time.Now()).Expiration(exp)

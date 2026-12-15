@@ -64,7 +64,7 @@ func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, ll
 	})
 
 	ipLimit := ipLimiter.MiddlewareBy(func(c *gin.Context) string { return auth.ClientIP(c.Request) }, "Too many requests — try again shortly")
-	v1 := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limiter.Middleware(), limitBody(maxBodyBytes),
+	v1 := r.Group("/v1", ipLimit, verifier.Middleware(), limiter.Middleware(), limitBody(maxBodyBytes),
 		tracing.Middleware(traceNames, auth.UserID))
 	chatHandler := chat.NewHandler(chat.NewService(llmClient))
 	extract.NewHandler(extract.NewService(llmClient)).Register(v1)
@@ -75,7 +75,7 @@ func newRouter(verifier *auth.Verifier, limiter, ipLimiter *auth.RateLimiter, ll
 	// (tool results), at most AGENT_MAX_ROUNDS a question, and a follow-up spends one: a step that
 	// only claims to follow a question is refused.
 	followUps := auth.NewCredits(followUpCap, 10*time.Minute)
-	steps := r.Group("/v1", ipLimit, verifier.Middleware(), auth.RequireAIConsent(), limitBody(stepBodyBytes),
+	steps := r.Group("/v1", ipLimit, verifier.Middleware(), limitBody(stepBodyBytes),
 		tracing.Middleware(traceNames, auth.UserID))
 	chatHandler.RegisterStep(steps, chat.StepLimits{Question: limiter.Admit, FollowUps: followUps})
 	// Search as you type sends a call every few keystrokes, which the AI limit would throttle.

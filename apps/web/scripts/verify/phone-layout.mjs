@@ -54,7 +54,6 @@ const SCREENS = [
   { name: 'review', path: '/home?review=deck', title: /^Review$/, titleAt: '.side-panel[data-open] .drawer-title' },
   { name: 'settings', path: '/settings', title: /^Settings$/ },
   { name: 'settings-profile', path: '/settings/profile', title: /^Profile$/ },
-  { name: 'settings-ai', path: '/settings/ai', title: /^Moni's AI$/, loaded: 'section[aria-labelledby="ai-title"]:not([aria-busy])' },
   { name: 'settings-merchants', path: '/settings/merchants', title: /^Merchant names$/, loaded: '.set-card[data-loaded]' },
   { name: 'settings-import', path: '/settings/import', title: /^Import and export$/ },
   { name: 'chat', path: '/home?pane=chat', title: /^Moni chat/, titleAt: '.pane-chat .pane-title' },

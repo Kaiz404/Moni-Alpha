@@ -19,11 +19,10 @@ import { destinationOf } from '@/lib/nav';
 import { PANE_SPANS } from '@/lib/sizes';
 import { useLedger } from '@/lib/ledger/use-ledger';
 import { AnswerCardView } from './answer-card';
-import { ask, notNowForChat, turnOnAndAnswer, type AskFrom } from './ask';
+import { ask, type AskFrom } from './ask';
 import { answerBudgetStep } from './budget-ask';
 import { BillChips } from './bill-chips';
 import { BudgetDraftCard } from './budget-draft-card';
-import { ConsentDialog } from './consent-dialog';
 import { DraftCard } from './draft-card';
 import { Face, SplitCard } from './split-card';
 import './chat.css';
@@ -188,7 +187,7 @@ function Message({ message, from, open, onReport }: { message: ChatMessage; from
  */
 export function ChatPane() {
   const { user, run } = useShellApi();
-  const { chat, chatDraft, chatAsk, chatBills, chatFocus, ticked } = useShell();
+  const { chat, chatDraft, chatBills, chatFocus, ticked } = useShell();
   const ledger = useLedger();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -257,7 +256,6 @@ export function ChatPane() {
     ticked: from.ticked.length,
     category: from.viewCategoryId ? (ledger.projection.categoriesById[from.viewCategoryId]?.name ?? null) : null,
   });
-  const waitingOnBudget = chat.some((message) => message.id === chatAsk && message.role === 'user' && message.budget);
   const [width, setWidth] = useStoredSize('pane-chat', PANE_SPANS.chat);
   useRootWidth('--chat-pane-width', width, true);
   const today = ledger.mounted ? ledger.calendar.dayKey(ledger.now) : null;
@@ -348,7 +346,6 @@ export function ChatPane() {
         {first && <span className="meta chat-note">Moni chat uses AI and can get things wrong. Nothing is saved until you approve it.</span>}
       </form>
       {reporting && <ReportDialog subject={reporting} onClose={() => setReporting(null)} />}
-      {chatAsk && <ConsentDialog use={waitingOnBudget ? 'budget' : 'chat'} onTurnOn={() => void turnOnAndAnswer(from)} onNotNow={() => void notNowForChat()} />}
     </aside>
     <ResizeHandle label="Resize Moni chat" span={PANE_SPANS.chat} value={width} grows="left" sizes="previous" onChange={setWidth} className="pane-resize" />
     </>

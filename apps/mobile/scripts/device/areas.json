@@ -162,13 +162,6 @@
     "pnpm-lock.yaml": [
       "*"
     ],
-    "apps/mobile/app/ai-consent.tsx": [
-      "account",
-      "chat"
-    ],
-    "apps/mobile/app/moni-ai.tsx": [
-      "account"
-    ],
     "apps/mobile/components/profile/delete-account-sheet.tsx": [
       "account"
     ],

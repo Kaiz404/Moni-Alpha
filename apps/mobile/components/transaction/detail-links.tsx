@@ -20,7 +20,6 @@ import { ListCard } from '@/components/ui/list-card';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { aiUseAllowedNow } from '@/lib/ai/consent/state';
 import { OFFLINE_TRY_AGAIN } from '@/lib/network/offline';
 import {
   saveImageLocally,
@@ -259,8 +258,7 @@ export function useReceiptLink(
       );
       if (!path) throw new Error('upload');
       setTransactionReceipt(transactionId, path);
-      if (await aiUseAllowedNow('receipts'))
-        void readReceiptFor(transactionId, local);
+      void readReceiptFor(transactionId, local);
     } catch {
       Alert.alert(
         'Photo not saved',

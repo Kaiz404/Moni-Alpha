@@ -114,6 +114,7 @@ Owner, 9 Dec 2026: Moni never fires an Android permission prompt cold. The rules
 - **No dead wait after a grant.** The feature starts at once. Say it starts the recognizer as soon as the microphone is allowed and never waits for the offline speech model (`prepareOfflineSpeechModel` only checks and starts the download).
 - **A clear way on after a no.** Say it shows its microphone-off page with Turn on microphone and Type it instead. Once Android stops asking, the sheet's Allow reads Open settings, and Moni reads the answer again when the user is back.
 - **A sheet never promises what the next screen lacks.** Its second line names exactly what Android shows next.
+- **Moni's AI is not a permission** (#263, rule P5). It comes with the account, agreed at sign-in: no opt-in page, no AI line in the + sheet, no Profile › Moni's AI. The only in-app mention is Let Moni read alerts?'s line that the alerts Moni keeps go to Moni's AI.
 
 ### Location all the time (Android 10 and later)
 

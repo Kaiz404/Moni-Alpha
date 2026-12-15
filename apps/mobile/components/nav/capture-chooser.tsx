@@ -25,11 +25,9 @@ import {
   openSheet,
   type CaptureChoice,
 } from '@/lib/sheet/sheet-store';
-import { openWithAi } from '@/lib/ai/consent/use-ai-gate';
-import { changeAiConsent, currentAiConsent } from '@/lib/ai/consent/state';
 import { GuideRing } from '@/components/onboarding/guide-glow';
-import { currentGuide, useGuide } from '@/lib/onboarding/guide-store';
-import { turnOnFor, type GuideNow } from '@repo/core';
+import { useGuide } from '@/lib/onboarding/guide-store';
+import { type GuideNow } from '@repo/core';
 import { tid } from '@/lib/test-ids';
 
 type Choice = {
@@ -89,14 +87,7 @@ const SHEET_BOTTOM_PADDING = 20;
 export async function openCaptureChooser() {
   const choice = await openSheet({ kind: 'chooser' });
   if (!choice) return;
-  const open = () => router.push(CHOICES[choice].href);
-  if (choice === 'scan' || choice === 'say') {
-    const use = choice === 'scan' ? 'receipts' : 'add';
-    // In onboarding the chooser says the one AI line, and the tap is the yes.
-    if (isFirstEntryStep(currentGuide())) await changeAiConsent(turnOnFor(await currentAiConsent(), use)).catch(() => {});
-    return openWithAi(use, open);
-  }
-  open();
+  router.push(CHOICES[choice].href);
 }
 
 function isFirstEntryStep(guide: GuideNow): boolean {
@@ -193,14 +184,6 @@ export function CaptureChooserSheet({
             })}
           </View>
         </RiseInGroup>
-        {guided ? (
-          <Text
-            variant="meta"
-            className="mt-2 text-center text-ink-2"
-          >
-            Moni uses AI providers that don&apos;t keep your data.
-          </Text>
-        ) : null}
         <View
           style={{
             height:

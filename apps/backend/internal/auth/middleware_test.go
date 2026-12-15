@@ -17,11 +17,11 @@ func TestVerifyTokenValid(t *testing.T) {
 	}
 
 	token := authtest.SignToken(t, priv, "user-123", time.Now().Add(time.Hour))
-	id, err := v.VerifyToken(context.Background(), token)
+	userID, err := v.VerifyToken(context.Background(), token)
 	if err != nil {
 		t.Fatalf("VerifyToken: %v", err)
 	}
-	if id != (Identity{UserID: "user-123", AIConsent: AIConsentUnstated}) {
-		t.Fatalf("got %+v, want user-123 with no AI claim", id)
+	if userID != "user-123" {
+		t.Fatalf("got %q, want user-123", userID)
 	}
 }

@@ -3,17 +3,14 @@
  * Capture sources join when they are built. Under 700 wide the same list is the phone's Profile rows,
  * each a pushed page.
  */
-export type SettingsSection = 'profile' | 'ai' | 'categories' | 'merchants' | 'import';
+export type SettingsSection = 'profile' | 'categories' | 'merchants' | 'import';
 
 type SettingsNavItem = { key: SettingsSection; label: string; href: `/settings/${string}` };
 
 export const SETTINGS_GROUPS: readonly { caption: string; items: readonly SettingsNavItem[] }[] = [
   {
     caption: 'Account',
-    items: [
-      { key: 'profile', label: 'Profile', href: '/settings/profile' },
-      { key: 'ai', label: "Moni's AI", href: '/settings/ai' },
-    ],
+    items: [{ key: 'profile', label: 'Profile', href: '/settings/profile' }],
   },
   {
     caption: 'Money',

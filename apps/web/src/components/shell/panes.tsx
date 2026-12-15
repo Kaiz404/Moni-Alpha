@@ -1,18 +1,17 @@
 'use client';
 
-import { aiUseAllowed, dateLabel, draftFromExtraction, extractDateContext, fitTypedAmount, notNow, parseTypedAmount, turnOnFor, walletChoices, type FinanceWallet } from '@repo/core';
+import { dateLabel, draftFromExtraction, extractDateContext, fitTypedAmount, parseTypedAmount, walletChoices, type FinanceWallet } from '@repo/core';
 import { useValue } from '@legendapp/state/react';
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { AmountInput } from '@/components/controls/amount-input';
 import { AskMoniMark, Cat } from '@/components/brand';
 import { NewCategoryDialog, newCategoryAction } from '@/components/categories/new-category';
-import { ConsentDialog } from '@/components/chat/consent-dialog';
 import { Select, type SelectOption } from '@/components/controls/select';
 import { Icon } from '@/components/icon';
 import { Bubble, Glyph } from '@/components/ledger/glyph';
 import { useOnline } from '@/components/states/connection';
 import { ADD_COPY, editForm, formFromDraft, planAdd, type AddForm, type AddKind, type AddMode } from '@/lib/add-entry';
-import { changeAiConsent, currentAiConsent, webAiClient } from '@/lib/ai';
+import { webAiClient } from '@/lib/ai';
 import { categoryChoices, suggestedCategories } from '@/lib/category-pick';
 import { commit, planContext } from '@/lib/ledger/commit';
 import { useLedger, type Ledger } from '@/lib/ledger/use-ledger';
@@ -285,12 +284,9 @@ function TypeIt({ ledger }: { ledger: Ledger }) {
   );
 }
 
-/**
- * Ask Moni: a sentence Moni reads into the Type it form, for the user to check before adding. It asks
- * for Moni's AI first, as the phone's Say it does, and sends nothing while the user has it off.
- */
+/** Ask Moni: a sentence Moni reads into the Type it form, for the user to check before adding. */
 function AskMoni({ ledger }: { ledger: Ledger }) {
-  const { addDraft, addAsk } = useShell();
+  const { addDraft } = useShell();
   const online = useOnline();
   const [reading, setReading] = useState(false);
   const text = addDraft.trim();
@@ -300,7 +296,7 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
     const asked = getShell();
     const at = new Date();
     const wallets = walletChoices(ledger.wallets, ledger.currency);
-    const result = await webAiClient('add').extractFromText({
+    const result = await webAiClient().extractFromText({
       text: sentence,
       wallets: wallets.map((wallet) => ({ id: wallet.id, name: wallet.name, type: wallet.type, currency: wallet.currency })),
       ...extractDateContext(at),
@@ -308,7 +304,6 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
     setReading(false);
     const now = getShell();
     if (now.addMode !== 'ask' || now.addDraft !== asked.addDraft || now.addForm !== asked.addForm) return;
-    if (result.status === 'unavailable' && result.reason === 'consent') return setShell({ addAsk: true });
     const draft = draftFromExtraction(
       result,
       { wallets, categories: Object.values(ledger.projection.categoriesById), history: ledger.transactions, defaultWalletId: ledger.defaultWalletId },
@@ -327,26 +322,7 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
 
   const ask = async () => {
     if (!text || reading || !online) return;
-    if (!aiUseAllowed(await currentAiConsent(), 'add')) return setShell({ addAsk: true });
     await read(text);
-  };
-
-  const turnOn = async () => {
-    setShell({ addAsk: false });
-    try {
-      await changeAiConsent(turnOnFor(await currentAiConsent(), 'add'));
-    } catch {
-      showToast({ text: "Moni couldn't save your choice. Try again.", tone: 'error' });
-      return;
-    }
-    const sentence = getShell().addDraft.trim();
-    if (sentence) await read(sentence);
-  };
-
-  const notNowForAdd = async () => {
-    setShell({ addAsk: false });
-    showToast({ text: "Moni's AI is off, so type it instead.", tone: 'info' });
-    await changeAiConsent(notNow(await currentAiConsent())).catch(() => {});
   };
 
   return (
@@ -379,7 +355,6 @@ function AskMoni({ ledger }: { ledger: Ledger }) {
           Enter
         </span>
       </button>
-      {addAsk && <ConsentDialog use="add" onTurnOn={() => void turnOn()} onNotNow={() => void notNowForAdd()} />}
     </div>
   );
 }

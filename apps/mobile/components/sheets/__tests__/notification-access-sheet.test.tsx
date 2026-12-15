@@ -51,7 +51,7 @@ it('says what Moni sees, keeps and stores, links the policy, and continues only 
   ).toBeTruthy();
   expect(
     screen.getByText(
-      "The alerts it keeps go to Moni's AI, when it's on, to read the payment, and are saved to Moni's cloud database with your account.",
+      "The alerts it keeps go to Moni's AI to read the payment, and are saved to Moni's cloud database with your account.",
     ),
   ).toBeTruthy();
 

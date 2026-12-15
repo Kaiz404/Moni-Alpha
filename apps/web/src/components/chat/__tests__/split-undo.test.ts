@@ -46,7 +46,7 @@ vi.mock('@/lib/moni-store', () => ({
     profilePreferences$: { peek: () => null },
   }),
 }));
-vi.mock('@/lib/ai', () => ({ currentAiConsent: vi.fn(), changeAiConsent: vi.fn(), webAiClient: vi.fn() }));
+vi.mock('@/lib/ai', () => ({ webAiClient: vi.fn() }));
 const toasts: { text: string; tone: string }[] = [];
 vi.mock('@/components/shell/shell-store', async (actual) => {
   const real = await actual<typeof import('@/components/shell/shell-store')>();

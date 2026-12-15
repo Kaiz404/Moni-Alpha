@@ -1,7 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 
 import { AI_UNAVAILABLE_REASON } from '@/lib/ai/client/mock';
-import { AI_CONSENT_REASON } from '@repo/core';
 
 import { markFresh } from './fresh-replies';
 import { appendMessage, readThread, replaceMessage, type ChatMessage } from './messages';
@@ -11,7 +10,6 @@ import { threadDay } from './sessions';
 export function friendlyFailure(reason: string): string {
   console.warn('[chat] failed:', reason);
   if (reason === AI_UNAVAILABLE_REASON) return "Moni can't answer in this build yet. You can still add spends here.";
-  if (reason === AI_CONSENT_REASON) return "Moni's AI is off for chat. Turn it on in Profile › Moni's AI.";
   if (/network request failed|failed to fetch|timed? ?out|keys are not loaded|backend error \(5\d\d\)/i.test(reason)) {
     return "Moni can't answer right now. Check your connection and try again.";
   }

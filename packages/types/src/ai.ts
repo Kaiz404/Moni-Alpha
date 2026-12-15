@@ -121,10 +121,10 @@ export const extractResultSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('unavailable'), reason: z.string() }),
 ]);
 
-/** Any non-2xx body from the gateway: `{ error, details? }`. A refused consent sets `details.reason`. */
+/** Any non-2xx body from the gateway: `{ error, details? }`. */
 export const aiErrorBodySchema = z.object({
   error: z.string(),
-  details: z.object({ reason: z.string().optional() }).passthrough().optional(),
+  details: z.unknown().optional(),
 });
 
 export type AiWalletContext = z.infer<typeof aiWalletContextSchema>;

@@ -1,4 +1,3 @@
-import { AI_CONSENT_REASON } from '@repo/core';
 import { aiErrorBodySchema } from '@repo/types';
 
 /** Where the Go gateway lives and how to sign a request to it. Each app hands in its own. */
@@ -51,7 +50,5 @@ export async function postJson(
 function errorReason(status: number, json: unknown): string {
   const parsed = aiErrorBodySchema.safeParse(json);
   if (!parsed.success) return status === 404 ? ROUTE_MISSING_REASON : `AI backend error (${status})`;
-  // The token says AI is off: the queue waits for the user instead of retrying.
-  if (status === 403 && parsed.data.details?.reason === AI_CONSENT_REASON) return AI_CONSENT_REASON;
   return parsed.data.error;
 }

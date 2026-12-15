@@ -21,7 +21,7 @@ const QUESTIONS: readonly { q: string; a: ReactNode; open?: boolean; hidden?: bo
     a: (
       <>
         Only what it needs for what you asked: the words of a payment alert, a receipt photo, what you said, or your question in Moni chat
-        with a summary of your spending to answer it. Moni asks before the first time. The AI providers keep none of it and never train on it.
+        with a summary of your spending to answer it. The AI providers keep none of it and never train on it.
       </>
     ),
     open: true,

@@ -3,10 +3,9 @@
 import type { FinanceTransaction } from '@repo/core';
 import type { ReceiptDetails } from '@repo/types';
 import { useRef } from 'react';
-import { ConsentDialog } from '@/components/chat/consent-dialog';
 import { Glyph } from '@/components/ledger/glyph';
 import type { Ledger } from '@/lib/ledger/use-ledger';
-import { answerReceiptConsent, forgetReceiptRead, readReceipt, useReceiptRead } from '@/lib/receipt-read';
+import { forgetReceiptRead, readReceipt, useReceiptRead } from '@/lib/receipt-read';
 import './receipt.css';
 
 /**
@@ -45,13 +44,6 @@ export function ReceiptUpload({
       }}
     />
   );
-  const consent = state?.status === 'asking' && (
-    <ConsentDialog
-      use="receipts"
-      onTurnOn={() => void answerReceiptConsent(transaction.id, true, ledger).then(done)}
-      onNotNow={() => void answerReceiptConsent(transaction.id, false, ledger)}
-    />
-  );
 
   if (state?.status === 'reading')
     return (
@@ -85,7 +77,6 @@ export function ReceiptUpload({
   return (
     <>
       {picker}
-      {consent}
       {look === 'big' ? (
         <button type="button" className="btn btn-ink btn-lg press receipt-upload-big" onClick={() => input.current?.click()}>
           <Glyph name="camera-outline" size={20} />

@@ -21,12 +21,8 @@ type ShellState = {
   addDraft: string;
   /** Type it's fields, typed or filled by Ask Moni. */
   addForm: AddForm;
-  /** True while "Ask Moni uses AI" waits on the user before Ask Moni reads `addDraft`. */
-  addAsk: boolean;
   chatDraft: string;
   chat: readonly ChatMessage[];
-  /** The id of the question waiting on "Moni chat uses AI", or null. */
-  chatAsk: string | null;
   /** Bills attached to the next message, shown as chips above the composer (`askMoniAbout`). */
   chatBills: readonly string[];
   /** True until the shell has opened Moni chat and its composer has focus. */
@@ -58,10 +54,8 @@ const INITIAL: ShellState = {
   addMode: 'choose',
   addDraft: '',
   addForm: EMPTY_ADD_FORM,
-  addAsk: false,
   chatDraft: '',
   chat: [],
-  chatAsk: null,
   chatBills: [],
   chatFocus: false,
   ticked: [],

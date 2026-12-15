@@ -61,7 +61,7 @@ export function Shell({ user, guide, children }: { user: ShellUser; guide: Guide
   // Closing Add, however it closes, starts the next Add on the chooser with nothing typed.
   const lastPane = useRef(pane);
   useEffect(() => {
-    if (lastPane.current === 'add' && pane !== 'add') setShell({ addMode: 'choose', addDraft: '', addForm: EMPTY_ADD_FORM, addAsk: false });
+    if (lastPane.current === 'add' && pane !== 'add') setShell({ addMode: 'choose', addDraft: '', addForm: EMPTY_ADD_FORM });
     lastPane.current = pane;
   }, [pane]);
 

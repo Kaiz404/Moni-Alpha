@@ -1,12 +1,12 @@
 import { internal, observable, observe, syncState, when, type Observable, type ObservableParam } from '@legendapp/state';
 import { synced } from '@legendapp/state/sync';
 import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
-import { firstWalletCurrency, toFinanceWallet, type AiConsent, type FinanceWallet, type FirstPull } from '@repo/core';
+import { firstWalletCurrency, toFinanceWallet, type FinanceWallet, type FirstPull } from '@repo/core';
 import type { OnboardingMark, OnboardingPlatform, OnboardingStep, UserPreferences } from '@repo/types';
 
 import { createRowGateway, type Failure, type Row } from './gateway';
 import type { MoniPersist } from './persist';
-import { adoptMainCurrency, fetchAiConsent, fetchProfilePreferences, recordOnboardingStep } from './profile';
+import { adoptMainCurrency, fetchProfilePreferences, recordOnboardingStep } from './profile';
 import { createRowSync } from './row-sync';
 import type { StoredRow, SyncedTable } from '@repo/core';
 
@@ -230,23 +230,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     }),
   );
 
-  let aiConsentEdits = 0;
-  /** The user's choice about Moni's AI (`ai_consents`). Undefined until the first fetch lands. */
-  const aiConsent$: Observable<AiConsent | undefined> = observable<AiConsent | undefined>(
-    synced({
-      // A pull that started before the user's last change answers what the server held then; it keeps the change.
-      get: async () => {
-        const edits = aiConsentEdits;
-        const fetched = await fetchAiConsent(supabase);
-        return edits === aiConsentEdits ? fetched : aiConsent$.peek();
-      },
-      persist: { name: 'ai_consent', ...persistOptions },
-      waitFor: waitForAuth,
-    }),
-  );
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each table's row type differs; callers that walk them all only sync or clear.
-  const all: Observable<any>[] = [...Object.values(tables), profilePreferences$, aiConsent$];
+  const all: Observable<any>[] = [...Object.values(tables), profilePreferences$];
 
   let syncing: Promise<void> | null = null;
 
@@ -305,16 +290,14 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       await when(state$.isPersistLoaded);
       return (options.fullReset ?? false) || !state$.isLoaded.peek();
     };
-    // A table's full pull is `list`'s work. Legend-State's reset is for the two single values, which
+    // A table's full pull is `list`'s work. Legend-State's reset is for the preferences, which
     // hold no rows to lose. Neither stamps lastSync from the device's clock: a fast one would skip rows
     // the server stamps before it.
     for (const table of Object.keys(tables) as SyncedTable[]) {
       if (await opened(tables[table])) fullPulls.add(table);
       await syncState(tables[table]).get().sync?.();
     }
-    for (const single$ of [profilePreferences$, aiConsent$]) {
-      await syncState(single$).get().sync?.({ resetLastSync: await opened(single$) });
-    }
+    await syncState(profilePreferences$).get().sync?.({ resetLastSync: await opened(profilePreferences$) });
     await markStepsOnServer();
     keepFirstWalletCurrency();
   }
@@ -455,7 +438,6 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     categoryPrefs$: tables.user_category_prefs,
     splits$: tables.splits,
     profilePreferences$,
-    aiConsent$,
     /**
      * Rows whose write has failed and not landed since: `waiting` ones are still being tried, `refused`
      * ones Supabase turned down, which no retry in this session sends. A successful pull resets neither.
@@ -468,11 +450,6 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     refusedPulls$,
     firstPull,
     retryNow,
-    /** Moves the AI choice at once, before the server has it; only a pull started after this reads the server again. */
-    setAiConsent: (consent: AiConsent) => {
-      aiConsentEdits += 1;
-      aiConsent$.set(consent);
-    },
     startSync,
     enableStoreSync,
     whenStoreSynced,

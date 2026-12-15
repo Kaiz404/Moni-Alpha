@@ -4,7 +4,6 @@ import { processQueue } from '@/lib/ai/queue-processor';
 import { OFFLINE_TRY_AGAIN } from '@/lib/network/offline';
 import { ROUTE_MISSING_REASON } from '@repo/ai';
 import {
-  AI_CONSENT_REASON,
   buildChatSnapshot,
   isConversing,
   openSplitContext,
@@ -169,7 +168,6 @@ async function extractImage(imageUri: string, caption: string, turn: Turn) {
   const queueItem: ProcessingQueueItem = {
     id,
     type: 'image',
-    use: 'chat',
     imageUri: await saveImageLocally(imageUri),
     userContext: caption || undefined,
     createdAt: new Date().toISOString(),
@@ -196,7 +194,6 @@ async function extractImage(imageUri: string, caption: string, turn: Turn) {
       content: "Moni can't read this receipt right now. It's safe on this phone and goes to Review once Moni reads it.",
       status: 'error',
     });
-  else if (result === 'needs_ai') turn.fail(AI_CONSENT_REASON);
   else turn.fail(result === 'timeout' ? 'timed out' : 'receipt');
 }
 
@@ -205,7 +202,6 @@ async function extractText(text: string, turn: Turn, answerIfSkipped: boolean): 
   const result = await runExtraction({
     id: proposalId,
     type: 'text',
-    use: 'chat',
     text,
     createdAt: new Date().toISOString(),
     status: 'pending',
@@ -272,7 +268,7 @@ async function answer(text: string, turn: Turn, billsLine?: string): Promise<voi
       history: exportHistoryForApi(),
       tone: profilePreferences$.peek()?.moni_tone,
     },
-    step: (request) => getAiClient('chat').chatStep(request),
+    step: (request) => getAiClient().chatStep(request),
     ctx,
     onStep: (label) => turn.update(label),
   });

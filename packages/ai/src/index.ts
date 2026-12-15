@@ -1,6 +1,5 @@
 export {
   createAiClient,
-  withConsent,
   type AiClient,
   type AiClientOptions,
   type ImagePayload,

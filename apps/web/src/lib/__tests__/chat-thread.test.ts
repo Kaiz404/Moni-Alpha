@@ -76,7 +76,6 @@ describe('lookingAt', () => {
 
 describe('friendlyFailure', () => {
   it('turns a gateway reason into the words the thread shows', () => {
-    expect(friendlyFailure('consent')).toBe("Moni's AI is off for chat. Turn it on in Settings › Moni's AI.");
     expect(friendlyFailure('Failed to fetch')).toBe("Moni can't answer right now. Check your connection and try again.");
     expect(friendlyFailure('rate limit exceeded')).toBe('Moni is busy right now. Try again in a minute.');
     expect(friendlyFailure('invalid or expired token')).toBe('Sign in again, then try once more.');

@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { View } from 'react-native';
 
-import { AlertsConsentPrompt } from '@/components/ai/alerts-consent-prompt';
 import { BillReminderSync } from '@/components/budget/bill-reminder-sync';
 import { EveningSync } from '@/components/habit/evening-sync';
 import { TabBar, TABS } from '@/components/nav/tab-bar';
@@ -38,7 +37,6 @@ export default function TabLayout() {
       <SheetHost layer="tabs" />
       <BillReminderSync />
       <EveningSync />
-      <AlertsConsentPrompt />
     </View>
   );
 }

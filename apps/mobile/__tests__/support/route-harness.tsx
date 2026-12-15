@@ -352,11 +352,6 @@ export const ROUTES: Record<string, RouteSpec> = {
   ),
   '(tabs)/debts.tsx': differ('/debts', 'Records', 'No debts yet'),
   '+not-found.tsx': same('/no-such-page', 'This screen moved'),
-  'ai-consent.tsx': same(
-    '/ai-consent?use=chat',
-    "What gets sent, only when it's on",
-  ),
-  'moni-ai.tsx': same('/moni-ai', 'Let Moni use AI'),
   'import/index.tsx': same('/import', 'Choose a CSV'),
   'import/columns.tsx': same('/import/columns', 'No file chosen'),
   'import/preview.tsx': same('/import/preview', 'No file chosen'),

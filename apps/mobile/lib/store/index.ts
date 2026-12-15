@@ -33,7 +33,6 @@ export const {
   categoryPrefs$,
   splits$,
   profilePreferences$,
-  aiConsent$,
   enableStoreSync,
   whenStoreSynced,
   clearStore,

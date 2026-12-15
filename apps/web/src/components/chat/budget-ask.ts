@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  aiUseAllowed,
   budgetAnswers,
   budgetAverageLine,
   budgetReply,
@@ -15,7 +14,7 @@ import {
 } from '@repo/core';
 import type { BudgetSuggestAnswer } from '@repo/types';
 import { getShell, setShell } from '@/components/shell/shell-store';
-import { currentAiConsent, webAiClient } from '@/lib/ai';
+import { webAiClient } from '@/lib/ai';
 import { friendlyFailure, type ChatMessage } from '@/lib/chat-thread';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
@@ -36,7 +35,7 @@ async function suggest(target: SuggestTarget, answers: BudgetSuggestAnswer[], le
     { month: calendar.monthKey(now), currency, calendar },
     target.kind === 'total' ? null : target.id,
   );
-  const result = await webAiClient('chat').suggestBudget({
+  const result = await webAiClient().suggestBudget({
     category: target.kind === 'total' ? null : target.name,
     currency,
     months,
@@ -51,15 +50,8 @@ function fail(id: string, reason: string) {
   replace(id, { role: 'moni', kind: 'text', text: friendlyFailure(reason), tone: 'error', analysis: false });
 }
 
-/**
- * Moni's questions about `target`, once chat may use AI; otherwise "Moni chat uses AI" waits on
- * `requestId`, the user's words that asked, and `turnOnAndAnswer` comes back here.
- */
-export async function askBudgetQuestions(target: SuggestTarget, requestId: string, ledger: Ledger): Promise<void> {
-  if (!aiUseAllowed(await currentAiConsent(), 'chat')) {
-    setShell({ chatAsk: requestId });
-    return;
-  }
+/** Moni's questions about `target`. */
+async function askBudgetQuestions(target: SuggestTarget, ledger: Ledger): Promise<void> {
   const id = append({ role: 'moni', kind: 'thinking' });
   try {
     const { result } = await suggest(target, [], ledger);
@@ -102,7 +94,8 @@ async function suggestAmount(ask: BudgetAsk, ledger: Ledger) {
 export function startBudgetAsk(target: SuggestTarget | null, ledger: Ledger): void {
   const text = budgetRequestText(target);
   if (target) {
-    void askBudgetQuestions(target, append({ role: 'user', kind: 'text', text, budget: { target } }), ledger);
+    append({ role: 'user', kind: 'text', text });
+    void askBudgetQuestions(target, ledger);
     return;
   }
   append({ role: 'user', kind: 'text', text });
@@ -126,15 +119,10 @@ export async function answerBudgetStep(step: OpenBudgetStep, text: string, ledge
     step.kind === 'budget_pick' ? { kind: 'pick', targets: step.targets } : { kind: 'question', ask: step.ask },
     words,
   );
-  const requestId = append({
-    role: 'user',
-    kind: 'text',
-    text: words,
-    ...(reply.kind === 'ask' ? { budget: { target: reply.target } } : {}),
-  });
+  append({ role: 'user', kind: 'text', text: words });
   switch (reply.kind) {
     case 'ask':
-      return askBudgetQuestions(reply.target, requestId, ledger);
+      return askBudgetQuestions(reply.target, ledger);
     case 'repick':
       if (step.kind === 'budget_pick') append({ role: 'moni', kind: 'budget_pick', text: REPICK_TEXT, targets: step.targets });
       return;

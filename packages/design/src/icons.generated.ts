@@ -203,7 +203,6 @@ export const iconNames = [
   'shape-outline',
   'share',
   'shield-check',
-  'shield-check-outline',
   'shopping',
   'silverware-fork-knife',
   'skip-next-circle-outline',

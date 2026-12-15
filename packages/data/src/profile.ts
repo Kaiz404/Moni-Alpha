@@ -1,10 +1,6 @@
-import { consentFromRows, type AiConsent, type ConsentChange } from '@repo/core';
 import {
-  AI_NOTICE_VERSION,
-  aiConsentRowSchema,
   onboardingProgressSchema,
   userPreferencesSchema,
-  type AiConsentScope,
   type OnboardingMark,
   type OnboardingPlatform,
   type OnboardingProgress,
@@ -77,27 +73,6 @@ export async function moveDefaultWallet(
   const preferences = await fetchProfilePreferences(supabase);
   if ((preferences.default_wallet_id ?? null) !== from) return null;
   return updateProfilePreferences(supabase, { default_wallet_id: to });
-}
-
-/** Appends one consent row per changed switch. The server stamps the time. */
-export async function recordAiConsent(supabase: MoniSupabase, change: ConsentChange): Promise<void> {
-  const userId = await signedInUserId(supabase);
-  if (!userId) throw new Error('Sign in again, then try once more.');
-  const rows = (Object.entries(change) as [AiConsentScope, boolean][]).map(([use, granted]) => ({
-    user_id: userId,
-    use,
-    granted,
-    notice_version: AI_NOTICE_VERSION,
-  }));
-  if (!rows.length) return;
-  const { error } = await supabase.from('ai_consents').insert(rows);
-  if (error) throw error;
-}
-
-export async function fetchAiConsent(supabase: MoniSupabase): Promise<AiConsent> {
-  const { data, error } = await supabase.from('ai_consent_current').select('use, granted, created_at');
-  if (error) throw error;
-  return consentFromRows(aiConsentRowSchema.array().parse(data ?? []));
 }
 
 /**

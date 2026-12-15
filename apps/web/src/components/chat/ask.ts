@@ -1,14 +1,12 @@
 'use client';
 
 import {
-  aiUseAllowed,
   buildAnswerSnapshot,
   buildChatSnapshot,
   draftCategoryChange,
   draftIntro,
   isConversing,
   merchantName,
-  notNow,
   openSplitContext,
   pickViewAnswerCard,
   planTransactionsEdit,
@@ -16,7 +14,6 @@ import {
   resolveRoute,
   runAgentTurn,
   transactionRow,
-  turnOnFor,
   type AnswerCard,
   type DraftRow,
   type ToolContext,
@@ -26,14 +23,14 @@ import { openSplit } from '@/components/split';
 import { getShell, setShell } from '@/components/shell/shell-store';
 import { activityItems, monthSoFar, rowsInView } from '@/lib/activity-items';
 import type { ActivityQuery } from '@/lib/activity-query';
-import { changeAiConsent, currentAiConsent, webAiClient } from '@/lib/ai';
+import { webAiClient } from '@/lib/ai';
 import { agentMessage, agentOn, billsLine, choicesFor, latestDrafts, recordedSplit, splitCardView, type BillRef } from '@/lib/chat-agent';
 import { friendlyFailure, historyForApi, moniTurns, type ChatMessage, type DraftState, type SplitState } from '@/lib/chat-thread';
 import { commit, ledgerViewNow, planContext } from '@/lib/ledger/commit';
 import { recordSplit, undoSplit } from '@/lib/ledger/splits';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
-import { answerBudgetStep, askBudgetQuestions, openBudgetStep } from './budget-ask';
+import { answerBudgetStep, openBudgetStep } from './budget-ask';
 import { append, replace, replaceWithAll } from './thread';
 
 /** What a question is asked from: the ledger as it is, and the view (Activity's query, ticks and open row). */
@@ -137,7 +134,7 @@ function categoriesOf(ledger: Ledger) {
 
 /**
  * One message from the composer. A request to move rows becomes a draft from the ledger (nothing is
- * sent); a spend points to Add; a question asks Moni's AI, once the user has let chat use it.
+ * sent); a spend points to Add; a question asks Moni's AI.
  */
 export async function ask(text: string, from: AskFrom): Promise<void> {
   const question = text.trim();
@@ -145,7 +142,7 @@ export async function ask(text: string, from: AskFrom): Promise<void> {
   const step = openBudgetStep(getShell().chat);
   if (step) return answerBudgetStep(step, question, from.ledger);
   const bills = getShell().chatBills;
-  const id = append({ role: 'user', kind: 'text', text: question, ...(bills.length ? { bills } : {}) });
+  append({ role: 'user', kind: 'text', text: question, ...(bills.length ? { bills } : {}) });
   if (bills.length) setShell({ chatBills: [] });
 
   const history = draftRows(from.ledger);
@@ -169,34 +166,7 @@ export async function ask(text: string, from: AskFrom): Promise<void> {
     append({ role: 'moni', kind: 'add', text: question, by: 'router' });
     return;
   }
-  if (!aiUseAllowed(await currentAiConsent(), 'chat')) {
-    setShell({ chatAsk: id });
-    return;
-  }
   await answer(question, from, bills);
-}
-
-/** "Turn on AI" in "Moni chat uses AI": records the choice, then answers the question that waited. */
-export async function turnOnAndAnswer(from: AskFrom): Promise<void> {
-  const waiting = getShell().chatAsk;
-  setShell({ chatAsk: null });
-  try {
-    await changeAiConsent(turnOnFor(await currentAiConsent(), 'chat'));
-  } catch {
-    append({ role: 'moni', kind: 'text', text: "Moni couldn't save your choice. Try again.", tone: 'error', analysis: false });
-    return;
-  }
-  const asked = getShell().chat.find((each) => each.id === waiting);
-  if (asked?.role !== 'user') return;
-  if (asked.budget) return askBudgetQuestions(asked.budget.target, asked.id, from.ledger);
-  await answer(asked.text, from, asked.bills ?? []);
-}
-
-/** "Not now", or closing the dialog: recorded the first time, and the question stays unanswered. */
-export async function notNowForChat(): Promise<void> {
-  setShell({ chatAsk: null });
-  append({ role: 'moni', kind: 'text', text: friendlyFailure('consent'), tone: 'error', analysis: false });
-  await changeAiConsent(notNow(await currentAiConsent())).catch(() => {});
 }
 
 /**
@@ -235,7 +205,7 @@ async function answer(question: string, from: AskFrom, bills: readonly string[])
       tone: moniStore().profilePreferences$.peek()?.moni_tone,
     };
     if (agentOn()) return await answerWithTools(id, request, card, from, bills, at);
-    const result = await webAiClient('chat').analyzeFinances(request);
+    const result = await webAiClient().analyzeFinances(request);
     const reply = result.status === 'ok' ? result.reply : null;
     if (card) return replace(id, { role: 'moni', kind: 'card', card, caption: reply ?? '', analysis: reply !== null });
     if (reply !== null) return replace(id, { role: 'moni', kind: 'text', text: reply, tone: 'done', analysis: true });
@@ -285,7 +255,7 @@ async function answerWithTools(
   );
   const outcome = await runAgentTurn({
     request: { ...request, message: agentMessage(request.message, billRefs(ledger, ids), openSplits) },
-    step: (next) => webAiClient('chat').chatStep(next),
+    step: (next) => webAiClient().chatStep(next),
     ctx: toolContext(ledger, at),
     onStep: (label) => addStep(id, label),
   });

@@ -1,4 +1,4 @@
-/* Settings (W2-Data, W2-Parts § Delete your account and § Moni's AI, W2-Empty § Settings, W2-Responsive).
+/* Settings (W2-Data, W2-Parts § Delete your account, W2-Empty § Settings, W2-Responsive).
    Every value comes from @repo/design's tokens.css. */
 
 .settings {
@@ -200,10 +200,6 @@ button.set-row:hover {
   color: var(--color-over);
 }
 
-.set-row[aria-disabled='true'] {
-  opacity: 0.5;
-}
-
 .set-note {
   border-radius: var(--radius-tile);
   background: var(--color-background);
@@ -220,65 +216,11 @@ button.set-row:hover {
   color: var(--color-foreground);
 }
 
-.set-notes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
 .set-small {
   margin: 0;
   font-size: 14px;
   line-height: 20px;
   color: var(--color-ink-2);
-}
-
-.ai-tag {
-  height: 22px;
-  padding: 0 7px;
-  border-radius: 7px;
-  background: var(--color-block-lilac);
-  color: var(--color-on-pastel);
-  font-size: 12px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-}
-
-/* ---------- switch ---------- */
-
-.switch {
-  width: 44px;
-  height: 26px;
-  flex: none;
-  border-radius: 9999px;
-  background: var(--color-border-strong);
-  position: relative;
-  transition: background-color var(--duration-control) var(--ease-control);
-}
-
-.switch::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 9999px;
-  background: var(--color-card);
-  transition: transform var(--duration-control) var(--ease-control);
-}
-
-.switch[aria-checked='true'] {
-  background: var(--color-primary);
-}
-
-.switch[aria-checked='true']::after {
-  transform: translateX(18px);
-}
-
-.switch:disabled {
-  cursor: not-allowed;
 }
 
 /* ---------- tone picker ---------- */
@@ -1387,7 +1329,6 @@ html[data-layout='phone'] .set-title {
   display: none;
 }
 
-html[data-layout='phone'] .set-notes,
 html[data-layout='phone'] .check-lists {
   grid-template-columns: 1fr;
 }
@@ -1436,7 +1377,7 @@ html[data-layout='phone'] :is(.set-card .seg button, .tone-option, .mn-seg butto
   position: relative;
 }
 
-html[data-layout='phone'] :is(.set-card .seg button, .tone-option, .mn-seg button, .switch)::before {
+html[data-layout='phone'] :is(.set-card .seg button, .tone-option, .mn-seg button)::before {
   content: '';
   position: absolute;
   left: 50%;
@@ -1451,8 +1392,7 @@ html[data-layout='phone'] :is(.set-card .seg button, .tone-option, .mn-seg butto
     animation-name: fade-in;
   }
 
-  .order-pill,
-  .switch::after {
+  .order-pill {
     transition: none;
   }
 }

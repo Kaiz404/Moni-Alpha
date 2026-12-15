@@ -12,7 +12,7 @@ export type BillReceiptRead = { ok: true; items: number } | { ok: false; reason:
  * the photo is kept on it. Never a new capture, and the bill's amount, shop and date stay.
  */
 export async function readBillReceipt(billId: string, imageUri: string): Promise<BillReceiptRead> {
-  const result = await getAiClient('chat').extractFromImage({
+  const result = await getAiClient().extractFromImage({
     imageUri,
     wallets: [],
     ...extractDateContext(new Date()),

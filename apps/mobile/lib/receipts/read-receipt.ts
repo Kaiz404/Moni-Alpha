@@ -62,7 +62,7 @@ export type ReadOutcome = 'read' | 'unreadable' | 'offline' | 'unavailable';
 export async function readReceiptFor(transactionId: string, imageUri: string): Promise<ReadOutcome> {
   setReading(transactionId, 'reading');
   try {
-    const result = await getAiClient('receipts').extractFromImage({
+    const result = await getAiClient().extractFromImage({
       imageUri,
       wallets: [],
       ...extractDateContext(new Date()),

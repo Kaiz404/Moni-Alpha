@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { adoptMainCurrency, moveDefaultWallet, recordAiConsent, updateProfilePreferences } from '../profile';
-import { fakeSupabase, OFFLINE_MESSAGE } from './fake-supabase';
+import { adoptMainCurrency, moveDefaultWallet, updateProfilePreferences } from '../profile';
+import { fakeSupabase } from './fake-supabase';
 
 const { server, supabase } = fakeSupabase();
 
@@ -100,40 +100,6 @@ describe('moveDefaultWallet', () => {
     expect(server.tables.get('profiles')).toEqual([
       { id: 'user-1', preferences: { currency: 'SGD', default_wallet_id: 'a1b2c3d4-0000-4000-8000-000000000002' } },
     ]);
-  });
-});
-
-describe('recordAiConsent', () => {
-  it('appends one row per changed switch at the current notice version', async () => {
-    server.tables.set('ai_consents', []);
-    await recordAiConsent(supabase, { chat: true, alerts: false });
-    expect(server.tables.get('ai_consents')).toEqual([
-      { user_id: 'user-1', use: 'chat', granted: true, notice_version: '2026-12-06' },
-      { user_id: 'user-1', use: 'alerts', granted: false, notice_version: '2026-12-06' },
-    ]);
-  });
-
-  it('sends nothing for an empty change', async () => {
-    server.tables.set('ai_consents', []);
-    server.calls.length = 0;
-    await recordAiConsent(supabase, {});
-    expect(server.calls).toEqual([]);
-  });
-
-  it('asks the user to sign in again when the session is gone', async () => {
-    server.tables.set('ai_consents', []);
-    server.userId = null;
-    await expect(recordAiConsent(supabase, { all: true })).rejects.toThrow(
-      'Sign in again, then try once more.',
-    );
-    expect(server.tables.get('ai_consents')).toEqual([]);
-  });
-
-  it('throws what the server refused', async () => {
-    server.offline = true;
-    await expect(recordAiConsent(supabase, { all: true })).rejects.toEqual({
-      message: OFFLINE_MESSAGE,
-    });
   });
 });
 

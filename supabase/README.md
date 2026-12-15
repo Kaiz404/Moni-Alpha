@@ -45,15 +45,7 @@ Auth signs user access tokens with an **ES256 asymmetric key**. The Go backend v
 
 ## Custom Access Token Hook
 
-`public.custom_access_token_hook` adds `ai_consent` (the user's master AI switch, from `ai_consents`) to every access token, and adds nothing for a user never asked. A migration cannot turn a hook on, so enable it once per project, in the dashboard (Authentication → Hooks) or with the Management API:
-
-```bash
-curl -X PATCH "https://api.supabase.com/v1/projects/<project-ref>/config/auth" \
-  -H "Authorization: Bearer $(cat ~/.supabase/access-token)" -H "Content-Type: application/json" \
-  -d '{"hook_custom_access_token_enabled":true,"hook_custom_access_token_uri":"pg-functions://postgres/public/custom_access_token_hook"}'
-```
-
-It is on for the dev project. `node scripts/verify/ai-consent-live.mjs` proves the claim and the backend's answer to it.
+`public.custom_access_token_hook` returns each access token unchanged since AI came with every account (#263). It used to add an `ai_consent` claim. The hook is enabled on the dev project (dashboard, Authentication → Hooks), so the function must exist until someone turns the hook off there; only then can a migration drop it.
 
 ## Storage
 

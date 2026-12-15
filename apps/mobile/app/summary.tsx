@@ -16,7 +16,6 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { TintBubble, TransactionRow } from '@/components/ui/transaction-row';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
-import { openWithAi } from '@/lib/ai/consent/use-ai-gate';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -400,7 +399,7 @@ function Guesses({
         <Press
           testID={tid('summary', 'say')}
           accessibilityLabel="Say it"
-          onPress={() => openWithAi('add', () => router.push('/capture/say'))}
+          onPress={() => router.push('/capture/say')}
           className="h-10 w-10 items-center justify-center rounded-full bg-sand"
         >
           <IconSymbol

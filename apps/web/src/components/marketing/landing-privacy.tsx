@@ -3,17 +3,15 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Fact } from './fact';
 import { LandingH2, MdiIcon } from './parts';
-import { PrivacyAiSwitch } from './privacy-ai-switch';
 import './privacy.css';
 
 const FACTS: readonly { title: string; body: ReactNode }[] = [
   { title: 'No bank logins.', body: 'Moni never asks for your bank password and never moves money.' },
   {
-    title: 'AI only if you say yes.',
+    title: 'AI that keeps nothing.',
     body: (
       <>
-        Reading an alert, a receipt or your voice uses an AI model. Moni asks before the first time, and typing works without it. The AI
-        providers keep none of it and never train on it.
+        Reading an alert, a receipt or your voice uses an AI model. The AI providers keep none of it and never train on it.
       </>
     ),
   },
@@ -51,7 +49,6 @@ export function LandingPrivacy() {
             <span className="pv-card-tag">Settings</span>
           </div>
           <div className="pv-group">
-            <PrivacyAiSwitch />
             <div className="pv-row">
               <span className="pv-row-text">
                 <span className="pv-row-title">Stored in Moni’s cloud database</span>

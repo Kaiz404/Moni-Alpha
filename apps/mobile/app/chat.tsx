@@ -50,7 +50,6 @@ import { answerBudgetStep, startBudgetAsk, type OpenBudgetStep } from '@/lib/ai/
 import { noticedItems } from '@/lib/ai/chat/noticed';
 import { handleQuickReply, sendChatMessage } from '@/lib/ai/chat/orchestrator';
 import { todayThreadDay } from '@/lib/ai/chat/sessions';
-import { useAiGate } from '@/lib/ai/consent/use-ai-gate';
 import { useAuth } from '@/lib/auth/auth-context';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { pendingProposals$ } from '@/lib/finance/selectors';
@@ -315,23 +314,20 @@ export default function ChatScreen() {
       });
   }, [user?.id, isToday, firstRun, today]);
 
-  const withAi = useAiGate('chat');
   const send = useCallback(
     (text: string, forcedIntent?: ForcedIntent) => {
       const image = attachedImage;
       const about = bills;
       if (!text.trim() && !image) return;
-      withAi(() => {
-        setInput('');
-        setAttachedImage(null);
-        setBills([]);
-        setViewDay(todayThreadDay());
-        void sendChatMessage({ text, imageUri: image, forcedIntent, bills: about }).catch((error) =>
-          console.warn('[chat] send failed', error),
-        );
-      });
+      setInput('');
+      setAttachedImage(null);
+      setBills([]);
+      setViewDay(todayThreadDay());
+      void sendChatMessage({ text, imageUri: image, forcedIntent, bills: about }).catch((error) =>
+        console.warn('[chat] send failed', error),
+      );
     },
-    [attachedImage, bills, withAi],
+    [attachedImage, bills],
   );
 
   useSpeechRecognitionEvent('result', (event: ExpoSpeechRecognitionResultEvent) => {
@@ -392,22 +388,20 @@ export default function ChatScreen() {
           ? ({ kind: 'category', id: category.id, name: category.name } as const)
           : null;
     const into = params.into === 'edit' ? 'edit' : 'save';
-    withAi(() => {
-      setViewDay(todayThreadDay());
-      void startBudgetAsk(target, into).catch((error) => console.warn('[chat] budget ask failed', error));
-    });
-  }, [params.suggest, params.into, withAi]);
+    setViewDay(todayThreadDay());
+    void startBudgetAsk(target, into).catch((error) => console.warn('[chat] budget ask failed', error));
+  }, [params.suggest, params.into]);
 
   const onBudgetReply = useCallback(
     (step: OpenBudgetStep, answer: string) =>
-      withAi(() => void answerBudgetStep(step, answer).catch((error) => console.warn('[chat] budget reply failed', error))),
-    [withAi],
+      void answerBudgetStep(step, answer).catch((error) => console.warn('[chat] budget reply failed', error)),
+    [],
   );
 
   const onQuickReply = useCallback((option: QuickReplyOption, message: ChatMessage) => {
     if (message.kind !== 'assistant_clarify') return;
-    withAi(() => void handleQuickReply(option, message.pendingContext, message.pendingImageUri));
-  }, [withAi]);
+    void handleQuickReply(option, message.pendingContext, message.pendingImageUri);
+  }, []);
 
   const sendRef = useRef(send);
   sendRef.current = send;

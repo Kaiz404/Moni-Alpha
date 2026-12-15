@@ -869,11 +869,8 @@ try {
   await d.locator('#add-draft').fill('8.40 roti at Mamak Ali');
   await d.locator('#add-draft').evaluate(composingEnter);
   await d.waitForTimeout(400);
-  check('Enter that ends an IME composition in Ask Moni sends nothing', (await d.locator('#add-draft').isVisible()) && !(await d.getByRole('dialog', { name: 'Ask Moni uses AI' }).isVisible()) && (await d.locator('#add-draft').inputValue()) === '8.40 roti at Mamak Ali');
+  check('Enter that ends an IME composition in Ask Moni sends nothing', (await d.locator('#add-draft').isVisible()) && (await d.locator('#add-draft').inputValue()) === '8.40 roti at Mamak Ali');
   await d.locator('#add-draft').press('Enter');
-  const consent = d.getByRole('dialog', { name: 'Ask Moni uses AI' });
-  await Promise.race([consent.waitFor({ timeout: 5000 }), amount.waitFor({ timeout: 5000 })]).catch(() => {});
-  if (await consent.isVisible()) await consent.getByRole('button', { name: 'Turn on AI' }).click();
   await amount.waitFor({ timeout: 10_000 }).catch(() => {});
   check(
     'Ask Moni reads the sentence into Type it for the user to check',
@@ -911,7 +908,7 @@ try {
   }
   await keepSignedIn();
   if (runs('chat'))
-    await verifyChat({ browser, base, storage, check, shot, settle, pair, seed, supabaseUrl, publishable, token: await userToken(), secret: env.SUPABASE_SECRET_KEY, widths: WIDTHS, background: BACKGROUND, realGateway });
+    await verifyChat({ browser, base, storage, check, shot, settle, pair, seed, supabaseUrl, publishable, token: await userToken(), widths: WIDTHS, background: BACKGROUND, realGateway });
   await keepSignedIn();
   if (runs('settings')) await verifySettings({ browser, base, storage, check, shot, pair, settle, widths: WIDTHS, background: BACKGROUND, out: OUT, rest, seed });
   await keepSignedIn();

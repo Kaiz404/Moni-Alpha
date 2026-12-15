@@ -73,7 +73,7 @@ async function suggest(target: SuggestTarget, answers: BudgetSuggestAnswer[]) {
     { month, currency, calendar: deviceCalendar },
     target.kind === 'total' ? null : target.id,
   );
-  const result = await getAiClient('chat').suggestBudget({
+  const result = await getAiClient().suggestBudget({
     category: target.kind === 'total' ? null : target.name,
     currency,
     months,

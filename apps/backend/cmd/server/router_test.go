@@ -225,46 +225,19 @@ func TestV1RoutesRejectMissingOrInvalidTokens(t *testing.T) {
 	}
 }
 
-var aiRoutes = []string{"/v1/extract/text", "/v1/extract/image", "/v1/extract/notification", "/v1/chat/analyze", "/v1/chat/step", "/v1/budget/suggest"}
-
-func TestAIRoutesRefuseATokenThatTurnedAIOff(t *testing.T) {
-	s := newTestServer(t, nil)
-	refused := s.tokenWith(map[string]any{"ai_consent": false})
-	for _, route := range aiRoutes {
-		code, _, body := s.call(t, http.MethodPost, route, refused, `{"message":"hi","text":"lunch 12"}`)
-		if code != http.StatusForbidden || body["error"] != "Moni's AI is turned off for this account" {
-			t.Errorf("%s: got %d %v", route, code, body)
-		}
-		if details, _ := body["details"].(map[string]any); details["reason"] != "consent" {
-			t.Errorf("%s: details %v, want reason consent", route, body["details"])
-		}
-	}
-	if len(s.llm.requests) != 0 {
-		t.Fatalf("%d requests reached the provider with AI turned off", len(s.llm.requests))
-	}
-}
-
-func TestAIRoutesServeAGivenOrUnstatedConsent(t *testing.T) {
+// Tokens minted before AI came with every account can still say ai_consent false for up to an hour.
+func TestAIRoutesServeEveryTokenWhateverItsOldAIClaim(t *testing.T) {
 	otp := notificationBody("OTP 551203 for your RM 89.90 purchase. Don't share it.")
 	for name, claims := range map[string]map[string]any{
-		"given":         {"ai_consent": true},
-		"unstated":      nil,
-		"not a boolean": {"ai_consent": "false"},
+		"turned off": {"ai_consent": false},
+		"given":      {"ai_consent": true},
+		"none":       nil,
 	} {
 		s := newTestServer(t, nil)
 		code, _, body := s.call(t, http.MethodPost, "/v1/extract/notification", s.tokenWith(claims), otp)
 		if code != http.StatusOK || body["status"] != "skipped" {
 			t.Errorf("%s: got %d %v", name, code, body)
 		}
-	}
-}
-
-func TestPlacesIgnoreTheAIConsentClaim(t *testing.T) {
-	s := newTestServer(t, nil)
-	refused := s.tokenWith(map[string]any{"ai_consent": false})
-	code, _, body := s.call(t, http.MethodPost, "/v1/places/autocomplete", refused, `{}`)
-	if code == http.StatusForbidden {
-		t.Fatalf("places refused a token with AI off: %v", body)
 	}
 }
 

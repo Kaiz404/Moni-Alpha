@@ -14,7 +14,6 @@ import './settings.css';
 
 const SECTION_ICON: Record<SettingsSection, IconName> = {
   profile: 'account-outline',
-  ai: 'shield-lock-outline',
   categories: 'shape-outline',
   merchants: 'store-outline',
   import: 'swap-vertical',
