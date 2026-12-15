@@ -11,11 +11,11 @@ export function financeTimezone(): string {
   );
 }
 
-/** One thread per local date: the YYYY-MM-DD a message belongs to. */
-export function threadDay(at: string | Date, timeZone: string = financeTimezone()): string {
+/** The local YYYY-MM-DD a chat began on, which groups it in history. */
+export function chatDay(at: string | Date, timeZone: string = financeTimezone()): string {
   return createCalendar(timeZone).dayKey(at);
 }
 
-export function todayThreadDay(now: Date = new Date()): string {
-  return threadDay(now);
+export function todayChatDay(now: Date = new Date()): string {
+  return chatDay(now);
 }

@@ -33,16 +33,17 @@ import {
   appendMessage,
   exportHistoryForApi,
   moniTurns,
-  readTodayThread,
+  readChat,
   replaceMessage,
   type ChatMessage,
   type QuickReplyOption,
 } from './messages';
-import { threadDay } from './sessions';
 import { billsLine, splitTotals } from './split-card';
 import { startTurn, type Turn } from './turn';
 
 export type SendChatInput = {
+  /** The chat it goes in; a new id starts that chat. */
+  chatId: string;
   text: string;
   imageUri?: string | null;
   forcedIntent?: ForcedIntent;
@@ -57,30 +58,33 @@ const CLARIFY_TEXT = 'Did you want to add a transaction or ask about your money?
 
 
 /**
- * Writes the message and Moni's turn into today's thread; the chat page listens with subscribeThreads.
+ * Writes the message and Moni's turn into the chat; the chat page listens with subscribeChats.
  * While a budget question waits, typed words answer it.
  */
 export async function sendChatMessage(input: SendChatInput): Promise<void> {
+  const { chatId } = input;
   const text = input.text.trim();
   const imageUri = input.imageUri ?? null;
   if (!text && !imageUri) return;
+  const messages = () => readChat(chatId)?.messages ?? [];
   // A photo or attached bills are never an answer to Moni's budget question.
-  const step = imageUri || input.bills?.length ? null : openBudgetStep(readTodayThread().messages);
-  if (step) return answerBudgetStep(step, text);
+  const step = imageUri || input.bills?.length ? null : openBudgetStep(messages());
+  if (step) return answerBudgetStep(chatId, step, text);
 
   const createdAt = new Date().toISOString();
   const bills = await attachedBills(input.bills ?? []);
   appendMessage(
+    chatId,
     imageUri
       ? { id: randomUUID(), role: 'user', kind: 'user_image', content: text, imageUri, createdAt, ...bills.note }
       : { id: randomUUID(), role: 'user', kind: 'user_text', content: text, createdAt, ...bills.note },
   );
 
-  if (bills.ids.length) return respondAboutBills(text, imageUri, bills.ids, bills.note.bills);
+  if (bills.ids.length) return respondAboutBills(chatId, text, imageUri, bills.ids, bills.note.bills);
   // Only the agent can hand a new spend back to Add, so only with it on does a conversation keep the words.
-  const conversing = agentChatOn() && isConversing(moniTurns(readTodayThread().messages), new Date());
+  const conversing = agentChatOn() && isConversing(moniTurns(messages()), new Date());
   const route = resolveRoute(text, !!imageUri, input.forcedIntent, conversing);
-  await respond(text, imageUri, route, input.forcedIntent === 'extract');
+  await respond(chatId, text, imageUri, route, input.forcedIntent === 'extract');
 }
 
 async function attachedBills(ids: readonly string[]) {
@@ -93,9 +97,15 @@ async function attachedBills(ids: readonly string[]) {
 }
 
 /** With bills attached it is always a question for Moni, never a new capture (B1, C2, #215). */
-async function respondAboutBills(text: string, imageUri: string | null, ids: string[], line: string | undefined) {
+async function respondAboutBills(
+  chatId: string,
+  text: string,
+  imageUri: string | null,
+  ids: string[],
+  line: string | undefined,
+) {
   if (!imageUri) {
-    const turn = startTurn('Looking at your bills');
+    const turn = startTurn(chatId, 'Looking at your bills');
     try {
       await answer(text, turn, line);
     } catch (e) {
@@ -103,7 +113,7 @@ async function respondAboutBills(text: string, imageUri: string | null, ids: str
     }
     return;
   }
-  const turn = startTurn('Reading the receipt');
+  const turn = startTurn(chatId, 'Reading the receipt');
   try {
     if (ids.length > 1)
       return turn.finish({
@@ -138,12 +148,14 @@ async function respondAboutBills(text: string, imageUri: string | null, ids: str
 }
 
 async function respond(
+  chatId: string,
   text: string,
   imageUri: string | null,
   route: ReturnType<typeof resolveRoute>,
   forced = false,
 ) {
   const turn = startTurn(
+    chatId,
     imageUri ? 'Reading your receipt' : route === 'analyze' ? 'Looking at your month' : 'Writing it down',
   );
   try {
@@ -226,11 +238,16 @@ async function extractText(text: string, turn: Turn, answerIfSkipped: boolean): 
 
 /**
  * The message the agent reads: the words, the attached bills' line, then every split draft still
- * open in today's thread, dropping the last lines that do not fit the wire.
+ * open in the chat, dropping the last lines that do not fit the wire.
  */
-function agentMessage(text: string, billsLine: string | undefined, ctx: ReturnType<typeof peekToolContext>): string {
+function agentMessage(
+  chatId: string,
+  text: string,
+  billsLine: string | undefined,
+  ctx: ReturnType<typeof peekToolContext>,
+): string {
   const { transactionsById } = ctx.projection;
-  const open = readTodayThread().messages.flatMap((m) =>
+  const open = (readChat(chatId)?.messages ?? []).flatMap((m) =>
     m.kind === 'assistant_split' && m.state === 'draft' && !m.definition.sources.some((source) => transactionsById[source.transactionId]?.splitId)
       ? [m.definition]
       : [],
@@ -256,7 +273,7 @@ async function answer(text: string, turn: Turn, billsLine?: string): Promise<voi
   const ctx = peekToolContext(userId);
   const outcome = await runAgentTurn({
     request: {
-      message: agentMessage(text, billsLine, ctx),
+      message: agentMessage(turn.chatId, text, billsLine, ctx),
       snapshot: buildChatSnapshot({
         projection: ctx.projection,
         userId,
@@ -265,7 +282,7 @@ async function answer(text: string, turn: Turn, billsLine?: string): Promise<voi
         now: ctx.now,
         calendar: ctx.calendar,
       }),
-      history: exportHistoryForApi(),
+      history: exportHistoryForApi(turn.chatId),
       tone: profilePreferences$.peek()?.moni_tone,
     },
     step: (request) => getAiClient().chatStep(request),
@@ -286,10 +303,10 @@ async function answer(text: string, turn: Turn, billsLine?: string): Promise<voi
     const [first, ...rest] = drafts.map(draftMessage);
     if (reply) {
       turn.finish({ role: 'assistant', kind: 'assistant_text', content: reply, status: 'done', analysis: true });
-      [first!, ...rest].forEach(appendDraft);
+      [first!, ...rest].forEach((draft) => appendDraft(turn.chatId, draft));
     } else {
-      turn.finish(supersede(first!));
-      rest.forEach(appendDraft);
+      turn.finish(supersede(turn.chatId, first!));
+      rest.forEach((draft) => appendDraft(turn.chatId, draft));
     }
     return;
   }
@@ -309,23 +326,23 @@ function draftMessage(draft: Exclude<AgentDraft, { kind: 'capture' }>): NewMessa
     : { role: 'assistant', kind: 'assistant_category_change', draft: draft.draft, applied: false };
 }
 
-function appendDraft(message: NewMessage) {
-  appendMessage({ ...supersede(message), id: randomUUID(), createdAt: new Date().toISOString() } as ChatMessage);
+function appendDraft(chatId: string, message: NewMessage) {
+  appendMessage(chatId, { ...supersede(chatId, message), id: randomUUID(), createdAt: new Date().toISOString() } as ChatMessage);
 }
 
 /**
  * A new split of bills an open draft already splits replaces it (B3): the old card folds to one
  * line, and the new one keeps the old amounts to strike through.
  */
-function supersede(message: NewMessage): NewMessage {
+function supersede(chatId: string, message: NewMessage): NewMessage {
   if (message.kind !== 'assistant_split') return message;
   const bills = new Set(message.definition.sources.map((source) => source.transactionId));
   const { transactionsById } = financeProjection$.peek();
   let before: ChatMessage | undefined;
-  for (const old of readTodayThread().messages) {
+  for (const old of readChat(chatId)?.messages ?? []) {
     if (old.kind !== 'assistant_split' || old.state !== 'draft') continue;
     if (!old.definition.sources.some((source) => bills.has(source.transactionId))) continue;
-    replaceMessage(threadDay(old.createdAt), old.id, { ...old, state: 'changed' });
+    replaceMessage({ ...old, state: 'changed' });
     before = old;
   }
   const totals = before?.kind === 'assistant_split' ? splitTotals(before.definition, transactionsById) : null;
@@ -334,7 +351,7 @@ function supersede(message: NewMessage): NewMessage {
 
 /** The one-call answer from before the agent, while the agent is off or the backend predates it. */
 async function answerOnce(text: string, turn: Turn, card: ReturnType<typeof pickAnswerCard>) {
-  const analysis = await analyzeUserFinances(text);
+  const analysis = await analyzeUserFinances(text, turn.chatId);
   if (card)
     return turn.finish({
       role: 'assistant',
@@ -356,11 +373,13 @@ async function answerOnce(text: string, turn: Turn, card: ReturnType<typeof pick
 
 /** The clarify chips: run the pinned message the way the user chose. */
 export async function handleQuickReply(
+  chatId: string,
   option: QuickReplyOption,
   pendingContext: string,
   pendingImageUri: string | undefined,
 ): Promise<void> {
   await respond(
+    chatId,
     pendingContext,
     pendingImageUri ?? null,
     option === 'log_transaction' ? 'extract' : 'analyze',

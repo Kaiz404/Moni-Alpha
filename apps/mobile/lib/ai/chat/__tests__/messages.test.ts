@@ -1,14 +1,14 @@
 import {
   appendMessage,
-  deleteThread,
+  deleteChat,
   exportHistoryForApi,
   keepUnchanged,
   type ChatMessage,
 } from '@/lib/ai/chat/messages';
-import { threadDay } from '@/lib/ai/chat/sessions';
 
 const at = (hours: number, minutes: number) => new Date(2026, 9, 12, hours, minutes).toISOString();
-const NOW = new Date(2026, 9, 12, 18, 0);
+const CHAT = 'chat-1';
+const append = (message: ChatMessage) => appendMessage(CHAT, message);
 
 const user = (content: string, createdAt: string): ChatMessage => ({
   id: `u-${content}`,
@@ -33,7 +33,10 @@ const reply = (
 });
 
 describe('exportHistoryForApi', () => {
-  beforeEach(() => deleteThread(threadDay(NOW)));
+  beforeEach(() => {
+    deleteChat(CHAT);
+    deleteChat('chat-2');
+  });
 
   it('sends only answered analysis turns and captioned cards, stamped with their local time', () => {
     [
@@ -59,9 +62,9 @@ describe('exportHistoryForApi', () => {
       } satisfies ChatMessage,
       user('and bills?', at(12, 11)),
       reply("I couldn't reach Moni's AI.", at(12, 11), { status: 'error' }),
-    ].forEach(appendMessage);
+    ].forEach(append);
 
-    expect(exportHistoryForApi(6, NOW)).toEqual([
+    expect(exportHistoryForApi(CHAT)).toEqual([
       { role: 'user', content: '[12:07] how much on food?' },
       { role: 'assistant', content: '[12:07] You spent RM420 on food.' },
       { role: 'user', content: '[12:09] and transport?' },
@@ -88,30 +91,39 @@ describe('exportHistoryForApi', () => {
         state: 'draft',
         createdAt: at(12, 5),
       } satisfies ChatMessage,
-    ].forEach(appendMessage);
+    ].forEach(append);
 
-    expect(exportHistoryForApi(6, NOW)).toEqual([
+    expect(exportHistoryForApi(CHAT)).toEqual([
       { role: 'user', content: '[12:05] Split Kedai Laut with Aisyah and Ben' },
       { role: 'assistant', content: '[12:05] [Moni drafted a split of 1 bill with Me, Aisyah, Ben. Not recorded.]' },
     ]);
   });
 
   it('carries the bills a question had attached, so a follow-up can still name them', () => {
-    appendMessage({ ...user('Ben had the beers', at(12, 5)), bills: 'Bills: b1 (Kedai Laut, RM186.40)' } as ChatMessage);
-    appendMessage(reply('RM62.14 each.', at(12, 5), { analysis: true }));
+    append({ ...user('Ben had the beers', at(12, 5)), bills: 'Bills: b1 (Kedai Laut, RM186.40)' } as ChatMessage);
+    append(reply('RM62.14 each.', at(12, 5), { analysis: true }));
 
-    expect(exportHistoryForApi(6, NOW)).toEqual([
+    expect(exportHistoryForApi(CHAT)).toEqual([
       { role: 'user', content: '[12:05] Ben had the beers\nBills: b1 (Kedai Laut, RM186.40)' },
       { role: 'assistant', content: '[12:05] RM62.14 each.' },
     ]);
   });
 
+  it('sends nothing for a new chat, whatever the chat before it said', () => {
+    append(user('how much on food?', at(12, 7)));
+    append(reply('You spent RM420 on food.', at(12, 7), { analysis: true }));
+    appendMessage('chat-2', user('and transport?', at(12, 9)));
+
+    expect(exportHistoryForApi('chat-2')).toEqual([]);
+    expect(exportHistoryForApi('chat-never-started')).toEqual([]);
+  });
+
   it('keeps only the last pairs', () => {
     for (let i = 0; i < 8; i += 1) {
-      appendMessage(user(`q${i}`, at(10, i)));
-      appendMessage(reply(`a${i}`, at(10, i), { analysis: true }));
+      append(user(`q${i}`, at(10, i)));
+      append(reply(`a${i}`, at(10, i), { analysis: true }));
     }
-    expect(exportHistoryForApi(2, NOW).map((h) => h.content)).toEqual([
+    expect(exportHistoryForApi(CHAT, 2).map((h) => h.content)).toEqual([
       '[10:06] q6',
       '[10:06] a6',
       '[10:07] q7',

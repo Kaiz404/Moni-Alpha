@@ -16,30 +16,24 @@ import { SearchField } from '@/components/ui/search-field';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
-  deleteThread,
-  listThreads,
-  restoreThread,
-  subscribeThreads,
+  deleteChat,
+  listChats,
+  restoreChat,
+  subscribeChats,
+  type Chat,
   type ChatMessage,
-  type ChatThread,
 } from '@/lib/ai/chat/messages';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { tid } from '@/lib/test-ids';
 import { showToast } from '@/lib/toast/toast-store';
 import { resolveTransactionIcon } from '@/lib/transactions/icon';
-import {
-  addDays,
-  dateLabel,
-  formatSignedMoney,
-  parseDayKey,
-} from '@repo/core';
+import { dateLabel, dayLabel, formatSignedMoney } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
 type Topic = { icon: string | null; tint: SoftTint };
 
 type Row = {
-  day: string;
+  chat: Chat;
   title: string;
   count: number;
   pill: { text: string; tone: 'draft' | 'added' } | null;
@@ -48,7 +42,7 @@ type Row = {
   searchText: string;
 };
 
-/** The bubble a day wears: what its latest card was about, or Moni's cat on Lilac for plain talk. */
+/** The bubble a chat wears: what its latest card was about, or Moni's cat on Lilac for plain talk. */
 function topicOf(messages: readonly ChatMessage[]): Topic {
   const projection = financeProjection$.peek();
   const categoryTopic = (
@@ -119,31 +113,28 @@ function previewOf(messages: readonly ChatMessage[]): string {
   return '';
 }
 
-function toRow(thread: ChatThread, now: Date): Row {
-  const date = dateLabel(
-    parseDayKey(thread.day) ?? deviceCalendar.dayKey(now),
-    deviceCalendar.dayKey(now),
-  );
-  const title = thread.day === todayThreadDay(now) ? 'Today' : date;
-  const talk = thread.messages.filter(
+function toRow(chat: Chat, today: string): Row {
+  const title = chat.title || 'Moni noticed';
+  const talk = chat.messages.filter(
     (m) =>
       m.kind !== 'assistant_status' && m.kind !== 'assistant_noticed',
   );
-  const drafts = thread.messages.filter(
+  const drafts = chat.messages.filter(
     (m) => m.kind === 'assistant_draft',
   );
   const open = drafts.filter((m) => !m.outcome).length;
   const added = drafts.find((m) => m.outcome?.kind === 'approved');
-  const words = thread.messages
+  const words = chat.messages
     .map((m) => {
       if ('content' in m) return m.content;
       if (m.kind === 'assistant_draft') return m.outcome?.title ?? '';
       return '';
     })
     .join(' ');
-  const preview = previewOf(thread.messages);
+  const latest = previewOf(chat.messages);
+  const preview = latest === title ? '' : latest;
   return {
-    day: thread.day,
+    chat,
     title,
     count: talk.length,
     pill: open
@@ -158,51 +149,41 @@ function toRow(thread: ChatThread, now: Date): Row {
           }
         : null,
     preview,
-    topic: topicOf(thread.messages),
-    searchText: `${title} ${date} ${words} ${preview}`.toLowerCase(),
+    topic: topicOf(chat.messages),
+    searchText: `${title} ${dayLabel(chat.day, today)} ${dateLabel(chat.day, today)} ${words} ${latest}`.toLowerCase(),
   };
 }
 
-/** V2H-ChatHistory: one row per past day, with search and delete with Undo. */
+/** V2H-ChatHistory: every chat under the day it began, titled by its first question, with search and delete with Undo. */
 export default function ChatHistoryScreen() {
   const tokens = useThemeTokens();
-  const [threads, setThreads] = useState(listThreads);
+  const [days, setDays] = useState(listChats);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(false);
 
   useEffect(
-    () => subscribeThreads(() => setThreads(listThreads())),
+    () => subscribeChats(() => setDays(listChats())),
     [],
   );
 
-  const now = new Date();
-  const rows = useMemo(() => {
+  const today = deviceCalendar.dayKey(new Date());
+  const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return threads
-      .map((thread) => toRow(thread, now))
-      .filter((row) => !q || row.searchText.includes(q));
-    // `now` only labels days; the list follows the threads and the query.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [threads, query]);
-
-  const weekKey = addDays(deviceCalendar.dayKey(now), -6);
-  const groups = [
-    {
-      name: 'This week',
-      rows: rows.filter((row) => row.day >= weekKey),
-    },
-    {
-      name: 'Earlier',
-      rows: rows.filter((row) => row.day < weekKey),
-    },
-  ].filter((group) => group.rows.length);
+    return days
+      .map(({ day, chats }) => ({
+        name: dayLabel(day, today),
+        rows: chats.map((chat) => toRow(chat, today)).filter((row) => !q || row.searchText.includes(q)),
+      }))
+      .filter((group) => group.rows.length);
+  }, [days, query, today]);
 
   const remove = (row: Row) => {
-    const removed = deleteThread(row.day);
+    const removed = deleteChat(row.chat.id);
+    if (!removed) return;
     showToast({
-      text: `${row.title} deleted`,
+      text: 'Chat deleted',
       tone: 'removed',
-      undo: () => restoreThread(removed),
+      undo: () => restoreChat(removed),
     });
   };
 
@@ -224,7 +205,7 @@ export default function ChatHistoryScreen() {
         ) : (
           <HeaderIconButton
             testID={tid('chat', 'history', 'edit')}
-            accessibilityLabel="Delete days"
+            accessibilityLabel="Delete chats"
             icon="pencil-outline"
             onPress={() => setEditing(true)}
           />
@@ -238,8 +219,8 @@ export default function ChatHistoryScreen() {
       >
         <SearchField
           testID={tid('chat', 'history', 'search')}
-          accessibilityLabel="Search past days"
-          placeholder="Search a day, shop or amount"
+          accessibilityLabel="Search chats"
+          placeholder="Search a chat, shop or amount"
           value={query}
           onChangeText={setQuery}
         />
@@ -251,17 +232,17 @@ export default function ChatHistoryScreen() {
           >
             {group.rows.map((row) => (
               <View
-                key={row.day}
+                key={row.chat.id}
                 className="flex-row items-center"
               >
                 <Press
-                  testID={tid('chat', 'history', 'day', row.day)}
+                  testID={tid('chat', 'history', 'chat', row.chat.id)}
                   disabled={editing}
-                  accessibilityLabel={`${row.title}, ${row.count} messages${row.preview ? `, ${row.preview}` : ''}`}
+                  accessibilityLabel={`${row.title}, ${row.count} ${row.count === 1 ? 'message' : 'messages'}${row.preview ? `, ${row.preview}` : ''}`}
                   onPress={() =>
                     router.dismissTo({
                       pathname: '/chat',
-                      params: { day: row.day },
+                      params: { chat: row.chat.id },
                     })
                   }
                   className="min-h-[66px] flex-1 flex-row items-center gap-3.5 py-3 pl-[18px] pr-3"
@@ -325,7 +306,7 @@ export default function ChatHistoryScreen() {
                 </Press>
                 {editing ? (
                   <Press
-                    testID={tid('chat', 'history', 'delete', row.day)}
+                    testID={tid('chat', 'history', 'delete', row.chat.id)}
                     accessibilityLabel={`Delete ${row.title}`}
                     onPress={() => remove(row)}
                     pressedClassName="bg-destructive-pressed"
@@ -354,12 +335,12 @@ export default function ChatHistoryScreen() {
               variant="cardTitle"
               className="mt-1 text-center text-foreground"
             >
-              {query ? 'No days match' : 'No past days yet'}
+              {query ? 'No chats match' : 'No chats yet'}
             </Text>
             <Text className="text-center text-[14px] leading-[20px] text-ink-2">
               {query
-                ? 'Try a day, a shop, a category or an amount.'
-                : 'Each day with Moni gets its own thread here.'}
+                ? 'Try a word, a shop, a category or an amount.'
+                : 'Your chats with Moni land here, by day.'}
             </Text>
             {query ? (
               <Press

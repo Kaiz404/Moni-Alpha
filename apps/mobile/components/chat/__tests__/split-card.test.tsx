@@ -10,11 +10,10 @@ import type { CurrencyCode, SplitDefinition } from '@repo/types';
 import { SplitCard } from '@/components/chat/split-card';
 import {
   appendMessage,
-  deleteThread,
-  readTodayThread,
+  deleteChat,
+  readChat,
   type ChatMessage,
 } from '@/lib/ai/chat/messages';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
 import { recordSplit, undoSplit } from '@/lib/supabase/splits';
@@ -136,26 +135,26 @@ const DEFINITION: SplitDefinition = {
   ],
 };
 
-const day = todayThreadDay();
+const CHAT = 'chat-1';
 
 async function renderStored() {
   const stored = () =>
-    readTodayThread().messages.at(-1) as SplitMessage;
+    (readChat(CHAT)?.messages ?? []).at(-1) as SplitMessage;
   const view = await render(<SplitCard message={stored()} />);
   return () => view.rerender(<SplitCard message={stored()} />);
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
-  deleteThread(day);
+  deleteChat(CHAT);
   financeProjection$.transactionsById[BILL].splitId.set(null);
   financeProjection$.transactionsById[BILL].amountMinor.set(18640);
 });
-afterAll(() => deleteThread(day));
+afterAll(() => deleteChat(CHAT));
 
 describe("Moni's split card", () => {
   it('shows the bill, each person with what they had, and records with Undo after (B2, B5)', async () => {
-    appendMessage({
+    appendMessage(CHAT, {
       id: 'split',
       role: 'assistant',
       kind: 'assistant_split',
@@ -206,7 +205,7 @@ describe("Moni's split card", () => {
   });
 
   it('shows Recorded once the split page recorded it after Edit, and its Undo takes that split back', async () => {
-    appendMessage({
+    appendMessage(CHAT, {
       id: 'split',
       role: 'assistant',
       kind: 'assistant_split',
@@ -228,14 +227,14 @@ describe("Moni's split card", () => {
   });
 
   it('says the bill changed when its amount no longer fits the split, and asks Moni again', async () => {
-    appendMessage({
+    appendMessage(CHAT, {
       id: 'asked',
       role: 'user',
       kind: 'user_text',
       createdAt: new Date().toISOString(),
       content: 'Aisyah and Ben had the prawns, Ben the beers',
     });
-    appendMessage({
+    appendMessage(CHAT, {
       id: 'split',
       role: 'assistant',
       kind: 'assistant_split',
@@ -254,6 +253,7 @@ describe("Moni's split card", () => {
     await fireEvent.press(screen.getByTestId('chat.split.ask-again'));
     await waitFor(() =>
       expect(sendChatMessage).toHaveBeenCalledWith({
+        chatId: CHAT,
         text: 'Aisyah and Ben had the prawns, Ben the beers',
         bills: [BILL],
       }),
@@ -261,7 +261,7 @@ describe("Moni's split card", () => {
   });
 
   it('folds to one line once a follow-up replaced it (B3)', async () => {
-    appendMessage({
+    appendMessage(CHAT, {
       id: 'old',
       role: 'assistant',
       kind: 'assistant_split',

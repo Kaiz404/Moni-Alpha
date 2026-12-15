@@ -10,10 +10,9 @@ import { DraftCard } from '@/components/chat/draft-card';
 import { Text } from '@/components/ui/text';
 import {
   appendMessage,
-  readThread,
+  readChat,
   type ChatMessage,
 } from '@/lib/ai/chat/messages';
-import { threadDay } from '@/lib/ai/chat/sessions';
 import { financeProjection$ } from '@/lib/finance/projection';
 import {
   proposedTransactions$,
@@ -27,6 +26,8 @@ import {
   projection,
 } from '@/lib/wallets/__tests__/balance-fixture';
 
+
+const CHAT = 'chat-1';
 jest.mock('@/lib/auth/auth-context', () => ({
   useAuth: () => ({ user: { id: 'user_1' } }),
 }));
@@ -109,7 +110,7 @@ describe('DraftCard', () => {
       status: 'pending',
       deleted: false,
     });
-    appendMessage(draft);
+    appendMessage(CHAT, draft);
   });
   afterEach(async () => await act(() => dismissToast()));
 
@@ -152,7 +153,7 @@ describe('DraftCard', () => {
     });
     expect(proposedTransactions$.p1.status.peek()).toBe('approved');
     expect(screen.getByText('Added −RM7.00')).toBeTruthy();
-    const stored = readThread(threadDay(createdAt)).messages.find(
+    const stored = (readChat(CHAT)?.messages ?? []).find(
       (m) => m.id === 'm1',
     );
     expect(stored).toMatchObject({
@@ -167,7 +168,7 @@ describe('DraftCard', () => {
     );
     expect(transactions$.t1.deleted.peek()).toBe(true);
     expect(proposedTransactions$.p1.status.peek()).toBe('pending');
-    const undone = readThread(threadDay(createdAt)).messages.find(
+    const undone = (readChat(CHAT)?.messages ?? []).find(
       (m) => m.id === 'm1',
     );
     expect(undone).not.toHaveProperty('outcome');
@@ -188,7 +189,7 @@ describe('DraftCard', () => {
     );
     expect(proposedTransactions$.p1.status.peek()).toBe('rejected');
     expect(screen.getAllByText('1 not mine')).toHaveLength(2);
-    const stored = readThread(threadDay(createdAt)).messages.find(
+    const stored = (readChat(CHAT)?.messages ?? []).find(
       (m) => m.id === 'm1',
     );
     expect(stored).toMatchObject({ outcome: { kind: 'not_mine' } });

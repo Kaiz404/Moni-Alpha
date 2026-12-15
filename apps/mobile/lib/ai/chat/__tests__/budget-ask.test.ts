@@ -1,7 +1,6 @@
 import { getAiClient } from '@/lib/ai/client';
 import { answerBudgetStep, openBudgetStep, startBudgetAsk } from '@/lib/ai/chat/budget-ask';
-import { deleteThread, readTodayThread, type ChatMessage } from '@/lib/ai/chat/messages';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
+import { deleteChat, readChat, type ChatMessage } from '@/lib/ai/chat/messages';
 
 let mockNextId = 0;
 jest.mock('expo-crypto', () => ({ randomUUID: () => `message-${++mockNextId}` }));
@@ -29,13 +28,13 @@ jest.mock('@/lib/finance/selectors', () => ({
 }));
 
 const suggestBudget = jest.fn();
-const day = todayThreadDay();
-const thread = () => readTodayThread().messages;
+const CHAT = 'chat-budget';
+const thread = () => readChat(CHAT)?.messages ?? [];
 const said = () =>
   thread().flatMap((message: ChatMessage) => ('content' in message && message.content ? [message.content] : []));
 
 beforeEach(() => {
-  deleteThread(day);
+  deleteChat(CHAT);
   jest.clearAllMocks();
   jest.mocked(getAiClient).mockReturnValue({ suggestBudget } as never);
   suggestBudget
@@ -50,16 +49,16 @@ beforeEach(() => {
     })
     .mockResolvedValueOnce({ status: 'ok', step: 'suggestion', amountMinor: 45000, note: 'Near your usual.', modelId: 'm' });
 });
-afterAll(() => deleteThread(day));
+afterAll(() => deleteChat(CHAT));
 
 describe('Suggest a budget in Moni chat', () => {
   it("asks Moni's questions one message at a time, then drafts the amount from the answers", async () => {
-    await startBudgetAsk({ kind: 'category', id: 'food', name: 'Food & Dining' }, 'save');
+    await startBudgetAsk(CHAT, { kind: 'category', id: 'food', name: 'Food & Dining' }, 'save');
     expect(said()).toEqual(['Suggest a budget for Food & Dining', 'How often do you eat out?']);
 
-    await answerBudgetStep(openBudgetStep(thread())!, 'Most days');
+    await answerBudgetStep(CHAT, openBudgetStep(thread())!, 'Most days');
     expect(said().at(-1)).toBe('Any big meals coming up?');
-    await answerBudgetStep(openBudgetStep(thread())!, 'a wedding in December');
+    await answerBudgetStep(CHAT, openBudgetStep(thread())!, 'a wedding in December');
 
     expect(suggestBudget.mock.calls.map(([request]) => request)).toEqual([
       { category: 'Food & Dining', currency: 'MYR', months: [], answers: [], tone: 'direct' },
@@ -86,7 +85,7 @@ describe('Suggest a budget in Moni chat', () => {
   });
 
   it('asks which budget first, offering the total and each spending category', async () => {
-    await startBudgetAsk(null, 'edit');
+    await startBudgetAsk(CHAT, null, 'edit');
     const pick = openBudgetStep(thread());
     expect(pick).toMatchObject({
       kind: 'assistant_budget_pick',
@@ -95,14 +94,14 @@ describe('Suggest a budget in Moni chat', () => {
       into: 'edit',
     });
 
-    await answerBudgetStep(pick!, 'monthly total');
+    await answerBudgetStep(CHAT, pick!, 'monthly total');
     expect(suggestBudget.mock.calls[0]![0]).toMatchObject({ category: null, answers: [] });
     expect(said().slice(-2)).toEqual(['monthly total', 'How often do you eat out?']);
   });
 
   it('asks again when the typed pick names no budget', async () => {
-    await startBudgetAsk(null, 'save');
-    await answerBudgetStep(openBudgetStep(thread())!, 'groceries please');
+    await startBudgetAsk(CHAT, null, 'save');
+    await answerBudgetStep(CHAT, openBudgetStep(thread())!, 'groceries please');
     expect(suggestBudget).not.toHaveBeenCalled();
     expect(openBudgetStep(thread())).toMatchObject({
       kind: 'assistant_budget_pick',
@@ -112,7 +111,7 @@ describe('Suggest a budget in Moni chat', () => {
 
   it("says so in the thread when Moni can't ask", async () => {
     suggestBudget.mockReset().mockResolvedValue({ status: 'unavailable', reason: 'rate limit' });
-    await startBudgetAsk({ kind: 'total' }, 'save');
+    await startBudgetAsk(CHAT, { kind: 'total' }, 'save');
     expect(thread().at(-1)).toMatchObject({
       kind: 'assistant_text',
       status: 'error',

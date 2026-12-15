@@ -2,9 +2,8 @@ import type { ChatStepRequest, ChatStepResult, CurrencyCode, MinorAmount, SplitD
 import { readSplitDraftParam, type FinanceTransaction } from '@repo/core';
 
 import { recordSplitMessage, splitEditHref, undoSplitMessage } from '@/lib/ai/chat/draft-actions';
-import { appendMessage, deleteThread, readTodayThread, type ChatMessage } from '@/lib/ai/chat/messages';
+import { appendMessage, deleteChat, readChat, type ChatMessage } from '@/lib/ai/chat/messages';
 import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
 
 const BILL = '6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b';
 const USER = 'user-1';
@@ -52,6 +51,8 @@ const mockRecordSplit = jest.fn();
 const mockUndoSplit = jest.fn();
 
 let mockNextId = 0;
+
+const CHAT = 'chat-1';
 jest.mock('expo-network', () => ({ getNetworkStateAsync: async () => ({ isConnected: false, isInternetReachable: false }) }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockNextId}` }));
 jest.mock('@/lib/ai/client', () => ({
@@ -114,7 +115,7 @@ const tools = (...calls: { name: string; arguments: object }[]): ChatStepResult 
 });
 
 function thread(): ChatMessage[] {
-  return readTodayThread().messages;
+  return readChat(CHAT)?.messages ?? [];
 }
 
 /** The thread without ids and times, which are random. */
@@ -144,7 +145,7 @@ beforeEach(() => {
   mockExtract.mockResolvedValue({ created: false, skipped: true });
   mockRecordSplit.mockReset();
   mockUndoSplit.mockReset();
-  deleteThread(todayThreadDay());
+  deleteChat(CHAT);
   financeProjection$.transactionsById.set({ [BILL]: bill() });
 });
 
@@ -152,13 +153,32 @@ describe('Ask Moni with the agent', () => {
   it('answers in one step when the model needs no tools', async () => {
     mockStep.mockResolvedValueOnce(answer('You spent RM42.00 on food.'));
 
-    await sendChatMessage({ text: 'How much on food this month?' });
+    await sendChatMessage({ chatId: CHAT, text: 'How much on food this month?' });
 
     expect(mockStep).toHaveBeenCalledTimes(1);
     expect(mockStep.mock.calls[0]![0]).toMatchObject({ message: 'How much on food this month?', turns: [] });
     expect(shape(thread())).toEqual([
       { role: 'user', kind: 'user_text', content: 'How much on food this month?' },
       { role: 'assistant', kind: 'assistant_text', content: 'You spent RM42.00 on food.', status: 'done', analysis: true },
+    ]);
+  });
+
+  it('sends the chat\'s earlier answers along, and a new chat starts with none', async () => {
+    mockStep
+      .mockResolvedValueOnce(answer('You spent RM42.00 on food.'))
+      .mockResolvedValueOnce(answer('And RM18.00 on coffee.'))
+      .mockResolvedValueOnce(answer('You spent RM60.00 on petrol.'));
+
+    await sendChatMessage({ chatId: CHAT, text: 'How much on food this month?' });
+    await sendChatMessage({ chatId: CHAT, text: 'And on coffee?' });
+    deleteChat('chat-2');
+    await sendChatMessage({ chatId: 'chat-2', text: 'How much on petrol?' });
+
+    const history = mockStep.mock.calls.map(([request]) => request.history?.map((turn) => turn.content.replace(/^\[\d\d:\d\d\] /, '')));
+    expect(history).toEqual([[], ['How much on food this month?', 'You spent RM42.00 on food.'], []]);
+    expect(shape(readChat('chat-2')!.messages)).toEqual([
+      { role: 'user', kind: 'user_text', content: 'How much on petrol?' },
+      { role: 'assistant', kind: 'assistant_text', content: 'You spent RM60.00 on petrol.', status: 'done', analysis: true },
     ]);
   });
 
@@ -169,7 +189,7 @@ describe('Ask Moni with the agent', () => {
       return answer('RM62.14 each.');
     });
 
-    await sendChatMessage({ text: 'Split the Kedai Laut bill with Aisyah and Ben' });
+    await sendChatMessage({ chatId: CHAT, text: 'Split the Kedai Laut bill with Aisyah and Ben' });
 
     expect(thinking).toBe('Working out the split');
     const second = mockStep.mock.calls[1]![0];
@@ -186,7 +206,7 @@ describe('Ask Moni with the agent', () => {
     mockStep.mockResolvedValueOnce(tools(SPLIT_ALL_THREE)).mockResolvedValueOnce(answer(''));
     mockRecordSplit.mockResolvedValue({ result: { splitId: 'split-1' }, undo: jest.fn() });
 
-    await sendChatMessage({ text: 'Split it three ways with Aisyah and Ben' });
+    await sendChatMessage({ chatId: CHAT, text: 'Split it three ways with Aisyah and Ben' });
     const card = () => thread().find((m) => m.kind === 'assistant_split')!;
     expect(card()).toMatchObject({ state: 'draft' });
 
@@ -209,8 +229,8 @@ describe('Ask Moni with the agent', () => {
       )
       .mockResolvedValueOnce(answer('Ben is out. RM93.20 each.'));
 
-    await sendChatMessage({ text: 'Split it with Aisyah and Ben' });
-    await sendChatMessage({ text: "Ben wasn't there" });
+    await sendChatMessage({ chatId: CHAT, text: 'Split it with Aisyah and Ben' });
+    await sendChatMessage({ chatId: CHAT, text: "Ben wasn't there" });
 
     const splits = thread().filter((m) => m.kind === 'assistant_split');
     expect(splits.map((m) => m.state)).toEqual(['changed', 'draft']);
@@ -220,7 +240,7 @@ describe('Ask Moni with the agent', () => {
   it('sends attached bills as a line the model reads, and never makes a new capture of the words', async () => {
     mockStep.mockResolvedValueOnce(answer('Who had the prawns?'));
 
-    await sendChatMessage({ text: 'Ben had 2 beers 24', bills: [BILL] });
+    await sendChatMessage({ chatId: CHAT, text: 'Ben had 2 beers 24', bills: [BILL] });
 
     expect(mockExtract).not.toHaveBeenCalled();
     expect(mockStep.mock.calls[0]![0].message).toBe(
@@ -234,7 +254,7 @@ describe('Ask Moni with the agent', () => {
   });
 
   it('sends words with bills to Moni even while a budget question is open', async () => {
-    appendMessage({
+    appendMessage(CHAT, {
       id: 'pick',
       role: 'assistant',
       kind: 'assistant_budget_pick',
@@ -245,7 +265,7 @@ describe('Ask Moni with the agent', () => {
     });
     mockStep.mockResolvedValueOnce(answer('That was RM186.40 at Kedai Laut.'));
 
-    await sendChatMessage({ text: 'What was this?', bills: [BILL] });
+    await sendChatMessage({ chatId: CHAT, text: 'What was this?', bills: [BILL] });
 
     expect(mockStep).toHaveBeenCalledTimes(1);
     expect(thread().at(-1)).toMatchObject({ kind: 'assistant_text', content: 'That was RM186.40 at Kedai Laut.' });
@@ -254,8 +274,8 @@ describe('Ask Moni with the agent', () => {
   it('sends a follow-up in a conversation to Moni, even when it names an amount', async () => {
     mockStep.mockResolvedValueOnce(answer('You spent RM186.40 at Kedai Laut.')).mockResolvedValueOnce(answer('Noted, Aisyah paid RM20.'));
 
-    await sendChatMessage({ text: 'What did I spend yesterday?' });
-    await sendChatMessage({ text: 'Aisyah paid 20 already' });
+    await sendChatMessage({ chatId: CHAT, text: 'What did I spend yesterday?' });
+    await sendChatMessage({ chatId: CHAT, text: 'Aisyah paid 20 already' });
 
     expect(mockExtract).not.toHaveBeenCalled();
     expect(mockStep).toHaveBeenCalledTimes(2);
@@ -265,7 +285,7 @@ describe('Ask Moni with the agent', () => {
   it('routes a fresh message by its words', async () => {
     mockExtract.mockResolvedValueOnce({ created: true, proposalId: 'p-fresh' });
 
-    await sendChatMessage({ text: 'Aisyah paid 20 already' });
+    await sendChatMessage({ chatId: CHAT, text: 'Aisyah paid 20 already' });
 
     expect(mockStep).not.toHaveBeenCalled();
     expect(thread().at(-1)).toMatchObject({ kind: 'assistant_draft', proposalId: 'p-fresh' });
@@ -278,8 +298,8 @@ describe('Ask Moni with the agent', () => {
       .mockResolvedValueOnce(answer('Adding lunch.'));
     mockExtract.mockResolvedValueOnce({ created: true, proposalId: 'p-lunch' });
 
-    await sendChatMessage({ text: 'What did I spend yesterday?' });
-    await sendChatMessage({ text: 'oh and lunch 12' });
+    await sendChatMessage({ chatId: CHAT, text: 'What did I spend yesterday?' });
+    await sendChatMessage({ chatId: CHAT, text: 'oh and lunch 12' });
 
     expect(mockExtract).toHaveBeenCalledTimes(1);
     expect(mockExtract.mock.calls[0]![0]).toMatchObject({ type: 'text', text: 'lunch 12' });
@@ -295,8 +315,8 @@ describe('Ask Moni with the agent', () => {
       .mockResolvedValueOnce(answer(''))
       .mockResolvedValueOnce(answer('Who had the beers?'));
 
-    await sendChatMessage({ text: 'Split it with Aisyah and Ben' });
-    await sendChatMessage({ text: 'make it 4 people' });
+    await sendChatMessage({ chatId: CHAT, text: 'Split it with Aisyah and Ben' });
+    await sendChatMessage({ chatId: CHAT, text: 'make it 4 people' });
 
     const follow = mockStep.mock.calls[2]![0];
     expect(follow.message).toBe(
@@ -311,7 +331,7 @@ describe('Ask Moni with the agent', () => {
   it('ends with the reason when the gateway is unavailable', async () => {
     mockStep.mockResolvedValueOnce({ status: 'unavailable', reason: 'rate limit' });
 
-    await sendChatMessage({ text: 'How much on food?' });
+    await sendChatMessage({ chatId: CHAT, text: 'How much on food?' });
 
     expect(thread().at(-1)).toMatchObject({
       kind: 'assistant_text',
@@ -325,7 +345,7 @@ describe('A receipt photo sent with its bill', () => {
   it("says the phone is offline when Moni can't be reached", async () => {
     mockExtractImage.mockResolvedValueOnce({ status: 'unavailable', reason: 'Network request failed' });
 
-    await sendChatMessage({ text: '', imageUri: 'file:///receipt.jpg', bills: [BILL] });
+    await sendChatMessage({ chatId: CHAT, text: '', imageUri: 'file:///receipt.jpg', bills: [BILL] });
 
     expect(thread().at(-1)).toMatchObject({
       kind: 'assistant_text',

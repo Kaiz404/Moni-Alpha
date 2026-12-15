@@ -9,7 +9,8 @@ import { exportHistoryForApi } from './messages';
 
 export type AnalyzeFinancesResult = { ok: true; reply: string } | { ok: false; reason: string };
 
-export async function analyzeUserFinances(message: string): Promise<AnalyzeFinancesResult> {
+/** `chatId`: the chat asked in, whose earlier answers go along as history. */
+export async function analyzeUserFinances(message: string, chatId: string): Promise<AnalyzeFinancesResult> {
   try {
     const userId = await getUserId();
     if (!userId) return { ok: false, reason: 'Not authenticated' };
@@ -25,7 +26,7 @@ export async function analyzeUserFinances(message: string): Promise<AnalyzeFinan
     const result = await getAiClient().analyzeFinances({
       message,
       snapshot,
-      history: exportHistoryForApi(),
+      history: exportHistoryForApi(chatId),
       tone: profilePreferences$.peek()?.moni_tone,
     });
 

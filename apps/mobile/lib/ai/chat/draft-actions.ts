@@ -3,20 +3,15 @@ import { planTransactionsEdit, splitDraftParam } from '@repo/core';
 import { recordSplit, undoSplit } from '@/lib/supabase/splits';
 import { commit, ledgerView, planContext } from '@/lib/store/writes';
 
-import { readThread, replaceMessage, type ChatMessage } from './messages';
+import { chatOf, readMessage, replaceMessage, type ChatMessage } from './messages';
 import { sendChatMessage } from './orchestrator';
-import { threadDay } from './sessions';
 
 type SplitMessage = Extract<ChatMessage, { kind: 'assistant_split' }>;
 type CategoryMessage = Extract<ChatMessage, { kind: 'assistant_category_change' }>;
 
 /** The message as stored now: a tap acts on what the thread holds, not on a stale render. */
 function current<M extends ChatMessage>(message: M): M {
-  return (readThread(threadDay(message.createdAt)).messages.find((m) => m.id === message.id) as M | undefined) ?? message;
-}
-
-function save(message: ChatMessage) {
-  replaceMessage(threadDay(message.createdAt), message.id, message);
+  return (readMessage(message.id) as M | null) ?? message;
 }
 
 /** Record (B5): the split goes through the core write plan; the card turns to Recorded. */
@@ -24,7 +19,7 @@ export async function recordSplitMessage(message: SplitMessage): Promise<void> {
   const now = current(message);
   if (now.state !== 'draft') return;
   const { result } = await recordSplit(now.definition);
-  save({ ...now, state: 'recorded', splitId: result.splitId });
+  replaceMessage({ ...now, state: 'recorded', splitId: result.splitId });
 }
 
 /**
@@ -34,17 +29,20 @@ export async function recordSplitMessage(message: SplitMessage): Promise<void> {
 export async function undoSplitMessage(message: SplitMessage, splitId: string): Promise<void> {
   await undoSplit(splitId);
   const { splitId: _gone, ...draft } = current(message);
-  save({ ...draft, state: 'draft' });
+  replaceMessage({ ...draft, state: 'draft' });
 }
 
-/** Ask again on a split whose bill changed: the question that made it goes to Moni again with its bills. */
+/** Ask again on a split whose bill changed: the question that made it goes to Moni again, in its chat, with its bills. */
 export async function askSplitAgain(message: SplitMessage): Promise<void> {
-  const thread = readThread(threadDay(message.createdAt)).messages;
+  const chat = chatOf(message.id);
+  if (!chat) return;
+  const thread = chat.messages;
   const asked = thread
     .slice(0, thread.findIndex((each) => each.id === message.id))
     .reverse()
     .find((each) => each.role === 'user' && each.content.trim());
   await sendChatMessage({
+    chatId: chat.id,
     text: asked?.role === 'user' ? asked.content : 'Split this again',
     bills: message.definition.sources.map((source) => source.transactionId),
   });
@@ -64,7 +62,7 @@ export async function applyCategoryChange(message: CategoryMessage): Promise<voi
   if (now.applied) return;
   const ids = now.draft.rows.map((row) => row.id);
   commit(planTransactionsEdit(ids, { categoryId: now.draft.to.id }, ledgerView(), await planContext()));
-  save({ ...now, applied: true });
+  replaceMessage({ ...now, applied: true });
 }
 
 /** Undo: each row goes back to the category it came from. */
@@ -75,5 +73,5 @@ export async function undoCategoryChange(message: CategoryMessage): Promise<void
   for (const row of now.draft.rows) byCategory.set(row.categoryId, [...(byCategory.get(row.categoryId) ?? []), row.id]);
   const ctx = await planContext();
   for (const [categoryId, ids] of byCategory) commit(planTransactionsEdit(ids, { categoryId }, ledgerView(), ctx));
-  save({ ...now, applied: false });
+  replaceMessage({ ...now, applied: false });
 }

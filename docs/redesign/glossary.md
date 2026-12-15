@@ -10,6 +10,8 @@ The words the redesigned app uses, and the words it never uses. The design canva
 | Home, Activity, Budget, Debts | The four tabs, in this order, with the + in the middle of the bar. |
 | Moni chat | The pushed page where the user talks to Moni. It hides the tab bar. It is not a tab. |
 | Ask Moni | The label on the ways into Moni chat: the + chooser row and the ask box on Home. |
+| New chat | The compose button in Moni chat's header, beside Past days: a blank chat with nothing earlier sent to Moni. Hidden while the chat is blank (#283). |
+| Past days | Moni chat's list of chats, each titled by its first question, under the day it began, with search and delete with Undo. |
 | Review | The screen holding captures that wait for a decision. |
 | Theme | One of eight colourings of Home's field and the accent: Mint, Moss, Graphite, Clay, Berry, Plum, Peach, Oat. Never light or dark. |
 | Mode | Light or dark (and System on the web): the Appearance panel's and Settings' "Mode", the moon's "Dark mode", Ctrl K's "Switch to dark mode". Never "theme". |

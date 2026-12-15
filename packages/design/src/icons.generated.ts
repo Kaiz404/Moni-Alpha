@@ -207,6 +207,7 @@ export const iconNames = [
   'skip-next-circle-outline',
   'solid',
   'spa',
+  'square-edit-outline',
   'star-outline',
   'stop',
   'store-edit-outline',

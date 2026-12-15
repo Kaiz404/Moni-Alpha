@@ -184,7 +184,7 @@ describe('Moni chat cat', () => {
   });
 
   it('thinks while a reply is on its way', async () => {
-    appendMessage({
+    appendMessage('chat-1', {
       id: 'status-1',
       role: 'assistant',
       kind: 'assistant_status',

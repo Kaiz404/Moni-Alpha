@@ -3,8 +3,7 @@ import { randomUUID } from 'expo-crypto';
 import { AI_UNAVAILABLE_REASON } from '@/lib/ai/client/mock';
 
 import { markFresh } from './fresh-replies';
-import { appendMessage, readThread, replaceMessage, type ChatMessage } from './messages';
-import { threadDay } from './sessions';
+import { appendMessage, readMessage, replaceMessage, type ChatMessage } from './messages';
 
 /** Raw backend reasons stay in the log; the thread only ever shows these (V2F-States). */
 export function friendlyFailure(reason: string): string {
@@ -22,22 +21,24 @@ export function friendlyFailure(reason: string): string {
   return "Moni couldn't answer that. Try asking another way.";
 }
 
-/** One assistant turn: starts as the thinking card and is replaced in place by its result. */
-export function startTurn(thinking: string) {
+/**
+ * One assistant turn in the chat `chatId`: starts as the thinking card and is replaced in place by its
+ * result, there even when the user has started another chat meanwhile.
+ */
+export function startTurn(chatId: string, thinking: string) {
   const createdAt = new Date().toISOString();
   const id = randomUUID();
-  const day = threadDay(createdAt);
-  appendMessage({ id, role: 'assistant', kind: 'assistant_status', content: thinking, createdAt });
+  appendMessage(chatId, { id, role: 'assistant', kind: 'assistant_status', content: thinking, createdAt });
   return {
+    chatId,
     /** The thinking line says what Moni does now, e.g. a tool's step label. */
     update(label: string) {
-      const current = readThread(day).messages.find((message) => message.id === id);
-      if (current?.kind === 'assistant_status' && current.content !== label)
-        replaceMessage(day, id, { ...current, content: label });
+      const current = readMessage(id);
+      if (current?.kind === 'assistant_status' && current.content !== label) replaceMessage({ ...current, content: label });
     },
     finish(next: DistributiveOmit<ChatMessage, 'id' | 'createdAt'>) {
       markFresh(id);
-      replaceMessage(day, id, { ...next, id, createdAt } as ChatMessage);
+      replaceMessage({ ...next, id, createdAt } as ChatMessage);
     },
     fail(reason: string) {
       this.finish({

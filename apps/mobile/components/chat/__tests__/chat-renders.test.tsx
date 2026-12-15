@@ -8,10 +8,9 @@ import {
 import ChatScreen from '@/app/chat';
 import {
   appendMessage,
-  deleteThread,
+  deleteChat,
   type ChatMessage,
 } from '@/lib/ai/chat/messages';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
 
 const bubbleTimes: string[] = [];
 jest.mock('@/components/chat/chat-time', () => ({
@@ -91,15 +90,15 @@ function bubbleRenders(messages: ChatMessage[]): number {
 }
 
 describe('Moni chat rendering', () => {
-  const day = todayThreadDay();
+  const CHAT = 'chat-1';
   const thread = Array.from({ length: 8 }, (_, index) => said(index));
 
   beforeEach(() => {
-    deleteThread(day);
-    thread.forEach((message) => appendMessage(message));
+    deleteChat(CHAT);
+    thread.forEach((message) => appendMessage(CHAT, message));
     bubbleTimes.length = 0;
   });
-  afterAll(() => deleteThread(day));
+  afterAll(() => deleteChat(CHAT));
 
   it('typing re-renders no bubble in the thread', async () => {
     await render(<ChatScreen />);
@@ -121,7 +120,7 @@ describe('Moni chat rendering', () => {
     const next = said(9);
 
     await act(() => {
-      appendMessage(next);
+      appendMessage(CHAT, next);
     });
 
     expect(bubbleRenders(thread)).toBe(0);

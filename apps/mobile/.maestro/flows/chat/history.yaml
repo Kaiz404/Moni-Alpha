@@ -1,5 +1,5 @@
-# H2 past days: today's thread is listed, search finds it, and a delete shows Undo.
-# It sends the parking sentence itself, so today's thread mentions parking.
+# H2 past days: today's chat is listed under its first question, search finds it, a delete shows Undo,
+# and New chat clears the page. It sends the parking sentence itself, so the chat is titled by it.
 # Run: scripts/device/run-flows.sh .maestro/flows/chat/history.yaml
 appId: com.monicat.android.e2e
 name: H2 chat history
@@ -35,24 +35,28 @@ tags:
 - tapOn:
     id: chat.history.search
 - inputText: parking
-- assertVisible: Today
+- assertVisible: paid 6 ringgit parking at KLCC
 - takeScreenshot: h2-l6-history
 - hideKeyboard
 
-# Delete today's thread, then Undo.
+# Delete the chat, then Undo.
 - tapOn:
     id: chat.history.edit
 - tapOn:
     id: 'chat\.history\.delete\..*'
     waitToSettleTimeoutMs: 1000
-- assertVisible: Today deleted
+- assertVisible: Chat deleted
 - tapOn: Undo
-- assertVisible: Today
+- assertVisible: paid 6 ringgit parking at KLCC
 
-# A day opens its thread.
+# A chat opens, and New chat leaves it for the blank greeting.
 - tapOn:
     id: chat.history.edit
 - tapOn:
-    id: 'chat\.history\.day\..*'
+    id: 'chat\.history\.chat\..*'
 - assertVisible:
     id: chat.input
+- tapOn:
+    id: chat.new
+- assertVisible:
+    id: chat.blank.cat

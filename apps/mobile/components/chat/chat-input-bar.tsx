@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState, type ReactNode } from 'react';
-import { TextInput, View } from 'react-native';
+import { useState, type ReactNode, type Ref } from 'react';
+import { TextInput, View, type TextInputInstance } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { VoiceWave } from '@/components/capture/reading-motion';
@@ -20,6 +20,7 @@ type ChatInputBarProps = {
   input: string;
   onChangeText: (text: string) => void;
   placeholder: string;
+  inputRef?: Ref<TextInputInstance>;
   autoFocus: boolean;
   attachedImage: string | null;
   /** The bills a question is about, shown as chips above the field. */
@@ -44,6 +45,7 @@ export function ChatInputBar({
   input,
   onChangeText,
   placeholder,
+  inputRef,
   autoFocus,
   attachedImage,
   attachments,
@@ -166,6 +168,7 @@ export function ChatInputBar({
           <TextInput
             testID={tid('chat', 'input')}
             accessibilityLabel="Message Moni"
+            ref={inputRef}
             autoFocus={autoFocus}
             className="max-h-32 min-h-11 flex-1 py-[11px] font-display text-[16px] leading-[22px] text-foreground"
             placeholder={placeholder}

@@ -34,14 +34,14 @@ export function openBudgetStep(messages: readonly ChatMessage[]): OpenBudgetStep
   return last?.kind === 'assistant_budget_pick' || last?.kind === 'assistant_budget_question' ? last : null;
 }
 
-function say(content: string) {
-  appendMessage({ id: randomUUID(), role: 'user', kind: 'user_text', content, createdAt: new Date().toISOString() });
+function say(chatId: string, content: string) {
+  appendMessage(chatId, { id: randomUUID(), role: 'user', kind: 'user_text', content, createdAt: new Date().toISOString() });
 }
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
-function moniAsks(step: DistributiveOmit<OpenBudgetStep, 'id' | 'createdAt'>) {
-  appendMessage({ ...step, id: randomUUID(), createdAt: new Date().toISOString() } as OpenBudgetStep);
+function moniAsks(chatId: string, step: DistributiveOmit<OpenBudgetStep, 'id' | 'createdAt'>) {
+  appendMessage(chatId, { ...step, id: randomUUID(), createdAt: new Date().toISOString() } as OpenBudgetStep);
 }
 
 /** The ledger as it stands, in the main currency: what Moni starts its suggestion from. */
@@ -83,8 +83,8 @@ async function suggest(target: SuggestTarget, answers: BudgetSuggestAnswer[]) {
   return { result, average: budgetAverageLine(months, currency) };
 }
 
-async function askQuestions(target: SuggestTarget, into: BudgetInto) {
-  const turn = startTurn('Thinking of a few questions');
+async function askQuestions(chatId: string, target: SuggestTarget, into: BudgetInto) {
+  const turn = startTurn(chatId, 'Thinking of a few questions');
   try {
     const { result } = await suggest(target, []);
     if (result.status !== 'ok') return turn.fail(result.reason);
@@ -103,8 +103,8 @@ async function askQuestions(target: SuggestTarget, into: BudgetInto) {
   }
 }
 
-async function suggestAmount(ask: BudgetAsk, into: BudgetInto) {
-  const turn = startTurn('Working out a budget');
+async function suggestAmount(chatId: string, ask: BudgetAsk, into: BudgetInto) {
+  const turn = startTurn(chatId, 'Working out a budget');
   try {
     const { result, average } = await suggest(ask.target, budgetAnswers(ask));
     if (result.status !== 'ok') return turn.fail(result.reason);
@@ -124,14 +124,14 @@ async function suggestAmount(ask: BudgetAsk, into: BudgetInto) {
 }
 
 /**
- * "Suggest a budget" from Budget: the request goes in today's thread as the user's words, then Moni
+ * "Suggest a budget" from Budget: the request goes in the chat as the user's words, then Moni
  * asks which budget (with no target) or its questions.
  */
-export async function startBudgetAsk(target: SuggestTarget | null, into: BudgetInto): Promise<void> {
-  say(budgetRequestText(target));
-  if (target) return askQuestions(target, into);
+export async function startBudgetAsk(chatId: string, target: SuggestTarget | null, into: BudgetInto): Promise<void> {
+  say(chatId, budgetRequestText(target));
+  if (target) return askQuestions(chatId, target, into);
   const { ledger, currency, month } = await ledgerNow();
-  moniAsks({
+  moniAsks(chatId, {
     role: 'assistant',
     kind: 'assistant_budget_pick',
     content: PICK_TEXT,
@@ -141,20 +141,20 @@ export async function startBudgetAsk(target: SuggestTarget | null, into: BudgetI
 }
 
 /** The user's reply to the open pick or question, tapped or typed; the last answer gets the amount. */
-export async function answerBudgetStep(step: OpenBudgetStep, text: string): Promise<void> {
+export async function answerBudgetStep(chatId: string, step: OpenBudgetStep, text: string): Promise<void> {
   if (!text.trim()) return;
-  say(text.trim());
+  say(chatId, text.trim());
   const reply = budgetReply(
     step.kind === 'assistant_budget_pick' ? { kind: 'pick', targets: step.targets } : { kind: 'question', ask: step.ask },
     text,
   );
   switch (reply.kind) {
     case 'ask':
-      return askQuestions(reply.target, step.into);
+      return askQuestions(chatId, reply.target, step.into);
     case 'repick':
-      return moniAsks({ ...step, content: REPICK_TEXT });
+      return moniAsks(chatId, { ...step, content: REPICK_TEXT });
     case 'next':
-      return moniAsks({
+      return moniAsks(chatId, {
         role: 'assistant',
         kind: 'assistant_budget_question',
         content: reply.question.text,
@@ -163,6 +163,6 @@ export async function answerBudgetStep(step: OpenBudgetStep, text: string): Prom
         into: step.into,
       });
     case 'suggest':
-      return suggestAmount(reply.ask, step.into);
+      return suggestAmount(chatId, reply.ask, step.into);
   }
 }

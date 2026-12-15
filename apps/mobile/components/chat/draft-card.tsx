@@ -16,7 +16,7 @@ import {
   type ChatMessage,
   type DraftOutcome,
 } from '@/lib/ai/chat/messages';
-import { financeTimezone, threadDay } from '@/lib/ai/chat/sessions';
+import { financeTimezone } from '@/lib/ai/chat/sessions';
 import { useUserId } from '@/lib/auth/use-user-id';
 import { financeProjection$ } from '@/lib/finance/projection';
 import {
@@ -103,7 +103,6 @@ export function DraftCard({ message }: { message: DraftMessage }) {
       ? Number(budgetRow.budgetAmountMinor) - Number(budgetRow.spentMinor) - Number(current.amountMinor)
       : null;
 
-  const day = threadDay(message.createdAt);
   const decide = async (
     run: () => Promise<ReviewResult>,
     view: (outcome: ReviewOutcome) => DraftOutcome,
@@ -126,7 +125,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
     const { outcome: _, ...draft } = message;
     const done = view(outcome);
     setShown(done);
-    replaceMessage(day, message.id, { ...draft, outcome: done });
+    replaceMessage({ ...draft, outcome: done });
     setUndoable(true);
     showToast({
       text: toast(outcome),
@@ -135,7 +134,7 @@ export function DraftCard({ message }: { message: DraftMessage }) {
         setUndoable(false);
         setShown(null);
         undo(outcome)
-          .then(() => replaceMessage(day, message.id, draft))
+          .then(() => replaceMessage(draft))
           .catch(() => {
             setShown(done);
             showToast({ text: "Couldn't undo that.", tone: 'removed' });

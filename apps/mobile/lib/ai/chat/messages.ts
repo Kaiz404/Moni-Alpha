@@ -3,17 +3,20 @@ import {
   type SplitDefinition,
   type SplitShares,
 } from '@repo/types';
+import { randomUUID } from 'expo-crypto';
 import { createMMKV } from 'react-native-mmkv';
 
 import type { SoftTint } from '@/components/chat/ink-card';
 
 import type { AnswerCard, BudgetAsk, CategoryDraft, MoniTurn, SuggestTarget } from '@repo/core';
-import { threadDay, todayThreadDay } from './sessions';
+import { chatDay, todayChatDay } from './sessions';
 
 const storage = createMMKV({ id: 'moni-chat' });
-const LEGACY_SESSION_KEY = 'active_session';
-const DAYS_KEY = 'thread_days';
-const threadKey = (day: string) => `thread:${day}`;
+const INDEX_KEY = 'chats';
+const chatKey = (id: string) => `chat:${id}`;
+const MIGRATED_KEY = 'chats_from_days';
+const LEGACY_DAYS_KEY = 'thread_days';
+const legacyThreadKey = (day: string) => `thread:${day}`;
 
 export type QuickReplyOption = 'log_transaction' | 'analyze_finances';
 
@@ -115,7 +118,18 @@ export type ChatMessage = Base &
 
 export type ChatMessageKind = ChatMessage['kind'];
 
-export type ChatThread = { day: string; messages: ChatMessage[] };
+/** One conversation with Moni, started by the user; history groups chats under the day they began. */
+export type Chat = {
+  id: string;
+  createdAt: string;
+  /** The local YYYY-MM-DD of `createdAt`. */
+  day: string;
+  /** Its first question, trimmed; empty while it has none. */
+  title: string;
+  messages: ChatMessage[];
+};
+
+type IndexEntry = Pick<Chat, 'id' | 'createdAt'>;
 
 function readJson<T>(key: string): T | null {
   try {
@@ -126,44 +140,109 @@ function readJson<T>(key: string): T | null {
   }
 }
 
-function readDays(): string[] {
-  return readJson<string[]>(DAYS_KEY) ?? [];
+/** Every chat, newest first. */
+function readIndex(): IndexEntry[] {
+  migrateDays();
+  return readJson<IndexEntry[]>(INDEX_KEY) ?? [];
 }
 
-const listeners = new Set<(day: string) => void>();
+function writeIndex(entries: IndexEntry[]) {
+  storage.set(INDEX_KEY, JSON.stringify(entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt))));
+}
 
-/** Calls `listener` with the day of every thread that changes, including deletes. */
-export function subscribeThreads(listener: (day: string) => void): () => void {
+const TITLE_MAX = 80;
+
+function titleOf(messages: readonly ChatMessage[]): string {
+  const first = messages.find((message) => message.role === 'user');
+  if (!first) return '';
+  const words = first.content.trim().replace(/\s+/g, ' ');
+  return (words || (first.kind === 'user_image' ? 'Receipt photo' : '')).slice(0, TITLE_MAX);
+}
+
+const listeners = new Set<(chatId: string) => void>();
+
+/** Calls `listener` with the id of every chat that changes, including deletes. */
+export function subscribeChats(listener: (chatId: string) => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
   };
 }
 
-function writeThread(thread: ChatThread): ChatThread {
-  storage.set(threadKey(thread.day), JSON.stringify(thread));
-  const days = readDays();
-  if (!days.includes(thread.day))
-    storage.set(DAYS_KEY, JSON.stringify([...days, thread.day].sort().reverse()));
-  listeners.forEach((listener) => listener(thread.day));
-  return thread;
+function writeChat(chat: Chat): Chat {
+  const next = { ...chat, title: chat.title || titleOf(chat.messages) };
+  storage.set(chatKey(next.id), JSON.stringify(next));
+  const index = readIndex();
+  if (!index.some((entry) => entry.id === next.id)) writeIndex([...index, { id: next.id, createdAt: next.createdAt }]);
+  listeners.forEach((listener) => listener(next.id));
+  return next;
 }
 
-/** The 24-hour session before one thread per day: split it into days once. */
-function migrateLegacySession() {
-  const legacy = readJson<{ messages?: ChatMessage[] }>(LEGACY_SESSION_KEY);
-  if (!legacy) return;
-  for (const message of legacy.messages ?? []) {
-    if (message.kind === 'assistant_status') continue;
-    const day = threadDay(message.createdAt);
-    const thread = readThread(day);
-    writeThread({ day, messages: [...thread.messages, message] });
+/**
+ * Before chats, a thread per local day under `thread:<day>`. Each stored day becomes one chat once,
+ * under an id made from its day, so a run cut short repeats harmlessly. The day keys stay, for a build
+ * from before chats.
+ */
+function migrateDays() {
+  if (storage.getString(MIGRATED_KEY)) return;
+  const entries = readJson<IndexEntry[]>(INDEX_KEY) ?? [];
+  for (const day of readJson<string[]>(LEGACY_DAYS_KEY) ?? []) {
+    const messages = (readJson<{ messages?: ChatMessage[] }>(legacyThreadKey(day))?.messages ?? []).filter(
+      (message) => message.kind !== 'assistant_status',
+    );
+    if (!messages.length) continue;
+    const chat: Chat = { id: `day-${day}`, createdAt: messages[0]!.createdAt, day, title: titleOf(messages), messages };
+    storage.set(chatKey(chat.id), JSON.stringify(chat));
+    if (!entries.some((entry) => entry.id === chat.id)) entries.push({ id: chat.id, createdAt: chat.createdAt });
   }
-  storage.set(LEGACY_SESSION_KEY, '');
+  writeIndex(entries);
+  storage.set(MIGRATED_KEY, '1');
 }
 
-export function readThread(day: string): ChatThread {
-  return readJson<ChatThread>(threadKey(day)) ?? { day, messages: [] };
+export function newChatId(): string {
+  return randomUUID();
+}
+
+export function readChat(id: string): Chat | null {
+  migrateDays();
+  return readJson<Chat>(chatKey(id));
+}
+
+/** The chats begun on one local day, newest first. */
+export type ChatDay = { day: string; chats: Chat[] };
+
+/** Every chat that has a message, under the day it began, newest day and chat first. */
+export function listChats(): ChatDay[] {
+  const days: ChatDay[] = [];
+  for (const entry of readIndex()) {
+    const chat = readJson<Chat>(chatKey(entry.id));
+    if (!chat?.messages.length) continue;
+    const group = days.find((each) => each.day === chat.day);
+    if (group) group.chats.push(chat);
+    else days.push({ day: chat.day, chats: [chat] });
+  }
+  return days;
+}
+
+/** The chat opening Moni chat continues: the latest, if it began today. */
+export function chatToContinue(now: Date = new Date()): Chat | null {
+  const [latest] = readIndex();
+  const chat = latest ? readChat(latest.id) : null;
+  return chat && chat.day === todayChatDay(now) ? chat : null;
+}
+
+/** The chat holding a message, searched from the newest: a card acts where it was drawn. */
+export function chatOf(messageId: string): Chat | null {
+  for (const entry of readIndex()) {
+    const chat = readJson<Chat>(chatKey(entry.id));
+    if (chat?.messages.some((message) => message.id === messageId)) return chat;
+  }
+  return null;
+}
+
+/** The message as stored now, or null once its chat is gone. */
+export function readMessage(id: string): ChatMessage | null {
+  return chatOf(id)?.messages.find((message) => message.id === id) ?? null;
 }
 
 /**
@@ -182,47 +261,35 @@ export function keepUnchanged(shown: readonly ChatMessage[], next: ChatMessage[]
   return same ? (shown as ChatMessage[]) : kept;
 }
 
-/** Today's thread; opening chat always lands here. */
-export function readTodayThread(now: Date = new Date()): ChatThread {
-  migrateLegacySession();
-  return readThread(todayThreadDay(now));
+/** Adds `message` to the chat `chatId`, which starts with it when it is new. */
+export function appendMessage(chatId: string, message: ChatMessage): Chat {
+  const chat = readChat(chatId) ?? {
+    id: chatId,
+    createdAt: message.createdAt,
+    day: chatDay(message.createdAt),
+    title: '',
+    messages: [],
+  };
+  return writeChat({ ...chat, messages: [...chat.messages, message] });
 }
 
-/** Every stored day, newest first. */
-export function listThreads(): ChatThread[] {
-  migrateLegacySession();
-  return readDays()
-    .map(readThread)
-    .filter((thread) => thread.messages.length > 0);
+/** Swaps the stored message with `next`'s id for `next`, in whichever chat holds it. */
+export function replaceMessage(next: ChatMessage): void {
+  const chat = chatOf(next.id);
+  if (chat) writeChat({ ...chat, messages: chat.messages.map((message) => (message.id === next.id ? next : message)) });
 }
 
-/** Adds `message` to the thread of the local date it was written on. */
-export function appendMessage(message: ChatMessage): ChatThread {
-  const day = threadDay(message.createdAt);
-  const thread = readThread(day);
-  return writeThread({ day, messages: [...thread.messages, message] });
+export function deleteChat(id: string): Chat | null {
+  const chat = readChat(id);
+  storage.remove(chatKey(id));
+  writeIndex(readIndex().filter((entry) => entry.id !== id));
+  listeners.forEach((listener) => listener(id));
+  return chat;
 }
 
-/** Swaps one message, found by id, in `day`'s thread for `next`. */
-export function replaceMessage(day: string, id: string, next: ChatMessage): ChatThread {
-  const thread = readThread(day);
-  return writeThread({
-    day,
-    messages: thread.messages.map((message) => (message.id === id ? next : message)),
-  });
-}
-
-export function deleteThread(day: string): ChatThread {
-  const thread = readThread(day);
-  storage.set(threadKey(day), '');
-  storage.set(DAYS_KEY, JSON.stringify(readDays().filter((other) => other !== day)));
-  listeners.forEach((listener) => listener(day));
-  return thread;
-}
-
-/** Undo for deleteThread. */
-export function restoreThread(thread: ChatThread): void {
-  writeThread(thread);
+/** Undo for deleteChat. */
+export function restoreChat(chat: Chat): void {
+  writeChat(chat);
 }
 
 function timePrefix(iso: string): string {
@@ -271,14 +338,14 @@ function draftLine(m: ChatMessage): string | null {
 }
 
 /**
- * Last N question/answer pairs of today's thread for API context. Only answered analysis replies
+ * Last N question/answer pairs of the chat for API context, so a new chat sends none. Only answered analysis replies
  * count, and a draft Moni answered with alone as a one-line summary, so cards without a caption and
  * error text never reach the model; each turn carries its local send time.
  */
-export function exportHistoryForApi(maxPairs = 6, now: Date = new Date()): ChatHistoryMessage[] {
+export function exportHistoryForApi(chatId: string, maxPairs = 6): ChatHistoryMessage[] {
   const history: ChatHistoryMessage[] = [];
   let question: ChatMessage | null = null;
-  for (const m of readThread(todayThreadDay(now)).messages) {
+  for (const m of readChat(chatId)?.messages ?? []) {
     if (m.role === 'user') {
       question = m;
       continue;

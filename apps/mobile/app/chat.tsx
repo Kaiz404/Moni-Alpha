@@ -6,13 +6,16 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, View, type TextInputInstance } from 'react-native';
 import Animated, {
   Easing,
+  FadeIn,
+  FadeOut,
   useAnimatedKeyboard,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
+  withSequence,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,11 +40,12 @@ import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { peekAnswerSnapshot } from '@/lib/ai/chat/answer-snapshot';
 import {
   appendMessage,
+  chatToContinue,
   keepUnchanged,
-  listThreads,
-  readThread,
-  readTodayThread,
-  subscribeThreads,
+  listChats,
+  newChatId,
+  readChat,
+  subscribeChats,
   type ChatMessage,
   type NoticedItem,
   type QuickReplyOption,
@@ -49,7 +53,7 @@ import {
 import { answerBudgetStep, startBudgetAsk, type OpenBudgetStep } from '@/lib/ai/chat/budget-ask';
 import { noticedItems } from '@/lib/ai/chat/noticed';
 import { handleQuickReply, sendChatMessage } from '@/lib/ai/chat/orchestrator';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
+import { chatDay, todayChatDay } from '@/lib/ai/chat/sessions';
 import { useAuth } from '@/lib/auth/auth-context';
 import { financeProjection$ } from '@/lib/finance/projection';
 import { pendingProposals$ } from '@/lib/finance/selectors';
@@ -78,10 +82,13 @@ function ThreadGap() {
 
 function dayTitle(day: string, now: Date): string {
   const label = dateLabel(parseDayKey(day) ?? deviceCalendar.dayKey(now), deviceCalendar.dayKey(now));
-  return day === todayThreadDay(now) ? `Today, ${label}` : label;
+  return day === todayChatDay(now) ? `Today, ${label}` : label;
 }
 
 const MIC_EASE = { duration: 100, easing: Easing.bezier(0.23, 1, 0.32, 1) };
+const NEW_CHAT_BUTTON = { enter: FadeIn.duration(180), exit: FadeOut.duration(120) };
+/** Not an entering animation: Reanimated holds those back while the keyboard re-lays the page out (#271). */
+const CHAT_FADE = { duration: 180, easing: Easing.bezier(0.23, 1, 0.32, 1) };
 
 const NOTHING_ASKED: ReadonlySet<string> = new Set();
 const STREAM_STEP_PX = 32;
@@ -229,7 +236,8 @@ export default function ChatScreen() {
   const { user } = useAuth();
   const params = useLocalSearchParams<{
     draft?: string;
-    day?: string;
+    /** A chat picked in history. */
+    chat?: string;
     focus?: string;
     /** Suggest a budget (#139): `total`, a category id, or `pick` to ask which. */
     suggest?: string;
@@ -238,20 +246,24 @@ export default function ChatScreen() {
     /** Bills to ask about (B1, C2), comma-separated ids; they show as chips above the composer. */
     bills?: string;
   }>();
-  const today = todayThreadDay();
-  const [viewDay, setViewDay] = useState(params.day ?? today);
-  const isToday = viewDay === today;
-  const [messages, setMessages] = useState<ChatMessage[]>(() =>
-    viewDay === today ? readTodayThread().messages : readThread(viewDay).messages,
+  // A request (a draft, bills, a budget to suggest) starts a new chat; otherwise today's latest goes on.
+  const requested = Boolean(params.draft || params.bills || params.suggest);
+  const [chatId, setChatId] = useState(
+    () => params.chat ?? (requested ? null : chatToContinue()?.id) ?? newChatId(),
   );
-  const [firstRun] = useState(() => listThreads().length === 0);
-  const folded = useRef<number | null>(null);
-  if (folded.current === null) {
+  const [messages, setMessages] = useState<ChatMessage[]>(() => readChat(chatId)?.messages ?? []);
+  const today = todayChatDay();
+  const day = messages[0] ? chatDay(messages[0].createdAt) : today;
+  const isToday = day === today;
+  const [firstRun] = useState(() => listChats().length === 0);
+  const [openedWith] = useState(() => {
     const pending = pendingProposals$(user?.id ?? null).peek();
-    folded.current = isToday
-      ? foldedOnReopen(messages, new Set(pending.map((proposal) => proposal.id)), new Date())
-      : 0;
-  }
+    return {
+      chatId,
+      folded: isToday ? foldedOnReopen(messages, new Set(pending.map((proposal) => proposal.id)), new Date()) : 0,
+    };
+  });
+  const folded = chatId === openedWith.chatId ? openedWith.folded : 0;
   const [input, setInput] = useState(params.draft ?? '');
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
   const [bills, setBills] = useState<string[]>(() => idsOf(params.bills));
@@ -260,39 +272,54 @@ export default function ChatScreen() {
 
   const inputRef = useRef(input);
   inputRef.current = input;
+  const composer = useRef<TextInputInstance>(null);
   const speechBase = useRef('');
   const sendOnEnd = useRef(false);
   const fingerDown = useRef(false);
   const reduceMotion = useReducedMotion();
   const level = useSharedValue(0);
+  const fade = useSharedValue(1);
+  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.get() }));
+  /** Another chat fades in where the last one was. */
+  const openChat = useCallback(
+    (id: string) => {
+      if (!reduceMotion) fade.set(withSequence(withTiming(0, { duration: 0 }), withTiming(1, CHAT_FADE)));
+      setChatId(id);
+    },
+    [fade, reduceMotion],
+  );
 
   useEffect(() => {
-    if (viewDay !== today) folded.current = 0;
-    setMessages((shown) => keepUnchanged(shown, readThread(viewDay).messages));
-    return subscribeThreads((day) => {
-      if (day === viewDay) setMessages((shown) => keepUnchanged(shown, readThread(day).messages));
+    setMessages((shown) => keepUnchanged(shown, readChat(chatId)?.messages ?? []));
+    return subscribeChats((changed) => {
+      if (changed === chatId) setMessages((shown) => keepUnchanged(shown, readChat(chatId)?.messages ?? []));
     });
-  }, [viewDay, today]);
+  }, [chatId]);
 
   useEffect(() => {
-    if (params.draft) setInput(params.draft);
+    if (!params.draft) return;
+    setInput(params.draft);
+    setChatId(newChatId());
   }, [params.draft]);
 
   useEffect(() => {
     if (!params.bills) return;
     setBills(idsOf(params.bills));
-    setViewDay(todayThreadDay());
+    setChatId(newChatId());
   }, [params.bills]);
 
   useEffect(() => {
-    if (params.day) setViewDay(params.day);
-  }, [params.day]);
+    if (!params.chat) return;
+    openChat(params.chat);
+    // Picking the same chat again must still open it.
+    router.setParams({ chat: undefined });
+  }, [params.chat, openChat]);
 
-  // "Moni noticed" opens today's thread once a day, when something stands out.
+  // "Moni noticed" opens the day's first chat, when something stands out.
   useEffect(() => {
     const userId = user?.id;
-    if (!userId || !isToday || firstRun) return;
-    if (readThread(today).messages.some((m) => m.kind === 'assistant_noticed')) return;
+    if (!userId || firstRun || requested || messages.length) return;
+    if (listChats()[0]?.day === today) return;
     const now = new Date();
     const waiting = pendingProposals$(userId).peek();
     const snapshot = peekAnswerSnapshot(userId, now);
@@ -305,30 +332,31 @@ export default function ChatScreen() {
       now,
     );
     if (items.length)
-      appendMessage({
+      appendMessage(chatId, {
         id: `noticed-${today}`,
         role: 'assistant',
         kind: 'assistant_noticed',
         items,
         createdAt: now.toISOString(),
       });
-  }, [user?.id, isToday, firstRun, today]);
+    // Only as the page opens: a New chat later in the day starts blank.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
-  const send = useCallback(
-    (text: string, forcedIntent?: ForcedIntent) => {
-      const image = attachedImage;
-      const about = bills;
-      if (!text.trim() && !image) return;
-      setInput('');
-      setAttachedImage(null);
-      setBills([]);
-      setViewDay(todayThreadDay());
-      void sendChatMessage({ text, imageUri: image, forcedIntent, bills: about }).catch((error) =>
-        console.warn('[chat] send failed', error),
-      );
-    },
-    [attachedImage, bills],
-  );
+  const send = (text: string, forcedIntent?: ForcedIntent) => {
+    const image = attachedImage;
+    const about = bills;
+    if (!text.trim() && !image) return;
+    setInput('');
+    setAttachedImage(null);
+    setBills([]);
+    // A chat from an earlier day stays as it was; the words start a new one.
+    const target = isToday ? chatId : newChatId();
+    if (target !== chatId) openChat(target);
+    void sendChatMessage({ chatId: target, text, imageUri: image, forcedIntent, bills: about }).catch((error) =>
+      console.warn('[chat] send failed', error),
+    );
+  };
 
   useSpeechRecognitionEvent('result', (event: ExpoSpeechRecognitionResultEvent) => {
     const text = getTranscriptFromResult(event);
@@ -388,20 +416,29 @@ export default function ChatScreen() {
           ? ({ kind: 'category', id: category.id, name: category.name } as const)
           : null;
     const into = params.into === 'edit' ? 'edit' : 'save';
-    setViewDay(todayThreadDay());
-    void startBudgetAsk(target, into).catch((error) => console.warn('[chat] budget ask failed', error));
+    const asked = newChatId();
+    setChatId(asked);
+    void startBudgetAsk(asked, target, into).catch((error) => console.warn('[chat] budget ask failed', error));
   }, [params.suggest, params.into]);
 
   const onBudgetReply = useCallback(
     (step: OpenBudgetStep, answer: string) =>
-      void answerBudgetStep(step, answer).catch((error) => console.warn('[chat] budget reply failed', error)),
-    [],
+      void answerBudgetStep(chatId, step, answer).catch((error) => console.warn('[chat] budget reply failed', error)),
+    [chatId],
   );
 
-  const onQuickReply = useCallback((option: QuickReplyOption, message: ChatMessage) => {
-    if (message.kind !== 'assistant_clarify') return;
-    void handleQuickReply(option, message.pendingContext, message.pendingImageUri);
-  }, []);
+  const onQuickReply = useCallback(
+    (option: QuickReplyOption, message: ChatMessage) => {
+      if (message.kind !== 'assistant_clarify') return;
+      void handleQuickReply(chatId, option, message.pendingContext, message.pendingImageUri);
+    },
+    [chatId],
+  );
+
+  const startNewChat = () => {
+    openChat(newChatId());
+    composer.current?.focus();
+  };
 
   const sendRef = useRef(send);
   sendRef.current = send;
@@ -421,7 +458,7 @@ export default function ChatScreen() {
   const answered = messages.some(
     (m) => m.kind === 'assistant_card' || (m.kind === 'assistant_text' && m.status === 'done'),
   );
-  const blank = isToday && !messages.length;
+  const blank = !messages.length;
   const now = new Date();
 
   const body = useAnimatedStyle(() => ({
@@ -435,35 +472,56 @@ export default function ChatScreen() {
       title="Moni"
       titleTag={<AiTag />}
       mark={blank ? undefined : <ChatCat mood={chatMood(messages, listening !== null)} />}
-      subtitle={isToday ? `${dayTitle(viewDay, now)} at ${chatTime(now.toISOString())}` : dayTitle(viewDay, now)}
+      subtitle={isToday ? `${dayTitle(day, now)} at ${chatTime(now.toISOString())}` : dayTitle(day, now)}
       trailing={
-        <HeaderIconButton
-          testID={tid('chat', 'history')}
-          accessibilityLabel="Past days"
-          icon="history"
-          onPress={() => router.push('/chat/history')}
-        />
+        <>
+          {blank ? null : (
+            <Animated.View
+              entering={NEW_CHAT_BUTTON.enter}
+              exiting={NEW_CHAT_BUTTON.exit}
+            >
+              <HeaderIconButton
+                testID={tid('chat', 'new')}
+                accessibilityLabel="New chat"
+                icon="square-edit-outline"
+                onPress={startNewChat}
+              />
+            </Animated.View>
+          )}
+          <HeaderIconButton
+            testID={tid('chat', 'history')}
+            accessibilityLabel="Past days"
+            icon="history"
+            onPress={() => router.push('/chat/history')}
+          />
+        </>
       }
     >
       <Animated.View
         className="flex-1"
         style={body}
       >
-        {blank ? (
-          <BlankGreeting
-            name={user?.user_metadata?.display_name ?? user?.user_metadata?.full_name ?? null}
-            mood={listening !== null ? 'listening' : 'neutral'}
+        <Animated.View
+          key={chatId}
+          className="flex-1"
+          style={fadeStyle}
+        >
+          {blank ? (
+            <BlankGreeting
+              name={user?.user_metadata?.display_name ?? user?.user_metadata?.full_name ?? null}
+              mood={listening !== null ? 'listening' : 'neutral'}
+            />
+          ) : null}
+          <Thread
+            messages={messages}
+            day={day}
+            folded={folded}
+            onQuickReply={onQuickReply}
+            onNoticed={onNoticed}
+            onBudgetReply={onBudgetReply}
           />
-        ) : null}
-        <Thread
-          messages={messages}
-          day={viewDay}
-          folded={folded.current}
-          onQuickReply={onQuickReply}
-          onNoticed={onNoticed}
-          onBudgetReply={onBudgetReply}
-        />
-        {blank ? <StarterCards currency={mainCurrency} onStarter={setInput} /> : null}
+          {blank ? <StarterCards currency={mainCurrency} onStarter={setInput} /> : null}
+        </Animated.View>
         <ChatInputBar
           input={input}
           onChangeText={setInput}
@@ -497,6 +555,7 @@ export default function ChatScreen() {
             else cancelListen();
           }}
           level={level}
+          inputRef={composer}
           autoFocus={params.focus === '1'}
           bottomInset={answered ? 6 : Math.max(8, 16 - insets.bottom)}
         />

@@ -399,7 +399,7 @@ export const ROUTES: Record<string, RouteSpec> = {
     "Make one for anything the presets don't fit",
   ),
   'chat.tsx': same('/chat', 'What did you spend?'),
-  'chat/history.tsx': same('/chat/history', 'No past days yet'),
+  'chat/history.tsx': same('/chat/history', 'No chats yet'),
   'debt/[id].tsx': differ(
     `/debt/${MEI}`,
     'You owe Mei',

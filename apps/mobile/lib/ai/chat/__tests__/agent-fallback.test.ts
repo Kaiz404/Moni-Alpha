@@ -2,14 +2,15 @@ import type { ChatStepRequest, ChatStepResult } from '@repo/types';
 import { ROUTE_MISSING_REASON } from '@repo/ai';
 
 import { agentChatOn } from '@/lib/ai/chat/agent-context';
-import { deleteThread, readTodayThread } from '@/lib/ai/chat/messages';
+import { deleteChat, readChat } from '@/lib/ai/chat/messages';
 import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
 
 const mockStep = jest.fn<Promise<ChatStepResult>, [ChatStepRequest]>();
 const mockAnalyze = jest.fn();
 
 let mockNextId = 0;
+
+const CHAT = 'chat-1';
 jest.mock('expo-crypto', () => ({ randomUUID: () => `id-${++mockNextId}` }));
 jest.mock('@/lib/ai/client', () => ({
   getAiClient: () => ({ chatStep: mockStep, analyzeFinances: mockAnalyze }),
@@ -48,21 +49,21 @@ jest.mock('@/lib/finance/projection', () => {
   };
 });
 
-beforeEach(() => deleteThread(todayThreadDay()));
+beforeEach(() => deleteChat(CHAT));
 
 describe('Ask Moni on a backend older than the agent', () => {
   it('answers in one call when the step route is missing, and skips the agent for the rest of the session', async () => {
     mockStep.mockResolvedValue({ status: 'unavailable', reason: ROUTE_MISSING_REASON });
     mockAnalyze.mockResolvedValue({ status: 'ok', reply: 'You spent RM42.00 on food.' });
 
-    await sendChatMessage({ text: 'How much on food this month?' });
-    expect(readTodayThread().messages.at(-1)).toMatchObject({
+    await sendChatMessage({ chatId: CHAT, text: 'How much on food this month?' });
+    expect((readChat(CHAT)?.messages ?? []).at(-1)).toMatchObject({
       kind: 'assistant_text',
       status: 'done',
       content: 'You spent RM42.00 on food.',
     });
 
-    await sendChatMessage({ text: 'And on petrol?' });
+    await sendChatMessage({ chatId: CHAT, text: 'And on petrol?' });
     expect(mockStep).toHaveBeenCalledTimes(1);
     expect(mockAnalyze).toHaveBeenCalledTimes(2);
     expect(agentChatOn()).toBe(false);

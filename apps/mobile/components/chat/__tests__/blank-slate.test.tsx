@@ -8,8 +8,9 @@ import {
 import ChatScreen from '@/app/chat';
 import {
   appendMessage,
-  deleteThread,
-  listThreads,
+  deleteChat,
+  listChats,
+  type ChatMessage,
 } from '@/lib/ai/chat/messages';
 import { sendChatMessage } from '@/lib/ai/chat/orchestrator';
 
@@ -45,6 +46,11 @@ jest.mock('@/lib/auth/auth-context', () => ({
     user: { id: 'user_1', user_metadata: mockMetadata },
   }),
 }));
+let mockIds: string[] = [];
+jest.mock('@/lib/ai/chat/messages', () => ({
+  ...jest.requireActual('@/lib/ai/chat/messages'),
+  newChatId: () => mockIds.shift(),
+}));
 jest.mock('@/lib/ai/chat/orchestrator', () => ({
   handleQuickReply: jest.fn(),
   sendChatMessage: jest.fn(),
@@ -72,7 +78,8 @@ jest.mock('@/modules/moni-android-apps', () => ({
 }));
 
 beforeEach(() => {
-  for (const thread of listThreads()) deleteThread(thread.day);
+  for (const { chats } of listChats()) for (const chat of chats) deleteChat(chat.id);
+  mockIds = ['page-chat', 'new-chat'];
   mockMetadata = {};
   jest
     .mocked(sendChatMessage)
@@ -126,7 +133,7 @@ describe('Moni chat first open', () => {
     expect(screen.getByTestId('chat.blank.cat')).toBeTruthy();
     expect(screen.queryByTestId('chat.cat')).toBeNull();
     await act(() => {
-      appendMessage({
+      appendMessage('page-chat', {
         id: 'u2',
         role: 'user',
         kind: 'user_text',
@@ -138,7 +145,7 @@ describe('Moni chat first open', () => {
   });
 
   it('greets again on a new day after earlier days of chat', async () => {
-    appendMessage({
+    appendMessage('older', {
       id: 'y1',
       role: 'user',
       kind: 'user_text',
@@ -155,7 +162,7 @@ describe('Moni chat first open', () => {
   it('leaves once the thread has a message', async () => {
     await render(<ChatScreen />);
     await act(() => {
-      appendMessage({
+      appendMessage('page-chat', {
         id: 'u1',
         role: 'user',
         kind: 'user_text',
@@ -166,5 +173,42 @@ describe('Moni chat first open', () => {
     expect(screen.queryByText('What did you spend?')).toBeNull();
     expect(screen.queryByTestId('chat.starter.0')).toBeNull();
     expect(screen.getByText('lunch 12.50 at Mamak Ali')).toBeTruthy();
+  });
+});
+
+const said = (id: string, content: string, createdAt = new Date().toISOString()): ChatMessage => ({
+  id,
+  role: 'user',
+  kind: 'user_text',
+  content,
+  createdAt,
+});
+
+describe('New chat', () => {
+  it("opens on today's latest chat and sends into it", async () => {
+    appendMessage('morning', said('m1', 'lunch 12'));
+    await render(<ChatScreen />);
+    expect(screen.getByText('lunch 12')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByTestId('chat.input'), 'and coffee 4');
+    await fireEvent(screen.getByTestId('chat.input'), 'submitEditing');
+    expect(jest.mocked(sendChatMessage).mock.calls[0]![0]).toMatchObject({ chatId: 'morning', text: 'and coffee 4' });
+  });
+
+  it('hides New chat on a blank chat, and one tap on it brings back the greeting for a fresh chat', async () => {
+    await render(<ChatScreen />);
+    expect(screen.queryByLabelText('New chat')).toBeNull();
+
+    await act(() => {
+      appendMessage('page-chat', said('u1', 'How much on food?'));
+    });
+    await fireEvent.press(screen.getByLabelText('New chat'));
+
+    expect(screen.getByText('What did you spend?')).toBeTruthy();
+    expect(screen.queryByText('How much on food?')).toBeNull();
+    expect(screen.queryByLabelText('New chat')).toBeNull();
+    await fireEvent.changeText(screen.getByTestId('chat.input'), 'How much on petrol?');
+    await fireEvent(screen.getByTestId('chat.input'), 'submitEditing');
+    expect(jest.mocked(sendChatMessage).mock.calls[0]![0]).toMatchObject({ chatId: 'new-chat', text: 'How much on petrol?' });
   });
 });

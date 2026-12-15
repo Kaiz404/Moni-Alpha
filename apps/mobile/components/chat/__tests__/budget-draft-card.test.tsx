@@ -9,11 +9,10 @@ import { router } from 'expo-router';
 import { BudgetDraftCard } from '@/components/chat/budget-draft-card';
 import {
   appendMessage,
-  deleteThread,
-  readTodayThread,
+  deleteChat,
+  readChat,
   type ChatMessage,
 } from '@/lib/ai/chat/messages';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
 import { pickedSuggestion$ } from '@/lib/budget/suggestion';
 import {
   setMonthlyBudget,
@@ -44,7 +43,7 @@ jest.mock('@/lib/toast/toast-store', () => ({
 
 type Draft = Extract<ChatMessage, { kind: 'assistant_budget_draft' }>;
 
-const day = todayThreadDay();
+const CHAT = 'chat-1';
 const draft = (patch: Partial<Draft>): Draft => ({
   id: 'budget-draft',
   role: 'assistant',
@@ -62,27 +61,27 @@ const draft = (patch: Partial<Draft>): Draft => ({
 async function renderStored() {
   const view = await render(
     <BudgetDraftCard
-      message={readTodayThread().messages.at(-1) as Draft}
+      message={(readChat(CHAT)?.messages ?? []).at(-1) as Draft}
     />,
   );
   return () =>
     view.rerender(
       <BudgetDraftCard
-        message={readTodayThread().messages.at(-1) as Draft}
+        message={(readChat(CHAT)?.messages ?? []).at(-1) as Draft}
       />,
     );
 }
 
 beforeEach(() => {
   jest.clearAllMocks();
-  deleteThread(day);
+  deleteChat(CHAT);
   pickedSuggestion$.set(null);
 });
-afterAll(() => deleteThread(day));
+afterAll(() => deleteChat(CHAT));
 
 describe("Moni's suggested budget in chat", () => {
   it("shows the amount, the average and Moni's note, and Set budget saves it", async () => {
-    appendMessage(draft({}));
+    appendMessage(CHAT, draft({}));
     const refresh = await renderStored();
     expect(screen.getByText('RM450.00 a month')).toBeTruthy();
     expect(
@@ -105,7 +104,7 @@ describe("Moni's suggested budget in chat", () => {
   });
 
   it('hands the amount to Edit budgets instead of saving when asked from there', async () => {
-    appendMessage(draft({ into: 'edit' }));
+    appendMessage(CHAT, draft({ into: 'edit' }));
     await renderStored();
     await fireEvent.press(screen.getByText('Use this amount'));
 
@@ -121,7 +120,7 @@ describe("Moni's suggested budget in chat", () => {
     jest
       .mocked(setMonthlyBudget)
       .mockRejectedValueOnce(new Error('offline'));
-    appendMessage(draft({ target: { kind: 'total' } }));
+    appendMessage(CHAT, draft({ target: { kind: 'total' } }));
     await renderStored();
     await fireEvent.press(screen.getByText('Set budget'));
 
@@ -132,10 +131,10 @@ describe("Moni's suggested budget in chat", () => {
       }),
     );
     expect(setMonthlyBudget).toHaveBeenCalledWith(450);
-    expect(readTodayThread().messages.at(-1)).toMatchObject({
+    expect((readChat(CHAT)?.messages ?? []).at(-1)).toMatchObject({
       kind: 'assistant_budget_draft',
     });
-    expect(readTodayThread().messages.at(-1)).not.toHaveProperty(
+    expect((readChat(CHAT)?.messages ?? []).at(-1)).not.toHaveProperty(
       'done',
     );
   });

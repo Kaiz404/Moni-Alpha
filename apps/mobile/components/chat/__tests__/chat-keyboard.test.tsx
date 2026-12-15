@@ -2,8 +2,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import type { ReactTestInstance } from 'react-test-renderer';
 
 import ChatScreen from '@/app/chat';
-import { appendMessage, deleteThread } from '@/lib/ai/chat/messages';
-import { todayThreadDay } from '@/lib/ai/chat/sessions';
+import { appendMessage } from '@/lib/ai/chat/messages';
 
 const BILL = '6f1c2a7e-3b4d-4e5f-8a9b-0c1d2e3f4a5b';
 
@@ -34,6 +33,10 @@ jest.mock('@/lib/auth/auth-context', () => ({
 }));
 jest.mock('@/lib/supabase/merchant-aliases', () => ({
   listMerchantAliases: () => [],
+}));
+jest.mock('@/lib/ai/chat/messages', () => ({
+  ...jest.requireActual('@/lib/ai/chat/messages'),
+  newChatId: () => 'page-chat',
 }));
 jest.mock('@/lib/ai/chat/orchestrator', () => ({
   handleQuickReply: jest.fn(),
@@ -108,10 +111,6 @@ function layoutAnimationsAround(node: ReactTestInstance): string[] {
 // The keyboard lifts Moni chat's body by re-laying it out every frame. Reanimated holds back the frames of a
 // view with an entering or layout animation, so such a view drew where it was until the keyboard settled (#271, #258).
 describe('Moni chat with the keyboard', () => {
-  const day = todayThreadDay();
-  beforeEach(() => deleteThread(day));
-  afterAll(() => deleteThread(day));
-
   it('shows the bill chips with the composer from the first frame, with nothing held back', async () => {
     await render(<ChatScreen />);
 
@@ -122,8 +121,9 @@ describe('Moni chat with the keyboard', () => {
 
   it("keeps the thinking bubble's frame in step with the thread", async () => {
     await render(<ChatScreen />);
+    // Bills start a new chat, the one the page shows.
     await act(() => {
-      appendMessage({
+      appendMessage('page-chat', {
         id: 'status-1',
         role: 'assistant',
         kind: 'assistant_status',

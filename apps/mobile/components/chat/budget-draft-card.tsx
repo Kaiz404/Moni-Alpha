@@ -6,7 +6,6 @@ import { View } from 'react-native';
 import { InPlaceField, InPlaceGroup } from '@/components/ui/in-place-field';
 import { Text } from '@/components/ui/text';
 import { replaceMessage, type ChatMessage } from '@/lib/ai/chat/messages';
-import { threadDay } from '@/lib/ai/chat/sessions';
 import { pickedSuggestion$ } from '@/lib/budget/suggestion';
 import { PLAN_LIMIT_MINOR } from '@/lib/finance/money';
 import { useMainCurrency } from '@/lib/finance/main-currency';
@@ -26,7 +25,7 @@ export function BudgetDraftCard({ message }: { message: BudgetDraftMessage }) {
   const name = suggestTargetName(message.target);
   const amount = formatMoney(message.amountMinor, currency);
   const update = (patch: Partial<BudgetDraftMessage>) =>
-    replaceMessage(threadDay(message.createdAt), message.id, { ...message, ...patch });
+    replaceMessage({ ...message, ...patch });
 
   if (message.done)
     return (
