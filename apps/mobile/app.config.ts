@@ -28,13 +28,14 @@ function updateChannel(env: NodeJS.ProcessEnv): UpdateChannel | null {
 const daily = appJson.expo as ExpoConfig;
 const e2eId = 'com.monicat.android.e2e';
 // The e2e build installs beside the daily app, so it needs its own package and
-// scheme; a shared `moni://` would make Android ask which app opens the link.
+// schemes; a shared `monicat://` would make Android ask which app opens the link.
+// The old `moni` schemes stay so links and QR codes made for older builds still open.
 const base: ExpoConfig =
   process.env.APP_VARIANT === 'e2e'
     ? {
         ...daily,
-        name: 'Moni E2E',
-        scheme: 'moni-e2e',
+        name: 'MoniCat E2E',
+        scheme: ['monicat-e2e', 'moni-e2e'],
         android: { ...daily.android, package: e2eId },
         ios: { ...daily.ios, bundleIdentifier: e2eId },
         extra: { ...daily.extra, appVariant: 'e2e' },

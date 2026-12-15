@@ -320,10 +320,10 @@ expect "perf-compare.mjs exits 0 when every rule passes" 0 $?
 
 expo_config() {
   (cd "$dir/../.." && with_env npx expo config --type public --json 2>/dev/null) |
-    with_env node -e 'const c = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(c.android.package, c.scheme, c.name, c.extra.appVariant ?? "no-variant")'
+    with_env node -e 'const c = JSON.parse(require("fs").readFileSync(0, "utf8")); console.log(c.android.package, [].concat(c.scheme).join(","), c.name, c.extra.appVariant ?? "no-variant")'
 }
-expect "APP_VARIANT=e2e gives the e2e package, scheme, name, and extra.appVariant" "com.monicat.android.e2e moni-e2e Moni E2E e2e" "$(APP_VARIANT=e2e expo_config)"
-expect "without APP_VARIANT the config keeps the daily package and scheme, with no appVariant" "com.monicat.android moni Moni no-variant" "$(expo_config)"
+expect "APP_VARIANT=e2e gives the e2e package, schemes, name, and extra.appVariant" "com.monicat.android.e2e monicat-e2e,moni-e2e MoniCat E2E e2e" "$(APP_VARIANT=e2e expo_config)"
+expect "without APP_VARIANT the config keeps the daily package and schemes, with no appVariant" "com.monicat.android monicat,moni MoniCat no-variant" "$(expo_config)"
 
 rf=$dir/run-flows.sh
 bad_args=("--seed bogus" "--area nosuch" "--tag" "--frobnicate" "no/such/flow.yaml")
