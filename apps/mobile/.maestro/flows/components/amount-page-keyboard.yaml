@@ -1,0 +1,122 @@
+# I10 / #268: every text field on the amount page stays on screen while the keyboard is up and
+# the user types in it. Each step taps the field, types, and asserts the field (with its text) and
+# the main button are visible before the keyboard goes away.
+# Run: scripts/device/run-flows.sh .maestro/flows/components/amount-page-keyboard.yaml
+appId: com.monicat.android.e2e
+name: amount page keyboard
+tags:
+  - seed-full
+---
+- runFlow: ../../subflows/launch.yaml
+- extendedWaitUntil:
+    visible:
+      id: nav.tab.budget
+    timeout: 15000
+
+# New bill: Bill name.
+- tapOn:
+    id: nav.tab.budget
+- scrollUntilVisible:
+    element:
+      id: budget.add-bill
+    centerElement: true
+- tapOn:
+    id: budget.add-bill
+- tapOn:
+    id: budget.bill-new.name
+- inputText: Indah Water
+- assertVisible:
+    id: budget.bill-new.name
+    text: Indah Water
+- assertVisible:
+    id: budget.submit
+- takeScreenshot: i10-bill-name-typing
+- hideKeyboard
+- assertVisible:
+    id: budget.key.1
+- back
+
+# Type it: Shop or note.
+- tapOn:
+    id: nav.plus
+- tapOn:
+    id: nav.chooser.type
+- tapOn:
+    id: capture.note
+- inputText: Lunch with Hana
+- assertVisible:
+    id: capture.note
+    text: Lunch with Hana
+- assertVisible:
+    id: capture.submit
+- takeScreenshot: i10-type-it-note-typing
+- hideKeyboard
+- tapOn:
+    id: capture.close
+
+# Record a debt: Who, then Note.
+- tapOn:
+    id: nav.tab.debts
+- runFlow:
+    when:
+      visible:
+        id: debts.empty.record-debt
+    commands:
+      - tapOn:
+          id: debts.empty.record-debt
+- runFlow:
+    when:
+      visible:
+        id: debts.record-debt
+    commands:
+      - tapOn:
+          id: debts.record-debt
+- tapOn:
+    id: debts.new.person
+- inputText: Farah
+- assertVisible:
+    id: debts.new.person
+    text: Farah
+- assertVisible:
+    id: debts.submit
+- hideKeyboard
+- tapOn:
+    id: debts.key.5
+- tapOn:
+    id: debts.key.0
+- tapOn:
+    id: debts.new.note
+- inputText: Farah lunch
+- assertVisible:
+    id: debts.new.note
+    text: Farah lunch
+- assertVisible:
+    id: debts.submit
+- takeScreenshot: i10-debt-new-note-typing
+- hideKeyboard
+- tapOn:
+    id: debts.submit
+
+# Record a repayment: Note.
+- scrollUntilVisible:
+    element:
+      id: 'debts\.person\..*'
+      text: Farah owes you RM50\.00
+    centerElement: true
+- tapOn:
+    id: 'debts\.person\..*'
+    text: Farah owes you RM50\.00
+- tapOn:
+    id: debts.record-repayment
+- tapOn:
+    id: debts.amount.note
+- inputText: Paid by bank
+- assertVisible:
+    id: debts.amount.note
+    text: Paid by bank
+- assertVisible:
+    id: debts.submit
+- takeScreenshot: i10-repay-note-typing
+- hideKeyboard
+- assertVisible:
+    id: debts.key.1

@@ -5,13 +5,18 @@ import {
   View,
   type ViewInstance,
 } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  withSpring,
+} from 'react-native-reanimated';
 
 import { Keypad } from '@/components/amount/keypad';
 import { Button } from '@/components/ui/button';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { TypingContext } from '@/components/amount/text-tile';
-import { Page, usePageLift } from '@/components/ui/page';
+import { Page } from '@/components/ui/page';
 import { Text } from '@/components/ui/text';
 import {
   pressAmountKey,
@@ -20,6 +25,7 @@ import {
 } from '@/lib/amount/amount-input';
 import { tid, type Screen } from '@/lib/test-ids';
 import { currencySymbol, moneySign } from '@repo/core';
+import { springs } from '@repo/design';
 
 /** The amount's sign and colour: expense `−` in ink, income `+` in deep mint, a transfer in Meta, a debt plain. */
 export type AmountDirection =
@@ -67,59 +73,64 @@ type AmountPageProps = {
 const KEYBOARD_GAP = 12;
 
 /**
- * The keypad and the main button. While a text tile is typed in, the keypad steps aside and the
- * page slides up so the button rides above the keyboard, as `V2A-TxnDetailEdit` lifts the note's Save.
+ * The keypad and the main button. While a text tile is typed in, the keypad steps aside and room
+ * opens under the button, so it rides above the keyboard while the fields stay where they are.
+ * The room's floor is the page's bottom, which no spring moves, so measuring it mid-spring is safe.
  */
 function AmountBottom({
+  screen,
   typing,
   keypad,
   children,
 }: {
+  screen: Screen;
   typing: boolean;
   keypad: ReactNode;
   children: ReactNode;
 }) {
-  const lift = usePageLift();
-  const latest = useRef(lift);
-  latest.current = lift;
-  const bar = useRef<ViewInstance>(null);
+  const [room, setRoom] = useState(0);
+  const floor = useRef<ViewInstance>(null);
   useEffect(() => {
     if (!typing) return;
     const fit = () => {
       const keyboard = Keyboard.metrics();
       if (!keyboard) return;
-      bar.current?.measureInWindow((_x, y, _width, height) => {
-        const needed =
-          y +
-          latest.current.current() +
-          height +
-          KEYBOARD_GAP -
-          keyboard.screenY;
-        latest.current.to(Math.max(needed, 0));
+      floor.current?.measureInWindow((_x, y, _width, height) => {
+        setRoom(Math.max(y + height + KEYBOARD_GAP - keyboard.screenY, 0));
       });
     };
     fit();
     const show = Keyboard.addListener('keyboardDidShow', fit);
+    const hide = Keyboard.addListener('keyboardDidHide', () => setRoom(0));
     return () => {
       show.remove();
-      latest.current.to(0);
+      hide.remove();
+      setRoom(0);
     };
   }, [typing]);
+  const roomStyle = useAnimatedStyle(() => ({
+    height: withSpring(room, springs.sheet),
+  }));
   return (
-    <View
-      ref={bar}
-      className="gap-3 px-5 pb-3"
-    >
-      {typing ? null : (
+    <>
+      <View className="gap-3 px-5 pb-3">
+        {typing ? null : (
+          <Animated.View
+            entering={FadeIn}
+            exiting={FadeOut.duration(120)}
+          >
+            {keypad}
+          </Animated.View>
+        )}
+        {children}
+      </View>
+      <View ref={floor}>
         <Animated.View
-          entering={FadeIn}
-          exiting={FadeOut.duration(120)}
-        >
-          {keypad}
-        </Animated.View>
-      )}
-      {children}
-    </View>
+          testID={tid(screen, 'keyboard-room')}
+          style={roomStyle}
+        />
+      </View>
+    </>
   );
 }
 
@@ -185,6 +196,7 @@ export function AmountPage({
           {children}
         </ScrollView>
         <AmountBottom
+          screen={screen}
           typing={typing}
           keypad={
             <Keypad
