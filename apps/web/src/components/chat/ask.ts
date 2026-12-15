@@ -31,7 +31,7 @@ import { recordSplit, undoSplit } from '@/lib/ledger/splits';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
 import { answerBudgetStep, openBudgetStep } from './budget-ask';
-import { append, replace, replaceWithAll } from './thread';
+import { append, editMessages, replace, replaceWithAll, startNewChat } from './thread';
 
 /** What a question is asked from: the ledger as it is, and the view (Activity's query, ticks and open row). */
 export type AskFrom = {
@@ -48,11 +48,12 @@ export type AskFrom = {
 type SplitMessage = Extract<ChatMessage, { kind: 'split' }>;
 
 /**
- * Opens Moni chat with these bills as chips above the composer and the composer focused, `text`
+ * Opens a new Moni chat with these bills as chips above the composer and the composer focused, `text`
  * typed in it: "Tell Moni who had what" and Split from a selection (B1, C2).
  */
 export function askMoniAbout(billIds: string[], text?: string): void {
-  setShell((shell) => ({ chatBills: [...new Set(billIds)], chatDraft: text ?? shell.chatDraft, chatFocus: true }));
+  startNewChat();
+  setShell((shell) => ({ chatBills: [...new Set(billIds)], chatDraft: text ?? shell.chatDraft }));
 }
 
 /** Takes one chip off the next message. */
@@ -222,13 +223,13 @@ function fail(id: string, reason: string) {
 
 /** Adds a tool's line under the thinking dots, once per tool in a row. */
 function addStep(id: string, label: string) {
-  setShell((shell) => ({
-    chat: shell.chat.map((message) =>
+  editMessages((messages) =>
+    messages.map((message) =>
       message.id === id && message.kind === 'thinking' && message.steps?.at(-1) !== label
         ? { ...message, steps: [...(message.steps ?? []), label] }
         : message,
     ),
-  }));
+  );
 }
 
 /**
@@ -299,9 +300,7 @@ async function answerWithTools(
 }
 
 function setSplit(id: string, state: SplitState) {
-  setShell((shell) => ({
-    chat: shell.chat.map((message) => (message.id === id && message.kind === 'split' ? { ...message, state } : message)),
-  }));
+  editMessages((messages) => messages.map((message) => (message.id === id && message.kind === 'split' ? { ...message, state } : message)));
 }
 
 /** Record (B5): the split's one write plan, with the toast's Undo and Ctrl Z. The card reads Recorded from the ledger. */
@@ -336,9 +335,7 @@ export function editSplitCard(id: string): void {
 }
 
 function setDraft(id: string, state: DraftState) {
-  setShell((shell) => ({
-    chat: shell.chat.map((message) => (message.id === id && message.kind === 'draft' ? { ...message, state } : message)),
-  }));
+  editMessages((messages) => messages.map((message) => (message.id === id && message.kind === 'draft' ? { ...message, state } : message)));
 }
 
 /** Approve: one write plan for every row, with the toast's Undo and Ctrl Z; undoing reopens the draft. */

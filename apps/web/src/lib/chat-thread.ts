@@ -13,8 +13,7 @@ import { parseActivityQuery } from './activity-query';
 import { destinationOf, navItem } from './nav';
 
 /**
- * Moni chat's thread on the web: one per tab, held in the shell store so a resize or a section change
- * keeps it. A draft moves from open to done (with the Undo that puts the rows back) or kept.
+ * A draft in Moni chat moves from open to done (with the Undo that puts the rows back) or kept.
  */
 export type DraftState = { phase: 'open' } | { phase: 'done'; undo: () => void } | { phase: 'kept' };
 
@@ -68,10 +67,42 @@ export type ChatMessage = Base &
       }
   );
 
+/**
+ * One conversation with Moni, started by the user. The web keeps a tab's chats in the shell store, so a
+ * resize or a section change keeps them; it began with its first message, and its first question names it.
+ */
+export type Chat = { id: string; messages: readonly ChatMessage[] };
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
-function localDay(at: Date): string {
+export function localDay(at: Date): string {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+}
+
+/** The local YYYY-MM-DD a chat began on, which groups it in the chat list. */
+export function chatDay(chat: Chat): string | null {
+  const first = chat.messages[0];
+  return first ? localDay(new Date(first.at)) : null;
+}
+
+/** Its first question, trimmed; empty while it has none. */
+export function chatTitle(chat: Chat): string {
+  const asked = chat.messages.find((message) => message.role === 'user');
+  return asked ? asked.text.trim().replace(/\s+/g, ' ').slice(0, 80) : '';
+}
+
+/** Chats with a message under the day each began, newest day and chat first. */
+export function chatsByDay(chats: readonly Chat[]): { day: string; chats: Chat[] }[] {
+  const days: { day: string; chats: Chat[] }[] = [];
+  const started = chats.flatMap((chat) => (chat.messages.length ? [chat] : []));
+  started.sort((a, b) => b.messages[0]!.at.localeCompare(a.messages[0]!.at));
+  for (const chat of started) {
+    const day = chatDay(chat)!;
+    const group = days.find((each) => each.day === day);
+    if (group) group.chats.push(chat);
+    else days.push({ day, chats: [chat] });
+  }
+  return days;
 }
 
 /**

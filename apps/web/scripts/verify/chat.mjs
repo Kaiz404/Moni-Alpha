@@ -288,6 +288,37 @@ export async function verifyChat(t) {
     history.length === 2 && history[0].content === `[15:00] ${question}` && history[1].role === 'assistant' && history[1].content === `[15:00] ${caption}`,
     history,
   );
+
+  // ---------- New chat and Past days (#283) ----------
+  await p.getByRole('button', { name: 'New chat' }).click();
+  await p.locator('.chat-hello').waitFor();
+  check(
+    'New chat leaves a blank chat: the greeting, the box focused, no New chat button of its own',
+    (await p.locator('.chat-me').count()) === 0 &&
+      (await box(p).evaluate((el) => el === document.activeElement)) &&
+      (await p.getByRole('button', { name: 'New chat' }).count()) === 0,
+  );
+  await say(p, 'How much on Food this month?');
+  await p.locator('.answer-card').first().waitFor({ timeout: 90_000 }).catch(() => {});
+  check("a new chat's first question goes with no history", (analyzed.at(-1)?.history ?? []).length === 0, analyzed.at(-1)?.history);
+  await p.getByRole('button', { name: 'Past days' }).click();
+  const titles = await p.locator('.chat-row-title').allTextContents();
+  check(
+    'Past days lists both chats under today, newest first, each titled by its first question',
+    JSON.stringify(titles) === JSON.stringify(['How much on Food this month?', question]) &&
+      (await p.locator('.chat-list-day h3').allTextContents()).join() === 'Today',
+    titles,
+  );
+  await shot(p, 'chat-list-1440-light');
+  await p.getByRole('button', { name: `Delete ${question}` }).click();
+  check('Delete takes a chat off the list', (await p.locator('.chat-row-title').count()) === 1);
+  await p.keyboard.press('Control+z');
+  await p.locator('.chat-row-title').nth(1).waitFor({ timeout: 5000 }).catch(() => {});
+  check('Ctrl Z puts it back', (await p.locator('.chat-row-title').count()) === 2);
+  await p.locator('.chat-row-open', { hasText: question }).click();
+  await p.locator('.chat-thread .chat-me').first().waitFor();
+  const reopened = await p.locator('.chat-me').allTextContents();
+  check('a chat in the list opens its thread in place of the open one', reopened[0] === question, reopened);
   await ctx.close();
 
   // ---------- the split card: a draft from the agent, a follow-up, Record and Undo (B2, B3, B5) ----------

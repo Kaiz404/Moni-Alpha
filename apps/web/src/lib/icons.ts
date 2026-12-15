@@ -32,6 +32,7 @@ import {
   mdiGoogle,
   mdiHandshakeOutline,
   mdiHelpCircleOutline,
+  mdiHistory,
   mdiHome,
   mdiKeyboardOutline,
   mdiLockOutline,
@@ -69,6 +70,7 @@ import {
   mdiShapeOutline,
   mdiShieldLockOutline,
   mdiStoreOutline,
+  mdiSquareEditOutline,
   mdiSwapVertical,
 } from '@mdi/js';
 
@@ -108,6 +110,7 @@ export const ICON_PATHS = {
   google: mdiGoogle,
   'handshake-outline': mdiHandshakeOutline,
   'help-circle-outline': mdiHelpCircleOutline,
+  history: mdiHistory,
   home: mdiHome,
   'keyboard-outline': mdiKeyboardOutline,
   'lock-outline': mdiLockOutline,
@@ -145,6 +148,7 @@ export const ICON_PATHS = {
   'shape-outline': mdiShapeOutline,
   'shield-lock-outline': mdiShieldLockOutline,
   'store-outline': mdiStoreOutline,
+  'square-edit-outline': mdiSquareEditOutline,
   'swap-vertical': mdiSwapVertical,
 } as const;
 

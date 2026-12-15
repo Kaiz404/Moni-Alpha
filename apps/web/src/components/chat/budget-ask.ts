@@ -13,12 +13,11 @@ import {
   type SuggestTarget,
 } from '@repo/core';
 import type { BudgetSuggestAnswer } from '@repo/types';
-import { getShell, setShell } from '@/components/shell/shell-store';
 import { webAiClient } from '@/lib/ai';
 import { friendlyFailure, type ChatMessage } from '@/lib/chat-thread';
 import type { Ledger } from '@/lib/ledger/use-ledger';
 import { moniStore } from '@/lib/moni-store';
-import { append, replace } from './thread';
+import { append, editMessages, replace, startNewChat } from './thread';
 
 type OpenBudgetStep = Extract<ChatMessage, { kind: 'budget_pick' | 'budget_question' }>;
 
@@ -90,8 +89,9 @@ async function suggestAmount(ask: BudgetAsk, ledger: Ledger) {
   }
 }
 
-/** Budget's "Ask Moni to suggest": the request goes in the thread, then Moni asks which budget. */
+/** Budget's "Ask Moni to suggest": the request starts a new chat, then Moni asks which budget. */
 export function startBudgetAsk(target: SuggestTarget | null, ledger: Ledger): void {
+  startNewChat();
   const text = budgetRequestText(target);
   if (target) {
     append({ role: 'user', kind: 'text', text });
@@ -136,7 +136,5 @@ export async function answerBudgetStep(step: OpenBudgetStep, text: string, ledge
 
 /** The draft card's amount and Set budget's outcome live on its message. */
 export function updateBudgetDraft(id: string, patch: { amountMinor?: number; done?: boolean }): void {
-  setShell({
-    chat: getShell().chat.map((message) => (message.id === id && message.kind === 'budget_draft' ? { ...message, ...patch } : message)),
-  });
+  editMessages((messages) => messages.map((message) => (message.id === id && message.kind === 'budget_draft' ? { ...message, ...patch } : message)));
 }

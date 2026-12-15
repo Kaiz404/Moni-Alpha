@@ -8,6 +8,7 @@ import { Icon } from '@/components/icon';
 import { buildCommands, filterCommands, type Command } from '@/lib/commands';
 import { useTheme } from '@/components/use-theme';
 import { useShellApi } from './shell-context';
+import { startNewChat } from '@/components/chat/thread';
 import { setShell } from './shell-store';
 
 type Row = { id: string; command: Command | null; title: string };
@@ -37,6 +38,7 @@ export function CommandPalette() {
   }
 
   function askMoni() {
+    if (typed.trim()) startNewChat();
     setShell({ chatDraft: typed });
     run({ kind: 'ask' });
   }

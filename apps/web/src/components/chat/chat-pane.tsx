@@ -1,6 +1,6 @@
 'use client';
 
-import { budgetPickChips, dayHeading, suggestTargetName } from '@repo/core';
+import { budgetPickChips, dayHeading, dayLabel, suggestTargetName } from '@repo/core';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AskMoniMark, Cat } from '@/components/brand';
@@ -9,13 +9,13 @@ import { Glyph } from '@/components/ledger/glyph';
 import { ResizeHandle, useRootWidth, useStoredSize } from '@/components/ledger/resize-handle';
 import { ReportDialog, type ReportSubject } from '@/components/report/report-dialog';
 import { useShellApi } from '@/components/shell/shell-context';
-import { setShell, useShell } from '@/components/shell/shell-store';
+import { getShell, setShell, showToast, useShell } from '@/components/shell/shell-store';
 import { activityItems } from '@/lib/activity-items';
 import { parseActivityQuery } from '@/lib/activity-query';
 import { useViewPref } from '@/lib/view-prefs';
 import { addOffer, recordedSplit } from '@/lib/chat-agent';
 import { chatStarters } from '@/lib/chat-starters';
-import { lookingAt, questionBefore, reportableAnswer, type ChatMessage } from '@/lib/chat-thread';
+import { chatsByDay, chatTitle, localDay, lookingAt, questionBefore, reportableAnswer, type Chat, type ChatMessage } from '@/lib/chat-thread';
 import { destinationOf } from '@/lib/nav';
 import { PANE_SPANS } from '@/lib/sizes';
 import { useLedger } from '@/lib/ledger/use-ledger';
@@ -26,6 +26,7 @@ import { BillChips } from './bill-chips';
 import { BudgetDraftCard } from './budget-draft-card';
 import { DraftCard } from './draft-card';
 import { Face, SplitCard } from './split-card';
+import { deleteChat, openChat, restoreChat, startNewChat } from './thread';
 import './chat.css';
 
 function Typing() {
@@ -182,13 +183,72 @@ function Message({ message, from, open, onReport }: { message: ChatMessage; from
   }
 }
 
+const said = (chat: Chat) => chat.messages.filter((message) => message.kind !== 'thinking').length;
+
+/** V2H-ChatHistory on the web: the tab's chats under the day each began, with search and delete with Undo. */
+function ChatList({ onOpen }: { onOpen: (id: string) => void }) {
+  const { chat, chatId, chats } = useShell();
+  const [query, setQuery] = useState('');
+  const today = localDay(new Date());
+  const q = query.trim().toLowerCase();
+  const days = chatsByDay([{ id: chatId, messages: chat }, ...chats])
+    .map(({ day, chats: started }) => ({
+      day,
+      chats: started.filter((each) => !q || `${chatTitle(each)} ${each.messages.map((m) => ('text' in m ? m.text : '')).join(' ')}`.toLowerCase().includes(q)),
+    }))
+    .filter((group) => group.chats.length);
+  const remove = (id: string) => {
+    const removed = deleteChat(id);
+    if (removed) showToast({ text: 'Chat deleted', tone: 'done', undo: () => restoreChat(removed) });
+  };
+
+  return (
+    <div className="pane-body chat-list chat-swap">
+      <label className="chat-search">
+        <Icon name="magnify" size={18} />
+        <span className="sr-only">Search chats</span>
+        <input value={query} placeholder="Search a chat, shop or amount" onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      {days.map((group) => (
+        <section key={group.day} className="chat-list-day">
+          <h3 className="caps">{dayLabel(group.day, today)}</h3>
+          <ul>
+            {group.chats.map((each) => {
+              const title = chatTitle(each);
+              const count = said(each);
+              return (
+                <li key={each.id} className="chat-row">
+                  <button type="button" className="chat-row-open press" aria-current={each.id === chatId || undefined} onClick={() => onOpen(each.id)}>
+                    <span className="chat-row-title">{title}</span>
+                    <span className="meta">{`${count} ${count === 1 ? 'message' : 'messages'}`}</span>
+                  </button>
+                  <button type="button" className="icon-btn press" aria-label={`Delete ${title}`} title="Delete chat" onClick={() => remove(each.id)}>
+                    <Icon name="delete-outline" size={18} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {days.length === 0 && (
+        <div className="chat-list-empty">
+          <span className="card-title">{q ? 'No chats match' : 'No chats yet'}</span>
+          <span className="meta">{q ? 'Try a word, a shop or an amount.' : 'Your chats with Moni land here, by day.'}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * W2-Chat: Moni chat docked beside the current view, knowing what it shows. The thread and the
  * half-typed message live in the shell store, so crossing 700 wide (the pushed chat page) keeps both.
  */
 export function ChatPane() {
   const { user, run } = useShellApi();
-  const { chat, chatDraft, chatBills, chatFocus, ticked } = useShell();
+  const { chat, chatId, chatDraft, chatBills, chatFocus, ticked } = useShell();
+  const [listing, setListing] = useState(false);
   const ledger = useLedger();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -230,7 +290,18 @@ export function ChatPane() {
   useEffect(() => {
     const body = thread.current;
     if (body) body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
-  }, [chat.length]);
+  }, [chat.length, chatId]);
+
+  // Opening chat goes on with today's chat; one from an earlier day leaves a blank chat.
+  useEffect(() => {
+    const first = getShell().chat[0];
+    if (first && localDay(new Date(first.at)) !== localDay(new Date())) startNewChat();
+  }, []);
+
+  const newChat = () => {
+    setListing(false);
+    startNewChat();
+  };
 
   const send = () => {
     if (!chatDraft.trim() || !ledger.loaded) return;
@@ -283,6 +354,21 @@ export function ChatPane() {
             <span>Looking at {context}</span>
           </span>
         </div>
+        {!first && (
+          <button type="button" className="pane-close chat-head-action press motion-pop" aria-label="New chat" title="New chat" onClick={newChat}>
+            <Icon name="square-edit-outline" size={20} />
+          </button>
+        )}
+        <button
+          type="button"
+          className="pane-close chat-head-action press"
+          aria-label="Past days"
+          title="Past days"
+          aria-pressed={listing}
+          onClick={() => setListing((open) => !open)}
+        >
+          <Icon name="history" size={20} />
+        </button>
         <button
           type="button"
           className="pane-close press"
@@ -294,7 +380,16 @@ export function ChatPane() {
           <span className="kbd">Esc</span>
         </button>
       </header>
-      <div className="pane-body chat-thread" ref={thread} aria-live="polite">
+      {listing ? (
+        <ChatList
+          onOpen={(id) => {
+            openChat(id);
+            setListing(false);
+          }}
+        />
+      ) : (
+      <>
+      <div key={chatId} className="pane-body chat-thread chat-swap" ref={thread} aria-live="polite">
         {first && chatBills.length > 0 ? (
           <div className="chat-hello">
             <span className="chat-hello-ask">Who had what? Say it the way you would tell a friend.</span>
@@ -351,6 +446,8 @@ export function ChatPane() {
         </div>
         {first && <span className="meta chat-note">Moni chat uses AI and can get things wrong. Nothing is saved until you approve it.</span>}
       </form>
+      </>
+      )}
       {reporting && <ReportDialog subject={reporting} onClose={() => setReporting(null)} />}
     </aside>
     <ResizeHandle label="Resize Moni chat" span={PANE_SPANS.chat} value={width} grows="left" sizes="previous" onChange={setWidth} className="pane-resize" />

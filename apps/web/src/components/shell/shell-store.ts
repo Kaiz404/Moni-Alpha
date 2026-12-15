@@ -3,12 +3,12 @@
 import type { SplitDefinition } from '@repo/types';
 import { useSyncExternalStore } from 'react';
 import { EMPTY_ADD_FORM, type AddForm, type AddMode } from '@/lib/add-entry';
-import type { ChatMessage } from '@/lib/chat-thread';
+import type { Chat, ChatMessage } from '@/lib/chat-thread';
 import { moniStore } from '@/lib/moni-store';
 
 /**
  * Shell state that must outlive any one view: the open overlay, the half-typed drafts, Moni chat's
- * thread and Activity's ticked rows (which Moni chat reads). Docked panes (Moni chat, Add) live in the
+ * chats and Activity's ticked rows (which Moni chat reads). Docked panes (Moni chat, Add) live in the
  * URL instead (`?pane=`), so a reload or a resize keeps them too.
  */
 export type Overlay = 'none' | 'palette' | 'shortcuts' | 'account' | 'session' | 'appearance';
@@ -22,7 +22,11 @@ type ShellState = {
   /** Type it's fields, typed or filled by Ask Moni. */
   addForm: AddForm;
   chatDraft: string;
+  /** The open chat: its id and messages. */
+  chatId: string;
   chat: readonly ChatMessage[];
+  /** The tab's other chats, for the chat list. */
+  chats: readonly Chat[];
   /** Bills attached to the next message, shown as chips above the composer (`askMoniAbout`). */
   chatBills: readonly string[];
   /** True until the shell has opened Moni chat and its composer has focus. */
@@ -55,7 +59,9 @@ const INITIAL: ShellState = {
   addDraft: '',
   addForm: EMPTY_ADD_FORM,
   chatDraft: '',
+  chatId: 'chat-1',
   chat: [],
+  chats: [],
   chatBills: [],
   chatFocus: false,
   ticked: [],
