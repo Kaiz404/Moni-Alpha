@@ -1,12 +1,35 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+import { I18nManager, Keyboard, StyleSheet, TextInput } from 'react-native';
 
 import { TextTile } from '@/components/amount/text-tile';
 import { PickerField } from '@/components/ui/picker-field';
 
 jest.mock('uniwind', () => ({
   useCSSVariable: (names: string[]) => names.map(() => undefined),
+  withUniwind: <T,>(component: T) => component,
 }));
+
+const NAME = 'Kuala Lumpur Wholesale Flowers and Gifts Supplier Sdn Bhd';
+
+function Named({ start = '' }: { start?: string }) {
+  const [name, setName] = useState(start);
+  return (
+    <TextTile
+      testID="budget.bill-new.name"
+      label="Bill name"
+      icon="repeat"
+      value={name}
+      onChangeText={setName}
+    />
+  );
+}
+
+const input = () => screen.getByTestId('budget.bill-new.name');
+const inputOpacity = () => StyleSheet.flatten(input().props.style).opacity;
+const restingCopies = () => screen.queryAllByText(NAME);
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('TextTile', () => {
   it('sets its input on the same 15/20 line as the picker value beside it, unpadded on Android', async () => {
@@ -29,38 +52,60 @@ describe('TextTile', () => {
         />
       </>,
     );
-    const input = screen.getByTestId('budget.bill-new.name');
 
-    expect(input.props.className).toBe(
+    expect(input().props.className).toBe(
       'p-0 text-[15px] leading-[20px] font-display-semibold text-foreground',
     );
     expect(screen.getByText('Choose').props.className).toContain(
       'text-[15px] leading-[20px] font-display-semibold',
     );
-    expect(StyleSheet.flatten(input.props.style)).toEqual({
+    expect(StyleSheet.flatten(input().props.style)).toEqual({
       includeFontPadding: false,
       textAlignVertical: 'center',
+      textAlign: 'left',
+      opacity: 1,
     });
   });
+});
 
-  it('draws a long name from its start at rest, cut at the end, and hands over to the input while typed in', async () => {
-    const name = 'Earl Shopping Centre Sdn Bhd Kuala Lumpur';
-    await render(
-      <TextTile
-        testID="budget.bill-new.name"
-        label="Bill name"
-        icon="repeat"
-        value={name}
-        onChangeText={() => {}}
-      />,
-    );
-    const input = screen.getByTestId('budget.bill-new.name');
-    expect(input.props.value).toBe(name);
-    expect(screen.getByText(name).props.numberOfLines).toBe(1);
-    expect(input.props.className).toContain('text-transparent');
+describe('a text tile shows its value once', () => {
+  it('while typed in, only the input shows the name', async () => {
+    await render(<Named />);
+    await fireEvent(input(), 'focus');
+    await fireEvent.changeText(input(), NAME);
+    expect(inputOpacity()).toBe(1);
+    expect(restingCopies()).toHaveLength(0);
+  });
 
-    await fireEvent(input, 'focus');
-    expect(screen.queryByText(name)).toBeNull();
-    expect(input.props.className).toContain('text-foreground');
+  it('at rest, one line from its start cut at the end, with the input hidden beneath', async () => {
+    await render(<Named start={NAME} />);
+    expect(inputOpacity()).toBe(0);
+    expect(restingCopies()).toHaveLength(1);
+    expect(restingCopies()[0].props.numberOfLines).toBe(1);
+  });
+
+  it('comes to rest when Back closes the keyboard, though Android keeps the input focused', async () => {
+    let hidden: () => void = () => {};
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: () => void) => {
+      if (event === 'keyboardDidHide') hidden = listener;
+      return { remove: () => {} };
+    }) as unknown as typeof Keyboard.addListener);
+    jest.spyOn(TextInput.prototype, 'blur').mockImplementation(function (this: TextInput) {
+      this.props.onBlur?.({} as never);
+    });
+    await render(<Named />);
+    await fireEvent(input(), 'focus');
+    await fireEvent.changeText(input(), NAME);
+    await act(() => hidden());
+    expect(inputOpacity()).toBe(0);
+    expect(restingCopies()).toHaveLength(1);
+  });
+});
+
+describe('on a right-to-left phone', () => {
+  it('starts the typed name on the right, where its label and the resting name start', async () => {
+    jest.replaceProperty(I18nManager, 'isRTL', true);
+    await render(<Named />);
+    expect(StyleSheet.flatten(input().props.style).textAlign).toBe('right');
   });
 });

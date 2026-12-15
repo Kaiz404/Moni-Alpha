@@ -1,5 +1,13 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
-import { TextInput, View, type TextInputProps, type TextStyle } from 'react-native';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  I18nManager,
+  Keyboard,
+  TextInput,
+  View,
+  type TextInputInstance,
+  type TextInputProps,
+  type TextStyle,
+} from 'react-native';
 
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { FieldGlyph } from '@/components/ui/picker-field';
@@ -54,17 +62,30 @@ export function TextTile({
 }: TextTileProps) {
   const tokens = useThemeTokens();
   const setTyping = useContext(TypingContext);
+  const ref = useRef<TextInputInstance>(null);
   const [focused, setFocused] = useState(false);
-  // Android scrolls a long single line to its end, so at rest the value is drawn from its start
-  // over the input, cut at the end (C7); a tap still lands on the input beneath.
+  useEffect(() => {
+    if (!focused) return;
+    // Android keeps a field focused after Back closes the keyboard, which would leave the keypad away.
+    const hide = Keyboard.addListener('keyboardDidHide', () => ref.current?.blur());
+    return () => hide.remove();
+  }, [focused]);
+  // An Android input can't end a long line with … and scrolls it to its end, so at rest the value is
+  // drawn as text from its start, cut at the end (C7), over the input hidden beneath for the next tap.
   const atRest = !focused && !input.multiline && !!input.value;
   const field = (layout: string) => (
     <View className={layout}>
       <TextInput
+        ref={ref}
         testID={testID}
         accessibilityLabel={label}
-        className={`p-0 ${fieldValueText} ${atRest ? 'text-transparent' : 'text-foreground'}`}
-        style={inputLine}
+        className={`p-0 ${fieldValueText} text-foreground`}
+        style={[
+          inputLine,
+          // An Android input puts Latin text on the left even on a right-to-left phone, where the
+          // label and the resting text start on the right.
+          { textAlign: I18nManager.isRTL ? 'right' : 'left', opacity: atRest ? 0 : 1 },
+        ]}
         placeholderTextColor={tokens.muted}
         {...input}
         onFocus={(event) => {
