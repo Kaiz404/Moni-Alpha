@@ -3,7 +3,6 @@ import { View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
-  LinearTransition,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -13,7 +12,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { LayoutView } from '@/components/ui/layout-view';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 
@@ -21,7 +19,6 @@ const LOOP_MS = 900;
 const RISE_MS = 300;
 const STAGGER_MS = 120;
 const RISE = 6;
-const RESIZE = LinearTransition.duration(200);
 
 /** One coin, the one the cat holds, rising 6 and settling, each 120 ms after the last; still under Reduce Motion. */
 function Coin({ index, rim }: { index: number; rim: string }) {
@@ -58,9 +55,8 @@ export function ThinkingCard({ label }: { label: string }) {
   const tokens = useThemeTokens();
   const rim = tokens.moniCard;
   return (
-    <LayoutView
+    <Animated.View
       entering={FadeIn.duration(220)}
-      layout={RESIZE}
       accessibilityRole="progressbar"
       accessibilityLabel={`Moni is thinking. ${label}`}
       accessibilityLiveRegion="polite"
@@ -86,6 +82,6 @@ export function ThinkingCard({ label }: { label: string }) {
           />
         ))}
       </View>
-    </LayoutView>
+    </Animated.View>
   );
 }

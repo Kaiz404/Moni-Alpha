@@ -545,7 +545,7 @@ When Reduce Motion is enabled:
 - Freeze or simplify animated gradients/waveforms.
 - Never auto-advance a proposal because an animation finishes.
 - Keep all status changes textually explicit.
-- Give a view a `layout` transition only on `LayoutView` (`components/ui/layout-view.tsx`, `lint:taste` fails a `layout=` on any `Animated` view outside it), which drops it here (Android: Remove animations, or the three animation scales at 0). Reanimated 4.5 holds a view's new frame back for the transition to deliver and never mounts the transition's last frame, which under Reduce Motion is its only one: a list that grew or shrank drew its rows on top of each other.
+- Give a view a `layout` transition only on `LayoutView` (`components/ui/layout-view.tsx`, `lint:taste` fails a `layout=` on any `Animated` view outside it), which drops it here (Android: Remove animations, or the three animation scales at 0). Reanimated 4.5 holds a view's new frame back for the transition to deliver and never mounts the transition's last frame, which under Reduce Motion is its only one: a list that grew or shrank drew its rows on top of each other. For the same reason, a view that the keyboard moves (Moni chat's composer, its bill chips, and the thread above it) takes no `entering` or `layout` animation: the keyboard re-lays the chat out every frame, and a held view drew where it was until the keyboard settled (#271, #258).
 
 ---
 

@@ -1,9 +1,8 @@
 import { useValue } from '@legendapp/state/react';
 import { View } from 'react-native';
-import { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { LayoutView } from '@/components/ui/layout-view';
 import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
@@ -17,8 +16,6 @@ import { formatMoney } from '@repo/core';
 import { SoftBubble } from './ink-card';
 import { useMerchantAliases } from '@/hooks/use-user-lists';
 
-const RESIZE = LinearTransition.duration(200);
-
 function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
   const tokens = useThemeTokens();
   const userId = useUserId();
@@ -31,10 +28,8 @@ function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
   const bill = splitBill(tx, aliases);
   const amount = formatMoney(bill.amountMinor, tx.currency);
   return (
-    <LayoutView
-      entering={FadeIn.duration(180)}
+    <Animated.View
       exiting={FadeOut.duration(140)}
-      layout={RESIZE}
       className="max-w-full flex-row items-center gap-2 self-start rounded-full bg-card py-1 pl-1 pr-1"
     >
       <SoftBubble
@@ -74,7 +69,7 @@ function BillChip({ id, onRemove }: { id: string; onRemove: () => void }) {
           color={tokens.ink2}
         />
       </Press>
-    </LayoutView>
+    </Animated.View>
   );
 }
 
