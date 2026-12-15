@@ -36,7 +36,7 @@ import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
   lastPaymentBySeries,
-  firstSpendMonth,
+  firstBudgetMonth,
   spendMonths,
   spendSlices,
   type MoneyMonth,
@@ -81,7 +81,7 @@ export default function BudgetScreen() {
   );
   const firstMonth = useMemo(
     () =>
-      firstSpendMonth(
+      firstBudgetMonth(
         data.transactions,
         data.currency,
         data.now,

@@ -306,8 +306,11 @@ function leftThisMonth({
   };
 }
 
-/** The oldest month with spending in `currency`, never after this month: where the Budget month picker starts. */
-export function firstSpendMonth(
+/**
+ * Where the Budget month picker starts: January of the oldest year with spending in `currency`, else
+ * of this year, so its first page is a whole year and only months still ahead are left empty.
+ */
+export function firstBudgetMonth(
   transactions: readonly FinanceTransaction[],
   currency: CurrencyCode,
   now: Date,
@@ -319,7 +322,7 @@ export function firstSpendMonth(
     const month = calendar.monthKey(transaction.transactionDate);
     if (month < first) first = month;
   }
-  return first;
+  return `${first.slice(0, 4)}-01`;
 }
 
 /** This month and every earlier month with spending, newest first. */

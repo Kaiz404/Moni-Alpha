@@ -10,7 +10,7 @@ import {
   merchantName,
   pendingProposals,
   spendByMonth,
-  firstSpendMonth,
+  firstBudgetMonth,
   spendMonths,
   spendSlices,
   topMerchants,
@@ -92,7 +92,7 @@ export function useBudget(source: Ledger, requested: string | null, setup: boole
         };
       },
       months: spendMonths(ledger.transactions, currency, now, calendar),
-      firstMonth: firstSpendMonth(ledger.transactions, currency, now, calendar),
+      firstMonth: firstBudgetMonth(ledger.transactions, currency, now, calendar),
       hasBudgets: money.budgeted.length > 0,
       ledger,
     };

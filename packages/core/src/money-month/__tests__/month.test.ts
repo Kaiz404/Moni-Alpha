@@ -12,7 +12,7 @@ import type {
 import {
   buildMoneyMonth,
   moneyLedger,
-  firstSpendMonth,
+  firstBudgetMonth,
   spendMonths,
   spendSlices,
   type MoneyLedger,
@@ -366,14 +366,19 @@ describe('spendSlices', () => {
   });
 });
 
-describe('firstSpendMonth', () => {
-  it('starts at the oldest month with spending in the currency', () => {
-    const usdInAugust = spend(1, 5, 'food', { currency: 'USD' as CurrencyCode, transactionDate: noon(1, 8) });
-    expect(firstSpendMonth([...october().transactions, usdInAugust], MYR, WED_14_OCT, KL)).toBe('2026-09');
+describe('firstBudgetMonth', () => {
+  it('starts in January of the year spending began, so the first page is a whole year', () => {
+    expect(firstBudgetMonth(october().transactions, MYR, WED_14_OCT, KL)).toBe('2026-01');
   });
 
-  it('is this month when nothing was spent', () => {
-    expect(firstSpendMonth([], MYR, WED_14_OCT, KL)).toBe('2026-10');
+  it('starts in January of the oldest year with spending in the currency', () => {
+    const lastNovember = spend(3, 12, 'food', { transactionDate: '2025-11-03T04:00:00.000Z' });
+    const usdBefore = spend(1, 5, 'food', { currency: 'USD' as CurrencyCode, transactionDate: '2024-08-01T04:00:00.000Z' });
+    expect(firstBudgetMonth([...october().transactions, lastNovember, usdBefore], MYR, WED_14_OCT, KL)).toBe('2025-01');
+  });
+
+  it('is January of this year when nothing was spent', () => {
+    expect(firstBudgetMonth([], MYR, WED_14_OCT, KL)).toBe('2026-01');
   });
 });
 
