@@ -22,7 +22,7 @@ describe('dayGrid', () => {
     expect(grid.pages.map((page) => page.label)).toEqual(['October 2026', 'November 2026']);
 
     const october = grid.pages[0].cells;
-    expect(october).toHaveLength(4 + 31);
+    expect(october).toHaveLength(42);
     expect(ids(october.slice(0, 4 + 13))).toEqual(Array(4 + 13).fill(null));
     expect(october[4 + 13]).toEqual({ id: '2026-10-14', label: '14', accessibilityLabel: 'Today' });
 
@@ -57,5 +57,13 @@ describe('pageOf', () => {
     expect(pageOf(grid, '2026-10')).toBe(2);
     expect(pageOf(grid, null)).toBe(0);
     expect(pageOf(grid, '2023-01')).toBe(0);
+  });
+});
+
+describe('dayGrid height', () => {
+  it('gives every month page of a year 42 cells', () => {
+    const grid = dayGrid('2027-01-01', '2027-12-31', '2027-01-01');
+    expect(grid.pages).toHaveLength(12);
+    expect(grid.pages.map((page) => page.cells.length)).toEqual(Array(12).fill(42));
   });
 });

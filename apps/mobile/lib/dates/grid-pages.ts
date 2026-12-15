@@ -29,6 +29,7 @@ export type GridPage = { label: string; cells: readonly (GridCell | null)[] };
 export type GridLayout = { columns: number; heads?: readonly string[]; pages: readonly GridPage[] };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const SIX_WEEKS = 42;
 const WEEKDAY_INITIALS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 function shortMonth(month: number): string {
@@ -51,7 +52,7 @@ export function yearMonthGrid(first: MonthKey, last: MonthKey): GridLayout {
 }
 
 /**
- * A month a page, Sunday first, from `first`'s month to `last`'s; days outside them are empty.
+ * A month a page, Sunday first, always six weeks (42 cells) so paging never resizes the sheet, from `first`'s month to `last`'s; days outside them are empty.
  * `kept`, the date already set, stays pickable and its month is shown even when it falls outside,
  * such as an overdue due date.
  */
@@ -66,10 +67,9 @@ export function dayGrid(first: DayKey, last: DayKey, today: DayKey, kept: DayKey
       if (day !== kept && (day < first || day > last)) return null;
       return { id: day, label: String(dayOfMonth(day)), accessibilityLabel: dayLabel(day, today) };
     });
-    return {
-      label: `${monthName(month)} ${month.slice(0, 4)}`,
-      cells: [...Array<null>(weekday(firstOfMonth)).fill(null), ...days],
-    };
+    const cells: (GridCell | null)[] = [...Array<null>(weekday(firstOfMonth)).fill(null), ...days];
+    while (cells.length < SIX_WEEKS) cells.push(null);
+    return { label: `${monthName(month)} ${month.slice(0, 4)}`, cells };
   });
   return { columns: 7, heads: WEEKDAY_INITIALS, pages };
 }

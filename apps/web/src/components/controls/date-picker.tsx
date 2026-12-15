@@ -151,10 +151,10 @@ function MonthCalendar({
             </span>
           ))}
         </div>
-        {monthWeeks(month).map((week) => (
+        {monthWeeks(month).map((week, row) => (
           <div
             role="row"
-            key={week.find(Boolean)}
+            key={row}
           >
             {week.map((day, at) =>
               day && pickable(day) ? (
