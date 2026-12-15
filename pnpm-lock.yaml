@@ -7,6 +7,11 @@ settings:
 overrides:
   '@expo/dom-webview': ~58.0.2
 
+patchedDependencies:
+  uniwind@1.10.0:
+    hash: 5jaqyp57vfzhmkmkir5jpapz3m
+    path: patches/uniwind@1.10.0.patch
+
 importers:
 
   .:
@@ -238,7 +243,7 @@ importers:
         version: 4.1.18
       uniwind:
         specifier: ^1.10.0
-        version: 1.10.0(@expo/metro-config@58.0.27(expo@58.1.3(@babel/core@7.29.0)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(typescript@6.0.3))(metro-cache@0.88.2)(metro-transform-worker@0.88.2)(metro@0.88.2)(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(tailwindcss@4.1.18)
+        version: 1.10.0(patch_hash=5jaqyp57vfzhmkmkir5jpapz3m)(@expo/metro-config@58.0.27(expo@58.1.3(@babel/core@7.29.0)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(typescript@6.0.3))(metro-cache@0.88.2)(metro-transform-worker@0.88.2)(metro@0.88.2)(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(tailwindcss@4.1.18)
       zod:
         specifier: ^3.24.1
         version: 3.25.76
@@ -16187,7 +16192,7 @@ snapshots:
 
   unimodules-app-loader@58.0.2: {}
 
-  uniwind@1.10.0(@expo/metro-config@58.0.27(expo@58.1.3(@babel/core@7.29.0)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(typescript@6.0.3))(metro-cache@0.88.2)(metro-transform-worker@0.88.2)(metro@0.88.2)(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(tailwindcss@4.1.18):
+  uniwind@1.10.0(patch_hash=5jaqyp57vfzhmkmkir5jpapz3m)(@expo/metro-config@58.0.27(expo@58.1.3(@babel/core@7.29.0)(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.19)(expo-router@58.1.0)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.0(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@6.0.3))(typescript@6.0.3))(metro-cache@0.88.2)(metro-transform-worker@0.88.2)(metro@0.88.2)(react-native@0.88.2(@babel/core@7.29.0)(@react-native/metro-config@0.88.2(@babel/core@7.29.0))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(tailwindcss@4.1.18):
     dependencies:
       '@tailwindcss/node': 4.3.0
       '@tailwindcss/oxide': 4.3.0

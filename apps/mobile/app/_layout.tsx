@@ -31,6 +31,7 @@ import {
 } from '@/hooks/use-theme-tokens';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { markAppMounted } from '@/lib/observability/capture-span';
+import { reportError } from '@/lib/observability/sentry';
 import { drainImageUploadQueue } from '@/lib/receipts/upload-queue';
 import { pruneIncompleteProposals } from '@/lib/supabase/proposed-transactions';
 import { pruneReviewHistoryDaily } from '@/lib/proposals/review-history';
@@ -69,7 +70,13 @@ export default function RootLayout() {
   const tokens = useResolvedThemeTokens();
   const [fontsLoaded, fontError] = useFonts(textFonts);
   const fontsSettled = fontsLoaded || fontError !== null;
-  const uploadAppState = useRef<string>(AppState.currentState ?? 'active');
+  // The app still starts on the system font, so a font that fails to load is reported rather than lost.
+  useEffect(() => {
+    if (fontError) reportError(fontError, 'fonts');
+  }, [fontError]);
+  const uploadAppState = useRef<string>(
+    AppState.currentState ?? 'active',
+  );
   const [veiled] = useState(coverSplash);
   // A veiled mount draws only the veil until the native splash is cut onto it.
   const [covered, setCovered] = useState(!veiled);
@@ -169,7 +176,9 @@ export default function RootLayout() {
                   >
                     <Stack.Screen
                       name="(auth)"
-                      options={{ animation: splashGone ? 'fade' : 'none' }}
+                      options={{
+                        animation: splashGone ? 'fade' : 'none',
+                      }}
                     />
                     <Stack.Screen
                       name="(tabs)"
