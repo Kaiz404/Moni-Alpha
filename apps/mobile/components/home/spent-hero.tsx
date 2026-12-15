@@ -1,6 +1,6 @@
 import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, useWindowDimensions, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   useAnimatedProps,
@@ -51,9 +51,14 @@ const LIST_ROWS = 3;
 const HERO_FRAME = 'min-h-[196px] flex-row items-center gap-[18px]';
 const HERO_BLOCK = blockId('hero');
 const LEGEND_FRAME = 'min-h-7 flex-row items-center gap-2';
-const LEGEND_BLOCK = blockId('hero-legend-row');
-/** The tallest figure's line, so a long total keeps the legend where the loading blocks held it. */
-const AMOUNT_FRAME = 'mt-1 min-h-[42px]';
+/**
+ * Room for all three ranked rows whatever the period holds, so Spent and the figure sit in one place
+ * loading, empty and full, and the side's centring never moves them when the data lands (#273).
+ */
+const LEGEND_BOX = 'mt-3 min-h-[88px] gap-0.5';
+const LEGEND_BLOCK = blockId('hero-legend');
+/** The tallest figure's line at 46, grown with the text size as the figure's own line is. */
+const AMOUNT_LINE = 42;
 const LABEL_TEXT = 'min-w-0 shrink font-display-semibold text-[14px] leading-[18px] text-on-field-2';
 const HOLD_MS = 200;
 /** A finger this far up or down is scrolling the page. */
@@ -282,10 +287,7 @@ const UNSAID = { accessibilityElementsHidden: true, importantForAccessibility: '
 
 function LegendRow({ part, currency }: { part: HeroPart; currency: string }) {
   return (
-    <View
-      nativeID={LEGEND_BLOCK}
-      className={LEGEND_FRAME}
-    >
+    <View className={LEGEND_FRAME}>
       <TintBubble
         icon={part.icon}
         color={part.color}
@@ -327,6 +329,7 @@ export function SpentHero({
   onOpen?: () => void;
 }) {
   const tokens = useThemeTokens();
+  const { fontScale } = useWindowDimensions();
   const { totalMinor, rings, parts } = hero;
   useEffect(() => {
     if (parts.length) sweptThisSession = true;
@@ -402,13 +405,21 @@ export function SpentHero({
           />
         ) : null}
       </View>
-      <View className={AMOUNT_FRAME}>
+      <View
+        className="mt-1"
+        style={{ minHeight: AMOUNT_LINE * fontScale }}
+      >
         <BigAmount
           amountMinor={shown ? shown.amountMinor : totalMinor}
           currency={currency}
         />
       </View>
-      <View className="mt-3 gap-0.5">{listed}</View>
+      <View
+        nativeID={LEGEND_BLOCK}
+        className={LEGEND_BOX}
+      >
+        {listed}
+      </View>
     </View>
   );
   return (
@@ -466,6 +477,7 @@ const BLANK_LEGEND = [72, 60, 84] as const;
  */
 export function SpentHeroBlank({ rings }: { rings: number }) {
   const tokens = useThemeTokens();
+  const { fontScale } = useWindowDimensions();
   const tracks = heroRingTracks(rings, BOX);
   const track = withAlpha(tokens.onField, 0.11);
   return (
@@ -491,17 +503,22 @@ export function SpentHeroBlank({ rings }: { rings: number }) {
       </Svg>
       <View className="min-w-0 flex-1">
         <Text className={LABEL_TEXT}>Spent</Text>
-        <View className={`${AMOUNT_FRAME} justify-center`}>
+        <View
+          className="mt-1 justify-center"
+          style={{ minHeight: AMOUNT_LINE * fontScale }}
+        >
           <Bone
             tone="field"
             className="h-9 w-[132px] rounded-full"
           />
         </View>
-        <View className="mt-3 gap-0.5">
+        <View
+          nativeID={LEGEND_BLOCK}
+          className={LEGEND_BOX}
+        >
           {BLANK_LEGEND.slice(0, Math.min(rings, LIST_ROWS)).map((width) => (
             <View
               key={width}
-              nativeID={LEGEND_BLOCK}
               className={LEGEND_FRAME}
             >
               <Bone

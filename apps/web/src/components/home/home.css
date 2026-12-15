@@ -375,9 +375,11 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
   font-weight: 700;
 }
 
+/* Room for all three ranked rows, loading, empty or full, so Spent and the figure never move when data lands (#273). */
 .hero-legend {
   container-type: inline-size;
   margin-top: 12px;
+  min-height: 88px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -436,6 +438,7 @@ html[data-layout='phone'] .home-hero > [data-on-field]:first-of-type {
 
 .hero-empty {
   margin: 12px 0 0;
+  min-height: 88px;
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;

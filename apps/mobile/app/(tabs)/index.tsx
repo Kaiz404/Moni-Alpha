@@ -332,7 +332,12 @@ export default function HomeScreen() {
         loading={page === 'loading'}
         fades={splashGone && !reduceMotion}
         skeleton={
-          <PageScroll scrollEnabled={false}>
+          <PageScroll
+            scrollEnabled={false}
+            accessibilityRole="progressbar"
+            accessibilityLabel="Loading"
+            contentContainerClassName="gap-3 px-5"
+          >
             <HomeSkeleton
               newcomer={newAccount}
               rings={heroPeriod === 'today' ? 1 : 4}
@@ -552,7 +557,8 @@ function monthLong(date: Date): string {
 /**
  * Home before the first pull (#273): the loaded layout with its content blank, on the same frames, so the
  * field band, the sheet and every block sit where the data lands. A first-day account gets the newcomer's
- * Home: one empty ring, the New wallet tile and no Recent.
+ * Home: one empty ring, the New wallet tile and no Recent. Its blocks sit straight in the scroll's content,
+ * as the loaded page's do, so the band measures from the same top and the sheet starts at the same edge.
  */
 function HomeSkeleton({
   newcomer,
@@ -568,31 +574,23 @@ function HomeSkeleton({
   return (
     <Blank>
       <View
-        accessibilityRole="progressbar"
-        accessibilityLabel="Loading"
-        className="gap-3 px-5"
+        className="mt-1"
+        onLayout={onBandLayout}
       >
-        <View
-          className="mt-1"
-          onLayout={onBandLayout}
-        >
-          <SpentHeroBlank rings={newcomer ? 0 : rings} />
-          <View className="mt-6 gap-2.5">
-            <NetWorthBlank />
-            <WalletStripBlank newcomer={newcomer} />
-          </View>
+        <SpentHeroBlank rings={newcomer ? 0 : rings} />
+        <View className="mt-6 gap-2.5">
+          <NetWorthBlank />
+          <WalletStripBlank newcomer={newcomer} />
         </View>
-        <View
-          style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }}
-        />
-        <AskBox
-          onPress={() =>
-            router.push({ pathname: '/chat', params: { focus: '1' } })
-          }
-        />
-        <View className="h-1" />
-        {newcomer ? null : <RecentListBlank onSeeAll={onSeeAll} />}
       </View>
+      <View style={{ height: EDGE_UNDER_STRIP + SHEET_UNDER_EDGE - 24 }} />
+      <AskBox
+        onPress={() =>
+          router.push({ pathname: '/chat', params: { focus: '1' } })
+        }
+      />
+      <View className="h-1" />
+      {newcomer ? null : <RecentListBlank onSeeAll={onSeeAll} />}
     </Blank>
   );
 }

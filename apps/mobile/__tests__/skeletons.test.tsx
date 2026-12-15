@@ -9,18 +9,32 @@ import { blockId, BONE_ID } from '@/components/ui/skeleton';
  * Each screen with a skeleton, the REST tables its first pull waits on, and the named blocks its skeleton
  * draws, top to bottom with repeats folded. The loaded screen must open with the same blocks.
  */
-const SCREENS = [
+const HOME = ['hero', 'hero-legend', 'net-worth', 'wallet-strip', 'recent-head', 'transaction-row'];
+
+const SCREENS: { name: string; route: string; hold: RegExp; blocks: string[]; noRows?: RegExp; kept?: number }[] = [
   {
+    name: 'Home',
     route: '/',
     hold: /\/rest\/v1\/(wallets|transactions|debt_activities)\b/,
-    blocks: ['hero', 'hero-legend-row', 'net-worth', 'wallet-strip', 'recent-head', 'transaction-row'],
+    blocks: HOME,
   },
   {
+    // Nothing spent in the period: the hero is one empty ring with no ranked rows, and Recent is empty.
+    name: 'Home with nothing spent',
+    route: '/',
+    hold: /\/rest\/v1\/(wallets|transactions|debt_activities)\b/,
+    noRows: /\/rest\/v1\/(transactions|debt_activities)\b/,
+    blocks: HOME,
+    kept: 4,
+  },
+  {
+    name: 'Activity',
     route: '/activity',
     hold: /\/rest\/v1\/(wallets|transactions|debt_activities)\b/,
     blocks: ['day-header', 'transaction-row'],
   },
   {
+    name: 'Where you spend',
     route: '/map',
     hold: /\/rest\/v1\/(transactions|debt_activities)\b/,
     blocks: ['map-chips', 'place-card', 'top-places-head', 'place-row'],
@@ -82,13 +96,15 @@ function firstBoxes(blocks: Read['blocks'], names: readonly string[]): Record<st
   return Object.fromEntries(names.map((name) => [name, blocks.find((block) => block.name === name)?.box]));
 }
 
-describe.each(SCREENS)('$route skeleton', ({ route, hold, blocks }) => {
+describe.each(SCREENS)('$name skeleton', ({ route, hold, blocks, noRows, kept = blocks.length }) => {
   it('draws the loaded screen with its content blank, in the same blocks', async () => {
     const answered = global.fetch;
     let release: () => void = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
-      if (hold.test(String(input instanceof Request ? input.url : input))) await held;
+      const url = String(input instanceof Request ? input.url : input);
+      if (hold.test(url)) await held;
+      if (noRows?.test(url)) return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } });
       return answered(input, init);
     });
     await mount(route, { profile: 'full', theme: 'light' });
@@ -99,7 +115,8 @@ describe.each(SCREENS)('$route skeleton', ({ route, hold, blocks }) => {
 
     expect(loading.strays).toBe(0);
     expect(folded(loading.blocks)).toEqual(blocks);
-    expect(folded(loaded.blocks).slice(0, blocks.length)).toEqual(blocks);
-    expect(firstBoxes(loaded.blocks, blocks)).toEqual(firstBoxes(loading.blocks, blocks));
+    const shared = blocks.slice(0, kept);
+    expect(folded(loaded.blocks).slice(0, kept)).toEqual(shared);
+    expect(firstBoxes(loaded.blocks, shared)).toEqual(firstBoxes(loading.blocks, shared));
   });
 });
