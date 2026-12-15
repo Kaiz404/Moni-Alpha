@@ -62,6 +62,7 @@ describe('TextTile', () => {
     expect(StyleSheet.flatten(input().props.style)).toEqual({
       includeFontPadding: false,
       textAlignVertical: 'center',
+      paddingHorizontal: 2,
       textAlign: 'left',
       opacity: 1,
     });
@@ -99,6 +100,31 @@ describe('a text tile shows its value once', () => {
     await act(() => hidden());
     expect(inputOpacity()).toBe(0);
     expect(restingCopies()).toHaveLength(1);
+  });
+});
+
+describe('the resting name beside the input', () => {
+  const resting = () => StyleSheet.flatten(restingCopies()[0].props.style);
+
+  it('has 2 dp of room each side for the first glyph, as the input has, and the wrapper pulls out by 2', async () => {
+    await render(<Named start={NAME} />);
+    expect(resting()).toMatchObject({ paddingHorizontal: 2, textAlign: 'left' });
+    expect(StyleSheet.flatten(input().props.style).paddingHorizontal).toBe(2);
+    expect(StyleSheet.flatten(input().parent?.props.style).marginHorizontal).toBe(-2);
+  });
+
+  it('aligns to the right on a right-to-left phone, like the typed name', async () => {
+    jest.replaceProperty(I18nManager, 'isRTL', true);
+    await render(<Named start={NAME} />);
+    expect(resting().textAlign).toBe('right');
+  });
+
+  it('keeps all 57 characters typed, with no limit short of the bill name rule', async () => {
+    await render(<Named />);
+    await fireEvent(input(), 'focus');
+    await fireEvent.changeText(input(), NAME);
+    expect(input().props.value).toHaveLength(57);
+    expect(input().props.maxLength).toBeUndefined();
   });
 });
 

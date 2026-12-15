@@ -49,6 +49,14 @@ type TextTileProps = Pick<
 const inputLine: TextStyle = { includeFontPadding: false, textAlignVertical: 'center' };
 
 /**
+ * The first glyph of a resting name lost its left edge on an Android 15 right-to-left phone at text size
+ * 1.15: the text view clips what overhangs its box, and its box ended where the glyph began. Both layers
+ * pad by this and the wrapper pulls out by the same, so they hold their place and the glyph has room.
+ */
+const GLYPH_ROOM = 2;
+const glyphRoom: TextStyle = { paddingHorizontal: GLYPH_ROOM };
+
+/**
  * The typed field, shaped like `PickerField`
  * (V2A-CaptureType): 60 tall, a 32 bubble, label 12/16 over a 15/20 600 input.
  */
@@ -72,9 +80,10 @@ export function TextTile({
   }, [focused]);
   // An Android input can't end a long line with … and scrolls it to its end, so at rest the value is
   // drawn as text from its start, cut at the end (C7), over the input hidden beneath for the next tap.
+  const textAlign = I18nManager.isRTL ? 'right' : 'left';
   const atRest = !focused && !input.multiline && !!input.value;
   const field = (layout: string) => (
-    <View className={layout}>
+    <View className={layout} style={{ marginHorizontal: -GLYPH_ROOM }}>
       <TextInput
         ref={ref}
         testID={testID}
@@ -82,9 +91,10 @@ export function TextTile({
         className={`p-0 ${fieldValueText} text-foreground`}
         style={[
           inputLine,
+          glyphRoom,
           // An Android input puts Latin text on the left even on a right-to-left phone, where the
           // label and the resting text start on the right.
-          { textAlign: I18nManager.isRTL ? 'right' : 'left', opacity: atRest ? 0 : 1 },
+          { textAlign, opacity: atRest ? 0 : 1 },
         ]}
         placeholderTextColor={tokens.muted}
         {...input}
@@ -105,7 +115,7 @@ export function TextTile({
           importantForAccessibility="no"
           numberOfLines={1}
           className={`absolute inset-0 ${fieldValueText} text-foreground`}
-          style={inputLine}
+          style={[inputLine, glyphRoom, { textAlign }]}
         >
           {input.value}
         </Text>
