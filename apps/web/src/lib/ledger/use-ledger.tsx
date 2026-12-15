@@ -111,25 +111,28 @@ function useTables() {
       pull: store.firstPull(table),
       rows: Object.keys((store.tables[table].get() as RawTable | undefined) ?? EMPTY).length,
     });
+    const unanswered = (read: TableRead): TableRead => (read.pull === 'lost' ? { ...read, pull: 'unanswered' } : read);
     return {
       // Every table copied below, the merchant names too: they pull last, behind a migration probe and a
       // second page, and a screen that called itself loaded without them reshuffled its rows once they came.
       // The phone's rule (`loadStateOf`), with wallets as the table a screen is drawn from: a table settles
       // once its pull lands or is refused, and one with no answer stops holding the screens once wallets
-      // hold rows, so a pull that never answers can't keep every screen on its blocks.
-      loaded: (
-        [
-          'wallets',
-          'transactions',
-          'categories',
-          'category_budgets',
-          'debts',
-          'debt_activities',
-          'proposed_transactions',
-          'recurring_overrides',
-          'merchant_aliases',
-        ] as const
-      ).every((table) => loadStateOf([read('wallets'), read(table)]) !== 'loading'),
+      // hold rows, so a pull that never answers can't keep every screen on its blocks. Wallets and
+      // transactions make the balances, so a lost pull of either waits: drawn alone, each wallet would show
+      // only its opening balance.
+      loaded:
+        loadStateOf([read('wallets'), read('transactions')]) !== 'loading' &&
+        (
+          [
+            'categories',
+            'category_budgets',
+            'debts',
+            'debt_activities',
+            'proposed_transactions',
+            'recurring_overrides',
+            'merchant_aliases',
+          ] as const
+        ).every((table) => loadStateOf([read('wallets'), unanswered(read(table))]) !== 'loading'),
       reads: { wallets: read('wallets'), transactions: read('transactions'), captures: read('proposed_transactions') },
       wallets: copy(store.wallets$),
       transactions: copy(store.transactions$),

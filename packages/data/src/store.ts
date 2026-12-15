@@ -27,6 +27,8 @@ type FeedParams = {
 const PULL_RETRY = { infinite: true, backoff: 'exponential', delay: 1_000, maxDelay: 5 * 60_000 } as const;
 /** Whose rows the device holds, kept beside them. */
 const HELD_ACCOUNT = 'held-account';
+/** Marks a table a pull has landed for on this device since its rows were last cleared. */
+const landedFlag = (table: SyncedTable) => `landed:${table}`;
 
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
@@ -152,6 +154,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     refusedPulls$[table].set(!result.ok && !result.retryable);
     if (result.ok) {
       pulled$[table].set(true);
+      persist.flags.set(landedFlag(table), '1');
       return result.rows;
     }
     if (result.reauth) reauth();
@@ -266,7 +269,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   function firstPull(table: SyncedTable): FirstPull {
     if (syncState(tables[table]).isLoaded.get()) return 'landed';
     if (refusedPulls$[table].get()) return 'refused';
-    return unanswered$[table].get() ? 'unanswered' : 'out';
+    if (!unanswered$[table].get()) return 'out';
+    return persist.flags.getString(landedFlag(table)) ? 'unanswered' : 'lost';
   }
 
   /**

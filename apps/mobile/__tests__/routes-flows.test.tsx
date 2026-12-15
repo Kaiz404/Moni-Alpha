@@ -34,6 +34,7 @@ import type { TestInstance } from 'test-renderer';
 
 import { walletById$ } from '@/lib/finance/selectors';
 import { authMMKV } from '@/lib/mmkv/auth';
+import { legendMMKV } from '@/lib/mmkv/legend-store';
 import { saveAppIcon } from '@/lib/notifications/app-icon-cache';
 import { onboardingMMKV } from '@/lib/mmkv/onboarding';
 import { debts$, store, wallets$ } from '@/lib/store';
@@ -266,8 +267,25 @@ describe('Home when a first read gets no answer or is refused', () => {
   };
   afterEach(() => setNetwork(true));
 
-  it('opens with the wallets and the offline banner when the transactions get no answer', async () => {
+  it('keeps the skeleton, never the opening balances, when a first sign-in gets no answer for the transactions', async () => {
     // The debt entries too: once they land, Moni rebuilds their cash rows into the transactions.
+    const release = holdTables(
+      /\/rest\/v1\/(transactions|debt_activities)\b/,
+    );
+    await mount('/', { profile: 'full', theme: 'light' });
+    setNetwork(false);
+    await release();
+    await settle();
+    expect(screen.queryByLabelText('Loading')).not.toBeNull();
+    expect(
+      screen.queryByTestId(tid('home', 'net-worth', 'amount')),
+    ).toBeNull();
+  });
+
+  it('opens with the wallets and the offline banner when the transactions get no answer on a phone that pulled them before', async () => {
+    // An earlier launch's pull of the transactions landed on this phone, with none to keep.
+    legendMMKV.set('landed:transactions', '1');
+    legendMMKV.set('landed:debt_activities', '1');
     const release = holdTables(
       /\/rest\/v1\/(transactions|debt_activities)\b/,
     );
