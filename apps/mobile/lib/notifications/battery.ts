@@ -9,6 +9,9 @@ import MoniAndroidApps, {
   type AutostartOpened,
 } from '../../modules/moni-android-apps';
 
+/** A phone setting Moni can only open, so a sheet says what it is for and which taps change it. */
+export type SettingsGuide = 'battery' | 'autostart';
+
 /** `unavailable` also covers an installed build older than the native functions. */
 export type BatteryExemption = 'exempt' | 'not_exempt' | 'unavailable';
 
@@ -37,13 +40,13 @@ export type BatteryAsk = 'done' | 'skipped';
 
 /**
  * The "Catch every alert" sheet, then MoniCat's App info. Skips the sheet when Moni is already exempt,
- * and reads the setting again once the user is back from settings. Onboarding's alerts step calls this.
+ * and reads the setting again once the user is back from settings.
  */
 export async function askForBatteryExemption(): Promise<BatteryAsk> {
   const before = await readBatteryExemption();
   if (before !== 'not_exempt') return before === 'exempt' ? 'done' : 'skipped';
 
-  const openSettings = await openSheet({ kind: 'batteryExemption' });
+  const openSettings = await openSheet({ kind: 'settingsGuide', guide: 'battery' });
   if (!openSettings) return 'skipped';
   const back = backInMoni();
   if (!(await openBatterySettings())) return 'skipped';
@@ -82,4 +85,9 @@ export function autostartFallbackMessage(opened: AutostartOpened): string | null
 export async function openAutostart(): Promise<void> {
   const fallback = autostartFallbackMessage(await MoniAndroidApps.openAutostartSettingsAsync());
   if (fallback) showToast({ text: fallback });
+}
+
+/** The "Turn on Autostart" sheet, then the Autostart page. Moni can't read the setting back. */
+export async function askForAutostart(): Promise<void> {
+  if (await openSheet({ kind: 'settingsGuide', guide: 'autostart' })) await openAutostart();
 }

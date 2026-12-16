@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 
-import { CaptureStatusLabel } from '@/components/capture-log/status-label';
+import { CaptureStatusLabel } from '@/components/debug/capture-status-label';
 import { ListCard } from '@/components/ui/list-card';
 import { NavRow } from '@/components/ui/nav-row';
 import { Page, PageScroll } from '@/components/ui/page';

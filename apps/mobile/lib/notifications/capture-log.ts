@@ -1,6 +1,5 @@
 import type { CapturedNotificationStatus } from '@repo/types';
 import { isOneTimeCode } from '@/lib/notifications/notification-filter';
-import { curatedPackagesEquivalent } from '@/lib/notifications/notification-package-aliases';
 import { clockTime, dayHeading } from '@repo/core';
 import { deviceCalendar } from '@/lib/dates/device-calendar';
 
@@ -17,26 +16,6 @@ export const CAPTURE_STATUS_LABELS = {
 } as const satisfies Record<CapturedNotificationStatus, string>;
 
 export type CaptureStatusLabel = (typeof CAPTURE_STATUS_LABELS)[CapturedNotificationStatus];
-
-export const CAPTURE_STATUS_ORDER = Object.keys(
-  CAPTURE_STATUS_LABELS,
-) as CapturedNotificationStatus[];
-
-/**
- * The Capture log shows a linked app's alerts. Ignored alerts, and alerts from every other app,
- * stay in storage for Debug tools.
- */
-export function shownOnCaptureLog(
-  entry: Pick<StoredCaptureEntry, 'packageName' | 'status'>,
-  linkedPackages: readonly (string | null | undefined)[],
-): boolean {
-  if ((entry.status ?? 'ignored') === 'ignored') return false;
-  const packageName = entry.packageName;
-  if (!packageName) return false;
-  return linkedPackages.some(
-    (linked) => !!linked && curatedPackagesEquivalent(linked, packageName),
-  );
-}
 
 /** A capture log entry as stored on the phone; entries from before G3 carry no status. */
 export type StoredCaptureEntry = {
@@ -195,31 +174,4 @@ export function groupCaptureLog(
     });
   }
   return [...days.values()];
-}
-
-export function countByStatus(
-  days: readonly CaptureLogDay[],
-): Record<CapturedNotificationStatus, number> {
-  const counts = {
-    added: 0,
-    auto_added: 0,
-    same_payment: 0,
-    waiting_for_review: 0,
-    trying_again: 0,
-    gave_up: 0,
-    ignored: 0,
-    not_linked: 0,
-  };
-  for (const day of days) for (const item of day.items) counts[item.status] += 1;
-  return counts;
-}
-
-export function filterCaptureLog(
-  days: readonly CaptureLogDay[],
-  status: CapturedNotificationStatus | 'all',
-): CaptureLogDay[] {
-  if (status === 'all') return [...days];
-  return days
-    .map((day) => ({ ...day, items: day.items.filter((item) => item.status === status) }))
-    .filter((day) => day.items.length > 0);
 }

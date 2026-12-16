@@ -1,10 +1,6 @@
 import {
   CAPTURE_STATUS_LABELS,
-  CAPTURE_STATUS_ORDER,
-  countByStatus,
-  filterCaptureLog,
   groupCaptureLog,
-  shownOnCaptureLog,
   type StoredCaptureEntry,
 } from '../capture-log';
 
@@ -54,22 +50,12 @@ describe('capture statuses a failed read can hold', () => {
     status,
   });
 
-  it('labels them in glossary words and counts them apart from Ignored', () => {
+  it('labels them in glossary words', () => {
     const days = groupCaptureLog([entry('trying_again')], now);
     expect(days[0]!.items[0]).toMatchObject({ status: 'trying_again', label: 'Trying again' });
     expect(groupCaptureLog([entry('gave_up')], now)[0]!.items[0]).toMatchObject({
       status: 'gave_up',
       label: "Couldn't reach Moni",
-    });
-    expect(countByStatus(groupCaptureLog([entry('gave_up')], now))).toEqual({
-      added: 0,
-      auto_added: 0,
-      same_payment: 0,
-      waiting_for_review: 0,
-      trying_again: 0,
-      gave_up: 1,
-      ignored: 0,
-      not_linked: 0,
     });
   });
 });
@@ -228,49 +214,11 @@ describe('groupCaptureLog', () => {
       'One-time code. Moni did not keep it.',
     ]);
   });
-
-  it('counts and filters by stored status', () => {
-    const days = groupCaptureLog(entries, now);
-
-    expect(countByStatus(days)).toEqual({
-      same_payment: 0,
-      added: 0,
-      auto_added: 1,
-      waiting_for_review: 1,
-      trying_again: 0,
-      gave_up: 0,
-      ignored: 1,
-      not_linked: 1,
-    });
-    expect(
-      filterCaptureLog(days, 'waiting_for_review').map((day) => [
-        day.label,
-        day.items.map((item) => item.id),
-      ]),
-    ).toEqual([['Today, Wed 14 Oct', ['today-review']]]);
-  });
-});
-
-describe('shownOnCaptureLog', () => {
-  const linked = ['com.maybank2u.life'];
-
-  it('keeps a linked app and drops Ignored and every other app', () => {
-    expect(shownOnCaptureLog({ packageName: 'com.maybank2u.life', status: 'added' }, linked)).toBe(
-      true,
-    );
-    expect(shownOnCaptureLog({ packageName: 'com.maybank2u.life', status: 'ignored' }, linked)).toBe(
-      false,
-    );
-    expect(
-      shownOnCaptureLog({ packageName: 'com.maybank2u.life' }, linked),
-    ).toBe(false);
-    expect(shownOnCaptureLog({ packageName: 'com.shopee.my', status: 'added' }, linked)).toBe(false);
-  });
 });
 
 describe('the eight statuses', () => {
-  it('has the glossary word for each, in the order the chips list them', () => {
-    expect(CAPTURE_STATUS_ORDER.map((status) => [status, CAPTURE_STATUS_LABELS[status]])).toEqual([
+  it('has the glossary word for each', () => {
+    expect(Object.entries(CAPTURE_STATUS_LABELS)).toEqual([
       ['waiting_for_review', 'Waiting for review'],
       ['trying_again', 'Trying again'],
       ['gave_up', "Couldn't reach Moni"],

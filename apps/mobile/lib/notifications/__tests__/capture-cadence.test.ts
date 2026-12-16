@@ -283,7 +283,7 @@ describe('assessCaptureHealth', () => {
           }),
         },
       }),
-    ).toEqual({ kind: 'reported_missed', apps: [MAYBANK], fix: 'open_log' });
+    ).toEqual({ kind: 'reported_missed', apps: [MAYBANK], fix: 'report_missed' });
   });
 
   it('stops counting a report once a capture comes through', () => {

@@ -2,11 +2,12 @@ import { AppState, Platform } from 'react-native';
 
 import { openSheet } from '@/lib/sheet/sheet-store';
 
-import { askForBatteryExemption } from '../battery';
+import { askForAutostart, askForBatteryExemption } from '../battery';
 
 const mockNative = {
   isIgnoringBatteryOptimizationsAsync: jest.fn<Promise<boolean>, []>(),
   openBatterySettingsAsync: jest.fn<Promise<boolean>, []>(),
+  openAutostartSettingsAsync: jest.fn<Promise<string>, []>(),
 };
 
 jest.mock('../../../modules/moni-android-apps', () => ({
@@ -47,7 +48,7 @@ it('is done when the user sets Unrestricted and comes back', async () => {
   jest.mocked(openSheet).mockResolvedValue(true);
 
   expect(await askForBatteryExemption()).toBe('done');
-  expect(openSheet).toHaveBeenCalledWith({ kind: 'batteryExemption' });
+  expect(openSheet).toHaveBeenCalledWith({ kind: 'settingsGuide', guide: 'battery' });
   expect(mockNative.openBatterySettingsAsync).toHaveBeenCalledTimes(1);
   expect(appStateListener).toBeNull();
 });
@@ -104,4 +105,20 @@ it('stops waiting when Android opens nothing Moni leaves for', async () => {
   expect(await asked).toBe('skipped');
   expect(appStateListener).toBeNull();
   jest.useRealTimers();
+});
+
+describe('askForAutostart', () => {
+  it('opens the Autostart page after the guide sheet', async () => {
+    jest.mocked(openSheet).mockResolvedValue(true);
+    mockNative.openAutostartSettingsAsync.mockResolvedValue('autostart');
+    await askForAutostart();
+    expect(openSheet).toHaveBeenCalledWith({ kind: 'settingsGuide', guide: 'autostart' });
+    expect(mockNative.openAutostartSettingsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays in MoniCat when the user picks Not now', async () => {
+    jest.mocked(openSheet).mockResolvedValue(null);
+    await askForAutostart();
+    expect(mockNative.openAutostartSettingsAsync).not.toHaveBeenCalled();
+  });
 });

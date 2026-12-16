@@ -8,6 +8,7 @@ import type { GridLayout } from '@/lib/dates/grid-pages';
 import type { PlacePick } from '@/lib/capture/entry-place';
 import type { PastPlaceInput } from '@/lib/capture/place-search';
 import type { LocationRoute } from '@/lib/location/background-location';
+import type { SettingsGuide } from '@/lib/notifications/battery';
 import type { PermissionKind } from '@/lib/permissions/ask-for-permission';
 import type { ActivityKind, ActivityRange } from '@repo/core';
 import type { TransactionLocationSnapshot } from '@/lib/transactions/prefetch-location';
@@ -149,8 +150,8 @@ type Sheets = {
   notificationAccess: { request: object; result: true };
   /** "Where you pay": the disclosure before Android's background location request. */
   backgroundLocation: { request: { route: LocationRoute }; result: true };
-  /** "Catch every alert": why Moni wants Unrestricted battery, before MoniCat's App info. */
-  batteryExemption: { request: object; result: true };
+  /** Why a phone setting matters and the taps that change it, before Settings opens. */
+  settingsGuide: { request: { guide: SettingsGuide }; result: true };
   /** What a permission is for, before Android's prompt (`askForPermission`). `blocked`: only Settings can turn it on. */
   permission: { request: { permission: PermissionKind; blocked: boolean }; result: true };
   /** A compact grid of months, years or days, a page at a time; resolves to the picked cell's id. */

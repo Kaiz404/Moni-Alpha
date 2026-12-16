@@ -12,7 +12,7 @@ export type Screen =
   | 'profile'
   | 'wallet'
   | 'sheet'
-  | 'merchants' | 'sources' | 'capture-log'
+  | 'merchants' | 'sources'
   | 'map' | 'import'
   | 'list'
   | 'summary'

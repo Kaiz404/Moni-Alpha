@@ -308,14 +308,6 @@ export function WalletAlerts({
             onPress={() => void changeApp()}
           />
         )}
-        <DetailRow
-          testID={tid('wallet', 'capture-log')}
-          icon="cellphone-message"
-          tint="lilac"
-          title="Capture log"
-          meta="Every alert and what happened"
-          onPress={() => router.push('/capture-log')}
-        />
       </ListCard>
       {packageName && label && sharedWith.length > 0 ? (
         <AccountHint

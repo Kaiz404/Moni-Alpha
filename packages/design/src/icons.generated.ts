@@ -57,7 +57,6 @@ export const iconNames = [
   'cash-refund',
   'cat',
   'cellphone',
-  'cellphone-message',
   'chart-box',
   'chart-line',
   'chat',

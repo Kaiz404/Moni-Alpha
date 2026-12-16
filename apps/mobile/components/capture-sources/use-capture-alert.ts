@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 
@@ -8,8 +8,8 @@ import { useCaptureHealth } from '@/components/capture-sources/use-capture-healt
 import { useLinkedApps } from '@/components/capture-sources/use-linked-apps';
 import {
   hasAutostartSetting,
-  openAutostart,
-  openBatterySettings,
+  askForAutostart,
+  askForBatteryExemption,
   phoneBrand,
 } from '@/lib/notifications/battery';
 import {
@@ -97,16 +97,14 @@ export function useCaptureAlert(): CaptureAlertModel | null | 'checking' {
           openNotificationListenerSettings();
           return;
         case 'battery':
-          void openBatterySettings();
+          void askForBatteryExemption();
           return;
         case 'autostart':
-          void openAutostart();
+          void askForAutostart();
           return;
         case 'report_missed':
           reportMissedFrom(alert.apps[0]!.packageName, wallets);
           return;
-        case 'open_log':
-          router.push('/capture-log');
       }
     },
     dismiss: () => {

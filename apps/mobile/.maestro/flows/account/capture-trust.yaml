@@ -1,5 +1,4 @@
-# Y1 capture trust: the Home alert, Keep capture running, the one-sentence promise, and reporting
-# a missed transaction from the Capture log into a prefilled Type it.
+# Y1 capture trust: the Home alert and Keep capture running.
 # The seed cannot write the capture log or capture health (both live on the phone), so a real
 # quiet source needs days of history: the Home alert step runs only when the phone has one.
 # Run: scripts/device/run-flows.sh .maestro/flows/account/capture-trust.yaml
@@ -37,22 +36,4 @@ tags:
     id: sources.battery
 - takeScreenshot: y1-keep-running
 
-- scrollUntilVisible:
-    element:
-      id: sources.capture-log
-- tapOn:
-    id: sources.capture-log
-- assertVisible: Capture log
-- assertVisible:
-    id: capture-log.report-missed
-- takeScreenshot: y1-log-report
-# seed-full links two apps (Maybank and Touch 'n Go), so Moni asks which wallet missed it.
-- tapOn:
-    id: capture-log.report-missed
-- assertVisible: Which wallet did Moni miss?
-- tapOn: Maybank Savings
-- extendedWaitUntil:
-    visible: New expense
-    timeout: 10000
-- takeScreenshot: y1-type-it-from-source
 - back

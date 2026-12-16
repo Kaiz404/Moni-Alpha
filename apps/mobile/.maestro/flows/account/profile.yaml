@@ -75,15 +75,6 @@ tags:
 - assertVisible:
     id: sources.back
 - pressKey: Back
-# The row after Capture log: Maestro counts a row clipped by the screen's bottom edge as visible.
-- scrollUntilVisible:
-    element:
-      id: profile.row.delete-account
-- tapOn:
-    id: profile.row.capture-log
-- assertVisible:
-    id: capture-log.back
-- pressKey: Back
 - takeScreenshot: k1-l9-rows
 
 # The e2e build is a release build: no debug row.

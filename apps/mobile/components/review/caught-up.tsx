@@ -2,50 +2,12 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Mascot } from '@/components/brand/mascot';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
-import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import { celebrate } from '@/lib/haptics';
 import { playCue } from '@/lib/sounds';
 import { tid } from '@/lib/test-ids';
 
-function CaptureLogLink({ onPress }: { onPress: () => void }) {
-  const tokens = useThemeTokens();
-  return (
-    <Press
-      testID={tid('review', 'capture-log')}
-      onPress={onPress}
-      accessibilityRole="link"
-      accessibilityLabel="Capture log"
-      pressedScale={1}
-      radius={{ rest: 12, pressed: 12 }}
-      className="-ml-1 h-11 flex-row items-center gap-1.5 self-start px-1"
-    >
-      <IconSymbol
-        name="bell-outline"
-        size={18}
-        color={tokens.deepMint}
-      />
-      <Text className="text-[15px] leading-[21px] font-display-semibold text-deep-mint">
-        Capture log
-      </Text>
-      <IconSymbol
-        name="chevron-right"
-        size={18}
-        color={tokens.deepMint}
-      />
-    </Press>
-  );
-}
-
-export function CaughtUp({
-  sentence,
-  onCaptureLog,
-}: {
-  sentence: string;
-  onCaptureLog: () => void;
-}) {
+export function CaughtUp({ sentence }: { sentence: string }) {
   useEffect(() => {
     celebrate();
     playCue('chime');
@@ -76,13 +38,12 @@ export function CaughtUp({
           {sentence}
         </Text>
       </View>
-      <CaptureLogLink onPress={onCaptureLog} />
     </View>
   );
 }
 
 /** Opened with nothing waiting. */
-export function NothingToReview({ onCaptureLog }: { onCaptureLog: () => void }) {
+export function NothingToReview() {
   return (
     <View
       testID={tid('review', 'empty')}
@@ -106,7 +67,6 @@ export function NothingToReview({ onCaptureLog }: { onCaptureLog: () => void }) 
         Bank alerts and Moni chat entries land here until you decide. Routine ones are added for
         you and marked Auto.
       </Text>
-      <CaptureLogLink onPress={onCaptureLog} />
     </View>
   );
 }

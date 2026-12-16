@@ -9,8 +9,9 @@ import { Press } from '@/components/ui/press';
 import { Text } from '@/components/ui/text';
 import { useThemeTokens } from '@/hooks/use-theme-tokens';
 import {
+  askForAutostart,
+  askForBatteryExemption,
   hasAutostartSetting,
-  openAutostart,
   openBatterySettings,
   phoneBrand,
   type BatteryExemption,
@@ -34,15 +35,17 @@ export function KeepCaptureRunning() {
         testID={tid('sources', 'battery')}
         icon="battery-charging-outline"
         title="Battery"
-        meta="Lets Moni read notifications while the phone sleeps"
+        meta="Catches payments while your phone sleeps"
         state={BATTERY_ACCESS[exemption]}
-        onChange={() => void openBatterySettings()}
+        onChange={() =>
+          void (exemption === 'exempt' ? openBatterySettings() : askForBatteryExemption())
+        }
       />
       {hasAutostartSetting(phoneBrand()) ? (
         <Press
           testID={tid('sources', 'autostart')}
-          onPress={() => void openAutostart()}
-          accessibilityLabel="Autostart, open the setting"
+          onPress={() => void askForAutostart()}
+          accessibilityLabel="Autostart, see how to turn it on"
           className="min-h-[66px] flex-row items-center gap-3.5 py-3 pl-[18px] pr-3"
         >
           <View className="h-[42px] w-[42px] items-center justify-center rounded-full bg-sand">
@@ -64,7 +67,7 @@ export function KeepCaptureRunning() {
               variant="meta"
               className="text-muted"
             >
-              {"Your phone can stop MoniCat after a restart. MoniCat can't check this setting, so make sure it's on."}
+              Keeps capture on after your phone restarts
             </Text>
           </View>
           <IconSymbol

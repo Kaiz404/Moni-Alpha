@@ -164,23 +164,6 @@ export default function CaptureSourcesScreen() {
         {Platform.OS === 'android' && (apps.length > 0 || access.notifications === 'on') ? (
           <KeepCaptureRunning />
         ) : null}
-
-        <ListCard>
-          <LinkRow
-            testID={tid('sources', 'capture-log')}
-            icon="cellphone-message"
-            tint="bg-pending-fill"
-            title="Capture log"
-            href="/capture-log"
-          />
-          <LinkRow
-            testID={tid('sources', 'places')}
-            icon="map-marker"
-            tint="bg-primary-muted"
-            title="Places"
-            href="/map"
-          />
-        </ListCard>
       </PageScroll>
     </Page>
   );

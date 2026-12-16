@@ -8,13 +8,13 @@ import { DeleteAccountSheet } from '@/components/profile/delete-account-sheet';
 import { CaptureChooserSheet } from '@/components/nav/capture-chooser';
 import { BackgroundLocationSheet } from '@/components/sheets/background-location-sheet';
 import { BalanceSheet } from '@/components/sheets/balance-sheet';
-import { BatteryExemptionSheet } from '@/components/sheets/battery-exemption-sheet';
 import { CategoryPickerSheet } from '@/components/sheets/category-picker-sheet';
 import { ConfirmSheet } from '@/components/sheets/confirm-sheet';
 import { GridPickerSheet } from '@/components/sheets/grid-picker-sheet';
 import { NotificationAccessSheet } from '@/components/sheets/notification-access-sheet';
 import { PermissionSheet } from '@/components/sheets/permission-sheet';
 import { ReportSheet } from '@/components/sheets/report-sheet';
+import { SettingsGuideSheet } from '@/components/sheets/settings-guide-sheet';
 import { WaysSheet } from '@/components/sheets/ways-sheet';
 import {
   ActivityKindSheet,
@@ -192,10 +192,11 @@ function renderSheet(sheet: OpenSheet, frame: SheetFrameProps) {
           onTurnOn={() => sheet.settle(true)}
         />
       );
-    case 'batteryExemption':
+    case 'settingsGuide':
       return (
-        <BatteryExemptionSheet
+        <SettingsGuideSheet
           {...frame}
+          guide={sheet.request.guide}
           onOpenSettings={() => sheet.settle(true)}
         />
       );

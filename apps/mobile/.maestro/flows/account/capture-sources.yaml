@@ -45,15 +45,6 @@ tags:
 
 - assertNotVisible: Added without asking
 
-- scrollUntilVisible:
-    element:
-      id: sources.capture-log
-- tapOn:
-    id: sources.capture-log
-- assertVisible: Capture log
-- tapOn:
-    id: capture-log.back
-- assertNotVisible: Linked apps
 # The header scrolls away with the page, so bring it back before going back.
 - scrollUntilVisible:
     element:

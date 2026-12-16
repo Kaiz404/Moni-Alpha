@@ -1084,7 +1084,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
       return (
         <View className="flex-1">
           <ScrollView contentContainerClassName="gap-section px-5 pb-8 pt-2">
-            <NothingToReview onCaptureLog={() => router.push('/capture-log')} />
+            <NothingToReview />
             <AddedForYou />
             {recentlyReviewed}
             <AutoAddRules />
@@ -1109,10 +1109,7 @@ export function ReviewDeck({ session }: { session: ReviewSession }) {
     return (
       <View className="flex-1">
         <ScrollView contentContainerClassName="gap-section px-5 pb-8 pt-2">
-          <CaughtUp
-            sentence={sentence}
-            onCaptureLog={() => router.push('/capture-log')}
-          />
+          <CaughtUp sentence={sentence} />
           <AddedForYou />
           {recentlyReviewed}
           <AutoAddRules />
