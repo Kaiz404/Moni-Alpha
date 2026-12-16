@@ -15,7 +15,7 @@ If a board contradicts these docs, the board is newer only if it was published a
 
 ## Reading the canvas
 
-- URL: https://claude.ai/artifact/8d2qRf6GtxCL9bog1E41fF ("Moni Mobile Design System", a Design-type artifact). Pages: **Redesign** (the spec), Competitor research (Mobbin), Inspiration (Figma), Design system (current app), Take-home.
+- URL: https://claude.ai/artifact/8d2qRf6GtxCL9bog1E41fF ("MoniCat Design System", a Design-type artifact). Pages: **Redesign** (the spec), Competitor research (Mobbin), Inspiration (Figma), Design system (current app), Take-home.
 - Index: `project/canvas.json` lists every board with page, position, size and title. Rows are the `title1` notes; a board sits 260 px below its row title.
 - Boards: `project/<Board>.dc.html`. Read one with the Artifact tool, `action: "read"`, the URL and `path: "project/V2H-Home.dc.html"`. Never web-fetch it.
 - A board is markup plus a `class Component extends DCLogic` script. Its data (amounts, rows, states) sits in `renderVals()`; `{{holes}}` in the markup read from it. Interactive boards hold states (editing, sheets open, toggles) in `this.state`, and tweak props in `data-props` pick variants (for example `V2P-BudgetDetail` category, `V2P-DebtDetail` person).
@@ -72,7 +72,7 @@ The owner locked these from 30 Nov to 1 Dec 2026 in #157 and #159. The boards ar
 
 ## Ignore
 
-- The **Archive** (since 18 Nov 2026; moved on 30 Nov 2026 to its own canvas, [Moni Design Archive](https://claude.ai/artifact/QnigFSsS4UvYf7wNAYdWA7), because the main canvas hit its 512-file limit) holds every rejected option. The wallet card explorations (`XW-WalletCards*`, `XW-WalletCardStyle-VA` to `-VF`, `-Cards`, `-Bg*`) went there on 21 Nov 2026. That covers the brand explorations that weren't picked (`XB-Characters`, `XB-CharacterLogo`, `XB-Languages`, `XB-Brand1`, `XB-Brand9`–`12`, `XB-Brand9B` and the older mascot rounds). It also has the rejected v2 options (Home B–F, Insights B/C, capture flows VB/VC, Sort/Stream/Deck, Heat/Hex/Map, Plan, Category detail, MoveMoney, AmountSheet, BudgetTab, Activity/TxnDetail VB, AskMoni VB) and the v1 and style exploration rows (`Hi-*`, `Flow-Map`, `StA*`, `StB*`, `StC*`).
+- The **Archive** (since 18 Nov 2026; moved on 30 Nov 2026 to its own canvas, [MoniCat Design Archive](https://claude.ai/artifact/QnigFSsS4UvYf7wNAYdWA7), because the main canvas hit its 512-file limit) holds every rejected option. The wallet card explorations (`XW-WalletCards*`, `XW-WalletCardStyle-VA` to `-VF`, `-Cards`, `-Bg*`) went there on 21 Nov 2026. That covers the brand explorations that weren't picked (`XB-Characters`, `XB-CharacterLogo`, `XB-Languages`, `XB-Brand1`, `XB-Brand9`–`12`, `XB-Brand9B` and the older mascot rounds). It also has the rejected v2 options (Home B–F, Insights B/C, capture flows VB/VC, Sort/Stream/Deck, Heat/Hex/Map, Plan, Category detail, MoveMoney, AmountSheet, BudgetTab, Activity/TxnDetail VB, AskMoni VB) and the v1 and style exploration rows (`Hi-*`, `Flow-Map`, `StA*`, `StB*`, `StC*`).
 - **Research** page (`R-*`, `D-*`): background only.
 - **Inspiration**, **Design system (current app)** and **Take-home** pages: not part of v2.
 
