@@ -1,17 +1,18 @@
 # Supabase Configuration
 # See: https://supabase.com/docs/guides/cli/config
 
-project_id = "your-project-id"
+# Its own id and ports, so it runs beside other projects' local stacks (`supabase start`).
+project_id = "monicat"
 
 [api]
 enabled = true
-port = 54321
+port = 55421
 schemas = ["public", "storage", "graphql_public"]
 extra_search_path = ["public"]
 max_rows = 1000
 
 [db]
-port = 54322
+port = 55422
 major_version = 17
 
 [db.pooler]
@@ -19,11 +20,11 @@ enabled = false
 
 [studio]
 enabled = true
-port = 54323
+port = 55423
 
 [local_smtp]
 enabled = true
-port = 54324
+port = 55424
 
 [storage]
 enabled = true
