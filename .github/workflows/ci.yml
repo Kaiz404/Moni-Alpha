@@ -11,9 +11,11 @@ on:
 permissions:
   contents: read
 
+# A newer push cancels a PR's run, but never a run on main mid-deploy. A main run that waits behind
+# another replaces any older waiting run; every deploy job ships all of main, so nothing is skipped.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gate:
@@ -23,8 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       LINT_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
-      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -147,3 +149,112 @@ jobs:
           name: moni-android-debug-${{ github.sha }}
           path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+
+  # Continuous deployment: every push to main that passes the gate ships the database, the web app and
+  # the phone app. Each job converges on main's state, so a rerun or a skipped run loses nothing.
+  deploy-supabase:
+    name: Deploy Supabase
+    needs: gate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Migrations
+        run: npx --yes supabase@3.7.0 db push --remote="$PROJECT_REF" --yes
+      - name: Edge Functions
+        run: |
+          mapfile -t functions < <(sed -n 's/^\[functions\.\(.*\)\]$/\1/p' supabase/config.toml)
+          npx --yes supabase@3.7.0 functions deploy "${functions[@]}" --project-ref "$PROJECT_REF" --use-api --yes
+
+  deploy-web:
+    name: Deploy web
+    needs: [gate, deploy-supabase]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # Vercel builds it with the env vars kept in the project moni-web (root directory apps/web).
+      - run: npx --yes vercel@59 deploy --prod --yes --archive=tgz --token "$VERCEL_TOKEN"
+
+  # A JS-only change ships over the air to the Play build and the daily app. A native change (the
+  # runtime fingerprint differs from the newest android/v* tag) needs a new build, so it releases one to
+  # Play's internal track instead, and later pushes ship over the air to that build.
+  deploy-mobile:
+    name: Deploy mobile
+    needs: [gate, deploy-supabase]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # The device scripts prefer a node 22 under nvm; the runner's is not the one setup-node installs.
+      NVM_DIR: /nonexistent
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Write the build env and the release keys
+        env:
+          MOBILE_ENV: ${{ secrets.MOBILE_ENV }}
+          ANDROID_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_SIGNING_PROPERTIES: ${{ secrets.ANDROID_SIGNING_PROPERTIES }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          printf '%s\n' "$MOBILE_ENV" >apps/mobile/.env
+          keys=$HOME/.config/moni
+          mkdir -p "$keys/signing"
+          base64 --decode <<<"$ANDROID_UPLOAD_KEYSTORE_BASE64" >"$keys/signing/moni.jks"
+          { grep -v '^MONI_STORE_FILE=' <<<"$ANDROID_SIGNING_PROPERTIES"; echo "MONI_STORE_FILE=$keys/signing/moni.jks"; } >"$keys/signing/signing.properties"
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" >"$keys/play-service-account.json"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Native change?
+        id: plan
+        run: |
+          runtime=$(scripts/release/runtime.sh apps/mobile production)
+          tag=$(git tag -l 'android/*' --merged HEAD --sort=-creatordate | head -n 1)
+          released=$(git tag -l --format='%(contents)' "$tag" | node scripts/release/ota.mjs released-runtime)
+          echo "runtime ${runtime:0:12}; $tag has ${released:0:12}"
+          [[ $runtime == "$released" ]] && native=false || native=true
+          echo "native=$native" >>"$GITHUB_OUTPUT"
+          echo "subject=$(git log -1 --format=%s)" >>"$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.native == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: steps.plan.outputs.native == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Play release (internal track)
+        if: steps.plan.outputs.native == 'true'
+        run: scripts/release/android.sh --no-gate
+      - name: Over the air to the Play build
+        if: steps.plan.outputs.native == 'false'
+        env:
+          SUBJECT: ${{ steps.plan.outputs.subject }}
+        run: scripts/release/ota.sh --no-gate --channel production --message "$SUBJECT"
+      - name: Over the air to the daily app
+        env:
+          SUBJECT: ${{ steps.plan.outputs.subject }}
+        run: scripts/release/ota.sh --no-gate --channel preview --message "$SUBJECT"

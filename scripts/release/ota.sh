@@ -1,30 +1,32 @@
 #!/usr/bin/env bash
 # Ships this checkout's JS to installed Moni builds over the air with EAS Update, or rolls it back.
 #
-#   ota.sh --message <text> [--channel production|preview|e2e] [--allow-branch]
+#   ota.sh --message <text> [--channel production|preview|e2e] [--allow-branch] [--no-gate]
 #   ota.sh --rollback [--channel production|preview|e2e] [--to <update group id>]
 #
 # A publish runs the gate, refuses when the native fingerprint differs from the build on the channel
 # (for production, the runtime in the newest android/v* tag; android.sh writes it), publishes, and
-# uploads the update's source maps to Sentry. --rollback without --to points the channel back at the
-# JS inside the installed build itself, so running it twice changes nothing; --to republishes a
-# known-good update group instead. The e2e channel serves Moni E2E, for testing updates on a test phone.
+# uploads the update's source maps to Sentry. --no-gate is for CI, whose deploy job runs after the
+# gate job. --rollback without --to points the channel back at the JS inside the installed build
+# itself, so running it twice changes nothing; --to republishes a known-good update group instead.
+# The e2e channel serves Moni E2E, for testing updates on a test phone.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$here/../../apps/mobile/scripts/device/env.sh"
 
 usage() {
-  echo "usage: ota.sh --message <text> [--channel production|preview|e2e] [--allow-branch]" >&2
+  echo "usage: ota.sh --message <text> [--channel production|preview|e2e] [--allow-branch] [--no-gate]" >&2
   echo "       ota.sh --rollback [--channel production|preview|e2e] [--to <group id>]" >&2
   exit 2
 }
 
-mode=publish message= channel=production allow_branch=false to=
+mode=publish message= channel=production allow_branch=false to= gate=true
 while (($#)); do
   case $1 in
     --message) message=${2:?--message needs text} && shift ;;
     --channel) channel=${2:?--channel needs a name} && shift ;;
     --allow-branch) allow_branch=true ;;
+    --no-gate) gate=false ;;
     --rollback) mode=rollback ;;
     --to) to=${2:?--to needs an update group id} && shift ;;
     *) usage ;;
@@ -94,8 +96,10 @@ if [[ $channel == production ]]; then
   node "$here/ota.mjs" gate "$runtime" "$released" "$tag" || exit 1
 fi
 
-step gate
-scripts/verify/gate.sh || die "the gate failed at ${sha:0:8}"
+if $gate; then
+  step gate
+  scripts/verify/gate.sh || die "the gate failed at ${sha:0:8}"
+fi
 
 # eas update bundles the JS with the env the build had, and Sentry's upload reads its keys from it.
 # Loaded only now: the gate's tests fail with the app's build env set.

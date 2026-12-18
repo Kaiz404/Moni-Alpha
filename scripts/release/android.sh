@@ -3,21 +3,23 @@
 # build worktree, signature and manifest checks, upload with release notes, the AAB's embedded JS
 # bundle to EAS Update (so updates reach fresh installs as small patches), an annotated
 # android/v<versionName>+<versionCode> tag that records the build's EAS Update runtime for ota.sh,
-# and the Sentry release check. --dry-run stops before the uploads, the tag and the push.
+# and the Sentry release check. --dry-run stops before the uploads, the tag and the push. --no-gate is
+# for CI, whose deploy job runs after the gate job.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 source "$here/../../apps/mobile/scripts/device/env.sh"
 
 usage() {
-  echo "usage: android.sh [--dry-run] [--allow-branch] [--track <id>] [--notes <text>]" >&2
+  echo "usage: android.sh [--dry-run] [--allow-branch] [--no-gate] [--track <id>] [--notes <text>]" >&2
   exit 2
 }
 
-dry_run=false allow_branch=false track=internal notes=
+dry_run=false allow_branch=false gate=true track=internal notes=
 while (($#)); do
   case $1 in
     --dry-run) dry_run=true ;;
     --allow-branch) allow_branch=true ;;
+    --no-gate) gate=false ;;
     --track) track=${2:?--track needs a track id} && shift ;;
     --notes) notes=${2:?--notes needs text} && shift ;;
     *) usage ;;
@@ -54,8 +56,10 @@ else
 fi
 (cd "$build_dir" && pnpm install --frozen-lockfile --prefer-offline >/dev/null)
 
-step gate
-"$build_dir/scripts/verify/gate.sh" || die "the gate failed at ${sha:0:8}"
+if $gate; then
+  step gate
+  "$build_dir/scripts/verify/gate.sh" || die "the gate failed at ${sha:0:8}"
+fi
 
 # A cached bundle keeps the versionCode it was built with, which Play refuses a second time.
 cache=${MONI_APK_CACHE:-$HOME/.cache/moni-apk}

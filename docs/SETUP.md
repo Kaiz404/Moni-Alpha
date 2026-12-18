@@ -50,14 +50,16 @@ To restore the project:
 
 ## Environment files
 
+Collaborators run `pnpm env:pull` ([CI/CD](#cicd)): it writes `apps/web/.env` and `apps/mobile/.env` from the repository's GitHub Actions variables, which is everything the web needs and enough for a mobile dev build. The full files below are for the owner's machine and for the `MOBILE_ENV` secret CI builds with.
+
 ### `apps/mobile/.env`
 
 ```bash
 EXPO_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
-# AI backend; empty disables AI features (mock client).
-# Android emulator: http://10.0.2.2:8080 — physical device: use ngrok URL from `pnpm --filter backend dev`
-EXPO_PUBLIC_AI_API_URL=https://slang-compound-landmass.ngrok-free.dev
+# AI backend; empty disables AI features (mock client). The Play build and the daily app use Cloud Run.
+# A local backend: http://10.0.2.2:8080 on the emulator, the ngrok URL from `pnpm --filter backend dev` on a phone.
+EXPO_PUBLIC_AI_API_URL=https://moni-ai-backend-822716203653.asia-southeast3.run.app
 EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
 # Native Maps SDK keys. Do not commit real values.
 ANDROID_GOOGLE_MAPS_API_KEY=<android-maps-key>
@@ -104,7 +106,7 @@ After the first upload, copy every SHA-1 from Play Console › Test and release 
 
 ### Play publishing
 
-`scripts/release/play.mjs` talks to the Google Play Developer API for `com.monicat.android` with a service-account key, and `scripts/release/android.sh` is the one release command. Nothing about Play lives in GitHub.
+`scripts/release/play.mjs` talks to the Google Play Developer API for `com.monicat.android` with a service-account key, and `scripts/release/android.sh` is the one release command. CI's Deploy mobile job runs it on each push to `main` whose native fingerprint differs from the newest `android/v*` tag ([CI/CD](#cicd)); run it by hand only when Actions is down.
 
 The key is the service account's JSON key at `~/.config/moni/play-service-account.json` (or the path in `MONI_PLAY_KEY`), `chmod 600`, never committed, backed up with the signing key. Create it once: in Google Cloud (project `moni-487408`), enable the Google Play Android Developer API, create a service account and download a JSON key; in Play Console › Users and permissions, invite the service account's email with **Release apps to testing tracks** on Moni only. Add **Release to production, exclude devices, and use Play App Signing** only if production should be promoted from here. A 401 or 403 from `play.mjs` names the account and this permission. Check the key with:
 
@@ -139,7 +141,7 @@ EAS Update ships JavaScript to installed builds without Play. Each build asks on
 
 Sign in once with `eas login` as `kaiz404`, or set `EXPO_TOKEN`. The three channels exist; `eas channel:create <name>` makes a missing one.
 
-To ship a fix, run this from a clean checkout whose HEAD is on `origin/main`:
+CI's Deploy mobile job publishes every push to `main` to `production` and `preview` ([CI/CD](#cicd)). To ship by hand, run this from a clean checkout whose HEAD is on `origin/main`:
 
 ```bash
 scripts/release/ota.sh --message "fix: wallet names wrap"                     # production, the Play build
@@ -207,7 +209,7 @@ CORS_ALLOWED_ORIGINS=http://localhost:3000   # browser origins allowed to call i
 
 The web app calls the gateway from the browser, so its origin must be in `CORS_ALLOWED_ORIGINS`: `http://localhost:3000` locally, the web domains in production. Today that is `https://moni-web-plum.vercel.app,https://monicat.app,https://www.monicat.app,http://localhost:3000` on `moni-ai-backend`.
 
-The web app deploys as Vercel project `moni-web` (team Kai's projects): root directory `apps/web`, framework Next.js, functions in `sin1`, and the env vars `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_AI_API_URL` and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for production and preview. The production domain is `monicat.app` (registrar Spaceship; DNS: A `@` 76.76.21.21, CNAME `www` cname.vercel-dns.com), with `www.monicat.app` and `moni-web-plum.vercel.app` also serving it. Supabase Auth's site URL is `https://monicat.app`, and its redirect allow list holds `https://monicat.app/**`, `https://www.monicat.app/**`, `https://moni-web-plum.vercel.app/**` and the localhost origins beside the `moni://` deep links. Deploy with `npx vercel@59 deploy --prod` from the repo root after `vercel link --project moni-web`. Each entry is an exact origin (`https://app.example.com`), with no path or wildcard; the backend refuses to start on anything else.
+The web app deploys as Vercel project `moni-web` (team Kai's projects): root directory `apps/web`, framework Next.js, functions in `sin1`, and the env vars `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_AI_API_URL` and `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` for production and preview. The production domain is `monicat.app` (registrar Spaceship; DNS: A `@` 76.76.21.21, CNAME `www` cname.vercel-dns.com), with `www.monicat.app` and `moni-web-plum.vercel.app` also serving it. Supabase Auth's site URL is `https://monicat.app`, and its redirect allow list holds `https://monicat.app/**`, `https://www.monicat.app/**`, `https://moni-web-plum.vercel.app/**` and the localhost origins beside the `moni://` deep links. CI's Deploy web job deploys it on each push to `main` ([CI/CD](#cicd)); by hand, `npx vercel@59 deploy --prod` from the repo root after `vercel link --project moni-web`. Each entry is an exact origin (`https://app.example.com`), with no path or wildcard; the backend refuses to start on anything else.
 
 ## WSL Android toolchain
 
@@ -360,11 +362,19 @@ EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
 
 After changing native config or env, rebuild: `npx expo run:android` locally, or run the CI workflow by hand for a debug APK.
 
-## GitHub Actions CI
+## CI/CD
 
-The CI workflow runs `scripts/verify/gate.sh` on every PR and `main` push, so CI checks exactly what an agent's local gate checks. It needs no secret; the web build reads the two `NEXT_PUBLIC_*` values from repository variables. A failed check does not block merging, but resolve it before the next release.
+`.github/workflows/ci.yml` runs `scripts/verify/gate.sh` on every PR and push, so CI checks exactly what an agent's local gate checks. On a push to `main` that passes the gate, three deploy jobs follow. Each converges on `main`'s state, so a rerun is safe, and when a run waits behind another, the newer run replaces the older and still ships everything:
 
-The `Android debug build` job (Expo prebuild and Gradle `assembleDebug`, 17 to 28 minutes) runs only on an `android/v*` tag and on a manual run (**Actions › CI › Run workflow**), because the release build on the owner's machine catches the same native breakage. It uploads `app-debug.apk` as a seven-day artifact. This is a development APK, so it needs Metro. Testers get the Play build ([Play publishing](#play-publishing)).
+| Job | What it does |
+| --- | --- |
+| Deploy Supabase | `supabase db push` and `supabase functions deploy` for every `[functions.*]` in `supabase/config.toml`, with `SUPABASE_ACCESS_TOKEN` (no database password needed). Runs first; the other two wait for it. |
+| Deploy web | `vercel deploy --prod` of the project `moni-web`. Vercel builds it with the env vars kept in the project. |
+| Deploy mobile | Writes `apps/mobile/.env` from `MOBILE_ENV` and the keys under `~/.config/moni`, then compares `runtime.sh production` with the runtime in the newest `android/v*` tag. Equal: `ota.sh --no-gate` to `production`. Different: `android.sh --no-gate` builds, signs and releases to the internal track. Either way, `ota.sh` to `preview` for the daily app. |
+
+A push that fails the gate deploys nothing; fix it and push again. To promote a Play build past internal testing, use `play.mjs promote` ([Play publishing](#play-publishing)).
+
+The `Android debug build` job (Expo prebuild and Gradle `assembleDebug`, 17 to 28 minutes) runs on a manual run (**Actions › CI › Run workflow**) and on an `android/v*` tag pushed by hand (tags CI pushes start no workflow). It uploads `app-debug.apk` as a seven-day artifact.
 
 ### GitHub configuration
 
@@ -372,6 +382,14 @@ In **Repository → Settings → Secrets and variables → Actions**, add:
 
 | Kind     | Name                                   | Purpose                                                                                       |
 | -------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Variable | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_AI_API_URL`, `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | The web's public config: the gate's web build and `pnpm env:pull`. Keep equal to the Vercel project's. |
+| Variable | `SUPABASE_PROJECT_REF`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Where the deploy jobs deploy. |
+| Secret   | `SUPABASE_ACCESS_TOKEN`                | Deploy Supabase: a personal access token of a member of the Supabase project.                  |
+| Secret   | `VERCEL_TOKEN`                         | Deploy web: a token scoped to the team that owns `moni-web`.                                   |
+| Secret   | `MOBILE_ENV`                           | Deploy mobile: the whole `apps/mobile/.env` the Play build and the daily app are built with. Its `EXPO_PUBLIC_AI_API_URL` is the Cloud Run backend. |
+| Secret   | `ANDROID_UPLOAD_KEYSTORE_BASE64`, `ANDROID_SIGNING_PROPERTIES` | The upload key `moni.jks` as Base64, and `signing.properties` without its `MONI_STORE_FILE` line ([Daily app signing key](#daily-app-signing-key)). |
+| Secret   | `PLAY_SERVICE_ACCOUNT_JSON`            | The Play service account's JSON key ([Play publishing](#play-publishing)).                     |
+| Secret   | `EXPO_TOKEN`                           | EAS Update for Deploy mobile and PR preview.                                                   |
 | Secret   | `ANDROID_GOOGLE_MAPS_API_KEY`          | Injected into every Android CI build. Restrict it in Google Cloud; it is embedded in the APK. |
 | Secret   | `ANDROID_DEBUG_KEYSTORE_BASE64`        | Optional: a stable debug keystore so CI APKs have a stable SHA-1 for Maps restrictions.       |
 | Variable | `EXPO_PUBLIC_SUPABASE_URL`             | Mobile client configuration, when CI needs it.                                                |
@@ -393,9 +411,9 @@ Paste the clipboard content into **New repository secret**. GitHub does not prov
 
 ### Repository policy
 
-In **Repository → Settings → General → Pull Requests**, enable merge commits and disable squash and rebase merging. Do not add a `main` branch protection rule: direct pushes and advisory CI are intentional while the project is solo-maintained.
+Everyone pushes straight to `main`; there is no branch protection, and the gate in front of every deploy job is what stops a broken push from shipping. Collaborators need write access to read the variables `pnpm env:pull` uses; they never need the secrets.
 
-Do not add release keystores or Play credentials to GitHub. The signed Play AAB is built and uploaded locally ([Play publishing](#play-publishing)).
+To rotate a secret, set it again from its source, without printing it, for example `gh secret set MOBILE_ENV < apps/mobile/.env` after changing the AI URL there.
 
 ## Android notification listener
 

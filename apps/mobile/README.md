@@ -18,7 +18,7 @@ This app uses native modules (camera, notifications, Google Sign-In) — **Expo 
 | **Local (WSL / macOS / Linux)** | `cd apps/mobile && npx expo run:android`      |
 | **GitHub Actions**              | Run the CI workflow manually                  |
 
-GitHub Actions creates a debug APK without EAS on a manual run or an `android/v*` tag; download it from the workflow run within seven days. See [docs/SETUP.md](../../docs/SETUP.md#github-actions-ci).
+GitHub Actions creates a debug APK without EAS on a manual run or an `android/v*` tag; download it from the workflow run within seven days. See [docs/SETUP.md](../../docs/SETUP.md#cicd).
 
 Rebuild the dev client when you change `app.json` plugins, native deps, or local modules (`modules/moni-android-apps`, `modules/moni-document-scanner`, `modules/moni-theme-reveal`).
 
@@ -128,7 +128,7 @@ apps/mobile/scripts/device/with-device.sh -- apps/mobile/scripts/device/install.
 - Every release build (the e2e APK, `--preview`, `--release-aab`) is shrunk by R8, on by default since SDK 58. Code a library creates by reflection needs a keep rule in `app.json` › `expo-build-properties` › `android.extraProguardRules`, or the app crashes at launch with a `NoSuchMethodException` or `ClassNotFoundException`; WorkManager's Room database is the one kept today. After a native dependency change, run a release build on a phone before shipping it.
 - `install.sh --preview <key>` installs only `com.monicat.android`, with `install -r` and no `-d`, clear, uninstall, or permission grants, so the app keeps its data. It records the key in `/data/local/tmp/moni-preview.sha`, which the `moni-issues` skill reads for an issue's build.
 
-To release to Google Play, from a clean checkout whose HEAD is on `origin/main`:
+A push to `main` that changes the native fingerprint releases to Google Play's internal track from CI ([docs/SETUP.md](../../docs/SETUP.md#cicd)). To release by hand, from a clean checkout whose HEAD is on `origin/main`:
 
 ```bash
 scripts/release/android.sh --dry-run   # then without --dry-run

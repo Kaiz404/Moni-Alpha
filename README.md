@@ -16,28 +16,29 @@ Mobile and web never talk to each other; shared needs go through Supabase (data)
 
 ```bash
 pnpm install
+gh auth login                  # once, as a collaborator on Kaiz404/MoniCat
+pnpm env:pull                  # apps/web/.env and apps/mobile/.env from the repo's shared config
 
-# fill in env files (see docs/SETUP.md)
-cp apps/mobile/.env.example apps/mobile/.env
-cp apps/web/.env.example apps/web/.env
-cp apps/backend/.env.example apps/backend/.env
-
-pnpm dev                       # everything, or:
+pnpm --filter web dev          # web app (http://localhost:3000, exactly: sign-in and AI allow this origin)
 pnpm --filter moni dev         # mobile
-pnpm --filter backend dev      # Go AI backend (:8080)
-pnpm --filter web dev          # web app (:3000)
+pnpm --filter backend dev      # Go AI backend (:8080); needs its own apps/backend/.env (docs/SETUP.md)
 ```
+
+Sign up in the app with your own account; row-level security shows each account only its own data.
 
 Requires Node >= 18, pnpm 9, Go >= 1.26. Mobile needs a native dev client (`npx expo run:android` locally, or GitHub Actions for CI APKs) — Expo Go doesn't support the native modules. On Windows, build Android from WSL — see [apps/mobile/README.md](apps/mobile/README.md).
 
 ## Development workflow
 
-`main` is releasable, but direct pushes are allowed. Normal work uses short-lived branches and PRs:
+Push straight to `main`. Run `scripts/verify/gate.sh` first; commits follow Conventional Commits (for example, `feat: add receipt scan`).
 
-- Branches: `feat/<name>`, `fix/<name>`, or `chore/<name>`.
-- Commits follow Conventional Commits (for example, `feat: add receipt scan`). PRs merge with merge commits and are deleted after merge.
-- GitHub Actions runs `scripts/verify/gate.sh` on every PR and push to `main`. These checks are advisory; investigate failures before the next release.
-- A manual run or an `android/v*` tag also builds a debug APK, kept for seven days. Testers get the Play build from `scripts/release/android.sh`. See [docs/SETUP.md](docs/SETUP.md#github-actions-ci).
+Every push to `main` deploys itself once CI's Gate job passes on it, so nothing ships from a laptop:
+
+- **Supabase**: migrations and Edge Functions.
+- **Web**: a production deploy of `moni-web` on Vercel.
+- **Mobile**: an over-the-air update to the Play build and the daily app, or, when the native fingerprint changed, a new build released to Play's internal track.
+
+A push that fails the gate is not deployed; the next push that passes ships everything on `main`. See [docs/SETUP.md](docs/SETUP.md#cicd).
 
 ## Documentation
 
