@@ -14,7 +14,7 @@ A push to `main` is a release to real testers within minutes. Push only what you
 
 ## Set up
 
-You need Node 22, pnpm 9 (`corepack enable`), Go 1.26 (the gate builds and tests the backend) and the GitHub CLI. You need write access to `Kaiz404/MoniCat`; ask the owner.
+You need Node 22, pnpm 9 (`corepack enable`), Go 1.26 (the gate builds and tests the backend) and the GitHub CLI; Docker too, for the browser checks. You need write access to `Kaiz404/MoniCat`; ask the owner.
 
 ```bash
 pnpm install
@@ -46,12 +46,12 @@ You rarely need it: the web and the phone use the deployed backend. To run it, y
 
 ## Test
 
-| Check                                                                            | Command                                                                              | Needs                                                                                                                                           |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| The gate: types, lint, unit tests, mobile lints, Go vet and tests, the web build | `scripts/verify/gate.sh`                                                             | Nothing beyond setup. This is the bar CI holds every push to.                                                                                   |
-| One package's tests                                                              | `pnpm --filter web test`, `pnpm --filter moni test`, `pnpm --filter @repo/data test` | Nothing                                                                                                                                         |
-| The web in a real browser, every route and both themes                           | `pnpm --filter web verify`                                                           | The e2e user's credentials in `apps/mobile/.env.e2e`, which only the owner holds today ([web-verify skill](.claude/skills/web-verify/SKILL.md)) |
-| By hand                                                                          | `pnpm --filter web dev`                                                              | Your own account                                                                                                                                |
+| Check                                                                            | Command                                                                              | Needs                                                                                                                                                                                                                              |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The gate: types, lint, unit tests, mobile lints, Go vet and tests, the web build | `scripts/verify/gate.sh`                                                             | Nothing beyond setup. This is the bar CI holds every push to.                                                                                                                                                                      |
+| One package's tests                                                              | `pnpm --filter web test`, `pnpm --filter moni test`, `pnpm --filter @repo/data test` | Nothing                                                                                                                                                                                                                            |
+| The web in a real browser, every route and both themes                           | `pnpm --filter web verify`                                                           | Docker and the Supabase CLI. It runs against a local Supabase stack it starts itself, with no secrets ([supabase/README.md › Local stack](supabase/README.md#local-stack), [web-verify skill](.claude/skills/web-verify/SKILL.md)) |
+| By hand                                                                          | `pnpm --filter web dev`                                                              | Your own account                                                                                                                                                                                                                   |
 
 Agents follow [moni-verify](.claude/skills/moni-verify/SKILL.md) for the full verification contract and [moni-taste](.claude/skills/moni-taste/SKILL.md) before any change a user sees.
 
