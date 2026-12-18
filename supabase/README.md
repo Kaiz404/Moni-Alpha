@@ -1,6 +1,6 @@
 # Supabase
 
-Hosted Supabase project: Postgres, Auth, Storage, Realtime. Schema reference: [docs/DATABASE.md](../docs/DATABASE.md).
+Hosted Supabase project: Postgres, Auth, Storage, Realtime; automated checks run on a [local stack](#local-stack). Schema reference: [docs/DATABASE.md](../docs/DATABASE.md).
 
 ## Migrations
 
@@ -21,6 +21,20 @@ npx supabase db start      # local Postgres with every migration (Docker)
 bash supabase/tests/run.sh
 npx supabase db query --remote --yes -f supabase/tests/onboarding_steps.sql   # one test on the dev project, rolled back
 ```
+
+## Local stack
+
+`supabase start` (from the repo root) runs the stack in Docker with every migration, the storage buckets and the Edge Functions, on MoniCat's own ports so it runs beside other projects' stacks: API and functions `http://127.0.0.1:55421`, Postgres `55422`, Studio `55423`, Mailpit `55424`. `supabase status -o env` prints the URL and the local demo keys (`PUBLISHABLE_KEY`, `SECRET_KEY`); `supabase stop` stops only this stack. Local tokens are ES256 with a JWKS at `/auth/v1/.well-known/jwks.json`, as on the hosted project.
+
+Automated checks use it so their traffic stays off the hosted project's free log quota:
+
+- `pnpm --filter web verify` (web-verify) starts the stack when it is down, builds the web app with the stack's URL and key, and seeds its e2e users in local auth. `MONI_SUPABASE=hosted` runs it against the dev project instead.
+- `packages/data/scripts/time-first-pull.ts` reseeds the phone's e2e user locally and times its pull; `MONI_SUPABASE=hosted` times the dev project.
+- `seed.mjs` stays on the dev project, which the phone's MoniCat E2E build uses; `MONI_SUPABASE=local` points it at the stack.
+
+The local functions get `SUPABASE_URL` and `SUPABASE_SECRET_KEYS` from the runtime, which is all QR sign-in needs. Other secrets (the Langfuse keys for `delete-account`) go in `supabase/functions/.env`, which git ignores, then `supabase stop && supabase start`: `(umask 077; grep -E '^LANGFUSE_(PUBLIC_KEY|SECRET_KEY|BASE_URL)=' apps/backend/.env > supabase/functions/.env)`.
+
+An Android emulator reaches the stack at `http://10.0.2.2:55421`. To build the e2e app against it, set `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:55421` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the stack's) in front of `build-apk.sh`, since a variable already set wins over `.env.e2e`, and seed with `MONI_SUPABASE=local`. Only a build that allows cleartext HTTP can reach it (Expo allows it in debug builds). This is untested, and the phone's MoniCat E2E build stays on the dev project.
 
 ## Saved queries
 

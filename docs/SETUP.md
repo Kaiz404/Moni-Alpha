@@ -30,6 +30,10 @@ API keys: use the **new key system** (Dashboard → Settings → API Keys):
 
 JWT signing must be on the **ES256 asymmetric key** (Dashboard → Settings → JWT Keys) so the Go backend can verify tokens via JWKS.
 
+### Local stack
+
+Automated checks (`pnpm --filter web verify`, `time-first-pull.ts`) run on a local Supabase stack, not the dev project: install Docker and the Supabase CLI, and the checks run `supabase start` themselves. It listens on `127.0.0.1:55421` (Studio `55423`). `MONI_SUPABASE=hosted` sends a run to the dev project instead. Ports, secrets and the emulator: [supabase/README.md § Local stack](../supabase/README.md#local-stack).
+
 ### A paused project
 
 Supabase pauses a free-tier project after about a week without activity. A paused project's hostname stops resolving, so sync and sign-in fail, and the backend cannot fetch its JWKS.
