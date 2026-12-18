@@ -11,8 +11,11 @@ export type Row = Record<string, unknown>;
 export type Failure = { ok: false; message: string; retryable: boolean; reauth?: true };
 export type RowResult = { ok: true; row: Row | undefined } | Failure;
 export type ListResult = { ok: true; rows: Row[] } | Failure;
+export type ChangesResult = { ok: true; tables: Partial<Record<SyncedTable, Row[]>> } | Failure;
 
 const PULL_PAGE = 1000;
+/** The most rows `sync_changes` answers for one table; a table that fills it may hold more. */
+export const CHANGES_CAP = 1000;
 /** How long a page of a pull waits for its answer before it counts as lost. */
 const PAGE_TIMEOUT = 60_000;
 
@@ -99,6 +102,15 @@ export function createRowGateway(client: MoniSupabase) {
         signal,
       );
       return updated.error ? failure('write', updated.error, updated.status) : { ok: true, row: updated.data?.[0] };
+    },
+
+    /** Every synced table's rows the server changed after `since`, in one request; see `sync_changes`. */
+    async changesSince(since: string, cut?: AbortSignal): Promise<ChangesResult> {
+      const request = deadline(PAGE_TIMEOUT, cut);
+      const { data, error, status } = await supabase.rpc('sync_changes', { since }).abortSignal(request.signal);
+      request.done();
+      if (error) return failure('read', error, status);
+      return { ok: true, tables: (data ?? {}) as Partial<Record<SyncedTable, Row[]>> };
     },
 
     /**

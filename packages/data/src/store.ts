@@ -4,7 +4,7 @@ import { syncedCrud } from '@legendapp/state/sync-plugins/crud';
 import { firstWalletCurrency, toFinanceWallet, type FinanceWallet, type FirstPull } from '@repo/core';
 import { VIEW_PREF_DEFAULTS, type OnboardingMark, type OnboardingPlatform, type OnboardingStep, type UserPreferences, type ViewPrefKey, type ViewPrefs } from '@repo/types';
 
-import { createRowGateway, type Failure, type ListResult, type Row } from './gateway';
+import { CHANGES_CAP, createRowGateway, type Failure, type ListResult, type Row } from './gateway';
 import type { MoniPersist } from './persist';
 import { adoptMainCurrency, fetchProfilePreferences, recordOnboardingStep, saveViewPref } from './profile';
 import { createRowSync } from './row-sync';
@@ -31,6 +31,10 @@ const HELD_ACCOUNT = 'held-account';
 const landedFlag = (table: SyncedTable) => `landed:${table}`;
 /** How long a table's first pull, on a device no pull of it has reached, may go without landing before it counts as lost (M5). */
 const FIRST_PULL_WAIT = 10_000;
+/** How long a catch-up waits for the rest of one rejoin's channels before it asks. */
+const CATCH_UP_DELAY = 1_000;
+/** How far before the newest change seen a catch-up starts: `updated_at` is stamped when a write's transaction starts, so a slow one can commit after a newer row was seen. */
+const CATCH_UP_MARGIN = 5 * 60_000;
 
 /** The onboarding step a row reaching the server for the first time can mark. */
 const ONBOARDING_STEP_OF_CREATE: Partial<Record<SyncedTable, 'wallet_made' | 'first_entry'>> = {
@@ -180,6 +184,8 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       clearTimeout(overdueTimers.get(table));
       pulled$[table].set(true);
       persist.flags.set(landedFlag(table), '1');
+      see(result.rows);
+      if (catchUpOwed) askCatchUp();
       return result.rows;
     }
     if (result.reauth) reauth();
@@ -191,9 +197,29 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   };
 
   let channels = 0;
+  /** Each table's change feed, for a catch-up to hand the rows the feed missed. */
+  const feeds = new Map<SyncedTable, FeedParams>();
+  /** The newest `updated_at` the server stamped on a row this account's pulls or feeds brought. */
+  let newestSeen = 0;
+  function see(rows: Row[]): void {
+    for (const row of rows) {
+      const at = Date.parse(String(row.updated_at));
+      if (at > newestSeen) newestSeen = at;
+    }
+  }
 
-  /** Postgres's change feed for one table; a version older than the one the device holds is dropped. */
+  /** Hands a table's changed rows to its feed; a version older than the one the device holds is dropped. */
+  function deliver(table: SyncedTable, params: FeedParams, versions: Row[]): void {
+    see(versions);
+    const held = params.value$.peek();
+    const fresh = versions.filter((version) => rowSync.isNewer(table, version, held?.[String(version.id)]));
+    if (fresh.length) params.update({ value: fresh, mode: 'merge' });
+  }
+
+  /** Postgres's change feed for one table. Each time it joins again after a drop, the store catches up on what it missed. */
   const subscribe = (table: SyncedTable) => (params: FeedParams) => {
+    feeds.set(table, params);
+    let joined = false;
     const channel = supabase
       .channel(`moni_${table}_${(channels += 1)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table }, (payload: FeedPayload) => {
@@ -201,15 +227,76 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
           params.update({ value: [{ ...payload.old, [internal.symbolDelete]: true }] });
           return;
         }
-        const version = payload.new;
-        const id = String(version.id);
-        if (rowSync.isNewer(table, version, params.value$.peek()?.[id])) {
-          params.update({ value: [version], mode: 'merge' });
-        }
+        deliver(table, params, [payload.new]);
       })
-      .subscribe();
-    return () => void channel.unsubscribe();
+      .subscribe((status: string) => {
+        if (status !== 'SUBSCRIBED') return;
+        if (joined) askCatchUp();
+        joined = true;
+      });
+    return () => {
+      if (feeds.get(table) === params) feeds.delete(table);
+      void channel.unsubscribe();
+    };
   };
+
+  /**
+   * Realtime never replays what happened while its socket was down, and Legend-State's lastSync has
+   * already moved past those rows with the first change fed after it, so a pull from lastSync can't
+   * bring them either. A catch-up asks `sync_changes` for every table's rows changed since a margin
+   * before the newest change seen. One rejoin joins every table's channel again, so the asks of one
+   * drop wait `CATCH_UP_DELAY` and send one request. Before any pull of this account has landed there
+   * is nothing to measure from, so the catch-up waits for one; one that failed waits for `wake`.
+   */
+  let catchUpTimer: ReturnType<typeof setTimeout> | undefined;
+  let catchUpOwed = false;
+  let catchingUp = false;
+  /** The newest change seen when the feed came back, kept until a catch-up lands: a change fed since then would skip the drop's rows. */
+  let catchUpFrom: number | null = null;
+  function askCatchUp(): void {
+    catchUpFrom ??= newestSeen;
+    clearTimeout(catchUpTimer);
+    catchUpTimer = setTimeout(() => void catchUp(), CATCH_UP_DELAY);
+  }
+  async function catchUp(): Promise<void> {
+    if (catchingUp || !authReady$.peek()) {
+      catchUpOwed = true;
+      return;
+    }
+    if (!newestSeen && !Object.keys(pulled$.peek()).length) {
+      catchUpOwed = true;
+      return;
+    }
+    catchingUp = true;
+    catchUpOwed = false;
+    const account = accountNumber;
+    const since = new Date(Math.max(0, (catchUpFrom || newestSeen) - CATCH_UP_MARGIN)).toISOString();
+    const result = await gateway.changesSince(since, rowSync.woken());
+    catchingUp = false;
+    if (account !== accountNumber) return;
+    if (!result.ok) {
+      catchUpOwed = true;
+      if (result.reauth) reauth();
+      return;
+    }
+    if (!catchUpOwed) catchUpFrom = null;
+    for (const [table, rows] of Object.entries(result.tables) as [SyncedTable, Row[]][]) {
+      if (rows.length >= CHANGES_CAP) {
+        fullPulls.add(table);
+        void syncState(tables[table]).get().sync?.();
+        continue;
+      }
+      const feed = feeds.get(table);
+      if (feed && rows.length) deliver(table, feed, rows);
+    }
+    if (catchUpOwed) askCatchUp();
+  }
+
+  /** The network or the app is back: drops every request still out, sends each waiting write now, and catches up if one is owed. */
+  function wake(): void {
+    rowSync.wake();
+    if (catchUpOwed) askCatchUp();
+  }
 
   function syncTable<T extends SyncedTable>(table: T): Record<string, StoredRow<T>> {
     // Inferring the row type from the client's schema over a union of tables never finishes; StoredRow names it.
@@ -362,7 +449,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
 
   /** The user's Retry: drops what is stuck, sends every waiting write now, and pulls again. */
   function retryNow(): Promise<void> {
-    rowSync.wake();
+    wake();
     return enableStoreSync();
   }
 
@@ -446,6 +533,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     accountNumber += 1;
     onboardingSent.clear();
     rowSync.reset();
+    clearTimeout(catchUpTimer);
+    catchUpOwed = false;
+    catchUpFrom = null;
+    newestSeen = 0;
     unanswered$.set({});
     refusedPulls$.set({});
     pulled$.set({});
@@ -506,8 +597,7 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
      */
     writes$: rowSync.writes$,
     onWriteRefused: rowSync.onRefused,
-    /** The network or the app is back: drops every request still out and sends each waiting write now. */
-    wake: rowSync.wake,
+    wake,
     unanswered$,
     refusedPulls$,
     firstPull,

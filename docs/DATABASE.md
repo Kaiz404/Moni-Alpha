@@ -34,6 +34,8 @@ Single PostgreSQL database on Supabase. Migrations live in `supabase/migrations/
 
 **Function:** `record_onboarding_step(step, platform, outcome?)` (#206) writes `profiles.onboarding` for the caller: each step once, never changed; `signed_up` only for an account made in the last day, stamped with the profile's `created_at`; any other step only after `signed_up`; `outcome` (`done` / `skipped`) on `alerts` and `battery` only. Returns the stored record. `supabase/queries/onboarding-funnel.sql` reads the funnel.
 
+**Function:** `sync_changes(since)` returns every synced table's rows changed after `since` as one JSON object keyed by table, at most 1000 a table, oldest change first, under each table's RLS (security invoker). The store calls it to catch up after its realtime feed joins again. `tags` and `transaction_tags` have no `updated_at` and are left out.
+
 **Auth hook:** `custom_access_token_hook` returns the token unchanged since #263; it stays because the hook is enabled on the project (`supabase/README.md`).
 
 ## Sync-related columns
@@ -68,6 +70,7 @@ When adding a synced table: add those columns, enable RLS + realtime, then regis
 - `20261209120000_finish_pre_guide_onboarding.sql` stamps `finished` on every account made before it that has `signed_up` and no `finished` (accounts from 6 Dec 2026 that the store marked before the guide existed), leaving the e2e onboarding users (`e2e-onboard-*`) alone, through `private.finish_onboarding_made_before(made_before)`. Runs twice safely. `20261209120100_preferences_no_default_currency.sql` drops `currency` from the `profiles.preferences` default, so a sign-up has no main currency until it picks one and the web's guide offers the browser's; stored rows keep theirs.
 - `20261206230000_splits.sql` creates `splits` (synced) and adds `transactions.split_id` and `my_share` and `debts.split_id`. `split_id` is a logical ID, like the debt references, and joins `enforce_owned_references` on both tables. Additive.
 - `20261206235000_proposal_receipts.sql` adds `proposed_transactions.receipt`. Additive.
+- `20261218120000_sync_changes.sql` adds `sync_changes(since)` for the store's catch-up. Additive: a build without the catch-up never calls it.
 - `20261207120000_langfuse_sweep_request.sql` turns on `pg_net` and `pg_cron` and adds `private.request_langfuse_sweep()`, which calls the `langfuse-sweep` Edge Function with the URL and secret it reads from Vault. The `private` schema is not exposed to the API and no client role may call it. `20261207120100_langfuse_sweep_schedule.sql` schedules it daily at 03:17 UTC (`supabase/README.md` § Edge Functions).
 - `20261119000000_wallet_balances_live_rows.sql` makes `wallet_balances` skip soft-deleted wallets and transactions and count income and expense only on their own wallet, so it agrees with the phone.
 - `20261119100000_qr_sign_ins.sql` creates `qr_sign_ins` for QR sign-in. No client reads it, so no build depends on it.

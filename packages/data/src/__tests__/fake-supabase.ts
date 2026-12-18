@@ -52,6 +52,10 @@ export function fakeSupabase() {
     realtimeLag: 0,
     /** Realtime handlers by table; each landed write reaches them as Postgres's change feed would. */
     realtime: new Map<string, ((payload: { eventType: string; new: Row; old: Row }) => void)[]>(),
+    /** Set, the realtime socket is down: a landed write reaches no handler, and nothing replays it later. */
+    feedDown: false,
+    /** Each channel's subscribe callback, which hears `SUBSCRIBED` when it joins and each time it joins again. */
+    joins: [] as ((status: string) => void)[],
   };
 
   const missing = (table: string): Result => ({
@@ -185,6 +189,7 @@ export function fakeSupabase() {
   function notify(table: string, eventType: string, row: Row) {
     const payload = { eventType, new: { ...row }, old: {} };
     const send = () => {
+      if (server.feedDown) return;
       for (const handler of server.realtime.get(table) ?? []) handler(payload);
     };
     if (server.realtimeLag > 0) setTimeout(send, server.realtimeLag);
@@ -215,17 +220,53 @@ export function fakeSupabase() {
           server.realtime.set(filter.table, [...(server.realtime.get(filter.table) ?? []), handler]);
           return channel;
         },
-        subscribe: () => channel,
+        subscribe: (joined?: (status: string) => void) => {
+          if (joined) {
+            server.joins.push(joined);
+            queueMicrotask(() => joined('SUBSCRIBED'));
+          }
+          return channel;
+        },
         unsubscribe: () => {},
       };
       return channel;
     },
     removeChannel: () => {},
-    /** Answers as `record_onboarding_step` does for an account onboarding never saw. */
-    rpc: async (fn: string, args: Row): Promise<{ data: Row | null; error: Result['error'] }> => {
-      server.calls.push(`rpc ${fn} ${String(args.step)}`);
-      server.requests += 1;
-      return server.offline ? { data: null, error: offline.error } : { data: {}, error: null };
+    /**
+     * `sync_changes` answers every table but the tag ones with its rows changed after `since`, at most
+     * 1000 each, as the migration does; anything else answers as `record_onboarding_step` does for an
+     * account onboarding never saw.
+     */
+    rpc: (fn: string, args: Row) => {
+      let signal: AbortSignal | undefined;
+      const answer = (): { data: Row | null; error: Result['error']; status?: number } => {
+        server.calls.push(fn === 'sync_changes' ? `rpc ${fn}` : `rpc ${fn} ${String(args.step)}`);
+        server.requests += 1;
+        if (server.offline) return { data: null, error: offline.error, status: 0 };
+        if (signal?.aborted) return { data: null, error: aborted.error, status: aborted.status };
+        if (fn !== 'sync_changes') return { data: {}, error: null };
+        const since = Date.parse(String(args.since));
+        const tables = [...server.tables]
+          .filter(([table]) => table !== 'tags' && table !== 'transaction_tags')
+          .map(([table, rows]) => [
+            table,
+            rows
+              .filter((row) => Date.parse(String(row.updated_at)) > since)
+              .sort((a, b) => Date.parse(String(a.updated_at)) - Date.parse(String(b.updated_at)))
+              .slice(0, 1000)
+              .map((row) => ({ ...row })),
+          ]);
+        return { data: Object.fromEntries(tables), error: null, status: 200 };
+      };
+      const call = {
+        abortSignal: (given: AbortSignal) => {
+          signal = given;
+          return call;
+        },
+        then: (resolve: (result: ReturnType<typeof answer>) => unknown, reject: (error: unknown) => unknown) =>
+          Promise.resolve().then(answer).then(resolve, reject),
+      };
+      return call;
     },
     auth: {
       getSession: async () => {
