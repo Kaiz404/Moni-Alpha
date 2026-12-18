@@ -208,11 +208,26 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     }
   }
 
-  /** Hands a table's changed rows to its feed; a version older than the one the device holds is dropped. */
+  /**
+   * When each row a feed brought was deleted, by its server stamp (Infinity for a hard delete). Legend-State
+   * drops a deleted row, so a catch-up answer read before the delete would otherwise find nothing held
+   * and put the row back.
+   */
+  const gone = new Map<string, number>();
+  const goneKey = (table: SyncedTable, id: unknown) => `${table} ${String(id)}`;
+
+  /** Hands a table's changed rows to its feed; a version older than the one the device holds, or than its delete, is dropped. */
   function deliver(table: SyncedTable, params: FeedParams, versions: Row[]): void {
     see(versions);
     const held = params.value$.peek();
-    const fresh = versions.filter((version) => rowSync.isNewer(table, version, held?.[String(version.id)]));
+    const fresh = versions.filter(
+      (version) =>
+        Date.parse(String(version.updated_at)) > (gone.get(goneKey(table, version.id)) ?? -Infinity) &&
+        rowSync.isNewer(table, version, held?.[String(version.id)]),
+    );
+    for (const version of fresh) {
+      if (version.deleted === true) gone.set(goneKey(table, version.id), Date.parse(String(version.updated_at)));
+    }
     if (fresh.length) params.update({ value: fresh, mode: 'merge' });
   }
 
@@ -224,13 +239,18 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
       .channel(`moni_${table}_${(channels += 1)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table }, (payload: FeedPayload) => {
         if (payload.eventType === 'DELETE') {
+          gone.set(goneKey(table, payload.old.id), Infinity);
           params.update({ value: [{ ...payload.old, [internal.symbolDelete]: true }] });
           return;
         }
         deliver(table, params, [payload.new]);
       })
       .subscribe((status: string) => {
-        if (status !== 'SUBSCRIBED') return;
+        // The drop is where the missed changes start, whatever another table's feed brings before this one is back.
+        if (status !== 'SUBSCRIBED') {
+          if (joined) catchUpFrom ??= newestSeen;
+          return;
+        }
         if (joined) askCatchUp();
         joined = true;
       });
@@ -251,7 +271,9 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
   let catchUpTimer: ReturnType<typeof setTimeout> | undefined;
   let catchUpOwed = false;
   let catchingUp = false;
-  /** The newest change seen when the feed came back, kept until a catch-up lands: a change fed since then would skip the drop's rows. */
+  /** A rejoin or wake came while a catch-up was out; `wake` may have cut that one off, so another goes after it. */
+  let catchUpAgain = false;
+  /** The newest change seen when a feed dropped (or came back), kept until a catch-up lands: a change fed since then would skip the drop's rows. */
   let catchUpFrom: number | null = null;
   function askCatchUp(): void {
     catchUpFrom ??= newestSeen;
@@ -259,7 +281,11 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     catchUpTimer = setTimeout(() => void catchUp(), CATCH_UP_DELAY);
   }
   async function catchUp(): Promise<void> {
-    if (catchingUp || !authReady$.peek()) {
+    if (catchingUp) {
+      catchUpAgain = true;
+      return;
+    }
+    if (!authReady$.peek()) {
       catchUpOwed = true;
       return;
     }
@@ -273,29 +299,37 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     const since = new Date(Math.max(0, (catchUpFrom || newestSeen) - CATCH_UP_MARGIN)).toISOString();
     const result = await gateway.changesSince(since, rowSync.woken());
     catchingUp = false;
+    const again = catchUpAgain;
+    catchUpAgain = false;
     if (account !== accountNumber) return;
     if (!result.ok) {
       catchUpOwed = true;
       if (result.reauth) reauth();
+      if (again) askCatchUp();
       return;
     }
-    if (!catchUpOwed) catchUpFrom = null;
+    if (!again) catchUpFrom = null;
     for (const [table, rows] of Object.entries(result.tables) as [SyncedTable, Row[]][]) {
       if (rows.length >= CHANGES_CAP) {
-        fullPulls.add(table);
-        void syncState(tables[table]).get().sync?.();
+        // A pull of this table already out would take this one's place, so the full pull goes after it.
+        void (pullsOut.get(table)?.result ?? Promise.resolve()).then(() => {
+          if (account !== accountNumber) return;
+          fullPulls.add(table);
+          return syncState(tables[table]).get().sync?.();
+        });
         continue;
       }
       const feed = feeds.get(table);
       if (feed && rows.length) deliver(table, feed, rows);
     }
-    if (catchUpOwed) askCatchUp();
+    if (again) askCatchUp();
   }
 
   /** The network or the app is back: drops every request still out, sends each waiting write now, and catches up if one is owed. */
   function wake(): void {
     rowSync.wake();
-    if (catchUpOwed) askCatchUp();
+    if (catchingUp) catchUpAgain = true;
+    else if (catchUpOwed) askCatchUp();
   }
 
   function syncTable<T extends SyncedTable>(table: T): Record<string, StoredRow<T>> {
@@ -535,8 +569,10 @@ export function createMoniStore({ supabase, persist, uuid, platform }: CreateMon
     rowSync.reset();
     clearTimeout(catchUpTimer);
     catchUpOwed = false;
+    catchUpAgain = false;
     catchUpFrom = null;
     newestSeen = 0;
+    gone.clear();
     unanswered$.set({});
     refusedPulls$.set({});
     pulled$.set({});

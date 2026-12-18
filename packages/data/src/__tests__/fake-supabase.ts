@@ -243,7 +243,6 @@ export function fakeSupabase() {
         server.calls.push(fn === 'sync_changes' ? `rpc ${fn}` : `rpc ${fn} ${String(args.step)}`);
         server.requests += 1;
         if (server.offline) return { data: null, error: offline.error, status: 0 };
-        if (signal?.aborted) return { data: null, error: aborted.error, status: aborted.status };
         if (fn !== 'sync_changes') return { data: {}, error: null };
         const since = Date.parse(String(args.since));
         const tables = [...server.tables]
@@ -258,13 +257,23 @@ export function fakeSupabase() {
           ]);
         return { data: Object.fromEntries(tables), error: null, status: 200 };
       };
+      // The server reads when the request lands; `latency` (by `rpc <fn>`) holds the answer back after that.
       const call = {
         abortSignal: (given: AbortSignal) => {
           signal = given;
           return call;
         },
-        then: (resolve: (result: ReturnType<typeof answer>) => unknown, reject: (error: unknown) => unknown) =>
-          Promise.resolve().then(answer).then(resolve, reject),
+        then: (resolve: (result: ReturnType<typeof answer>) => unknown, reject: (error: unknown) => unknown) => {
+          const read = answer();
+          const lag = server.latency?.(`rpc ${fn}`) ?? 0;
+          const answered = lag > 0 ? new Promise<typeof read>((done) => setTimeout(() => done(read), lag)) : Promise.resolve(read);
+          const cut = new Promise<typeof read>((done) => {
+            const stop = () => done({ data: null, error: aborted.error, status: aborted.status });
+            if (signal?.aborted) stop();
+            signal?.addEventListener('abort', stop);
+          });
+          return Promise.race([answered, cut]).then(resolve, reject);
+        },
       };
       return call;
     },

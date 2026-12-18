@@ -78,6 +78,34 @@ describe('a realtime feed that joins again', () => {
     expect(names(store)).toEqual(['Grab Food', 'KFC', 'Touch n Go']);
   });
 
+  it('never brings back a row the feed deleted while the catch-up was out', async () => {
+    const { server, store } = await signedInStore();
+    changeWhileDown(server);
+    server.latency = (call) => (call === 'rpc sync_changes' ? 300 : 0);
+    rejoin(server);
+    await wait(1_100);
+    const aliases = server.tables.get('merchant_aliases')!;
+    const deleted = { ...aliases[1]!, deleted: true, updated_at: '2026-12-18T04:00:00.000Z' };
+    aliases[1] = deleted;
+    for (const handler of server.realtime.get('merchant_aliases') ?? []) handler({ eventType: 'UPDATE', new: { ...deleted }, old: {} });
+    await wait(600);
+
+    expect(names(store)).toEqual(['Grab Food']);
+  });
+
+  it('sends the catch-up again when the app comes back while one is out', async () => {
+    const { server, store } = await signedInStore();
+    changeWhileDown(server);
+    server.latency = (call) => (call === 'rpc sync_changes' ? 500 : 0);
+    rejoin(server);
+    await wait(1_200);
+    store.wake();
+    await wait(2_000);
+
+    expect(names(store)).toEqual(['Grab Food', 'Touch n Go']);
+    expect(catchUps(server)).toBe(2);
+  });
+
   it('asks nothing when it first joins', async () => {
     const { server } = await signedInStore();
     await wait(1_300);
