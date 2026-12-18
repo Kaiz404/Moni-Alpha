@@ -21,6 +21,7 @@ import { EveningNotificationTaps } from '@/components/habit/evening-sync';
 import { ReviewNotificationTaps } from '@/components/review/notification-taps';
 import { StoreSyncActivator } from '@/components/providers/store-sync-activator';
 import { GuideLoader } from '@/components/onboarding/guide-loader';
+import { ForegroundTokenRefresh } from '@/components/providers/foreground-token-refresh';
 import { SheetHost } from '@/components/ui/sheet/sheet-host';
 import { textFonts } from '@/components/ui/text';
 import { ToastHost } from '@/components/ui/toast';
@@ -161,6 +162,7 @@ export default function RootLayout() {
               <AuthProvider>
                 {/* First, so a page's own status bar (Home's field) mounts after it and wins on a cold start. */}
                 <ThemeStatusBar theme={theme} />
+                <ForegroundTokenRefresh />
                 <StoreSyncActivator />
                 <GuideLoader />
                 <AuthGuard>

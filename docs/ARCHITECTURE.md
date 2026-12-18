@@ -65,7 +65,7 @@ Android notifications are prefiltered on-device (`lib/notifications/notification
 
 ## Auth
 
-- Users authenticate with Supabase Auth (email/password). Sessions persist in MMKV on mobile, cookies on web.
+- Users authenticate with Supabase Auth (email/password). Sessions persist in MMKV on mobile, cookies on web. On the phone the access token refreshes on a timer only while the app is in the front (`ForegroundTokenRefresh`); the headless runtime refreshes an expired one on demand through `getSession()`.
 - Supabase signs access tokens with an **asymmetric ES256 key**; the Go backend verifies them statelessly via the JWKS endpoint.
 - API keys are the new Supabase key system: `sb_publishable_...` in clients, `sb_secret_...` server-side only. Legacy `anon`/`service_role` JWT keys are being phased out.
 - Work that needs the secret key runs as Supabase Edge Functions (`supabase/functions/`), which both apps call:
