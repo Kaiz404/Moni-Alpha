@@ -1,0 +1,26 @@
+name: Supabase usage
+
+# Fails, so GitHub emails the owner, when yesterday's requests on the Supabase project passed
+# USAGE_DAILY_LIMIT. The log shows which client spent them (scripts/ops/supabase-usage.mjs).
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  usage:
+    name: Requests a day
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: node scripts/ops/supabase-usage.mjs --check
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: yucjcjquwpwkgowzthhn
+          USAGE_DAILY_LIMIT: 50000

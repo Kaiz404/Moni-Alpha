@@ -30,6 +30,10 @@ npx supabase db query --remote --yes -f supabase/tests/onboarding_steps.sql   # 
 npx supabase db query --remote --read-only -f supabase/queries/onboarding-funnel.sql
 ```
 
+## Usage
+
+`node scripts/ops/supabase-usage.mjs` prints the project's requests a day for the last 7 days and the last 24 hours by client (phone, browser, web-verify, Go backend, scripts) and path, read from the Management API with the CLI's login. With `--check` it exits 1 when the last finished day passed `USAGE_DAILY_LIMIT` (default 50000); the `Supabase usage` workflow runs that every morning, so a test storm fails it and GitHub emails the owner. Each request costs about 1.25 KB of the free plan's 1 GB log ingestion.
+
 ## API keys
 
 Use the new key system (Dashboard → Settings → API Keys):
