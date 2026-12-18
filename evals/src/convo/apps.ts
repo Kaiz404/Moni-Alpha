@@ -9,6 +9,7 @@ import { registerHooks } from 'node:module';
 const stubs: Record<string, string> = {
   'react-native-mmkv': new URL('./stubs/mmkv.mjs', import.meta.url).href,
   '@/lib/store': new URL('./stubs/store.mjs', import.meta.url).href,
+  'expo-crypto': new URL('./stubs/expo-crypto.mjs', import.meta.url).href,
 };
 
 registerHooks({
@@ -19,6 +20,5 @@ registerHooks({
 });
 
 export const phone = await import('../../../apps/mobile/lib/ai/chat/messages.ts');
-export const phoneSessions = await import('../../../apps/mobile/lib/ai/chat/sessions.ts');
 export const webThread = await import('../../../apps/web/src/lib/chat-thread.ts');
 export const webAgent = await import('../../../apps/web/src/lib/chat-agent.ts');

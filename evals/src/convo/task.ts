@@ -10,14 +10,15 @@ import type { ChatHistoryMessage, SplitDefinition } from '@repo/types';
 import { askMoni, draftView } from '../agent/task.ts';
 import { readLedger, snapshotFor, toolContext } from '../agent/context.ts';
 import type { LedgerFixture } from '../agent/ledger-kit.ts';
-import { phone, phoneSessions, webAgent, webThread } from './apps.ts';
+import { phone, webAgent, webThread } from './apps.ts';
 import type { ConvoInput, ConvoOutput, ConvoTurn, TurnApp } from './types.ts';
 
-type PhoneMessage = Parameters<typeof phone.appendMessage>[0];
+type PhoneMessage = Parameters<typeof phone.appendMessage>[1];
 type WebMessage = Parameters<typeof webThread.historyForApi>[0][number];
 type WebSplit = Extract<WebMessage, { kind: 'split' }>;
 
 const tracer = trace.getTracer('moni-evals');
+const PHONE_CHAT = 'eval-convo';
 /** The apps' cap on the message they send (`MESSAGE_MAX` on both). */
 const MESSAGE_MAX = 2000;
 
@@ -40,11 +41,11 @@ function phoneThread(ledger: LedgerFixture, nextId: () => string): Thread {
   const thread: PhoneMessage[] = [];
   const bills = ledger.projection.transactionsById;
   /** The phone keeps its thread in a store shared by every conversation; nothing awaits between writing and reading it. */
-  const history = (now: Date) => {
+  const history = () => {
     process.env.TZ = ledger.timeZone;
-    phone.deleteThread(phoneSessions.todayThreadDay(now));
-    for (const message of thread) phone.appendMessage(message);
-    return phone.exportHistoryForApi(6, now);
+    phone.deleteChat(PHONE_CHAT);
+    for (const message of thread) phone.appendMessage(PHONE_CHAT, message);
+    return phone.exportHistoryForApi(PHONE_CHAT);
   };
   return {
     ask(text, at) {
@@ -76,7 +77,7 @@ function phoneThread(ledger: LedgerFixture, nextId: () => string): Thread {
         (line): line is string => Boolean(line),
       );
       while (lines.length > 1 && lines.join('\n\n').length > MESSAGE_MAX) lines.pop();
-      return { conversing, route, app: 'moni', message: lines.join('\n\n'), history: history(at) };
+      return { conversing, route, app: 'moni', message: lines.join('\n\n'), history: history() };
     },
     answer(text, app, outcome, at) {
       const base = { id: nextId(), role: 'assistant' as const, createdAt: at.toISOString() };
