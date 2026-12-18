@@ -11,12 +11,11 @@ import {
   useGuide,
 } from '@/lib/onboarding/guide-store';
 import { paywallStop } from '@/lib/onboarding/paywall-stop';
-
-/** How often a failed read is tried again while Moni stays open. */
-const RETRY_MS = 15_000;
+import { RETRY_START_MS, retryDelay } from '@/lib/onboarding/retry-delay';
 
 /**
- * Reads the guide's record for whoever signs in, tries again after a failed read, and records
+ * Reads the guide's record for whoever signs in, tries again after a failed read (15 s, then doubling to
+ * 5 min while it keeps failing, and at once when Moni comes to the front), and records
  * `finished` once the last stop is passed.
  */
 export function GuideLoader() {
@@ -32,12 +31,22 @@ export function GuideLoader() {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') retryGuide();
     });
-    const timer = setInterval(() => {
-      if (guideReadFailed()) retryGuide();
-    }, RETRY_MS);
+    let failures = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      if (guideReadFailed()) {
+        retryGuide();
+        failures += 1;
+        timer = setTimeout(tick, retryDelay(failures, Math.random()));
+      } else {
+        failures = 0;
+        timer = setTimeout(tick, RETRY_START_MS);
+      }
+    };
+    timer = setTimeout(tick, RETRY_START_MS);
     return () => {
       subscription.remove();
-      clearInterval(timer);
+      clearTimeout(timer);
     };
   }, [userId]);
 
