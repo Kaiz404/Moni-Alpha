@@ -9,7 +9,9 @@ const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey, {
   auth: {
     storage: authMMKV,
-    autoRefreshToken: true,
+    // Off, auth-js would run its refresh timer in every runtime, the headless capture one too; ForegroundTokenRefresh
+    // runs it while the app is in the front, and getSession() refreshes an expired token on demand everywhere else.
+    autoRefreshToken: false,
     persistSession: true,
     detectSessionInUrl: false,
   },
