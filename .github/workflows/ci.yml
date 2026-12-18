@@ -220,6 +220,9 @@ jobs:
           ANDROID_SIGNING_PROPERTIES: ${{ secrets.ANDROID_SIGNING_PROPERTIES }}
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
+          for name in MOBILE_ENV ANDROID_UPLOAD_KEYSTORE_BASE64 ANDROID_SIGNING_PROPERTIES PLAY_SERVICE_ACCOUNT_JSON; do
+            [[ -n ${!name} ]] || { echo "::error::the secret $name is empty (docs/SETUP.md, CI/CD)"; exit 1; }
+          done
           umask 077
           printf '%s\n' "$MOBILE_ENV" >apps/mobile/.env
           keys=$HOME/.config/moni
