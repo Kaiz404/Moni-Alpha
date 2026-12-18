@@ -13,6 +13,7 @@ Docs are lean and single-source-of-truth. When a change affects any area below, 
 | --- | --- |
 | Architecture, sync model, app boundaries, hosting | `docs/ARCHITECTURE.md` |
 | Env vars, setup steps, tooling, keys | `docs/SETUP.md` + relevant `.env.example` |
+| How collaborators set up, test, ship or roll back; CI/CD jobs | `CONTRIBUTING.md` + `docs/SETUP.md` § CI/CD |
 | Migrations, tables, RLS, storage buckets | `docs/DATABASE.md` |
 | AI endpoints, models, prompts, rate limits, wire contract | `docs/AI.md` |
 | AI eval suites, datasets, scores | `evals/README.md` + the suite's `datasets/<suite>/README.md` |

@@ -44,6 +44,7 @@ A push that fails the gate is not deployed; the next push that passes ships ever
 
 | Doc                                                                                        | Covers                                               |
 | ------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| [CONTRIBUTING.md](CONTRIBUTING.md)                                                         | Set up, run locally, test and ship (start here)      |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)                                               | System design, data flows, core decisions            |
 | [docs/SETUP.md](docs/SETUP.md)                                                             | Environment setup, env vars, Google Maps keys        |
 | [docs/DATABASE.md](docs/DATABASE.md)                                                       | Schema, RLS, sync columns, storage                   |

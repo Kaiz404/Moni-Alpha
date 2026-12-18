@@ -1,5 +1,7 @@
 # Codex Project Instructions
 
+How to set up, run, test and ship (push to `main`; CI deploys on a green gate): [CONTRIBUTING.md](CONTRIBUTING.md). Read it before your first change.
+
 This repository uses Cursor rules as the canonical agent guidance source. Do not duplicate those rules here; read them from `.cursor/rules/` so Cursor and Codex stay in sync.
 
 ## Cursor Rule Loading

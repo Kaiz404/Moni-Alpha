@@ -29,6 +29,8 @@ Run: `pnpm --filter moni dev` / `pnpm --filter backend dev` / `pnpm --filter web
 
 ## Shipping
 
+The full collaborator playbook (set up, run locally, test, ship, roll back) is `CONTRIBUTING.md`.
+
 - Push straight to `main`; there are no branches or PRs to open. Run `scripts/verify/gate.sh` before you push.
 - Every push to `main` that passes CI's Gate job deploys itself (`.github/workflows/ci.yml`): Supabase migrations and Edge Functions first, then the web app to Vercel and the phone app, as an over-the-air update to the Play build and the daily app, or a Play internal release when the native fingerprint changed. Never deploy from a laptop. A push that fails the gate stays on `main` undeployed until a fix passes.
 - A migration ships on push to the Supabase project that also holds testers' data: it must keep existing rows and be safe to run on them.
