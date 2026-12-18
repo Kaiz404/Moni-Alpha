@@ -18,7 +18,7 @@ Open any private path signed out, or `/login`, then Continue with email.
 
 ## Gotchas
 
-- The drive never submits Create account or Forgot password: both send real email from the dev project.
+- The drive never submits Create account or Forgot password: both send email (to the local stack's Mailpit by default, real email under `MONI_SUPABASE=hosted`).
 - The email check allows 30 per caller address in 10 minutes ("Too many email checks. Try again in a few minutes."); parallel slots share it.
 - Google sign-in can't be driven headless; check its redirect URL by hand (docs/SETUP.md, Google Sign-In, Web).
 - Signed in, `/`, `/login` and `/login/forgot` redirect to `next` or `/home`.
