@@ -1,25 +1,44 @@
 /**
- * Times a first sign-in's pull against the dev project as the e2e user: each request, and when Home's
- * tables and every table landed. EXTRA_RTT_MS adds latency to each request and MAX_PER_HOST caps the
- * requests out at once, as React Native's OkHttp does on Android (5).
+ * Times a first sign-in's pull as the e2e user: each request, and when Home's tables and every table
+ * landed. It runs on the local Supabase stack, reseeding the phone's e2e user there with the full profile;
+ * MONI_SUPABASE=hosted times the dev project from the env file instead. EXTRA_RTT_MS adds latency to each
+ * request and MAX_PER_HOST caps the requests out at once, as React Native's OkHttp does on Android (5).
  *
  *   EXTRA_RTT_MS=300 MAX_PER_HOST=5 pnpm --filter @repo/core exec tsx ../data/scripts/time-first-pull.ts [env file]
  */
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { observe } from '@legendapp/state';
 import { SYNCED_TABLES, type SyncedTable } from '@repo/core';
 import { createClient } from '@supabase/supabase-js';
 
+import { localSupabase, supabaseTarget } from '../../../scripts/verify/supabase-target.mjs';
 import { memoryPersist } from '../src/persist';
 import { createMoniStore } from '../src/store';
 
-const envFile = process.argv[2] ?? `${import.meta.dirname}/../../../apps/mobile/.env.e2e`;
-const env = Object.fromEntries(
-  readFileSync(envFile, 'utf8')
-    .split('\n')
-    .filter((line) => /^[A-Z0-9_]+=/.test(line))
-    .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1).trim()]),
-);
+const repo = `${import.meta.dirname}/../../..`;
+const envFile = process.argv[2] ?? `${repo}/apps/mobile/.env.e2e`;
+const env: Record<string, string | undefined> = existsSync(envFile)
+  ? Object.fromEntries(
+      readFileSync(envFile, 'utf8')
+        .split('\n')
+        .filter((line) => /^[A-Z0-9_]+=/.test(line))
+        .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1).trim()]),
+    )
+  : {};
+if (supabaseTarget() === 'local') {
+  const local = localSupabase();
+  env.EXPO_PUBLIC_SUPABASE_URL = local.url;
+  env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = local.publishable;
+  env.SUPABASE_SECRET_KEY = local.secret;
+  env.E2E_EMAIL ??= 'e2e-phone@example.com';
+  env.E2E_PASSWORD ??= 'local-e2e-phone-password';
+  execFileSync('node', [`${repo}/apps/mobile/scripts/e2e/seed.mjs`, '--reset', '--profile', 'full'], {
+    env: { ...process.env, ...env, MONI_SUPABASE: 'local' },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+}
+console.log(`timing ${env.EXPO_PUBLIC_SUPABASE_URL}`);
 const extraRtt = Number(process.env.EXTRA_RTT_MS ?? 0);
 const perHost = Number(process.env.MAX_PER_HOST ?? Infinity);
 

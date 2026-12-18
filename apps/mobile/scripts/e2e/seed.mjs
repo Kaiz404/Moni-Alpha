@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { localSupabase } from '../../../../scripts/verify/supabase-target.mjs';
 import { DELETE_ORDER, INSERT_ORDER, PROFILES, buildProfile, todayInTimezone } from './fixtures.mjs';
 
 const MOBILE_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -94,11 +95,17 @@ function mainCheckout() {
 }
 
 // Same order as build-apk.sh: this worktree's .env.e2e, the main checkout's, then the .env
-// files. A variable already set wins, and the first file that sets a key wins.
+// files. A variable already set wins, and the first file that sets a key wins. The seed talks to the
+// hosted dev project, which the phone's MoniCat E2E build uses; MONI_SUPABASE=local points it at the
+// local stack (web-verify sets the stack's URL and keys itself).
 export function loadEnv(env = process.env) {
   const main = mainCheckout();
   const files = [join(MOBILE_ROOT, '.env.e2e'), main && join(main, 'apps/mobile/.env.e2e'), join(MOBILE_ROOT, '.env'), main && join(main, 'apps/mobile/.env')];
   const loaded = { ...env };
+  if (env.MONI_SUPABASE === 'local' && !env.EXPO_PUBLIC_SUPABASE_URL) {
+    const local = localSupabase();
+    Object.assign(loaded, { EXPO_PUBLIC_SUPABASE_URL: local.url, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: local.publishable, SUPABASE_SECRET_KEY: local.secret });
+  }
   for (const file of files) {
     if (!file || !existsSync(file)) continue;
     for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {

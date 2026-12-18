@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Drives the real web app the way a user does and prints PASS or FAIL per check; the last line is the verdict.
 //   node apps/web/scripts/verify/drive.mjs [--no-build] [--dev] [--out <dir>] [--skip-qr] [--doctor] [--port <n>]
-// Builds and starts the app on a free port with the dev project's keys from apps/mobile/.env.e2e (this
-// checkout's, then the main checkout's), reseeds the web's own e2e user (E2E_WEB_EMAIL) for the boards'
-// day, signs in only as that user, and saves screenshots beside the board renders, with board-and-app
-// pairs for the screens a board draws. The phone's e2e user is never read or written.
+// Builds and starts the app on a free port against the local Supabase stack (started when it isn't up),
+// or with MONI_SUPABASE=hosted against the dev project's keys in apps/mobile/.env.e2e (this checkout's,
+// then the main checkout's). Reseeds the web's own e2e user (E2E_WEB_EMAIL) for the boards' day, signs in
+// only as that user, and saves screenshots beside the board renders, with board-and-app pairs for the
+// screens a board draws. The phone's e2e user is never read or written.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -31,6 +32,7 @@ import { verifyFirstRun, verifyStates } from './states.mjs';
 import { verifyOnboarding } from './onboarding.mjs';
 import { continueWithEmail, openEmailStep, signInWithEmail } from './sign-in.mjs';
 import { slotEmail } from '../../../mobile/scripts/e2e/seed.mjs';
+import { localSupabase, supabaseTarget } from '../../../../scripts/verify/supabase-target.mjs';
 
 // Started without a slot (straight from node, not `pnpm --filter web verify`), it would reseed slot 0's user
 // under another run. Take a slot first, then run as that slot.
@@ -87,7 +89,11 @@ function check(name, ok, detail) {
   return ok;
 }
 
-function loadEnv() {
+/**
+ * The e2e users come from apps/mobile/.env.e2e. On the local stack its URL and keys are replaced by the
+ * stack's, and a checkout without the file gets local-only users.
+ */
+function loadEnv(target) {
   const main = /^worktree (.+)$/m.exec(
     execFileSync('git', ['-C', repo, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }),
   )?.[1];
@@ -100,9 +106,19 @@ function loadEnv() {
       if (match && !(match[1] in env)) env[match[1]] = match[2].trim().replace(/^['"]|['"]$/g, '');
     }
   }
+  if (target === 'local') {
+    const local = localSupabase();
+    Object.assign(env, { EXPO_PUBLIC_SUPABASE_URL: local.url, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: local.publishable, SUPABASE_SECRET_KEY: local.secret });
+    env.E2E_WEB_EMAIL ??= 'e2e-web@example.com';
+    env.E2E_WEB_PASSWORD ??= 'local-e2e-web-password';
+  }
   for (const key of ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_SECRET_KEY', 'E2E_WEB_EMAIL', 'E2E_WEB_PASSWORD']) {
     if (!env[key]) throw new Error(`${key} is missing from apps/mobile/.env.e2e`);
   }
+  // seed.mjs, run by this drive and its parts, takes a variable already set over .env.e2e's.
+  for (const key of ['EXPO_PUBLIC_SUPABASE_URL', 'EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_SECRET_KEY', 'E2E_WEB_EMAIL', 'E2E_WEB_PASSWORD'])
+    process.env[key] = env[key];
+  process.env.MONI_SUPABASE = target;
   return { ...env, email: slotEmail(env.E2E_WEB_EMAIL, process.env.MONI_WEB_SLOT), password: env.E2E_WEB_PASSWORD };
 }
 
@@ -139,7 +155,8 @@ async function waitFor(url, ms) {
   return false;
 }
 
-const env = loadEnv();
+const target = supabaseTarget();
+const env = loadEnv(target);
 const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL.replace(/\/$/, '');
 const publishable = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const appEnv = {
@@ -154,9 +171,33 @@ const appEnv = {
 };
 const realGateway = Boolean(process.env.NEXT_PUBLIC_AI_API_URL);
 const next = join(web, 'node_modules', '.bin', 'next');
+console.log(`supabase: ${target} (${supabaseUrl})${target === 'local' ? '; MONI_SUPABASE=hosted for the dev project' : ''}`);
+// NEXT_PUBLIC_ values are baked into the build, so a build made for another project (gate.sh's, with
+// apps/web/.env) must not be reused by --no-build.
+const builtFor = join(web, '.next', 'moni-verify-supabase.json');
+const builtUrl = () => (existsSync(builtFor) ? JSON.parse(readFileSync(builtFor, 'utf8')).url : null);
+
+/**
+ * A gateway named by NEXT_PUBLIC_AI_API_URL verifies tokens against its SUPABASE_URL's JWKS. An empty
+ * Places request answers 401 to a token from another project and 400 past the check, with no model call.
+ */
+async function checkGateway() {
+  const token = await userToken().catch(() => null);
+  if (!token) return check("the AI gateway check signs in as the web's e2e user", false, 'run the drive once to seed it');
+  const res = await fetch(`${process.env.NEXT_PUBLIC_AI_API_URL.replace(/\/$/, '')}/places/autocomplete`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  }).catch((error) => ({ status: String(error) }));
+  return check(
+    `the AI gateway accepts ${target === 'local' ? 'the local stack' : 'the dev project'}'s tokens${target === 'local' ? ' (start it with SUPABASE_URL=' + supabaseUrl + ')' : ''}`,
+    res.status !== 401 && typeof res.status === 'number' && res.status < 500,
+    res.status,
+  );
+}
 
 if (flag('--doctor')) {
-  check("apps/mobile/.env.e2e has the dev project keys and the web's e2e user", true);
+  check(target === 'local' ? 'the local Supabase stack is up, with its keys' : "apps/mobile/.env.e2e has the dev project keys and the web's e2e user", true);
   check("the web's e2e user is not the phone's", env.email.toLowerCase() !== env.E2E_EMAIL?.toLowerCase(), env.email);
   check('Playwright has its Chromium', existsSync(chromium.executablePath()), chromium.executablePath());
   const poll = await fetch(`${supabaseUrl}/functions/v1/qr-poll`, {
@@ -166,9 +207,10 @@ if (flag('--doctor')) {
   })
     .then((res) => res.json())
     .catch((error) => ({ error: String(error) }));
-  check('the dev project answers qr-poll', poll?.status === 'expired', poll);
+  check(`${target === 'local' ? 'the local stack' : 'the dev project'} answers qr-poll`, poll?.status === 'expired', poll);
   const start = await fetch(`${supabaseUrl}/functions/v1/qr-start`, { method: 'OPTIONS' }).catch(() => null);
   check('qr-start is deployed', start?.ok === true, start?.status);
+  if (realGateway) await checkGateway();
   console.log(failures === 0 ? 'web-verify doctor PASS' : `web-verify doctor FAIL: ${failures} checks`);
   process.exit(failures === 0 ? 0 : 1);
 }
@@ -177,9 +219,18 @@ const dev = flag('--dev');
 if (!dev && !flag('--no-build')) {
   console.log('building the web app');
   execFileSync(next, ['build'], { cwd: web, env: appEnv, stdio: ['ignore', 'ignore', 'inherit'] });
+  writeFileSync(builtFor, JSON.stringify({ url: supabaseUrl }));
+}
+if (!dev && flag('--no-build') && builtUrl() !== supabaseUrl) {
+  console.log(`web-verify FAIL: the last build talks to ${builtUrl() ?? 'an unknown project'}, not ${supabaseUrl}; run without --no-build`);
+  process.exit(1);
 }
 console.log(`reseeding ${env.email} with the full profile for ${SEED_DAY}`);
 webSeed('--reset', '--profile', 'full', '--today', SEED_DAY);
+if (realGateway && !(await checkGateway())) {
+  console.log(`web-verify FAIL: the AI gateway at ${process.env.NEXT_PUBLIC_AI_API_URL} refuses ${supabaseUrl}'s tokens`);
+  process.exit(1);
+}
 let seeded = JSON.parse(webSeed('--query', 'fingerprint'));
 const port = option('--port') ? Number(option('--port')) : await freePort();
 const base = `http://127.0.0.1:${port}`;
