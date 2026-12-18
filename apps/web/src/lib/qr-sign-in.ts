@@ -56,6 +56,47 @@ export function nextPollDelay(state: QrState, now: number): number | null {
   return Math.min(POLL_MS, Math.max(0, state.codeExpiresAt - now));
 }
 
+type Visibility = {
+  visibilityState: DocumentVisibilityState;
+  addEventListener: (type: 'visibilitychange', listener: () => void) => void;
+  removeEventListener: (type: 'visibilitychange', listener: () => void) => void;
+};
+
+/**
+ * Runs `poll` after each `next()` delay until `next()` is null or the returned stop is called. A hidden tab
+ * sends nothing: the wait is dropped, and the moment the tab shows again one poll goes out at once.
+ */
+export function startPollLoop(options: { next: () => number | null; poll: () => Promise<void>; page: Visibility }): () => void {
+  const { next, poll, page } = options;
+  let live = true;
+  let out = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const run = () => {
+    out = true;
+    void poll().finally(() => {
+      out = false;
+      if (live) schedule();
+    });
+  };
+  const schedule = () => {
+    if (page.visibilityState === 'hidden') return;
+    const delay = next();
+    if (delay !== null) timer = setTimeout(run, delay);
+  };
+  const onVisibility = () => {
+    clearTimeout(timer);
+    if (page.visibilityState === 'hidden' || out) return;
+    run();
+  };
+  page.addEventListener('visibilitychange', onVisibility);
+  schedule();
+  return () => {
+    live = false;
+    clearTimeout(timer);
+    page.removeEventListener('visibilitychange', onVisibility);
+  };
+}
+
 /** "New code in 0:42": whole seconds left on the shown code, rounded up, never below 0:00. */
 export function countdown(codeExpiresAt: number, now: number): string {
   const seconds = Math.max(0, Math.ceil((codeExpiresAt - now) / 1000));

@@ -10,6 +10,7 @@ import {
   parseQrStart,
   qrReducer,
   signInLink,
+  startPollLoop,
   type QrState,
 } from '@/lib/qr-sign-in';
 import { createClient } from '@/lib/supabase/client';
@@ -68,32 +69,18 @@ export function QrPanel({ next }: { next: string }) {
   const pollSecret = showing?.pollSecret ?? null;
   useEffect(() => {
     if (showing === null) return;
-    let live = true;
     let seen: QrState = showing;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = () => {
-      const delay = nextPollDelay(seen, Date.now());
-      if (delay !== null) timer = setTimeout(poll, delay);
-    };
-    const poll = () => {
+    const poll = () =>
       createClient()
         .functions.invoke('qr-poll', { body: { pollSecret: showing.pollSecret } })
         .then(({ data, error }) => {
-          if (!live) return;
-          if (!error) {
-            const event = { type: 'polled', poll: parseQrPoll(data) } as const;
-            seen = qrReducer(seen, event);
-            dispatch(event);
-          }
-          schedule();
+          if (error) return;
+          const event = { type: 'polled', poll: parseQrPoll(data) } as const;
+          seen = qrReducer(seen, event);
+          dispatch(event);
         })
-        .catch(() => live && schedule());
-    };
-    schedule();
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
+        .catch(() => {});
+    return startPollLoop({ next: () => nextPollDelay(seen, Date.now()), poll, page: document });
   }, [pollSecret]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

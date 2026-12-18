@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { countdown, nextPollDelay, qrReducer, signInLink, type QrState } from '../qr-sign-in';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { countdown, nextPollDelay, qrReducer, signInLink, startPollLoop, type QrState } from '../qr-sign-in';
 
 const T0 = Date.parse('2026-11-19T10:00:00.000Z');
 
@@ -83,5 +83,74 @@ describe('signInLink', () => {
   it('holds the code for the phone scanner', () => {
     expect(signInLink('a-b_c', 'moni')).toBe('moni://sign-in?code=a-b_c');
     expect(signInLink('a+b', 'moni-e2e')).toBe('moni-e2e://sign-in?code=a%2Bb');
+  });
+});
+
+describe('startPollLoop', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  function tab() {
+    const listeners = new Set<() => void>();
+    const page = {
+      visibilityState: 'visible' as DocumentVisibilityState,
+      addEventListener: (_: 'visibilitychange', fn: () => void) => void listeners.add(fn),
+      removeEventListener: (_: 'visibilitychange', fn: () => void) => void listeners.delete(fn),
+    };
+    const show = (state: DocumentVisibilityState) => {
+      page.visibilityState = state;
+      listeners.forEach((fn) => fn());
+    };
+    return { page, show, listeners };
+  }
+
+  it('polls every few seconds while the tab shows', async () => {
+    const { page } = tab();
+    const poll = vi.fn(async () => {});
+    startPollLoop({ next: () => 3000, poll, page });
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(poll).toHaveBeenCalledTimes(3);
+  });
+
+  it('sends nothing while the tab is hidden and polls at once when it shows again', async () => {
+    const { page, show } = tab();
+    const poll = vi.fn(async () => {});
+    startPollLoop({ next: () => 3000, poll, page });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(poll).toHaveBeenCalledTimes(1);
+    show('hidden');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(poll).toHaveBeenCalledTimes(1);
+    show('visible');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(poll).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(poll).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not schedule again when a poll answers in a hidden tab', async () => {
+    const { page, show } = tab();
+    let answer: () => void = () => {};
+    const poll = vi.fn(() => new Promise<void>((resolve) => (answer = resolve)));
+    startPollLoop({ next: () => 3000, poll, page });
+    await vi.advanceTimersByTimeAsync(3000);
+    show('hidden');
+    answer();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(poll).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops for good, and when the state ends it', async () => {
+    const { page, listeners } = tab();
+    const poll = vi.fn(async () => {});
+    const stop = startPollLoop({ next: () => 3000, poll, page });
+    stop();
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(poll).not.toHaveBeenCalled();
+    expect(listeners.size).toBe(0);
+    const ended = startPollLoop({ next: () => null, poll, page });
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(poll).not.toHaveBeenCalled();
+    ended();
   });
 });
